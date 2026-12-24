@@ -1,0 +1,154 @@
+import type { Content, Cost } from '../core/types';
+import { CONTENT } from './index';
+
+const LAYOUT_OK = /^[#r_.,=~DPFTW0-9]+$/;
+const WALK = /[_.,=DF0-9]/;
+
+/** Vérifie la cohérence du contenu. Retourne la liste des erreurs, vide si tout va bien. */
+export function validate(c: Content): string[] {
+  const err: string[] = []; const E = (m: string) => { err.push(m); };
+  const item = (id: string, w: string) => { if (!c.items[id]) E(`${w} : objet inconnu « ${id} »`); };
+  const cost = (l: Cost[], w: string) => { if (!l.length) E(`${w} : liste vide`); const seen = new Set<string>(); for (const x of l) { item(x.id, w); if (!(x.qty > 0) || !Number.isInteger(x.qty)) E(`${w} : quantité invalide pour ${x.id}`); if (seen.has(x.id)) E(`${w} : ${x.id} en double`); seen.add(x.id); } };
+  const keyed = (r: Record<string, { id: string }>, w: string) => { for (const k in r) { if (r[k].id !== k) E(`${w} : clé ${k} différente de l'id ${r[k].id}`); if (!/^[a-z0-9_]+$/.test(k)) E(`${w} : id non ascii ${k}`); } };
+  const drop = (l: { id: string; min: number; max: number; chance: number }[], w: string) => { for (const d of l) { item(d.id, w); if (!(d.min >= 1) || d.max < d.min || !(d.chance > 0 && d.chance <= 1)) E(`${w} : butin invalide ${d.id}`); } };
+  const uniq = (ids: string[], w: string) => { const s = new Set<string>(); for (const i of ids) { if (s.has(i)) E(`${w} : id en double ${i}`); s.add(i); } };
+  keyed(c.items, 'items'); keyed(c.nodes, 'nodes'); keyed(c.biomes, 'biomes'); keyed(c.builds, 'builds'); keyed(c.crops, 'crops'); keyed(c.classes, 'classes'); keyed(c.skills, 'skills'); keyed(c.profs, 'profs'); keyed(c.enemies, 'enemies'); keyed(c.uniques, 'uniques'); keyed(c.npcs, 'npcs'); keyed(c.quests, 'quests');
+  uniq(c.recipes.map(r => r.id), 'recettes'); uniq(c.affixes.map(a => a.id), 'affixes'); uniq(c.settlements.map(s => s.id), 'lieux'); uniq(c.caves.map(s => s.id), 'grottes');
+  // Typographie : pas de cadratin dans les textes
+  const walk = (v: unknown, path: string) => { if (typeof v === 'string') { if (/[\u2013\u2014]/.test(v)) E(`${path} : tiret cadratin`); } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`); }; walk(c, 'contenu');
+
+  // ----- Objets -----
+  const recipeIds = new Set(c.recipes.map(r => r.id));
+  for (const i of Object.values(c.items)) {
+    if (i.stack < 1 || i.weight < 0 || i.tier < 0 || i.tier > 5) E(`objet ${i.id} : bornes`);
+    if (i.weapon) { if (i.weapon.min > i.weapon.max) E(`arme ${i.id} : min > max`); if (i.equip?.slot !== 'arme') E(`arme ${i.id} : emplacement`); if (i.weapon.ammo && c.items[i.weapon.ammo]?.cat !== 'munition') E(`arme ${i.id} : munition ${i.weapon.ammo}`); }
+    if (i.equip && i.stack !== 1) E(`équipement ${i.id} empilable`);
+    if (i.seed && !c.crops[i.seed.crop]) E(`graine ${i.id} : culture inconnue`);
+    if (i.use?.learnRecipe && !recipeIds.has(i.use.learnRecipe)) E(`livre ${i.id} : recette inconnue ${i.use.learnRecipe}`);
+  }
+  // ----- Recettes -----
+  const stations = new Set<string>(['main']); for (const b of Object.values(c.builds)) if (b.station) stations.add(b.station);
+  for (const r of c.recipes) { cost([r.out], `recette ${r.id}`); cost(r.in, `recette ${r.id}`); if (!stations.has(r.station)) E(`recette ${r.id} : station ${r.station} sans bâtiment`); if (r.prof && !c.profs[r.prof]) E(`recette ${r.id} : pratique`); if (r.in.some(x => x.id === r.out.id)) E(`recette ${r.id} : boucle sur elle-même`); }
+  for (const s of ['main', 'feu', 'etabli', 'fourneau', 'forge', 'tannerie', 'metier', 'cuisine', 'alambic', 'moulin']) if (!c.recipes.some(r => r.station === s)) E(`station ${s} sans recette`);
+  // ----- Nœuds, biomes, cultures, constructions -----
+  for (const n of Object.values(c.nodes)) { drop(n.drops, `nœud ${n.id}`); if (!n.drops.length) E(`nœud ${n.id} sans butin`); if (!c.profs[n.prof]) E(`nœud ${n.id} : pratique`); if (n.hp <= 0) E(`nœud ${n.id} : hp`); }
+  for (const b of Object.values(c.biomes)) { let sum = 0; for (const n of b.nodes) { if (!c.nodes[n.id]) E(`biome ${b.id} : nœud ${n.id}`); sum += n.density; } if (sum > 0.25) E(`biome ${b.id} : densité totale ${sum}`); for (const s of b.spawns) if (!c.enemies[s.id]) E(`biome ${b.id} : créature ${s.id}`); if (!b.spawns.some(s => !s.night)) E(`biome ${b.id} : rien de jour`); }
+  for (const k of Object.values(c.crops)) { cost(k.yields, `culture ${k.id}`); if (!k.seasons.length || k.days <= 0) E(`culture ${k.id} : saisons`); if (!Object.values(c.items).some(i => i.seed?.crop === k.id)) E(`culture ${k.id} : sans graine`); }
+  for (const b of Object.values(c.builds)) { cost(b.cost, `construction ${b.id}`); if (b.job) { cost(b.job.perDay, `métier ${b.id}`); if (b.job.needs) cost(b.job.needs, `métier ${b.id}`); if (!c.profs[b.job.prof]) E(`métier ${b.id} : pratique`); } if (b.w < 1 || b.h < 1) E(`construction ${b.id} : taille`); if (b.reqRank && !c.ranks[b.reqRank]) E(`construction ${b.id} : rang`); }
+  // ----- Classes et compétences -----
+  for (const k of Object.values(c.classes)) {
+    cost(k.startItems, `classe ${k.id}`); for (const e of k.startEquip) { item(e, `classe ${k.id}`); const q = c.items[e]?.equip; if (!q) E(`classe ${k.id} : ${e} non équipable`); else { if ((q.reqLevel ?? 1) > 1) E(`classe ${k.id} : ${e} niveau`); for (const [a, v] of Object.entries(q.reqAttr ?? {})) if (k.base[a as 'str'] < (v ?? 0)) E(`classe ${k.id} : ${e} attribut`); } }
+    const sk = Object.values(c.skills).filter(s => s.cls === k.id); if (sk.length !== 12) E(`classe ${k.id} : ${sk.length} compétences`);
+    const st = c.skills[k.startSkill]; if (!st || st.cls !== k.id || st.kind !== 'actif' || st.requires?.length) E(`classe ${k.id} : compétence de départ`);
+    uniq(sk.map(s => `${s.row}/${s.col}`), `arbre ${k.id}`);
+  }
+  for (const s of Object.values(c.skills)) {
+    if (s.row < 0 || s.row > 4 || s.col < 0 || s.col > 2) E(`compétence ${s.id} : hors arbre`);
+    if (s.kind === 'actif' ? !s.effect || s.cooldown === undefined || (!s.mana && !s.stamina) : !s.mods) E(`compétence ${s.id} : incomplète`);
+    if (s.effect?.type === 'summon' && !c.enemies[s.effect.enemy]) E(`compétence ${s.id} : invocation`);
+    for (const q of s.requires ?? []) { const p = c.skills[q]; if (!p) E(`compétence ${s.id} : prérequis ${q}`); else if (p.cls !== s.cls || p.row >= s.row || p.reqLevel > s.reqLevel) E(`compétence ${s.id} : prérequis incohérent ${q}`); }
+  }
+  const cycle = (ids: string[], next: (id: string) => string[], w: string) => { const st: Record<string, number> = {}; const go = (id: string) => { if (st[id] === 2) return; if (st[id] === 1) { E(`${w} : cycle par ${id}`); return; } st[id] = 1; next(id).forEach(go); st[id] = 2; }; ids.forEach(go); };
+  cycle(Object.keys(c.skills), id => c.skills[id]?.requires ?? [], 'compétences'); cycle(Object.keys(c.quests), id => c.quests[id]?.requires ?? [], 'quêtes');
+  // ----- Créatures, uniques, affixes -----
+  for (const e of Object.values(c.enemies)) { drop(e.loot, `créature ${e.id}`); if (e.dmg[0] > e.dmg[1] || e.gold[0] > e.gold[1] || e.hp <= 0) E(`créature ${e.id} : bornes`); if (e.ai === 'boss' && !e.boss) E(`créature ${e.id} : bloc boss absent`); if (e.boss?.summons && !c.enemies[e.boss.summons]) E(`créature ${e.id} : invocation`); if (e.ai === 'tireur' && !e.projectileSpeed) E(`créature ${e.id} : vitesse de projectile`); }
+  for (const u of Object.values(c.uniques)) if (!c.items[u.base]?.equip) E(`unique ${u.id} : base ${u.base}`);
+  for (const a of c.affixes) if (a.min > a.max || !a.slots.length) E(`affixe ${a.id} : bornes`);
+  // ----- PNJ et lieux -----
+  const placed = new Map<string, string>(); const givers = new Map<string, string>();
+  for (const s of c.settlements) {
+    const L = s.layout, h = L.length, w = L[0].length;
+    if (!c.biomes[s.biome]) E(`lieu ${s.id} : biome`); if (w < 26 || w > 44 || h < 20 || h > 32) E(`lieu ${s.id} : ${w}x${h} hors limites`);
+    L.forEach((r, y) => { if (r.length !== w) E(`lieu ${s.id} : ligne ${y} de ${r.length} au lieu de ${w}`); if (!LAYOUT_OK.test(r)) E(`lieu ${s.id} : caractère interdit ligne ${y}`); });
+    if (L.some(r => r.length !== w)) continue;
+    const seen = L.map(r => Array.from(r, () => false)); const q: [number, number][] = [];
+    const push = (x: number, y: number) => { if (x >= 0 && y >= 0 && x < w && y < h && !seen[y][x] && WALK.test(L[y][x])) { seen[y][x] = true; q.push([x, y]); } };
+    for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); } for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+    while (q.length) { const [x, y] = q.pop()!; push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
+    const found = new Set<string>();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const ch = L[y][x];
+      if (/\d/.test(ch)) { if (found.has(ch)) E(`lieu ${s.id} : repère ${ch} en double`); found.add(ch); if (!s.npcs[ch]) E(`lieu ${s.id} : repère ${ch} sans PNJ`); if (!seen[y][x]) E(`lieu ${s.id} : PNJ ${s.npcs[ch]} inatteignable`); }
+      if (ch === 'D' && !seen[y][x]) E(`lieu ${s.id} : porte murée en ${x},${y}`);
+      if (ch === '_') for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = L[y + dy]?.[x + dx]; if (!o || !/[#_D0-9]/.test(o)) E(`lieu ${s.id} : bâtiment ouvert en ${x},${y}`); }
+    }
+    const col = (x: number) => L.map(r => r[x]).join(''); // palissade à une case du bord
+    for (const [side, line] of [['nord', L[1]], ['sud', L[h - 2]], ['ouest', col(1)], ['est', col(w - 2)]] as const) { const in_ = line.slice(2, -2); if (!in_.includes('P')) E(`lieu ${s.id} : palissade ${side} absente`); if (!WALK.test(in_)) E(`lieu ${s.id} : pas d'ouverture ${side}`); }
+    for (const [k, id] of Object.entries(s.npcs)) { if (!found.has(k)) E(`lieu ${s.id} : PNJ ${id} absent du plan`); if (!c.npcs[id]) E(`lieu ${s.id} : PNJ inconnu ${id}`); if (placed.has(id)) E(`PNJ ${id} placé deux fois`); placed.set(id, s.id); }
+  }
+  for (const n of Object.values(c.npcs)) {
+    if (!placed.has(n.id)) E(`PNJ ${n.id} sans lieu`); if (!n.greeting.length) E(`PNJ ${n.id} muet`);
+    for (const x of n.shop?.stock ?? []) { item(x.id, `boutique ${n.id}`); if (c.items[x.id]?.cat === 'quete') E(`boutique ${n.id} : objet de quête`); }
+    for (const x of n.trains ?? []) if (!c.profs[x.prof]) E(`PNJ ${n.id} : pratique ${x.prof}`);
+    for (const x of n.quests ?? []) { if (!c.quests[x]) E(`PNJ ${n.id} : quête ${x}`); else if (c.quests[x].giver !== n.id) E(`PNJ ${n.id} : quête ${x} donnée par ${c.quests[x].giver}`); givers.set(x, n.id); }
+  }
+  // ----- Quêtes -----
+  const places = new Set([...c.settlements.map(s => s.id), ...c.caves.map(s => s.id)]), caveBoss = new Set(c.caves.map(k => k.boss));
+  const wild = new Set<string>(); for (const b of Object.values(c.biomes)) b.spawns.forEach(s => wild.add(s.id)); for (const k of c.caves) { k.enemies.forEach(e => wild.add(e.id)); wild.add(k.boss); } for (const r of c.raids) r.enemies.forEach(e => wild.add(e.id));
+  const families = new Set([...wild].map(i => c.enemies[i]?.family));
+  for (const q of Object.values(c.quests)) {
+    const w = `quête ${q.id}`;
+    if (!c.npcs[q.giver]) E(`${w} : donneur`); if (q.turnIn && !c.npcs[q.turnIn]) E(`${w} : remise`); if (!givers.has(q.id) && q.id !== 'q01' && q.id !== 'q02') E(`${w} : proposée par personne`);
+    for (const r of q.requires ?? []) if (!c.quests[r]) E(`${w} : prérequis ${r}`); if (!q.objectives.length) E(`${w} : sans objectif`);
+    for (const o of q.objectives) switch (o.type) {
+      case 'collect': item(o.id, w); break;
+      case 'craft': item(o.id, w); if (!c.recipes.some(r => r.out.id === o.id)) E(`${w} : ${o.id} non fabricable`); break;
+      case 'build': if (!c.builds[o.id]) E(`${w} : construction ${o.id}`); break;
+      case 'kill': if (!families.has(o.family)) E(`${w} : famille ${o.family}`); break;
+      case 'visit': if (!places.has(o.place)) E(`${w} : lieu ${o.place}`); break;
+      case 'talk': if (!c.npcs[o.npc]) E(`${w} : PNJ ${o.npc}`); break;
+      case 'boss': if (!caveBoss.has(o.id)) E(`${w} : boss ${o.id}`); break;
+      case 'rank': if (!c.ranks[o.rank]) E(`${w} : rang ${o.rank}`); break;
+    }
+    if (q.rewards.items) cost(q.rewards.items, w); if (q.rewards.unique && !c.uniques[q.rewards.unique]) E(`${w} : unique ${q.rewards.unique}`); if (q.rewards.recipe && !recipeIds.has(q.rewards.recipe)) E(`${w} : recette ${q.rewards.recipe}`);
+  }
+  // ----- Rangs et quêtes : pas de blocage mutuel -----
+  { const done = new Set<string>(); let rank = 0, moved = true;
+    while (moved) { moved = false;
+      for (const q of Object.values(c.quests)) if (!done.has(q.id) && (q.requires ?? []).every(r => done.has(r)) && q.objectives.every(o => (o.type !== 'rank' || o.rank <= rank) && (o.type !== 'build' || (c.builds[o.id]?.reqRank ?? 0) <= rank))) { done.add(q.id); moved = true; }
+      const n = c.ranks[rank + 1]; if (n && n.needs.villagers <= c.ranks[rank].villagerCap && (!n.needs.quest || done.has(n.needs.quest))) { rank++; moved = true; } }
+    if (rank !== c.ranks.length - 1) E(`rang ${rank + 1} inatteignable`); for (const q in c.quests) if (!done.has(q)) E(`quête ${q} inachevable (progression)`); }
+  c.ranks.forEach((r, i) => { if (r.rank !== i) E(`rang ${i} mal ordonné`); if (r.needs.quest && !c.quests[r.needs.quest]) E(`rang ${i} : quête`); });
+  // ----- Grottes et raids -----
+  for (const k of c.caves) { for (const e of k.enemies) if (!c.enemies[e.id]) E(`grotte ${k.id} : ${e.id}`); for (const n of k.nodes) if (!c.nodes[n.id]) E(`grotte ${k.id} : nœud ${n.id}`); if (!c.enemies[k.boss]?.boss) E(`grotte ${k.id} : boss`); if (k.reqItem) item(k.reqItem, `grotte ${k.id}`); }
+  for (const r of c.raids) for (const e of r.enemies) if (!c.enemies[e.id]) E(`raid ${r.name} : ${e.id}`);
+  if (err.length) return err; // les points fixes supposent des références saines
+
+  // ----- Obtention : point fixe sur les sources de base (récolte, butin, cultures), sans boutique ni récompense -----
+  const solve = (withTrade: boolean) => {
+    const have = new Set<string>(), built = new Set<string>(), learn = new Set(c.recipes.filter(r => r.known).map(r => r.id));
+    const nodes = new Set<string>(); for (const b of Object.values(c.biomes)) b.nodes.forEach(n => nodes.add(n.id)); for (const k of c.caves) k.nodes.forEach(n => nodes.add(n.id));
+    for (const id of wild) c.enemies[id].loot.forEach(l => have.add(l.id));
+    // Les recettes secrètes s'apprennent par livre (boutique, butin) ou quête, quelles que soient les sources de matériaux.
+    const sold = new Set(Object.values(c.npcs).flatMap(n => n.shop?.stock.map(s => s.id) ?? []));
+    for (const q of Object.values(c.quests)) { if (q.rewards.recipe) learn.add(q.rewards.recipe); q.rewards.items?.forEach(i => sold.add(i.id)); }
+    if (withTrade) sold.forEach(i => have.add(i));
+    for (const i of Object.values(c.items)) if (i.use?.learnRecipe && (sold.has(i.id) || have.has(i.id))) learn.add(i.use.learnRecipe);
+    let size = -1;
+    while (size !== have.size + built.size) {
+      size = have.size + built.size;
+      for (const id of nodes) { const n = c.nodes[id]; if (n.tool === null || n.handAllowed || [...have].some(i => { const t = c.items[i].tool; return t?.kind === n.tool && t.power >= n.minPower; })) n.drops.forEach(d => have.add(d.id)); }
+      for (const i of [...have]) { const s = c.items[i].seed; if (s && built.has('champ')) c.crops[s.crop].yields.forEach(y => have.add(y.id)); }
+      for (const b of Object.values(c.builds)) if (b.cost.every(x => have.has(x.id))) built.add(b.id);
+      const st = new Set<string>(['main']); built.forEach(b => { const s = c.builds[b].station; if (s) st.add(s); });
+      for (const r of c.recipes) if (st.has(r.station) && learn.has(r.id) && r.in.every(x => have.has(x.id))) have.add(r.out.id);
+    }
+    return { have, built, learn };
+  };
+  const base = solve(false), all = solve(true);
+  for (const r of c.recipes) { if (!base.learn.has(r.id)) E(`recette ${r.id} : impossible à apprendre`); for (const x of r.in) if (!base.have.has(x.id)) E(`recette ${r.id} : ${x.id} sans source de base`); }
+  for (const b of Object.values(c.builds)) if (!base.built.has(b.id)) E(`construction ${b.id} infaisable`);
+  for (const i of Object.values(c.items)) if (!all.have.has(i.id)) E(`objet ${i.id} impossible à obtenir`);
+  // Démarrage : q01 doit être faisable à mains nues en plaine, de jour
+  { const h = new Set<string>(); for (const n of c.biomes.plaine.nodes) if (c.nodes[n.id].tool === null) c.nodes[n.id].drops.forEach(d => h.add(d.id));
+    for (const o of c.quests.q01.objectives) { const need = o.type === 'craft' ? c.recipes.find(r => r.out.id === o.id && r.station === 'main')?.in : o.type === 'build' ? c.builds[o.id].cost : undefined; if (!need) E(`q01 : objectif ${o.type} non direct`); else for (const x of need) if (!h.has(x.id)) E(`q01 : ${x.id} introuvable à mains nues`); } }
+  return err;
+}
+
+// Exécution directe : npx tsx src/data/validate.ts
+const argv = (globalThis as { process?: { argv?: string[] } }).process?.argv;
+if (argv?.[1]?.replace(/\\/g, '/').endsWith('data/validate.ts')) {
+  const e = validate(CONTENT); e.forEach(x => console.log('ERREUR', x));
+  const n = (o: object) => Object.keys(o).length, C = CONTENT;
+  console.log(`${e.length} erreur(s) | objets ${n(C.items)}, recettes ${C.recipes.length}, nœuds ${n(C.nodes)}, biomes ${n(C.biomes)}, constructions ${n(C.builds)}, cultures ${n(C.crops)}, compétences ${n(C.skills)}, pratiques ${n(C.profs)}, créatures ${n(C.enemies)}, affixes ${C.affixes.length}, uniques ${n(C.uniques)}, lieux ${C.settlements.length}, PNJ ${n(C.npcs)}, quêtes ${n(C.quests)}, grottes ${C.caves.length}, raids ${C.raids.length}, noms ${C.villagerNames.length}, astuces ${C.tips.length}`);
+}

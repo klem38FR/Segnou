@@ -1,0 +1,51 @@
+# Sègnou - architecture technique
+
+Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne connaît ni DOM, ni rendu, ni son. Rendu et UI lisent `game.state`, écoutent `game.on(...)` et n'agissent que par les méthodes d'`IGame`.
+
+## Modules de `src/sim`
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.ts` | exports publics : `newGame`, `loadGame` (et `Sim` pour les tests) |
+| `game.ts` | classe `Sim` : état, boucle `update`, déplacement, interaction, ramassage, grottes, mort |
+| `rng.ts` | hachage 2D et bruit fractal (génération), mulberry32 (partie en cours, état sauvegardé) |
+| `grid.ts` | `MapIndex` (collisions et index par tuile), `Flow` (champ de distances partagé), champs internes |
+| `worldgen.ts`, `cavegen.ts` | monde 288 x 288 et étages de grottes |
+| `stats.ts` | statistiques dérivées, XP, pratiques, apprentissage |
+| `inventory.ts`, `craft.ts`, `build.ts` | sac, butin, coffres ; files d'artisanat ; construction, cultures, prestige |
+| `combat.ts`, `ai.ts`, `raid.ts` | attaque, récolte, sorts, projectiles ; comportements, apparitions, tours ; raids |
+| `survival.ts` | horloge, saisons, météo, besoins, sommeil et attente, événements horaires |
+| `npc.ts`, `quests.ts`, `villagers.ts` | commerce et services ; quêtes, contrats, rangs, victoire ; villageois |
+| `save.ts` | format de sauvegarde et validation |
+
+## Flux d'une image
+
+`update(dt, input)` : joueur, attaque ou récolte, statuts, zones, créatures, projectiles, tours, PNJ et villageois, objets au sol, artisanat, besoins, recharges, puis horloge. Sans effet en pause. Chaque heure de jeu franchie appelle `onHour` (repousse, cultures, météo, villageois à 6 h, raid à 18 h et 22 h), y compris quand on dort ou qu'on est sous terre. `changed` est regroupé en un seul événement par image.
+
+Hors combat et lancers, les actions de fenêtre (sac, artisanat, commerce) restent possibles en pause ; `castSkill`, `useHotbar` et `interact` refusent.
+
+Performance : une collision est une lecture de tableau. Seules les créatures à moins de 30 tuiles sont simulées. Tous les poursuivants partagent un champ de distances de 45 x 45 cases, recalculé à la demande. `npm test` échoue au-delà de 2 ms par image en moyenne.
+
+## Génération
+
+Relief, humidité et température donnent tuiles et biomes, puis rivières avec gués, mare de départ, lieux posés selon `ring` et `angle` sur terrain aplani. Un Dijkstra unique depuis le départ relie lieux, PNJ et grottes : tout est atteignable par construction, l'eau devient pont, la montagne est percée. Un nœud a pour identifiant sa case (`nid = y * largeur + x`). Les grottes sont refaites à l'identique depuis `graine + id + étage`.
+
+## Formules
+
+- Temps : 1 h de jeu = 35 s, 1 jour = 14 min, saison = 4 jours.
+- Niveau suivant : `60 x n^1.55` ; pratique suivante : `22 x n^1.45`, plafond 30.
+- Vie `72 + 6 Vit + 8 (niv - 1)`, endurance `78 + 2 Vit`, mana `20 + 4 Int + 2 (niv - 1)`, charge `60 + 3 For`.
+- Bonus de dégâts : mêlée 1,3 % par Force, tir 1,3 % par Dextérité, sorts 1,5 % par Intelligence.
+- Réduction : `100 / (100 + 4 x armure)`, puis résistance (max 75 %). Créatures : +10 % vie et +8 % dégâts par niveau au-dessus de leur base.
+- Coup de récolte : `10 x puissance` avec outil, 5 à main nue, x bonus de récolte.
+- Surcharge : vitesse pleine jusqu'à 100 % de la charge, 6 % à 150 %.
+- Prix : achat `valeur x 1,35 x (1 - remise)`, vente `valeur x 0,45 x (1 + remise)`, toujours inférieure à l'achat ; remise max 35 %.
+- Qualité d'artisanat : `0,84 + 0,02 par niveau + 0,05 par palier d'atelier + bonus`, bornée à 0,6..1,6.
+
+## Sauvegarde
+
+JSON versionné (`version: 1`), racine `player` (dont `name`, `level`). Le monde est régénéré par la graine ; seuls sont écrits : nœuds entamés, nœuds supprimés, constructions, villageois, objets au sol, créatures, exploration en bits. En grotte, `priv.caves` garde les écarts de chaque étage et `cave` les créatures présentes. Environ 40 Ko en début de partie. Toute modification de la génération ou du format demande d'augmenter `SAVE_VERSION`. `loadGame` lève une `Error` en français si le fichier est corrompu ou inconnu.
+
+## Vers un rendu 3D
+
+Une tuile vaut 1 m et `dir` est en radians : la simulation ne change pas. Il faut écrire un second `IRenderer` qui associe chaque `sprite` (créature, nœud, construction) à un modèle glTF exporté de Blender, joue l'animation `anim` à l'instant `animT`, et place le tout en `(x, 0, y)`. Le relief visuel se déduit du type de tuile. `screenToWorld` devient un lancer de rayon sur le sol. Les événements `fx` et `sfx` restent les déclencheurs d'effets.

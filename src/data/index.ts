@@ -1,0 +1,22 @@
+import type { Content } from '../core/types';
+import { items } from './items';
+import { recipes } from './recipes';
+import { nodes } from './nodes';
+import { biomes } from './biomes';
+import { builds } from './builds';
+import { crops } from './crops';
+import { classes } from './classes';
+import { skills } from './skills';
+import { profs } from './profs';
+import { enemies } from './enemies';
+import { affixes } from './affixes';
+import { uniques } from './uniques';
+import { settlements } from './settlements';
+import { npcs } from './npcs';
+import { quests } from './quests';
+import { caves } from './caves';
+import { ranks } from './ranks';
+import { raids } from './raids';
+import { villagerNames, tips, intro } from './text';
+
+export const CONTENT: Content = { items, recipes, nodes, biomes, builds, crops, classes, skills, profs, enemies, affixes, uniques, settlements, npcs, quests, caves, ranks, raids, villagerNames, tips, intro };

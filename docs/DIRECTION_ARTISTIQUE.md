@@ -1,0 +1,85 @@
+# Direction artistique et sonore de Sègnou
+
+## 1. Parti pris
+**Vectoriel aplati, cerné d'encre**, entre tapisserie et enluminure. Tout est dessiné par le code, sans aucun fichier externe.
+- Un seul cerne brun (`INK #2a1c19`), épaisseur 0,045 tuile.
+- Trois valeurs par matière : ombre, ton, lumière. Pas de dégradé dans les sprites, sauf halos et lumière.
+- Les ombres tirent vers le brun-violet, les lumières vers le crème. Jamais de gris neutre (`shade()`).
+- Lisibilité avant détail : une silhouette doit se reconnaître à 32 px.
+
+## 2. Palette (`DYE`, src/render/util.ts)
+| Usage | Teinte |
+|---|---|
+| Garance (bannières, danger, literie) | `#a63a2e` |
+| Guède (vêtements, départ) | `#3f5f82` |
+| Ocre et laiton (ornements, quêtes) | `#c98f3a`, `#d9ad4e` |
+| Prairie (végétation) | `#5c7a3a` |
+| Molasse (pierre) | `#b3a184` |
+| Chêne, chêne sombre | `#7a5232`, `#523522` |
+| Lin, os | `#e6d8b8`, `#e4dcc4` |
+| Toits : tuile, chaume, ardoise | `#a5553a`, `#c2a158`, `#5d6470` |
+
+Raretés : magique `#6fa3e8`, rare `#f0cc4a`, unique `#f0823a`. Saisons : l'automne roussit herbe et feuillages, l'hiver enneige sols, toits et arbres (`groundTones`).
+
+## 3. Règles de forme
+- Vue de dessus oblique : dessus et face visibles, objets ancrés **au pied**, tri par y.
+- Humain : 1,45 tuile de haut, tête forte (environ un tiers), trois vues (face, dos, profil droit, miroir à gauche).
+- Animaux et monstres non humanoïdes : profil uniquement à ce stade.
+- Bâtiments : façade au sud, toit qui monte vers le nord. Murs hauts de 0,6 tuile.
+- Terrain : frontières ondulées calculées au pixel, cuites par morceaux de 8x8 tuiles. Les constructions restent orthogonales.
+- Matières : colombage pour les maisons, pierre crénelée pour les remparts, rondins pour le domaine.
+
+## 4. Animation et effets
+| État | Images | Durée |
+|---|---|---|
+| idle | 16 | 2,6 s |
+| walk | 10 | selon la vitesse |
+| attack | 9 | 0,2 à 0,5 s : armement bref, frappe franche, retour |
+| hurt | 1 | 0,28 s, avec éclat clair |
+| dead | 8 | 0,7 s puis fondu |
+
+- Les poses sont calculées, puis gardées en cache.
+- Télégraphe de boss : cercle garance qui se remplit, bord pointillé clair.
+- `prefers-reduced-motion` coupe la secousse, le balancement des arbres, la fumée et les feuilles volantes.
+- Lumière : calque multiplicatif réduit six fois. Nuit bleue, feux chauds, grottes sombres avec halo autour du joueur.
+
+## 5. Son (src/audio/index.ts)
+Synthèse Web Audio, compositions originales générées par motifs (forme A A' B A'').
+
+| Ambiance | Mode | Timbre meneur | Tempo |
+|---|---|---|---|
+| Titre | dorien | flûte, puis vielle | 76, ternaire |
+| Jour | mixolydien | luth, puis flûte | 92, ternaire |
+| Nuit | éolien | flûte, puis luth | 58 |
+| Ville | mixolydien | vielle, tambourin | 118 |
+| Grotte | phrygien | cloche, bourdon grave | 50 |
+| Combat et raid | dorien | vielle, tambour | 138 |
+
+Fondus de 2 à 3 s, plus courts à l'entrée en combat. Des silences séparent les morceaux hors combat. Nappes : vent, eau, pluie, feu, oiseaux, grillons, chouette, gouttes. Le volume « effets » règle aussi les ambiances.
+
+## 6. Préparation Blender
+**Conventions**
+- 1 tuile = 1 m = 1 unité Blender. Humain : 1,45 m (proportions stylisées).
+- Origine au sol, au centre des pieds. Pour un bâtiment : coin nord-ouest de l'emprise.
+- Modèle tourné vers -Y dans Blender (vers la caméra). Z vers le haut ; l'export glTF convertit en Y vers le haut.
+- Matériaux aplatis à trois valeurs, contour par coque inversée ou Freestyle.
+- Nommage : `<famille>_<id>`, actions `idle`, `walk`, `attack`, `hurt`, `dead`.
+
+**Voie A : feuilles de sprites (conseillée en premier)**
+- Caméra orthographique inclinée, à calibrer sur les proportions actuelles. Soleil en haut à gauche, fond transparent.
+- 96 px par mètre, 4 directions pour les humains, 2 pour les animaux, images du tableau ci-dessus.
+- Sortie PNG et JSON (`id, anim, dir, image, ancreX, ancreY`). Branchement : fonction `sprite()` de `src/render/index.ts`, qui garde tri, lumière et effets.
+
+**Voie B : glTF en temps réel**
+- Un `.glb` par id, squelette humain commun, attaches `main_d`, `main_g`, `tete`, `dos`.
+- Demande un nouveau moteur de rendu (Three.js par exemple) respectant `IRenderer`. La simulation ne change pas.
+
+**Assets par id de sprite**
+- `node_` : oak, pine, birch, deadtree, bush, berrybush, rock, ironrock, copperrock, coalrock, silverrock, goldrock, saltrock, crystal, claypit, reeds, flax, herb, flower, mushroom, fishspot, stump, driftwood, bonepile, chestloot, web. Prévoir l'état récolté.
+- `struct_` : campfire, workbench, furnace, forge, tannery, loom, kitchen, alembic, mill, floor_wood, floor_stone, wall_wood, wall_stone, door_wood, door_stone, palisade, gate, chest, bigchest, bed, bedroll, torchpost, farmplot, well, house, longhouse, manor, woodcutter, quarry, hunterlodge, barn, tower, spikes, banner, market, table, chair, henhouse, raincollector. Murs : variantes de raccord N, E, S, O. Portes et coffres : ouvert et fermé.
+- `creature_` : rabbit, deer, boar, wolf, bear, fox, chicken, rat, bat, spider, snake, bandit, banditarcher, banditchief, skeleton, skeletonarcher, ghost, ghoul, troll, golem, cultist, drac, wyvern, spiritwolf, knight.
+- `human_` : corps de base, cheveux, barbe, robe, coiffes (hood, helm, straw, crown, mitre).
+- `item_` : armes et outils tenus (axe, pickaxe, sickle, hammer, hoe, fishingrod, knife, sword, greatsword, mace, spear, waraxe, bow, crossbow, staff, torch), shield.
+- `decor_` : torch, well, crate, cart, sign, grave, candles. `portal_` : cave, sortie, descente.
+
+Ordre conseillé : humain et armes, arbres et rochers, murs et ateliers, loup et brigand, puis le reste.

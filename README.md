@@ -1,0 +1,79 @@
+# Sègnou
+
+JRPG médiéval de survie PvE, en 2D vue de dessus, solo, jouable dans un navigateur. Récolter, fabriquer, bâtir son domaine, explorer grottes et comptoirs, et s'élever jusqu'au rang de seigneur.
+
+- Combat en temps réel avec pause active.
+- Monde hybride : nature et grottes générées, villes et quêtes faites main.
+- Quatre classes (guerrier, rôdeur, mage, clerc), arbres de compétences et pratiques qui progressent par l'usage.
+- Domaine à développer : ateliers, cultures, villageois, défenses et raids.
+
+Version : 0.1.0, prototype en développement. Cette liste décrit le périmètre visé ; `docs/PRODUCTION.md` fixe les critères de validation.
+
+**Le nom.** D'après l'auteur du projet, « Sègnou » signifie « seigneur » en francoprovençal du Dauphiné nord-isérois. Cette étymologie n'est pas confirmée par une source écrite à ce stade.
+
+## Lancer le jeu
+
+Il faut [Node.js](https://nodejs.org) avec npm. L'environnement de développement utilise Node 22 ; la version minimale n'a pas été établie.
+
+```bash
+npm install
+npm run build
+```
+
+Ouvrir ensuite `dist/index.html` dans un navigateur récent. Le jeu tient dans ce seul fichier.
+
+| Commande | Rôle |
+|---|---|
+| `npm run check` | Vérifie les types de `src` |
+| `npm test` | Lance les tests (`tests/run.ts`) |
+| `npm run build` | Assemble `dist/index.html` |
+
+## Arborescence
+
+```
+src/core/types.ts    contrat commun à tous les pôles
+src/data/            contenu : objets, recettes, quêtes, lieux, créatures
+src/sim/             simulation, sans accès au DOM
+src/render/          rendu 2D
+src/audio/           musique et bruitages
+src/ui/              interface
+src/main.ts          point d'entrée
+src/index.html       page modèle
+tests/               tests automatisés
+docs/                documentation
+.claude/agents/      fiches des cinq agents
+build.mjs            assemblage en un seul fichier
+```
+
+| Document | Contenu |
+|---|---|
+| `docs/PRODUCTION.md` | Périmètre, jalons, backlog, risques, préparation Blender |
+| `docs/PLAN_QA.md` | Stratégie de test, cas, modèle de rapport de bug |
+| `docs/GDD.md` | Règles et systèmes de jeu |
+| `docs/NARRATION.md` | Univers, personnages, quêtes |
+| `docs/DIRECTION_ARTISTIQUE.md` | Direction visuelle et sonore |
+| `docs/ARCHITECTURE.md` | Architecture technique |
+
+## L'équipe d'agents
+
+Cinq agents pour Claude Code, un par pôle et la QA :
+
+| Agent | Métiers | Dossiers |
+|---|---|---|
+| `production` | Production Director, Producer | `docs/PRODUCTION.md`, `README.md`, `.claude/agents/` |
+| `design` | Creative/Game Director, Game Designer, Level Designer, Narrative Designer, UX/UI Designer | `src/data/`, GDD, narration |
+| `image-son` | Art Director, artistes 2D et 3D, animation et effets, Technical Artist, audio | `src/render/`, `src/audio/`, direction artistique |
+| `technologie` | Technical Director, programmeurs gameplay, moteur, IA, outils et interface (réseau hors périmètre) | `src/core/`, `src/sim/`, `src/ui/`, `src/main.ts`, build, architecture |
+| `qa` | Lead QA, QA Tester | `tests/`, `docs/PLAN_QA.md` |
+
+Ouvrir Claude Code à la racine du projet, puis demander en langage courant, ou citer un agent :
+
+```
+Utilise l'agent design pour ajouter une quête secondaire au premier comptoir.
+@agent-technologie corrige BUG-012 et explique la cause.
+@agent-qa vérifie la sauvegarde selon docs/PLAN_QA.md.
+```
+
+Pour toute une session : `claude --agent production`. Fonctionnement des agents : [documentation de Claude Code](https://code.claude.com/docs/en/sub-agents).
+
+Enchaînement conseillé : `production` cadre, `design`, `technologie` et `image-son` réalisent chacun dans leurs dossiers, `qa` vérifie. Tout changement de `src/core/types.ts` suit la procédure de `docs/PRODUCTION.md`.

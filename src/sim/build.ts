@@ -1,0 +1,107 @@
+/** Construction sur grille, cultures, dégâts aux bâtiments, prestige. */
+import type { BuildDef, Result, StructState } from '../core/types';
+import { T } from '../core/types';
+import type { Sim } from './game';
+import { isNatural } from './worldgen';
+import { availCount, give, makeStack, takeAvail } from './inventory';
+import { gainProf, gainXp, profLevel } from './stats';
+import { questEvent } from './quests';
+
+export const BUILD_RANGE = 12;
+export const structHpMax = (g: Sim, d: BuildDef) => Math.round(d.hp * (1 + 0.015 * (profLevel(g, 'construction') - 1)));
+
+/** Zone neutre : lieu habité ou abord d'une entrée de grotte. */
+export function neutralZone(g: Sim, x: number, y: number, pad = 3): boolean {
+  return g.state.world.places.some(p => p.kind !== 'depart' && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) < (p.kind === 'cave' ? 4 : p.r + pad));
+}
+export function canPlace(g: Sim, id: string, x: number, y: number): Result {
+  const d = g.content.builds[id], s = g.state, p = s.player; const no = (msg: string): Result => ({ ok: false, msg });
+  if (!d) return no('Construction inconnue.'); x = Math.floor(x); y = Math.floor(y);
+  if (s.map !== s.world) return no('On ne bâtit pas sous terre.'); if (s.over) return no('Tu es à terre.');
+  if (d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
+  if (d.reqRank && p.rank < d.reqRank) return no(`Rang requis : ${g.content.ranks.find(r => r.rank === d.reqRank)?.title ?? d.reqRank}.`);
+  if (Math.hypot(x + d.w / 2 - p.x, y + d.h / 2 - p.y) > BUILD_RANGE) return no('Trop loin.');
+  if (neutralZone(g, x + d.w / 2, y + d.h / 2)) return no('Construction interdite près des lieux neutres.');
+  const m = s.world, ix = g.wix, solid = d.solid || !!d.door;
+  for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) {
+    if (!ix.inside(i, j)) return no('Hors de la carte.'); const k = j * m.w + i, t = m.tiles[k];
+    if (!isNatural(t) && t !== T.PATH && t !== T.FIELD) return no(t === T.WATER || t === T.DEEP ? "Impossible de bâtir sur l'eau." : 'Terrain impraticable.');
+    if (d.farm && t !== T.GRASS && t !== T.FOREST && t !== T.MARSH && t !== T.FIELD) return no('La terre est trop pauvre pour une culture.');
+    if (d.floor ? ix.floor[k] : ix.sid[k]) return no('Emplacement déjà occupé.');
+    const nd = m.nodes.get(k); if (nd && nd.respawnAt === null) return no(`Dégage d'abord : ${g.content.nodes[nd.def]?.name ?? 'obstacle'}.`);
+  }
+  if (solid) {
+    const over = (a: { x: number; y: number }) => a.x > x - 0.28 && a.x < x + d.w + 0.28 && a.y > y - 0.28 && a.y < y + d.h + 0.28;
+    if (over(p)) return no('Tu es sur le chantier : recule.');
+    if (m.creatures.some(c => c.hp > 0 && over(c)) || m.villagers.some(over)) return no("Quelqu'un gêne le chantier.");
+  }
+  const miss = d.cost.filter(c => availCount(g, c.id) < c.qty); if (miss.length) return no('Il manque : ' + miss.map(c => `${g.content.items[c.id]?.name ?? c.id} (${availCount(g, c.id)}/${c.qty})`).join(', ') + '.');
+  return { ok: true };
+}
+export function place(g: Sim, id: string, x: number, y: number): Result {
+  const r = canPlace(g, id, x, y); if (!r.ok) return g.fail(r.msg);
+  const d = g.content.builds[id], w = g.state.world; x = Math.floor(x); y = Math.floor(y);
+  for (const c of d.cost) takeAvail(g, c.id, c.qty);
+  const st: StructState = { sid: g.nextId(), def: id, x, y, hp: structHpMax(g, d), hitT: 9 };
+  if (d.door) st.open = false; if (d.storage) st.items = new Array(d.storage).fill(null); if (d.station) st.queue = [];
+  for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) { const k = j * w.w + i; if (w.nodes.has(k)) { g.wix.removeNode(k); g.priv.removed.push(k); } }
+  w.structs.push(st); g.wix.syncStructs(); g.flowDirty = true;
+  gainXp(g, d.xp); gainProf(g, 'construction', 2 + d.xp * 0.5);
+  g.emit({ type: 'fx', kind: 'build', x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.sfx('build');
+  questEvent(g, 'build', id, 1); g.invChanged(); return { ok: true, msg: `${d.name} : construit.` };
+}
+function removeStruct(g: Sim, st: StructState) {
+  const w = g.state.world; w.structs = w.structs.filter(s => s !== st); g.wix.syncStructs(); g.flowDirty = true;
+  for (const v of w.villagers) if (v.job === st.sid) v.job = null;
+  const cx = st.x + 0.5, cy = st.y + 0.5;
+  if (st.items) for (const it of st.items) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
+  for (const j of st.queue ?? []) for (const c of g.recipe(j.recipe)?.in ?? []) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty * j.qty), t: -99999 });
+  const crop = st.crop && g.content.crops[st.crop.id]; if (crop) { const seed = Object.values(g.content.items).find(i => i.seed?.crop === crop.id); if (seed) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, seed.id), t: 0 }); }
+}
+export function demolish(g: Sim, sid: number): Result {
+  const st = g.wix.byId.get(sid); if (!st) return g.fail('Construction introuvable.'); if (g.state.map !== g.state.world || g.distStruct(st) > BUILD_RANGE) return g.fail('Trop loin.');
+  const d = g.content.builds[st.def]; removeStruct(g, st);
+  for (const c of d.cost) { const n = Math.floor(c.qty * 0.5); if (n > 0) give(g, makeStack(g, c.id, n), true); }
+  g.sfx('break'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: `${d.name} : démoli, la moitié des matériaux est récupérée.` };
+}
+export function repairStruct(g: Sim, sid: number): Result {
+  const st = g.wix.byId.get(sid); if (!st) return g.fail('Construction introuvable.'); if (g.state.map !== g.state.world || g.distStruct(st) > BUILD_RANGE) return g.fail('Trop loin.');
+  const d = g.content.builds[st.def], max = structHpMax(g, d); if (st.hp >= max) return g.fail('Aucune réparation nécessaire.');
+  const cost = d.cost.slice(0, 2).map(c => ({ id: c.id, qty: Math.max(1, Math.floor(c.qty * 0.4 * (1 - st.hp / max))) }));
+  for (const c of cost) if (availCount(g, c.id) < c.qty) return g.fail(`Il manque : ${g.content.items[c.id]?.name ?? c.id} (${availCount(g, c.id)}/${c.qty}).`);
+  for (const c of cost) takeAvail(g, c.id, c.qty); st.hp = max; gainProf(g, 'construction', 2); g.sfx('build'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: `${d.name} : réparé.` };
+}
+export function damageStruct(g: Sim, st: StructState, dmg: number) {
+  const d = g.content.builds[st.def]; if (!d || st.hp <= 0) return; const n = Math.max(1, Math.round(dmg)); st.hp -= n; st.hitT = 0; g.emit({ type: 'damage', x: st.x + d.w / 2, y: st.y + d.h / 2, amount: n, crit: false, on: 'struct' });
+  if (st.hp <= 0) { removeStruct(g, st); g.sfx('break'); g.emit({ type: 'fx', kind: 'explosion', x: st.x + d.w / 2, y: st.y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.toast(`${d.name} : détruit !`, 'mauvais'); g.changed(); }
+}
+export const prestige = (g: Sim) => { let n = 0; for (const s of g.state.world.structs) n += g.content.builds[s.def]?.prestige ?? 0; return n; };
+
+// ---------- Cultures ----------
+function plotNear(g: Sim): StructState | null {
+  const p = g.state.player; if (g.state.map !== g.state.world) return null; let b: StructState | null = null, bd = 2.2;
+  for (const s of g.state.world.structs) if (g.content.builds[s.def]?.farm && !s.crop) { const d = g.distStruct(s); if (d < bd) { bd = d; b = s; } } return b;
+}
+export function plantSeed(g: Sim, seedId: string, plot = plotNear(g)): Result {
+  const d = g.content.items[seedId], crop = d?.seed && g.content.crops[d.seed.crop]; if (!crop) return g.fail('Ce n\'est pas une graine.');
+  if (!plot) return g.fail('Approche-toi d\'une parcelle vide.');
+  if (!crop.seasons.includes(g.season())) return g.fail(`${crop.name} : ce n'est pas la saison.`);
+  const inv = g.state.player.inv, i = inv.findIndex(s => s?.id === seedId); if (i < 0) return g.fail('Tu n\'as pas cette graine.');
+  inv[i]!.qty--; if (inv[i]!.qty <= 0) inv[i] = null; plot.crop = { id: crop.id, plantedDay: g.dayf(), watered: g.state.weather === 'pluie', growth: 0 };
+  gainProf(g, 'agriculture', 4); g.sfx('pick'); g.invChanged(); return { ok: true, msg: `${crop.name} : semé. Pense à arroser.` };
+}
+export function interactPlot(g: Sim, st: StructState): Result {
+  const p = g.state.player, c = st.crop && g.content.crops[st.crop.id];
+  if (!st.crop || !c) {
+    st.crop = undefined; const seeds = p.inv.filter(s => s && g.content.items[s.id]?.seed); if (!seeds.length) return g.fail('Il te faut des graines.');
+    const hot = p.hotbar[p.activeHot]; const inSeason = (id: string) => g.content.crops[g.content.items[id].seed!.crop]?.seasons.includes(g.season());
+    const s = seeds.find(s => s!.id === hot) ?? seeds.find(s => inSeason(s!.id)) ?? seeds[0]; return plantSeed(g, s!.id, st);
+  }
+  if (st.crop.growth >= 1) {
+    const bonus = 1 + 0.02 * (profLevel(g, 'agriculture') - 1); st.crop = undefined;
+    for (const y of c.yields) { const f = y.qty * (g.content.items[y.id]?.seed ? 1 : bonus); give(g, makeStack(g, y.id, Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0))); }
+    gainXp(g, 4 + c.days * 2); gainProf(g, 'agriculture', 8 + c.days * 2); g.sfx('pick'); g.emit({ type: 'fx', kind: 'pick', x: st.x + 1, y: st.y + 1 }); return { ok: true, msg: `${c.name} : récolté.` };
+  }
+  if (st.crop.watered) return { ok: true, msg: `${c.name} : ${Math.floor(st.crop.growth * 100)} % de croissance, déjà arrosé.` };
+  st.crop.watered = true; gainProf(g, 'agriculture', 2); g.sfx('splash'); g.emit({ type: 'fx', kind: 'splash', x: st.x + 1, y: st.y + 1 }); g.changed(); return { ok: true, msg: `${c.name} : arrosé.` };
+}

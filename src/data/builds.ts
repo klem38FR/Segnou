@@ -1,0 +1,62 @@
+import type { BuildDef, IconShape } from '../core/types';
+import { byId, costs } from './util';
+type X = Partial<Omit<BuildDef, 'cost' | 'id'>> & { ic?: [IconShape, string] };
+const B = (id: string, name: string, cat: BuildDef['cat'], sprite: BuildDef['sprite'], w: number, h: number, cost: string, hp: number, prestige: number, xp: number, desc: string, x: X = {}): BuildDef => {
+  const { ic = ['hammer', '#b98a55'], ...rest } = x;
+  return { id, name, desc, cat, sprite, icon: { shape: ic[0], color: ic[1] }, w, h, cost: costs(cost), hp, solid: true, prestige, xp, ...rest };
+};
+const job = (id: string, name: string, prof: NonNullable<BuildDef['job']>['prof'], perDay: string, needs?: string) =>
+  ({ job: { id, name, prof, perDay: costs(perDay), ...(needs ? { needs: costs(needs) } : {}) } });
+
+export const builds = byId<BuildDef>([
+  // ----- Survie -----
+  B('feu_camp', 'Feu de camp', 'survie', 'campfire', 1, 1, 'branche:4 pierre:5', 60, 1, 8, "Cuit, chauffe, éclaire. Le début de tout.", { solid: false, station: 'feu', stationTier: 1, light: 6, heat: 25, ic: ['fire', '#e8963a'] }),
+  B('foyer_pierre', 'Foyer de pierre', 'survie', 'campfire', 1, 1, 'pierre:20 argile:6', 200, 3, 16, "Un feu qui a trouvé une maison.", { station: 'feu', stationTier: 2, light: 7, heat: 32, ic: ['fire', '#c75b2a'] }),
+  B('paillasse', 'Paillasse', 'survie', 'bedroll', 1, 2, 'fibre:10 branche:4', 40, 1, 8, "Permet de dormir et fixe le point de retour. Les puces sont comprises.", { solid: false, beds: 1, ic: ['fiber', '#c2a569'] }),
+  B('collecteur_pluie', 'Collecteur de pluie', 'survie', 'raincollector', 1, 1, 'planche:6 roseau:6', 90, 2, 12, "Le ciel paie enfin quelque chose. Donne de l'eau à boire.", { water: true, ic: ['waterskin', '#6d9fc4'] }),
+  B('puits', 'Puits', 'survie', 'well', 2, 2, 'pierre:40 planche:8 corde:4', 500, 8, 40, "De l'eau claire à domicile, hiver compris.", { water: true, reqLevel: 4, ic: ['waterskin', '#4b7fa8'] }),
+  // ----- Ateliers -----
+  B('etabli', 'Établi', 'atelier', 'workbench', 2, 1, 'bois:8 pierre:4', 150, 2, 15, "Une surface plate, donc une civilisation.", { station: 'etabli', stationTier: 1, ic: ['hammer', '#b98a55'] }),
+  B('fourneau', 'Fourneau', 'atelier', 'furnace', 2, 2, 'pierre:20 argile:10', 300, 4, 25, "Mange du minerai, recrache des lingots et de la suie.", { station: 'fourneau', stationTier: 1, light: 4, heat: 18, ic: ['fire', '#b3563a'] }),
+  B('forge', 'Forge', 'atelier', 'forge', 2, 2, 'pierre:24 brique:8 lingot_cuivre:4 bois:6', 350, 7, 40, "L'enclume réveille les voisins. C'est voulu.", { station: 'forge', stationTier: 1, light: 4, heat: 18, ic: ['hammer', '#8b9097'], ...job('forgeron', 'Forgeron', 'forge', 'clous:12', 'lingot_fer:1') }),
+  B('tannerie', 'Tannerie', 'atelier', 'tannery', 2, 2, 'bois:12 pierre:6 corde:2', 200, 4, 25, "À bâtir sous le vent, par respect.", { station: 'tannerie', stationTier: 1, ic: ['leather', '#8b5a33'], ...job('tanneur', 'Tanneur', 'couture', 'cuir:2', 'peau:4') }),
+  B('metier', 'Métier à tisser', 'atelier', 'loom', 2, 1, 'planche:12 corde:3', 180, 4, 25, "Clac, clac, clac. On s'y fait.", { station: 'metier', stationTier: 1, ic: ['cloth', '#d8cdb0'], ...job('tisserand', 'Tisserand', 'couture', 'toile:3', 'lin:7') }),
+  B('cuisine', 'Cuisine', 'atelier', 'kitchen', 2, 1, 'planche:8 pierre:12 brique:4', 220, 5, 25, "Là où le navet devient presque une bonne nouvelle.", { station: 'cuisine', stationTier: 1, heat: 12, light: 3, ic: ['stew', '#b98a3c'], ...job('cuisinier', 'Cuisinier', 'cuisine', 'pain:4', 'farine:6') }),
+  B('alambic', 'Alambic', 'atelier', 'alembic', 1, 1, 'lingot_cuivre:4 brique:4 planche:4', 160, 6, 30, "Goutte à goutte, la patience devient remède.", { station: 'alambic', stationTier: 1, reqLevel: 3, ic: ['potion', '#7b5bc4'] }),
+  B('moulin', 'Moulin', 'atelier', 'mill', 3, 3, 'planche:24 pierre:30 clous:16 corde:4', 600, 14, 60, "Il tourne, et le pays te regarde autrement.", { station: 'moulin', stationTier: 1, reqLevel: 4, ic: ['flour', '#efe6cf'], ...job('meunier', 'Meunier', 'agriculture', 'farine:8', 'ble:8') }),
+  // ----- Habitat -----
+  B('sol_bois', 'Plancher', 'habitat', 'floor_wood', 1, 1, 'planche:2', 80, 0, 1, "Les pieds au sec.", { floor: true, solid: false, ic: ['plank', '#b98a55'] }),
+  B('sol_pierre', 'Dallage', 'habitat', 'floor_stone', 1, 1, 'pierre:3', 160, 0, 1, "Froid, net, durable.", { floor: true, solid: false, ic: ['stone', '#8f8d86'] }),
+  B('mur_bois', 'Mur de bois', 'habitat', 'wall_wood', 1, 1, 'bois:2', 160, 0, 2, "Arrête le vent et les curieux.", { ic: ['wall', '#8a6238'] }),
+  B('mur_pierre', 'Mur de pierre', 'habitat', 'wall_stone', 1, 1, 'pierre:5 argile:1', 420, 1, 4, "Arrête à peu près tout le reste.", { reqLevel: 3, ic: ['wall', '#8f8d86'] }),
+  B('porte_bois', 'Porte de bois', 'habitat', 'door_wood', 1, 1, 'planche:4 corde:1', 130, 0, 3, "À fermer derrière soi, merci.", { door: true, ic: ['plank', '#7d5531'] }),
+  B('porte_pierre', 'Porte ferrée', 'habitat', 'door_stone', 1, 1, 'planche:6 clous:8 lingot_fer:1', 380, 1, 6, "Les loups frappent. Elle ne répond pas.", { door: true, reqLevel: 5, ic: ['plank', '#5c6b7a'] }),
+  B('coffre', 'Coffre', 'habitat', 'chest', 1, 1, 'planche:6', 120, 1, 6, "Vingt cases pour les choses dont on aura besoin un jour.", { storage: 20, ic: ['plank', '#a57c44'] }),
+  B('grand_coffre', 'Grand coffre', 'habitat', 'bigchest', 2, 1, 'planche:16 clous:10', 260, 3, 14, "Quarante cases. On y a déjà perdu un oncle.", { storage: 40, reqLevel: 4, ic: ['plank', '#7d5531'] }),
+  B('lit', 'Lit', 'habitat', 'bed', 1, 2, 'planche:8 toile:2 fibre:8', 120, 3, 14, "On s'y lève moins cassé que la veille.", { beds: 1, ic: ['cloth', '#b5564a'] }),
+  B('chaumiere', 'Chaumière', 'habitat', 'house', 4, 3, 'bois:24 planche:16 roseau:20 pierre:12', 700, 10, 60, "Deux couchages pour des villageois. Le toit fume, c'est normal.", { beds: 2, reqRank: 1, light: 3, ic: ['wall', '#c2a569'] }),
+  B('maison_longue', 'Maison longue', 'habitat', 'longhouse', 6, 4, 'bois:40 planche:40 pierre:40 clous:30 roseau:30', 1300, 22, 120, "Cinq couchages, une grande table, des disputes de famille.", { beds: 5, reqRank: 2, light: 4, ic: ['wall', '#8a6238'] }),
+  B('manoir', 'Manoir', 'habitat', 'manor', 7, 5, 'pierre:160 bois_dur:20 brique:60 clous:60 etoffe:4 lingot_acier:8', 3500, 70, 400, "Des fenêtres. Des vraies. Quatre couchages et une place pour ton nom.", { beds: 4, reqRank: 4, light: 6, heat: 10, ic: ['wall', '#b3563a'] }),
+  // ----- Production -----
+  B('champ', 'Parcelle', 'production', 'farmplot', 2, 2, 'branche:4 pierre:2', 60, 1, 6, "Une graine, de l'eau chaque jour, et de la patience.", { solid: false, farm: true, ic: ['wheat', '#d9b44a'] }),
+  B('cabane_bucheron', 'Cabane de bûcheron', 'production', 'woodcutter', 3, 2, 'bois:20 planche:8', 400, 6, 35, "Un villageois y fournit du bois chaque jour.", { reqRank: 1, ic: ['axe', '#8b9097'], ...job('bucheron', 'Bûcheron', 'bucheronnage', 'bois:12 branche:4') }),
+  B('carriere', 'Carrière', 'production', 'quarry', 3, 3, 'bois:16 pierre:16 corde:4', 500, 7, 40, "Un villageois y tire de la pierre, et parfois de l'argile.", { reqRank: 1, ic: ['pickaxe', '#8f8d86'], ...job('carrier', 'Carrier', 'minage', 'pierre:12 argile:4') }),
+  B('puits_mine', 'Puits de mine', 'production', 'quarry', 3, 3, 'planche:24 pierre:30 clous:20 corde:6', 700, 14, 80, "Descendre pauvre, remonter noir. Rapporte fer et houille.", { reqRank: 3, ic: ['ore', '#7c5a50'], ...job('mineur', 'Mineur', 'minage', 'minerai_fer:5 charbon:4', 'viande_cuite:1') }),
+  B('loge_chasse', 'Loge de chasse', 'production', 'hunterlodge', 3, 2, 'bois:18 peau:4 corde:2', 400, 7, 40, "Un villageois en rapporte viande, peaux et histoires exagérées.", { reqRank: 1, ic: ['bow', '#a57c44'], ...job('chasseur', 'Chasseur', 'chasse', 'viande_crue:4 peau:2 plume:3') }),
+  B('hutte_pecheur', 'Hutte de pêcheur', 'production', 'hunterlodge', 3, 2, 'bois:14 roseau:16 corde:3', 350, 6, 35, "Pas besoin d'être au bord de l'eau, mais ça aide à y croire.", { reqRank: 1, ic: ['fish', '#7fa0b0'], ...job('pecheur', 'Pêcheur', 'peche', 'poisson:5') }),
+  B('grange', 'Grange', 'production', 'barn', 4, 3, 'bois:30 planche:20 clous:12', 800, 10, 60, "Un paysan y engrange blé, orge et lin. Trente cases de réserve.", { storage: 30, reqRank: 2, ic: ['wheat', '#bf9d4e'], ...job('paysan', 'Paysan', 'agriculture', 'ble:8 orge:4 lin:4') }),
+  B('poulailler', 'Poulailler', 'production', 'henhouse', 2, 2, 'planche:12 fibre:12 plume:4', 200, 4, 25, "Des œufs, des plumes, et un réveil dont personne ne voulait.", { ic: ['egg', '#eee2c9'], ...job('fermier', 'Volailler', 'agriculture', 'oeuf:5 plume:3', 'orge:1') }),
+  B('marche', 'Étal de marché', 'production', 'market', 3, 2, 'planche:20 toile:4 clous:12', 350, 12, 60, "Un colporteur y troque tes surplus contre du sel et de l'outillage.", { reqRank: 2, ic: ['coin', '#f0c544'], ...job('colporteur', 'Colporteur', 'commerce', 'sel:4 corde:3 clous:6', 'planche:4') }),
+  // ----- Défense -----
+  B('palissade', 'Palissade', 'defense', 'palisade', 1, 1, 'bois:2 branche:1', 260, 0, 2, "Des pieux serrés et une idée claire de chez-soi.", { ic: ['wall', '#6b4a2b'] }),
+  B('portail', 'Portail', 'defense', 'gate', 2, 1, 'planche:10 corde:3', 340, 2, 10, "Assez large pour une charrette ou une mauvaise nouvelle.", { door: true, ic: ['wall', '#a57c44'] }),
+  B('pieux', 'Pieux affûtés', 'defense', 'spikes', 1, 1, 'branche:6', 80, 0, 3, "Ne pas s'asseoir.", { solid: false, spikes: { dmg: 8 }, ic: ['trap', '#8a6238'] }),
+  B('tour_guet', 'Tour de guet', 'defense', 'tower', 2, 2, 'bois:24 planche:12 corde:4', 600, 9, 50, "Tire sur ce qui approche avec de mauvaises intentions.", { tower: { range: 9, dmg: 10, interval: 1.5 }, light: 5, reqLevel: 4, ic: ['eye', '#b98a55'] }),
+  B('tour_baliste', 'Tour à baliste', 'defense', 'tower', 2, 2, 'pierre:50 bois_dur:6 lingot_acier:4 corde:6', 1400, 18, 110, "Pour les visiteurs qui n'ont pas compris la palissade.", { tower: { range: 12, dmg: 32, interval: 2 }, light: 5, reqRank: 3, ic: ['crossbow', '#8f8d86'] }),
+  // ----- Décor -----
+  B('torche_plantee', 'Torche plantée', 'decor', 'torchpost', 1, 1, 'branche:2 fibre:2 resine:1', 40, 1, 2, "La nuit recule de quelques pas.", { light: 6, ic: ['torch', '#e8963a'] }),
+  B('brasero', 'Brasero', 'decor', 'torchpost', 1, 1, 'lingot_fer:2 charbon:4', 160, 3, 10, "Chaleur et lumière pour la cour et les factionnaires.", { light: 8, heat: 20, ic: ['fire', '#e07a35'] }),
+  B('table', 'Table', 'decor', 'table', 2, 1, 'planche:6', 80, 2, 5, "On y mange, on y signe, on y dort parfois.", { ic: ['plank', '#a57c44'] }),
+  B('chaise', 'Chaise', 'decor', 'chair', 1, 1, 'planche:3', 40, 1, 3, "Trois pieds sur quatre touchent le sol.", { solid: false, ic: ['plank', '#c2a569'] }),
+  B('banniere', 'Bannière', 'decor', 'banner', 1, 1, 'toile:3 branche:2', 60, 6, 15, "Tes couleurs. À toi de leur donner un sens.", { ic: ['cloth', '#b5343a'] }),
+]);

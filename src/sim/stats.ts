@@ -1,0 +1,111 @@
+/** Statistiques dérivées, expérience, pratiques, attributs et compétences apprises. */
+import type { AttrKey, Derived, ItemDef, ItemStack, ModKey, ProfId, Result, SkillDef, StatMods } from '../core/types';
+import type { Sim } from './game';
+
+export const ATTRS: AttrKey[] = ['str', 'dex', 'int', 'vit', 'spi'];
+export const MODS: ModKey[] = ['str', 'dex', 'int', 'vit', 'spi', 'hpMax', 'staMax', 'manaMax', 'hpRegen', 'staRegen', 'manaRegen', 'armor', 'resFeu', 'resGivre', 'resPoison', 'dmgFlat', 'dmgPct', 'meleePct', 'rangedPct', 'spellPct', 'critPct', 'critDmgPct', 'atkSpeedPct', 'cdrPct', 'moveSpeedPct', 'dodgePct', 'blockPct', 'lifestealPct', 'harvestPct', 'craftQualityPct', 'carry', 'xpPct', 'goldPct', 'pricePct', 'warmth', 'hungerPct', 'thirstPct'];
+export const LEVEL_MAX = 60, PROF_MAX = 30;
+export const xpFor = (n: number) => Math.round(60 * Math.pow(n, 1.55));
+export const profXpFor = (lvl: number) => Math.round(22 * Math.pow(Math.max(1, lvl), 1.45));
+
+export const num = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+export function addMods(acc: Record<ModKey, number>, m: StatMods | undefined, k = 1) { if (m) for (const key in m) acc[key as ModKey] += num(m[key as ModKey]) * k; }
+
+/** Mods réels d'un objet : base x qualité (les malus ne sont pas amplifiés) + affixes. */
+export function itemMods(def: ItemDef | undefined, s: ItemStack): StatMods {
+  const out: StatMods = {}, q = s.quality ?? 1;
+  if (def?.equip) for (const k in def.equip.mods) { const v = num(def.equip.mods[k as ModKey]); out[k as ModKey] = v > 0 ? Math.round(v * q * 10) / 10 : v; }
+  if (s.mods) for (const k in s.mods) out[k as ModKey] = Math.round((num(out[k as ModKey]) + num(s.mods[k as ModKey])) * 10) / 10;
+  return out;
+}
+export function weaponDamage(def: ItemDef | undefined, s: ItemStack): [number, number] | null {
+  if (!def?.weapon) return null; const q = s.quality ?? 1;
+  return [Math.max(1, Math.round(def.weapon.min * q)), Math.max(1, Math.round(def.weapon.max * q))];
+}
+
+export const FIST: NonNullable<ItemDef['weapon']> = { style: 'melee', min: 2, max: 4, interval: 0.6, range: 1.3, arc: 90 };
+export function activeWeapon(g: Sim): { def: ItemDef | null; stack: ItemStack | null; w: NonNullable<ItemDef['weapon']> } {
+  const s = g.state.player.equip.arme; const d = s ? g.content.items[s.id] : undefined;
+  if (s && d?.weapon && (s.dur === undefined || s.dur > 0)) return { def: d, stack: s, w: d.weapon };
+  return { def: null, stack: null, w: FIST };
+}
+
+/** Malus de besoins : 0 (comblé) à 1 (à zéro), progressif sous 25. */
+export const lack = (v: number) => Math.max(0, Math.min(1, (25 - v) / 25));
+/** Surcharge : 1 jusqu'à 100 % de la charge, puis chute linéaire, quasi immobile à 150 %. */
+export const loadFactor = (weight: number, carry: number) => Math.max(0.06, Math.min(1, 1 - (weight / Math.max(1, carry) - 1) * 1.88));
+
+export function computeDerived(g: Sim): Derived {
+  const p = g.state.player, c = g.content, a = {} as Record<ModKey, number>;
+  for (const k of MODS) a[k] = 0;
+  for (const k of ATTRS) a[k] = p.attrs[k];
+  for (const s of Object.values(p.equip)) if (s && !(s.dur !== undefined && s.dur <= 0)) addMods(a, itemMods(c.items[s.id], s));
+  for (const id in p.skills) { const sk = c.skills[id]; if (sk?.kind === 'passif') addMods(a, sk.mods, p.skills[id]); }
+  for (const id in p.profs) addMods(a, c.profs[id as ProfId]?.perLevel, p.profs[id as ProfId].level - 1);
+  for (const b of p.buffs) addMods(a, b.mods);
+  for (const r of c.ranks) if (r.rank === p.rank) addMods(a, r.mods);
+  const { str, dex, int, vit, spi } = a;
+  a.hpMax += 72 + vit * 6 + (p.level - 1) * 8; a.staMax += 78 + vit * 2; a.manaMax += 20 + int * 4 + (p.level - 1) * 2;
+  a.hpRegen += 0.25 + spi * 0.03; a.staRegen += 13 + spi * 0.2; a.manaRegen += 0.8 + spi * 0.1;
+  a.meleePct += str * 1.3; a.rangedPct += dex * 1.3; a.spellPct += int * 1.5;
+  a.critPct += 4 + dex * 0.2; a.critDmgPct += 50; a.atkSpeedPct += dex * 0.3; a.moveSpeedPct += dex * 0.1; a.carry += 60 + str * 3;
+  for (const k of ['resFeu', 'resGivre', 'resPoison'] as const) a[k] = Math.min(75, a[k] + spi * 0.4);
+  // besoins : malus progressifs, visibles dans la fiche
+  const hun = lack(p.hunger), thi = lack(p.thirst), ene = lack(p.energy), col = lack(p.warmth);
+  a.moveSpeedPct -= 12 * hun + 12 * thi + 18 * ene + 12 * col; a.dmgPct -= 15 * hun + 10 * ene + 10 * col; a.staRegen *= 1 - 0.35 * thi - 0.35 * ene; a.hpRegen *= 1 - Math.max(hun, thi);
+  a.dodgePct = Math.min(45, a.dodgePct); a.cdrPct = Math.min(50, a.cdrPct); a.blockPct = Math.min(70, a.blockPct); a.critPct = Math.min(75, a.critPct); a.armor = Math.max(0, a.armor);
+  a.hpMax = Math.max(1, Math.round(a.hpMax)); a.staMax = Math.max(10, Math.round(a.staMax)); a.manaMax = Math.max(0, Math.round(a.manaMax)); a.carry = Math.max(10, Math.round(a.carry));
+  const { w, stack, def } = activeWeapon(g); const base = stack && def ? weaponDamage(def, stack)! : [w.min, w.max];
+  const k = 1 + (a.dmgPct + (w.style === 'melee' ? a.meleePct : w.style === 'tir' ? a.rangedPct : a.spellPct)) / 100;
+  return { ...a, minDmg: Math.max(1, Math.round((base[0] + a.dmgFlat) * k)), maxDmg: Math.max(1, Math.round((base[1] + a.dmgFlat) * k)), atkInterval: Math.max(0.15, w.interval / Math.max(0.3, 1 + a.atkSpeedPct / 100)), range: w.range, moveSpeed: Math.max(1.4, 4.3 * (1 + a.moveSpeedPct / 100)) * loadFactor(p.weight, a.carry) };
+}
+
+/** Recalcule poids, statistiques et bornes. */
+export function recalc(g: Sim) {
+  const p = g.state.player; let w = 0;
+  for (const s of p.inv) if (s) w += (g.content.items[s.id]?.weight ?? 0) * s.qty;
+  for (const s of Object.values(p.equip)) if (s) w += (g.content.items[s.id]?.weight ?? 0) * 0.5;
+  p.weight = Math.round(w * 10) / 10;
+  p.derived = computeDerived(g); const d = p.derived, old = p.hpMax;
+  p.hpMax = d.hpMax; if (old > 0 && d.hpMax > old && p.hp > 0) p.hp *= d.hpMax / old;
+  p.hp = Math.min(p.hp, p.hpMax); p.stamina = Math.min(p.stamina, d.staMax); p.mana = Math.min(p.mana, d.manaMax);
+}
+
+export function gainXp(g: Sim, n: number, x?: number, y?: number) {
+  const p = g.state.player; if (n <= 0 || p.level >= LEVEL_MAX) return;
+  const v = Math.max(1, Math.round(n * (1 + p.derived.xpPct / 100))); p.xp += v;
+  if (v >= 4) g.emit({ type: 'text', x: x ?? p.x, y: (y ?? p.y) - 0.8, msg: `+${v} XP`, color: '#c9a3ff' });
+  while (p.xp >= p.xpNext && p.level < LEVEL_MAX) {
+    p.xp -= p.xpNext; p.level++; p.xpNext = xpFor(p.level); p.attrPoints += 3; p.skillPoints++;
+    recalc(g); if (!g.state.over) { p.hp = p.hpMax; p.mana = p.derived.manaMax; p.stamina = p.derived.staMax; }
+    g.emit({ type: 'levelup', level: p.level }); g.emit({ type: 'fx', kind: 'levelup', x: p.x, y: p.y, r: 2 }); g.sfx('levelup');
+    g.toast(`Niveau ${p.level} atteint : 3 points d'attribut et 1 point de compétence.`, 'bon');
+  }
+  if (p.level >= LEVEL_MAX) p.xp = 0;
+  g.changed();
+}
+export function gainProf(g: Sim, id: ProfId, n: number) {
+  const s = g.state.player.profs[id]; if (!s || n <= 0 || s.level >= PROF_MAX) return; s.xp += n;
+  while (s.xp >= s.next && s.level < PROF_MAX) { s.xp -= s.next; s.level++; s.next = profXpFor(s.level); g.dirtyStats = true; g.toast(`${g.content.profs[id]?.name ?? id} : niveau ${s.level}.`, 'bon'); g.changed(); }
+}
+export const profLevel = (g: Sim, id: ProfId | undefined) => (id ? g.state.player.profs[id]?.level ?? 1 : 1);
+
+export function spendAttr(g: Sim, a: AttrKey): Result {
+  const p = g.state.player; if (p.attrPoints <= 0) return g.fail("Aucun point d'attribut disponible.");
+  p.attrPoints--; p.attrs[a]++; recalc(g); g.changed(); return { ok: true };
+}
+export function canLearn(g: Sim, id: string): Result {
+  const p = g.state.player, s: SkillDef | undefined = g.content.skills[id]; if (!s) return { ok: false, msg: 'Compétence inconnue.' };
+  if (s.cls !== p.cls) return { ok: false, msg: 'Cette compétence appartient à une autre classe.' };
+  if ((p.skills[id] ?? 0) >= s.maxRank) return { ok: false, msg: 'Rang maximal atteint.' };
+  if (p.level < s.reqLevel) return { ok: false, msg: `Niveau ${s.reqLevel} requis.` };
+  const miss = s.requires?.find(r => !p.skills[r]); if (miss) return { ok: false, msg: `Il faut d'abord apprendre « ${g.content.skills[miss]?.name ?? miss} ».` };
+  if (p.skillPoints <= 0) return { ok: false, msg: 'Aucun point de compétence disponible.' };
+  return { ok: true };
+}
+export function learnSkill(g: Sim, id: string): Result {
+  const r = canLearn(g, id); if (!r.ok) return g.fail(r.msg);
+  const p = g.state.player, s = g.content.skills[id]; p.skillPoints--; p.skills[id] = (p.skills[id] ?? 0) + 1;
+  if (s.kind === 'actif' && !p.skillbar.includes(id)) { const f = p.skillbar.indexOf(null); if (f >= 0) p.skillbar[f] = id; }
+  recalc(g); g.sfx('levelup'); g.changed(); return { ok: true, msg: `${s.name} : rang ${p.skills[id]}.` };
+}

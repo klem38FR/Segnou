@@ -1,0 +1,60 @@
+/** Carte et minicarte : bitmap 3 px par tuile, repeint tuile par tuile, zones inconnues en parchemin. */
+import { T, type IGame, type MapState } from '../core/types';
+import { FONT } from './fx';
+import { groundTones } from './tiles';
+import { Ctx, DYE, INK, TAU, hash, mkCanvas, poly, rgb, setLine, lineW, shade, ell, box } from './util';
+
+const K = 3;
+interface Base { cv: HTMLCanvasElement; img: ImageData; px: Uint32Array; seen: Uint8Array; season: string }
+const bases = new WeakMap<MapState, Base>();
+const u = (c: string) => { const v = rgb(c); return (255 << 24 | v[2] << 16 | v[1] << 8 | v[0]) >>> 0; };
+const EXTRA: Record<number, string> = { [T.WOODFLOOR]: '#a67d53', [T.HOUSEWALL]: '#5d4030', [T.BRIDGE]: '#8a6040', [T.CRYPTWALL]: '#3b3843', [T.ROOF]: DYE.tuile, [T.COBBLE]: '#b5aa95', [T.CRYPTFLOOR]: '#85868c' };
+let pals: Record<string, Uint32Array> = {}, parch: Uint32Array | null = null;
+function palette(season: string, theme?: string) { // 4 nuances par tuile, tirées vers le parchemin
+  const k = season + theme; if (pals[k]) return pals[k]; const g = groundTones(season as never, theme), o = new Uint32Array(32 * 4), wash = (c: string) => shade(c, 0.1);
+  for (let t = 0; t < 32; t++) { const h = EXTRA[t] ? [shade(EXTRA[t], -0.12), EXTRA[t], shade(EXTRA[t], 0.12)] : g[t]; if (h) { o[t * 4] = u(wash(h[0])); o[t * 4 + 1] = u(wash(h[1])); o[t * 4 + 2] = u(wash(h[2])); o[t * 4 + 3] = u(shade(h[0], -0.35)); } } return pals[k] = o;
+}
+function refresh(m: MapState, season: string): Base {
+  const W = m.w * K, H = m.h * K; let b = bases.get(m);
+  if (!b) { const cv = mkCanvas(W, H), img = cv.getContext('2d')!.createImageData(W, H); b = { cv, img, px: new Uint32Array(img.data.buffer), seen: new Uint8Array(m.w * m.h).fill(255), season }; bases.set(m, b); }
+  if (b.season !== season) { b.seen.fill(255); b.season = season; }
+  parch ??= Uint32Array.from({ length: 16 }, (_, i) => u(shade('#cdb68a', (i / 15 - 0.5) * 0.16)));
+  const pal = palette(season, m.theme), w = m.w, h = m.h, t = m.tiles, ex = m.explored, seen = b.seen; let x0 = w, x1 = -1, y0 = h, y1 = -1; const dirty: number[] = [];
+  for (let i = 0; i < seen.length; i++) { const v = ex[i] ? t[i] : 200; if (v !== seen[i]) { seen[i] = v; dirty.push(i); } }
+  if (!dirty.length) return b;
+  const todo = dirty.length > 6000 ? null : new Set<number>(); if (todo) for (const i of dirty) { todo.add(i); if (i % w) todo.add(i - 1); if (i % w < w - 1) todo.add(i + 1); if (i >= w) todo.add(i - w); if (i + w < seen.length) todo.add(i + w); }
+  const one = (i: number) => {
+    const x = i % w, y = (i - x) / w, v = seen[i]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    const n = [i % w ? seen[i - 1] : v, x < w - 1 ? seen[i + 1] : v, y ? seen[i - w] : v, y < h - 1 ? seen[i + w] : v];
+    for (let j = 0; j < K; j++) for (let q = 0; q < K; q++) {
+      const r = hash(x * K + q, y * K + j, 77); let c: number;
+      if (v === 200) c = parch![r * 16 | 0]; else {
+        let k = r < 0.18 ? 0 : r > 0.84 ? 2 : 1; const e = (q === 0 && n[0] !== v) || (q === 2 && n[1] !== v) || (j === 0 && n[2] !== v) || (j === 2 && n[3] !== v), nb = q === 0 ? n[0] : q === 2 ? n[1] : j === 0 ? n[2] : n[3];
+        if (v === T.FOREST) k = (q + j + x + y) % 3 === 0 ? 3 : k; else if (v === T.MOUNTAIN || v === T.CAVEWALL) k = n[3] !== v && j === 2 ? 3 : (q + x * 3) % 4 === j ? 2 : k; else if ((v === T.WATER || v === T.DEEP) && e && nb !== T.WATER && nb !== T.DEEP) k = 3; else if (v === T.MARSH && r > 0.7) k = 3;
+        if (e && nb === 200) k = 3; c = pal[v * 4 + k] || parch![0];
+      } b!.px[(y * K + j) * W + x * K + q] = c;
+    }
+  };
+  if (todo) todo.forEach(one); else for (let i = 0; i < seen.length; i++) one(i);
+  b.cv.getContext('2d')!.putImageData(b.img, 0, 0, x0 * K, y0 * K, (x1 - x0 + 1) * K, (y1 - y0 + 1) * K); return b;
+}
+export function drawMap(canvas: HTMLCanvasElement, game: IGame, opts: { cx: number; cy: number; tilesAcross: number; markers: boolean }): void {
+  const c = canvas.getContext('2d'); if (!c || !canvas.width) return; const st = game.state, m = st.map, W = canvas.width, H = canvas.height, s = W / opts.tilesAcross, d = W / (canvas.clientWidth || W), css = W / d;
+  const b = refresh(m, game.season()), ox = W / 2 - opts.cx * s, oy = H / 2 - opts.cy * s; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#c4ac7e'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = s < K; c.drawImage(b.cv, ox, oy, m.w * s, m.h * s); c.imageSmoothingEnabled = true;
+  const X = (x: number) => ox + x * s, Y = (y: number) => oy + y * s, vis = (x: number, y: number, p = 20) => X(x) > -p && X(x) < W + p && Y(y) > -p && Y(y) < H + p, big = css >= 320, lw = lineW(); setLine(1.3 * d);
+  const known = (x: number, y: number) => !!m.explored[(y | 0) * m.w + (x | 0)];
+  if (opts.markers) {
+    const q = Math.max(s, 2 * d); for (const e of m.structs) { if (!vis(e.x, e.y)) continue; const f = game.content.builds[e.def]; if (!f) continue; c.fillStyle = f.floor ? '#b08a5c' : f.solid ? '#5b2f24' : '#8a5a34'; c.fillRect(X(e.x), Y(e.y), Math.max(q, f.w * s), Math.max(q, f.h * s)); }
+    for (const v of m.villagers) if (vis(v.x, v.y)) ell(c, X(v.x), Y(v.y), 2.6 * d, 2.6 * d, '#7fb0d8', 0.8); for (const n of m.npcs) if (known(n.x, n.y) && vis(n.x, n.y)) ell(c, X(n.x), Y(n.y), 2.4 * d, 2.4 * d, '#f0d27a', 0.8);
+    for (const e of m.creatures) if ((e.boss || e.raid || e.ally) && e.hp > 0 && vis(e.x, e.y) && known(e.x, e.y)) ell(c, X(e.x), Y(e.y), (e.boss ? 4 : 2.6) * d, (e.boss ? 4 : 2.6) * d, e.ally ? '#8cc860' : '#d8402c', 0.9);
+    const label = (t: string, x: number, y: number, z: number) => { c.font = `600 ${z * d}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(243,230,196,.92)'; c.lineWidth = 3.6 * d; c.strokeText(t, x, y); c.fillStyle = INK; c.fillText(t, x, y); };
+    for (const p of m.portals) if (known(p.x, p.y) && vis(p.x, p.y)) { const x = X(Math.floor(p.x) + 0.5), y = Y(Math.floor(p.y) + 0.5), r = 5 * d; c.beginPath(); c.moveTo(x - r, y + r * 0.7); c.lineTo(x - r, y); c.arc(x, y, r, Math.PI, 0); c.lineTo(x + r, y + r * 0.7); c.closePath(); c.fillStyle = p.kind === 'sortie' ? '#f4e2a0' : '#33262a'; c.fill(); c.strokeStyle = p.kind === 'sortie' ? INK : '#f0e2bc'; c.lineWidth = 1.4 * d; c.stroke(); if (big && p.kind !== 'cave') label(p.label, x, y + 13 * d, 11); }
+    for (const p of m.places) { if (!p.known || !vis(p.x, p.y, 80)) continue; const x = X(p.x), y = Y(p.y), k = (big ? 1 : 0.75) * d; if (p.kind === 'ville') { for (const [a, w2, h2] of [[-6, 6, 9], [0, 7, 13], [6, 6, 8]]) { box(c, x + (a - w2 / 2) * k, y - h2 * k + 4 * k, w2 * k, h2 * k, '#e6d3a8'); poly(c, [x + (a - w2 / 2 - 1) * k, y - h2 * k + 4 * k, x + a * k, y - (h2 + 4) * k, x + (a + w2 / 2 + 1) * k, y - h2 * k + 4 * k], DYE.garance); } } else if (p.kind === 'comptoir') { poly(c, [x - 8 * k, y + 4 * k, x, y - 8 * k, x + 8 * k, y + 4 * k], DYE.ocre); poly(c, [x - 2.4 * k, y + 4 * k, x, y - 2 * k, x + 2.4 * k, y + 4 * k], '#4a2f22', 0); } else if (p.kind === 'depart') { ell(c, x, y, 5 * k, 5 * k, DYE.guede); ell(c, x, y, 2 * k, 2 * k, '#f0e2bc', 0); } else ell(c, x, y, 3.4 * k, 3.4 * k, '#33262a'); if (big) label(p.name, x, y + 15 * d, p.kind === 'ville' ? 14 : 12); }
+    // Domaine du joueur : bannière si des bâtiments existent
+    const f = m.structs.find(e => game.content.builds[e.def]?.sprite === 'banner'); if (f && vis(f.x, f.y)) { const x = X(f.x + 0.5), y = Y(f.y + 0.5); c.fillStyle = INK; c.fillRect(x - 0.7 * d, y - 14 * d, 1.6 * d, 14 * d); poly(c, [x + d, y - 14 * d, x + 9 * d, y - 11 * d, x + d, y - 7 * d], DYE.garance); }
+  }
+  const p = st.player, a = p.dir, r = (big ? 8 : 6.5) * d; c.save(); c.translate(X(p.x), Y(p.y)); c.rotate(a); poly(c, [r, 0, -r * 0.8, -r * 0.72, -r * 0.4, 0, -r * 0.8, r * 0.72], '#fff4d8', 1.3); poly(c, [r * 0.8, 0, -r * 0.6, r * 0.52, -r * 0.32, 0], DYE.garance, 0); c.restore();
+  // voile de vieux papier sur les bords
+  const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.72); g.addColorStop(0, 'rgba(90,58,30,0)'); g.addColorStop(1, 'rgba(90,58,30,.38)'); c.fillStyle = g; c.fillRect(0, 0, W, H); setLine(lw); void TAU;
+}
+export type { Ctx };

@@ -1,0 +1,193 @@
+/** Sac, équipement, objets, butin aléatoire, conteneurs. */
+import type { EquipSlot, ItemDef, ItemStack, ModKey, Rarity, Result, StatMods, StructState } from '../core/types';
+import type { Sim } from './game';
+import type { Rng } from './rng';
+import type { Dr } from './grid';
+import { gainXp, recalc } from './stats';
+import { plantSeed } from './build';
+
+export const INV_SIZE = 40, CRAFT_RADIUS = 12;
+type Bag = (ItemStack | null)[];
+const plain = (s: ItemStack) => s.dur === undefined && !s.rarity && !s.mods && !s.name && (s.quality === undefined || s.quality === 1);
+const same = (a: ItemStack, b: ItemStack) => a.id === b.id && plain(a) && plain(b);
+export const slotOf = (d: ItemDef | undefined): EquipSlot | null => d?.equip?.slot ?? (d?.weapon ? 'arme' : null);
+
+export function makeStack(g: Sim, id: string, qty = 1, quality?: number): ItemStack {
+  const d = g.content.items[id], s: ItemStack = { id, qty }; if (!d) return s;
+  if (d.durability) s.dur = d.durability;
+  if (quality !== undefined && slotOf(d)) s.quality = Math.round(Math.max(0.6, Math.min(1.6, quality)) * 100) / 100;
+  return s;
+}
+/** Ajoute à un conteneur ; renvoie la quantité qui n'a pas trouvé de place. */
+export function addTo(g: Sim, bag: Bag, s: ItemStack): number {
+  const max = plain(s) ? Math.max(1, g.content.items[s.id]?.stack ?? 1) : 1; let left = s.qty;
+  if (max > 1) for (const b of bag) if (b && left > 0 && b.qty < max && same(b, s)) { const n = Math.min(left, max - b.qty); b.qty += n; left -= n; }
+  for (let i = 0; i < bag.length && left > 0; i++) if (!bag[i]) { const n = Math.min(left, max); bag[i] = { ...s, qty: n, ...(s.mods ? { mods: { ...s.mods } } : {}) }; left -= n; }
+  return left;
+}
+export function countIn(bag: Bag, id: string): number { let n = 0; for (const s of bag) if (s?.id === id) n += s.qty; return n; }
+export function takeFrom(bag: Bag, id: string, qty: number): number {
+  let left = qty; for (let i = bag.length - 1; i >= 0 && left > 0; i--) { const s = bag[i]; if (s?.id !== id) continue; const n = Math.min(left, s.qty); s.qty -= n; left -= n; if (s.qty <= 0) bag[i] = null; }
+  return qty - left;
+}
+/** Donne au joueur ; le surplus tombe au sol. */
+export function give(g: Sim, s: ItemStack, quiet = false): void {
+  const p = g.state.player, left = addTo(g, p.inv, s), got = s.qty - left;
+  if (got > 0 && !quiet) g.emit({ type: 'text', x: p.x, y: p.y - 0.4, msg: `+${got} ${itemName(g, s)}`, color: '#f3e2b3' });
+  if (left > 0) { dropAt(g, p.x, p.y, { ...s, qty: left }, true); g.toast('Ton sac est plein : le surplus est posé au sol.', 'mauvais'); }
+  if (got > 0 && s.rarity && s.rarity !== 'commun' && !quiet) g.toast(`Obtenu : ${itemName(g, s)}.`, 'bon');
+  g.invChanged();
+}
+export function dropAt(g: Sim, x: number, y: number, item: ItemStack | null, noAuto = false, gold?: number, bag?: ItemStack[]) {
+  const a = g.rng.next() * 6.28, r = bag ? 0 : 0.25 + g.rng.next() * 0.4; let dx = x + Math.cos(a) * r, dy = y + Math.sin(a) * r;
+  if (g.ix.blocked(Math.floor(dx), Math.floor(dy))) { dx = x; dy = y; }
+  const d: Dr = { did: g.nextId(), x: dx, y: dy, item, t: 0 }; if (gold) d.gold = gold; if (noAuto) d.noAuto = true; if (bag) d.bag = bag;
+  g.state.map.drops.push(d);
+}
+
+export function chestsNear(g: Sim, x: number, y: number, r: number): StructState[] {
+  if (g.state.map.kind !== 'monde') return [];
+  return g.state.world.structs.filter(s => s.items && Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) <= r);
+}
+export function availCount(g: Sim, id: string): number {
+  const p = g.state.player; let n = countIn(p.inv, id); for (const s of chestsNear(g, p.x, p.y, CRAFT_RADIUS)) n += countIn(s.items!, id); return n;
+}
+export function takeAvail(g: Sim, id: string, qty: number) {
+  const p = g.state.player; let left = qty - takeFrom(p.inv, id, qty);
+  for (const s of chestsNear(g, p.x, p.y, CRAFT_RADIUS)) { if (left <= 0) break; left -= takeFrom(s.items!, id, left); }
+}
+
+export function itemName(g: Sim, s: ItemStack): string { return s.name ?? g.content.items[s.id]?.name ?? s.id; }
+
+const RAR: Record<Rarity, number> = { commun: 1, magique: 2.2, rare: 4.5, unique: 9 };
+export function stackValue(g: Sim, s: ItemStack): number {
+  const d = g.content.items[s.id]; if (!d) return 0; const wear = d.durability && s.dur !== undefined ? 0.4 + 0.6 * (s.dur / d.durability) : 1;
+  return d.value * RAR[s.rarity ?? 'commun'] * (s.quality ?? 1) * wear;
+}
+
+/** Pièce d'équipement aléatoire de palier donné, avec rareté, qualité et affixes. */
+export function genGear(g: Sim, tier: number, rng: Rng, minRarity: Rarity = 'commun', luck = 0): ItemStack | null {
+  const c = g.content, t = Math.max(0, Math.min(5, Math.round(tier)));
+  const bases = Object.values(c.items).filter(d => slotOf(d) && d.cat !== 'outil' && d.cat !== 'quete' && d.tier <= t && d.tier >= t - 2); if (!bases.length) return null;
+  const base = rng.weighted(bases.map(d => ({ d, weight: d.tier === t ? 4 : d.tier === t - 1 ? 2 : 1 })))!.d;
+  const roll = rng.next() - luck; let rarity: Rarity = roll < 0.03 ? 'unique' : roll < 0.13 ? 'rare' : roll < 0.45 ? 'magique' : 'commun';
+  const ord: Rarity[] = ['commun', 'magique', 'rare', 'unique']; if (ord.indexOf(rarity) < ord.indexOf(minRarity)) rarity = minRarity;
+  if (rarity === 'unique') { const u = Object.values(c.uniques).filter(u => c.items[u.base] && c.items[u.base].tier <= t && c.items[u.base].tier >= t - 2); if (u.length) return makeUnique(g, rng.pick(u).id); rarity = 'rare'; }
+  const s = makeStack(g, base.id, 1, rng.range(0.85, 1.25)); if (rarity === 'commun') return s;
+  return addAffixes(g, s, rarity, rng, t);
+}
+export function addAffixes(g: Sim, s: ItemStack, rarity: Rarity, rng: Rng, tier: number): ItemStack {
+  const d = g.content.items[s.id], slot = slotOf(d)!; const pool = g.content.affixes.filter(a => a.slots.includes(slot) && a.tier <= tier + 1);
+  const n = rarity === 'rare' ? rng.int(3, 4) : rng.int(1, 2), mods: StatMods = {}, used = new Set<ModKey>(); let pre = '', suf = '', np = 0, ns = 0;
+  const cap = rarity === 'rare' ? 2 : 1;
+  for (let k = 0; k < 40 && np + ns < n && pool.length; k++) {
+    const a = rng.pick(pool); if (used.has(a.mod) || (a.kind === 'prefixe' ? np : ns) >= cap) continue;
+    if (a.kind === 'prefixe') { np++; pre ||= a.name; } else { ns++; suf ||= a.name; }
+    used.add(a.mod); const v = rng.range(a.min, a.max); mods[a.mod] = Number.isInteger(a.min) && Number.isInteger(a.max) ? Math.round(v) : Math.round(v * 10) / 10;
+  }
+  if (!used.size) return s;
+  if (pre && /^\S+s\b/.test(d.name) && !/[sx]$/.test(pre)) pre += 's'; // bottes solides, braies souples
+  s.rarity = rarity; s.mods = mods; s.name = [d.name, pre, suf].filter(Boolean).join(' '); return s;
+}
+export function makeUnique(g: Sim, uid: string): ItemStack {
+  const u = g.content.uniques[uid]; const s = makeStack(g, u.base, 1, 1.15); s.rarity = 'unique'; s.name = u.name; s.mods = { ...u.mods }; return s;
+}
+
+// ---------- API ----------
+export function moveItem(g: Sim, from: number, to: number) {
+  const inv = g.state.player.inv; if (from === to || from < 0 || to < 0 || from >= inv.length || to >= inv.length) return; const a = inv[from], b = inv[to]; if (!a) return;
+  const max = g.content.items[a.id]?.stack ?? 1;
+  if (b && same(a, b) && b.qty < max) { const n = Math.min(a.qty, max - b.qty); b.qty += n; a.qty -= n; if (!a.qty) inv[from] = null; } else { inv[to] = a; inv[from] = b; }
+  g.invChanged();
+}
+export function splitItem(g: Sim, i: number): Result {
+  const inv = g.state.player.inv, s = inv[i]; if (!s || s.qty < 2) return g.fail('Rien à séparer.'); const f = inv.indexOf(null); if (f < 0) return g.fail('Ton sac est plein.');
+  const n = Math.floor(s.qty / 2); s.qty -= n; inv[f] = { ...s, qty: n }; g.invChanged(); return { ok: true };
+}
+export function dropItem(g: Sim, i: number, qty?: number): Result {
+  const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); if (g.content.items[s.id]?.cat === 'quete') return g.fail('Cet objet est trop précieux pour être abandonné.');
+  const n = Math.max(1, Math.min(s.qty, Math.floor(qty ?? s.qty))); dropAt(g, p.x, p.y, { ...s, qty: n }, true); s.qty -= n; if (s.qty <= 0) p.inv[i] = null; g.invChanged(); return { ok: true };
+}
+const CATS = ['arme', 'bouclier', 'armure', 'bijou', 'munition', 'outil', 'potion', 'nourriture', 'livre', 'quete', 'graine', 'composant', 'ressource'];
+export function sortInv(g: Sim) {
+  const p = g.state.player, all = p.inv.filter((s): s is ItemStack => !!s), out: Bag = new Array(p.inv.length).fill(null);
+  all.sort((a, b) => { const x = g.content.items[a.id], y = g.content.items[b.id]; return CATS.indexOf(x?.cat ?? '') - CATS.indexOf(y?.cat ?? '') || (y?.tier ?? 0) - (x?.tier ?? 0) || a.id.localeCompare(b.id) || b.qty - a.qty; });
+  for (const s of all) addTo(g, out, s); p.inv = out; g.invChanged();
+}
+const ATTR_NAME: Record<string, string> = { str: 'de Force', dex: 'de Dextérité', int: "d'Intelligence", vit: 'de Vitalité', spi: "d'Esprit" };
+export function equipItem(g: Sim, i: number, fromHot = false): Result {
+  const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); const d = g.content.items[s.id], slot = slotOf(d); if (!d || !slot) return g.fail("Cet objet ne s'équipe pas.");
+  if (d.equip?.reqLevel && p.level < d.equip.reqLevel) return g.fail(`Niveau ${d.equip.reqLevel} requis.`);
+  for (const k in d.equip?.reqAttr) { const need = d.equip!.reqAttr![k as 'str']!; if (p.derived[k as 'str'] < need) return g.fail(`Il faut ${need} points ${ATTR_NAME[k]}.`); }
+  const w = p.equip.arme; const other: EquipSlot | null = slot === 'arme' && d.weapon?.twoHanded && p.equip.bouclier ? 'bouclier' : slot === 'bouclier' && w && g.content.items[w.id]?.weapon?.twoHanded ? 'arme' : null;
+  if (other && p.equip[slot] && !p.inv.includes(null)) return g.fail('Ton sac est plein.');
+  const old = p.equip[slot] ?? null; p.equip[slot] = s.qty > 1 ? { ...s, qty: 1 } : s;
+  if (s.qty > 1) { s.qty--; if (old) give(g, old, true); } else p.inv[i] = old;
+  if (other) { const o = p.equip[other]!; delete p.equip[other]; give(g, o, true); }
+  // l'arme choisie dans le sac prend la case active : sinon le premier coup ressortirait l'ancienne
+  if (slot === 'arme' && !fromHot) { const h = p.hotbar[p.activeHot], hd = h ? g.content.items[h] : undefined; if (h !== s.id && (!h || (hd?.weapon && !hd.tool))) { const j = p.hotbar.indexOf(s.id); if (j >= 0) p.activeHot = j; else p.hotbar[p.activeHot] = s.id; } }
+  g.sfx('open'); g.invChanged(); return { ok: true };
+}
+export function unequip(g: Sim, slot: EquipSlot): Result {
+  const p = g.state.player, s = p.equip[slot]; if (!s) return g.fail('Rien à retirer.'); const f = p.inv.indexOf(null); if (f < 0) return g.fail('Ton sac est plein.');
+  p.inv[f] = s; delete p.equip[slot]; g.invChanged(); return { ok: true };
+}
+export function useItem(g: Sim, i: number): Result {
+  const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); const d = g.content.items[s.id]; if (!d) return g.fail('Objet inconnu.');
+  if (g.state.over) return g.fail('Tu es à terre.');
+  if (slotOf(d) && !d.use && !d.tool) return equipItem(g, i);
+  if (d.tool) { let k = p.hotbar.indexOf(s.id); if (k < 0) { k = p.hotbar.indexOf(null); if (k < 0) k = p.activeHot; p.hotbar[k] = s.id; } p.activeHot = k; g.changed(); return { ok: true, msg: `${d.name} en main.` }; }
+  if (d.seed) return plantSeed(g, d.id);
+  const u = d.use; if (!u) return g.fail("Cet objet ne s'utilise pas directement.");
+  if (u.learnRecipe) {
+    if (p.recipes.includes(u.learnRecipe)) return g.fail('Tu connais déjà cette recette.');
+    g.learnRecipe(u.learnRecipe);
+  }
+  const up = (k: 'hunger' | 'thirst' | 'energy' | 'warmth', v?: number) => { if (v) p[k] = Math.max(0, Math.min(100, p[k] + v)); };
+  up('hunger', u.hunger); up('thirst', u.thirst); up('energy', u.energy); up('warmth', u.warmth);
+  if (u.hp) g.healPlayer(u.hp); if (u.mana) p.mana = Math.max(0, Math.min(p.derived.manaMax, p.mana + u.mana)); if (u.stamina) p.stamina = Math.max(0, Math.min(p.derived.staMax, p.stamina + u.stamina));
+  if (u.cure) p.statuses = p.statuses.filter(t => !u.cure!.includes(t.id));
+  if (u.buff) g.addBuff({ name: u.buff.name, t: u.buff.duration, duration: u.buff.duration, mods: u.buff.mods });
+  s.qty--; if (s.qty <= 0) p.inv[i] = null; if (u.xp) gainXp(g, u.xp);
+  g.sfx((u.thirst ?? 0) > (u.hunger ?? 0) || d.cat === 'potion' ? 'drink' : d.cat === 'livre' ? 'open' : 'eat'); g.invChanged(); return { ok: true };
+}
+export function useHotbar(g: Sim, slot: number): Result {
+  if (g.state.paused) return g.fail('Impossible en pause : reprends la partie.');
+  const p = g.state.player; if (slot < 0 || slot >= p.hotbar.length) return g.fail('Emplacement invalide.'); const id = p.hotbar[slot];
+  if (!id) { p.activeHot = slot; g.changed(); return { ok: true }; }
+  const d = g.content.items[id]; if (!d) { p.hotbar[slot] = null; return g.fail('Objet inconnu.'); }
+  if (slotOf(d) || d.tool || (d.light && !d.use)) {
+    if (slotOf(d) && !d.tool && p.equip[slotOf(d)!]?.id !== id) { const i = bestIndex(g, id); if (i < 0) return g.fail(`Tu n'as plus : ${d.name}.`); const r = equipItem(g, i, true); if (!r.ok) return r; }
+    p.activeHot = slot; g.changed(); return { ok: true };
+  }
+  const i = p.inv.findIndex(s => s?.id === id); if (i < 0) return g.fail(`Tu n'as plus : ${d.name}.`);
+  return useItem(g, i);
+}
+function bestIndex(g: Sim, id: string): number { let b = -1, v = -1; g.state.player.inv.forEach((s, i) => { if (s?.id === id) { const x = stackValue(g, s); if (x > v) { v = x; b = i; } } }); return b; }
+
+export function repairItem(g: Sim, i: number): Result {
+  const p = g.state.player, s = p.inv[i], d = s && g.content.items[s.id]; if (!s || !d) return g.fail('Emplacement vide.');
+  if (!d.durability || s.dur === undefined) return g.fail("Cet objet ne s'use pas."); if (s.dur >= d.durability) return g.fail('Cet objet est en parfait état.');
+  if (!g.nearbyStations().some(t => t === 'etabli' || t === 'forge')) return g.fail('Il faut un établi ou une forge à proximité.');
+  const cost = repairCost(g, s); for (const c of cost) if (availCount(g, c.id) < c.qty) return g.fail(`Il manque : ${g.content.items[c.id]?.name ?? c.id} (${availCount(g, c.id)}/${c.qty}).`);
+  for (const c of cost) takeAvail(g, c.id, c.qty); s.dur = d.durability; g.sfx('craft'); g.invChanged(); return { ok: true, msg: `${itemName(g, s)} : réparé.` };
+}
+export function repairCost(g: Sim, s: ItemStack): { id: string; qty: number }[] {
+  const d = g.content.items[s.id], r = g.content.recipes.find(r => r.out.id === s.id); const miss = 1 - (s.dur ?? 0) / (d.durability ?? 1);
+  if (r) return r.in.slice(0, 2).map(c => ({ id: c.id, qty: Math.max(1, Math.floor(c.qty * 0.5 * miss)) }));
+  // objet sans recette : on emprunte la matière d'une recette du même emplacement et du même palier
+  const alt = g.content.recipes.find(r => { const o = g.content.items[r.out.id]; return o && slotOf(o) === slotOf(d) && o.tier === d.tier; }) ?? g.content.recipes.find(r => !!slotOf(g.content.items[r.out.id]));
+  return alt ? [{ id: alt.in[0].id, qty: Math.max(1, Math.floor(alt.in[0].qty * 0.5 * miss)) }] : [];
+}
+/** Use un objet équipé ou un outil ; prévient quand il casse. */
+export function wear(g: Sim, s: ItemStack | null | undefined, n = 1) {
+  if (!s || s.dur === undefined || s.dur <= 0) return; s.dur = Math.max(0, s.dur - n);
+  if (s.dur <= 0) { g.toast(`${itemName(g, s)} : hors d'usage. Répare à l'établi ou à la forge.`, 'mauvais'); g.sfx('break'); g.dirtyStats = true; g.changed(); }
+}
+export function transfer(g: Sim, sid: number, dir: 'versCoffre' | 'versSac', index: number): Result {
+  const st = g.state.world.structs.find(s => s.sid === sid), p = g.state.player; if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.state.map !== g.state.world || g.distStruct(st) > 6) return g.fail('Le coffre est trop loin.');
+  const src = dir === 'versCoffre' ? p.inv : st.items, dst = dir === 'versCoffre' ? st.items : p.inv, s = src[index]; if (!s) return g.fail('Emplacement vide.');
+  if (dir === 'versCoffre' && g.content.items[s.id]?.cat === 'quete') return g.fail('Garde cet objet sur toi.');
+  const left = addTo(g, dst, s); if (left === s.qty) return g.fail(dir === 'versCoffre' ? 'Le coffre est plein.' : 'Ton sac est plein.');
+  if (left > 0) s.qty = left; else src[index] = null; g.invChanged(); return { ok: true };
+}

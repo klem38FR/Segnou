@@ -1,0 +1,223 @@
+/** Rendu Canvas 2D de Sègnou : orchestrateur (caméra, tri, caches, lumière, météo). */
+import { T, type Actor, type CreatureState, type EnemyDef, type Ghost, type IGame, type IRenderer, type IconSpec, type InteractTarget, type ItemStack, type MapState, type NodeState, type SpriteLook, type StatusId, type StructState } from '../core/types';
+import { drawHuman, viewOf, type HumanOpts, type View } from './characters';
+import { CREATURE_BOX, FLYERS, drawCreature, isHumanoid } from './creatures';
+import { FONT, Fx } from './fx';
+import { drawHeld, drawIcon, HELD } from './icons';
+import { NODE_BOX, SWAY, TREES, drawDecor, drawFishSpot, drawNode, drawPortal } from './props';
+import { FLAT, STRUCT_UP, WALLISH, drawCrop, drawStruct, drawStructAnim, smokeAt } from './structs';
+import { Terrain } from './tiles';
+import { Ctx, DYE, INK, TAU, clamp, ell, flame, hash, ink, lerp, limb, ln, mkCanvas, poly, rgb, rgba, setLine, shade, strHash } from './util';
+
+export { drawIcon } from './icons';
+export { drawCharacter } from './characters';
+export { drawMap } from './map';
+
+interface Spr { cv: HTMLCanvasElement; ax: number; ay: number; px: number }
+const RAR: Record<string, string> = { magique: '#6fa3e8', rare: '#f0cc4a', unique: '#f0823a' };
+const STAT_ICON: Record<StatusId, IconSpec> = { brulure: { shape: 'fire', color: '#e0602a' }, gel: { shape: 'frost', color: '#9fdcf0' }, poison: { shape: 'poison', color: '#8ab83c' }, saignement: { shape: 'heart', color: '#b8303a' }, etourdi: { shape: 'star', color: '#f0cc4a' } };
+type Item = { y: number; k: number; o: any };
+const enum K { Node, Struct, Decor, Portal, Drop, Creature, Npc, Villager, Player }
+const LINE = 0.045, TX = Math.floor;
+
+export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
+  const ctx = canvas.getContext('2d', { alpha: false })!, terrain = new Terrain(), fx = new Fx();
+  let game: IGame | null = null, off: (() => void) | null = null, W = 1280, H = 720, dpr = 1, zoom = 44, px = 44, zoomStill = 0, lastZoom = 44, time = 0, camX = 0, camY = 0, map: MapState | null = null, ghost: Ghost | null = null, hi: InteractTarget | null = null, season = '';
+  let S = 44, OX = 0, OY = 0, night = 0;
+  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // ---- cache de sprites
+  const cache = new Map<string, Spr>(); let cachePx = 0;
+  const sprite = (key: string, w: number, h: number, ax: number, ay: number, draw: (c: Ctx) => void): Spr => {
+    let s = cache.get(key); if (s) { cache.delete(key); cache.set(key, s); return s; }
+    const cv = mkCanvas(w * px, h * px), c = cv.getContext('2d')!; c.setTransform(px, 0, 0, px, ax * px, ay * px); setLine(LINE); draw(c); s = { cv, ax, ay, px }; cache.set(key, s);
+    if (cache.size > 1100) { let n = 150; for (const k of cache.keys()) { cache.delete(k); if (!--n) break; } } return s;
+  };
+  const X = (x: number) => OX + x * S, Y = (y: number) => OY + y * S;
+  const world = () => ctx.setTransform(S, 0, 0, S, OX, OY), screen = () => ctx.setTransform(1, 0, 0, 1, 0, 0), at = (x: number, y: number, k = 1) => ctx.setTransform(S * k, 0, 0, S * k, X(x), Y(y));
+  const blit = (s: Spr, x: number, y: number, flip = false, k = 1) => { const q = S / s.px * k; if (q === 1 && !flip) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(s.cv, Math.round(X(x) - s.ax * s.px), Math.round(Y(y) - s.ay * s.px)); } else { ctx.setTransform(flip ? -q : q, 0, 0, q, X(x), Y(y)); ctx.drawImage(s.cv, -s.ax * s.px, -s.ay * s.px); } };
+  const white = (key: string, s: Spr): Spr => sprite(key + '|w', s.cv.width / px, s.cv.height / px, s.ax, s.ay, c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff2dc'; c.fillRect(0, 0, s.cv.width, s.cv.height); });
+  const icons = new Map<string, HTMLCanvasElement>(), icon = (i: IconSpec, size: number) => { size = Math.max(8, Math.round(size)); const k = i.shape + i.color + (i.color2 ?? '') + size; let v = icons.get(k); if (!v) { v = mkCanvas(size, size); drawIcon(v.getContext('2d')!, i, size); if (icons.size > 300) icons.clear(); icons.set(k, v); } return v; };
+  // ---- suivi (secousses de cibles, marqueurs, orientation, télégraphes)
+  let hpSeen = new WeakMap<object, { hp: number; t: number }>(), faceSeen = new WeakMap<object, boolean>(), marks = new Map<number, { t: number; m: string }>();
+  const struck = (o: { hp: number }) => { let r = hpSeen.get(o); if (!r) hpSeen.set(o, r = { hp: o.hp, t: -99 }); if (o.hp < r.hp - 0.01) r.t = time; r.hp = o.hp; return time - r.t; };
+  // ---- index spatial des ressources
+  const CELL = 8; let buckets = new Map<number, NodeState[]>(), bSize = -1, bT = 0;
+  const reindex = (m: MapState) => { if (m.nodes.size === bSize && time - bT < 3) return; bSize = m.nodes.size; bT = time; buckets = new Map(); for (const n of m.nodes.values()) { const k = (n.y / CELL | 0) * 1024 + (n.x / CELL | 0); const b = buckets.get(k); if (b) b.push(n); else buckets.set(k, [n]); } };
+  let grid = new Map<number, string>(), gN = -1, gT = 0;
+  const regrid = (m: MapState) => { if (m.structs.length === gN && time - gT < 0.7) return; gN = m.structs.length; gT = time; grid = new Map(); for (const s of m.structs) { const d = game!.content.builds[s.def]; if (!d) continue; const c = WALLISH.has(d.sprite) ? 'w' : d.floor || d.sprite.startsWith('floor') ? 'f:' + d.sprite : ''; if (c) for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) grid.set(((s.y + j) * 1024 + s.x + i) * 2 + (c === 'w' ? 0 : 1), c); } };
+  const maskOf = (x: number, y: number, w: number, h: number, spr: string) => { const wl = WALLISH.has(spr as never), c = wl ? 'w' : 'f:' + spr, g = (a: number, b: number) => grid.get((b * 1024 + a) * 2 + (wl ? 0 : 1)) === c; return (g(x, y - 1) ? 1 : 0) | (g(x + w, y) ? 2 : 0) | (g(x, y + h) ? 4 : 0) | (g(x - 1, y) ? 8 : 0); };
+
+  // ---- acteurs
+  function phase(a: Actor, attack: number): [string, number] {
+    let n: string = a.anim, t = a.animT; if (n === 'attack' && t > attack) n = Math.hypot(a.vx, a.vy) > 0.2 ? 'walk' : 'idle'; if (n === 'hurt' && t > 0.28) n = Math.hypot(a.vx, a.vy) > 0.2 ? 'walk' : 'idle';
+    if (n === 'walk') return [n, (Math.floor((time * clamp(Math.hypot(a.vx, a.vy) * 0.55, 1.1, 2.8) + a.eid * 0.37) * 10) % 10) / 10]; if (n === 'attack') return [n, Math.floor(clamp(t / attack, 0, 0.999) * 9) / 8]; if (n === 'dead') return [n, Math.floor(clamp(t / 0.7, 0, 1) * 7) / 7]; if (n === 'hurt') return [n, 0];
+    return ['idle', (Math.floor((time / 2.6 + a.eid * 0.31) * 16) % 16) / 16];
+  }
+  const shadow = (x: number, y: number, r: number, a = 0.28) => { screen(); ctx.fillStyle = `rgba(32,20,30,${a})`; ctx.beginPath(); ctx.ellipse(X(x), Y(y), r * S, r * 0.34 * S, 0, 0, TAU); ctx.fill(); };
+  function human(a: Actor, key: string, look: SpriteLook, o: HumanOpts, attack = 0.42, lift = 0) {
+    const { view, flip } = viewOf(a.dir), [anim, f] = phase(a, attack), k = `h|${key}|${view}|${anim}|${f}|${o.blocking ? 1 : 0}`, s = sprite(k, 3, 2.9, 1.5, 2.25, c => drawHuman(c, look, { ...o, view, anim, f }));
+    shadow(a.x, a.y, 0.33); if (anim === 'dead') ctx.globalAlpha = clamp(2.6 - a.animT, 0.15, 1); blit(s, a.x, a.y - lift, flip); if (a.flash > 0 && anim !== 'dead') { ctx.globalAlpha = 0.6; blit(white(k, s), a.x, a.y - lift, flip); } ctx.globalAlpha = 1;
+  }
+  const lookKey = (l: SpriteLook) => `${l.skin}${l.hair}${l.cloth}${l.cloth2}${l.hat ?? ''}${l.beard ? 1 : 0}${l.dress ? 1 : 0}`;
+  const spec = (s?: ItemStack) => s ? game!.content.items[s.id]?.icon : undefined;
+  function player() {
+    const p = game!.state.player, it = game!.content.items, e = p.equip, hot = p.hotbar[p.activeHot], hd = hot ? it[hot] : undefined; let weapon = spec(e.arme);
+    if (hd && (hd.tool || hd.light) && HELD[hd.icon.shape] && (p.anim !== 'attack' || hd.tool)) weapon = hd.icon; // l'outil actif se voit en main
+    const two = e.arme && it[e.arme.id]?.weapon?.twoHanded && weapon === spec(e.arme), o: HumanOpts = { weapon, shield: two ? undefined : spec(e.bouclier), helmet: spec(e.tete), torso: spec(e.torse), legs: spec(e.jambes), boots: spec(e.pieds), blocking: p.blocking };
+    const key = lookKey(p.look) + [o.weapon, o.shield, o.helmet, o.torso, o.legs, o.boots].map(i => i ? i.shape + i.color + (i.color2 ?? '') : '-').join(); human(p, key, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.dodgeT > 0 ? 0.12 : 0);
+    if (p.dodgeT > 0 && !calm && Math.random() < 0.5) fx.emit(p.x, p.y, 1, ['#d9cba8'], 0.5, 0.4, 0.09, 0.4, 1, 0, 0.05);
+  }
+  function creature(e: CreatureState) {
+    const d = game!.content.enemies[e.def]; if (!d) return; const sc = d.scale ?? 1, hum = isHumanoid(d.sprite); let { view, flip } = viewOf(e.dir); if (!hum) { const cx = Math.cos(e.dir); flip = Math.abs(cx) > 0.18 ? cx < 0 : faceSeen.get(e) ?? false; faceSeen.set(e, flip); view = 'side'; }
+    const [anim, f] = phase(e, 0.5), bx = CREATURE_BOX[d.sprite] ?? [2.6, 2.4], k = `c|${d.sprite}|${d.tint ?? ''}|${view}|${anim}|${f}`, s = sprite(k, bx[0], bx[1] + 0.35, bx[0] / 2, bx[1], c => drawCreature(c, d.sprite, view as View, anim, f, d.tint));
+    const fly = FLYERS[d.sprite] ? 0.8 : 1; shadow(e.x, e.y, (d.sprite === 'rabbit' || d.sprite === 'rat' || d.sprite === 'chicken' ? 0.2 : bx[0] > 3 ? 0.62 : bx[0] < 2.6 ? 0.36 : hum ? 0.34 : 0.4) * sc * fly);
+    if (e.ally) { world(); ctx.beginPath(); ctx.ellipse(e.x, e.y, 0.45 * sc, 0.18 * sc, 0, 0, TAU); ctx.strokeStyle = 'rgba(150,220,110,.75)'; ctx.lineWidth = 0.05; ctx.stroke(); }
+    if (anim === 'dead') ctx.globalAlpha = clamp(2.4 - e.animT, 0.1, 1); else if (e.life !== undefined && e.life < 2) ctx.globalAlpha = 0.5 + 0.4 * Math.sin(time * 12); blit(s, e.x, e.y, flip, sc); if (e.flash > 0 && anim !== 'dead') { ctx.globalAlpha = 0.65; blit(white(k, s), e.x, e.y, flip, sc); } ctx.globalAlpha = 1;
+  }
+  const topOf = (d: EnemyDef) => (({ bat: 1.25, spider: 0.75, snake: 0.6, rabbit: 0.6, rat: 0.45, fox: 0.65, chicken: 0.75, wolf: 0.95, spiritwolf: 1, boar: 0.9, bear: 1.2, deer: 1.7, troll: 1.8, golem: 1.75, drac: 1.75, wyvern: 2.3, ghost: 1.55, knight: 1.75 } as Record<string, number>)[d.sprite] ?? 1.5) * (d.scale ?? 1);
+
+  // ---- ressources et constructions
+  function node(n: NodeState) {
+    const d = game!.content.nodes[n.def]; if (!d) return; const fxX = n.x + 0.5, fy = n.y + 0.88, spent = n.respawnAt != null, sp = d.sprite; if (sp === 'fishspot') { if (!spent) { at(fxX, fy); drawFishSpot(ctx, time, hash(n.x, n.y)); } return; }
+    const v = (hash(n.x, n.y, 21) * 5) | 0, bx = spent ? [1.4, 1.2] : NODE_BOX[sp] ?? [1.5, 1.5], s = sprite(`n|${sp}|${v}|${season}|${spent}|${d.tint ?? ''}`, bx[0], bx[1] + 0.3, bx[0] / 2, bx[1], c => drawNode(c, sp, v, game!.season(), spent, d.tint)); const hit = struck(n), jit = hit < 0.28 ? Math.sin(hit * 60) * 0.045 * (1 - hit / 0.28) : 0;
+    const big = TREES.has(sp) && !spent; if (big) { const p = game!.state.player, dy = fy - p.y, dx = Math.abs(fxX - p.x); if (dy > -0.1 && dy < bx[1]) { const k = clamp((bx[0] * 0.55 - dx) * 2.5, 0, 1) * clamp((bx[1] - 0.2 - dy) * 2, 0, 1); ctx.globalAlpha = 1 - k * 0.6; } }
+    if (SWAY.has(sp) && !spent) { const w = calm ? 0 : (big ? 0.016 : 0.045) * (Math.sin(time * 1.3 + n.x * 0.7 + n.y * 0.4) + 0.4 * Math.sin(time * 2.9 + n.x)) * (game!.state.weather === 'pluie' ? 1.9 : 1), q = S / s.px; ctx.setTransform(q, 0, -w - jit * 1.2, q, X(fxX), Y(fy)); ctx.drawImage(s.cv, -s.ax * s.px, -s.ay * s.px); } else blit(s, fxX + jit, fy);
+    ctx.globalAlpha = 1;
+  }
+  function structSprite(def: string, x: number, y: number, st?: StructState): { s: Spr; w: number; h: number; spr: string } | null {
+    const d = game!.content.builds[def]; if (!d) return null; const up = STRUCT_UP[d.sprite] ?? 0.9, wl = WALLISH.has(d.sprite), m = wl || d.sprite.startsWith('floor') ? maskOf(x, y, d.w, d.h, d.sprite) : 0, sd = (hash(x, y, 5) * 3 | 0) + 1, dmg = st ? (st.hp < d.hp * 0.33 ? 2 : st.hp < d.hp * 0.66 ? 1 : 0) : 0, open = !!st?.open, wet = !!st?.crop?.watered;
+    const s = sprite(`s|${d.sprite}|${d.w}x${d.h}|${m}|${sd}|${season}|${dmg}|${open}|${wet}`, d.w + 1, d.h + up + 0.7, 0.5, up + 0.35, c => { drawStruct(c, d.sprite, d.w, d.h, { mask: m, seed: sd, open, season: game!.season(), watered: wet }); if (dmg) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(40,22,20,${dmg * 0.13})`; c.fillRect(-1, -4, d.w + 2, d.h + 6); for (let i = 0; i < dmg * 3 * d.w; i++) { let a = hash(i, sd, 8) * d.w, b = d.h - 0.1 - hash(i, sd, 9) * Math.min(1.6, d.h * 0.8); const p = [a, b]; for (let j = 0; j < 4; j++) { a += (hash(i, j, 3) - 0.5) * 0.36; b += 0.05 + hash(i, j, 4) * 0.13; p.push(a, b); } ln(c, p, 0.05, INK); ln(c, p.map((q, j) => j % 2 ? q + 0.03 : q + 0.03), 0.018, 'rgba(255,236,200,.5)'); } } });
+    return { s, w: d.w, h: d.h, spr: d.sprite };
+  }
+  function struct(e: StructState) {
+    const r = structSprite(e.def, e.x, e.y, e); if (!r) return; const d = game!.content.builds[e.def], hit = struck(e), jit = hit < 0.3 ? Math.sin(hit * 55) * 0.05 * (1 - hit / 0.3) : 0; const p = game!.state.player, up = STRUCT_UP[d.sprite] ?? 0; if (up > 1 && !FLAT.has(d.sprite) && p.y < e.y + 0.6 && p.y > e.y - up && p.x > e.x - 0.2 && p.x < e.x + r.w + 0.2) ctx.globalAlpha = 0.55;
+    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night); ctx.globalAlpha = 1;
+    if (d.farm && e.crop) { const cd = game!.content.crops[e.crop.id], g = Math.floor(clamp(e.crop.growth, 0, 1) * 12) / 12, c = cd?.color ?? '#d9b84a', s = sprite(`k|${c}|${g}|${r.w}x${r.h}`, r.w + 0.6, r.h + 1, 0.3, 0.8, q => drawCrop(q, r.w, r.h, g, c, 0)); blit(s, e.x, e.y); if (g >= 1 && !calm && Math.random() < 0.02) fx.emit(e.x + Math.random() * r.w, e.y + Math.random() * r.h, 1, ['#ffe9a0'], 0.1, 0.6, 0.05, 0.9, 0, 0, 0.4); }
+    const sm = !calm && smokeAt(d.sprite, r.w, r.h); if (sm && (d.sprite === 'campfire' || d.sprite === 'house' || d.sprite === 'longhouse' || d.sprite === 'manor' || e.queue?.length) && Math.random() < 0.05) fx.smoke(e.x + sm[0], e.y + sm[1]);
+  }
+  function drop(o: MapState['drops'][number]) {
+    const g = !o.item, ic: IconSpec = g ? { shape: 'coin', color: '#e2b83c' } : game!.content.items[o.item!.id]?.icon ?? { shape: 'gear', color: '#a59b88' }, c = o.item?.rarity ? RAR[o.item.rarity] : undefined, b = Math.sin(time * 3 + o.did) * 0.05; shadow(o.x, o.y, 0.2); screen();
+    if (c) { const r = 0.62 * S, q = 0.65 + 0.2 * Math.sin(time * 4 + o.did), x = X(o.x), y = Y(o.y - 0.25), gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(c, 0.75 * q)); gr.addColorStop(1, rgba(c, 0)); ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2); if (o.item!.rarity !== 'magique') { const h = 1.7 * S, l = ctx.createLinearGradient(0, y - h, 0, y); l.addColorStop(0, rgba(c, 0)); l.addColorStop(1, rgba(c, 0.6 * q)); ctx.fillStyle = l; ctx.fillRect(x - S * 0.07, y - h, S * 0.14, h); } }
+    const z = 0.56 * S, v = icon(ic, z); ctx.drawImage(v, Math.round(X(o.x) - v.width / 2), Math.round(Y(o.y - 0.28 + b) - v.height / 2));
+  }
+  function projectile(p: MapState['projectiles'][number]) {
+    const a = Math.atan2(p.vy, p.vx), y = p.y - 0.55; shadow(p.x, p.y, 0.14, 0.2); ctx.setTransform(S, 0, 0, S, X(p.x), Y(y)); ctx.rotate(a); setLine(LINE);
+    if (p.kind === 'arrow' || p.kind === 'bolt') { ctx.rotate(Math.PI / 2); ctx.scale(0.85, p.kind === 'bolt' ? 0.65 : 0.85); drawHeld(ctx, { shape: 'arrow', color: DYE.fer, color2: '#8a6040' }); return; }
+    const c = ({ fire: ['#d9532b', '#f0a03a', '#fff0b0'], frost: ['#4f8fb8', '#9fdcf0', '#f2fdff'], poison: ['#54742c', '#a5d052', '#ecf6b0'], holy: ['#c9973a', '#ffe38a', '#fffdf0'] } as Record<string, string[]>)[p.kind] ?? ['#888', '#bbb', '#fff'], r = Math.max(0.14, p.r * 0.6), w = Math.sin(time * 30) * 0.03;
+    poly(ctx, [-r * 3.4, w, -r * 0.4, -r * 0.95, -r * 0.4, r * 0.95], rgba(c[0], 0.55), 0); if (p.kind === 'frost') poly(ctx, [r * 1.7, 0, 0, -r, -r * 1.4, 0, 0, r], c[1]); else ell(ctx, 0, 0, r * 1.15, r, c[1]); ell(ctx, r * 0.2, 0, r * 0.55, r * 0.5, c[2], 0); if (Math.random() < 0.5) fx.emit(p.x, p.y, 1, [c[1], c[0]], 0.4, 0.3, 0.07, 0.35, 1, 0, 0.55);
+  }
+  function telegraph(e: CreatureState) {
+    const t = e.telegraph!, k = clamp(t.t / t.max, 0, 1);
+    world(); ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, TAU); ctx.fillStyle = 'rgba(190,40,28,.2)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,196,120,.95)'; ctx.lineWidth = 0.07; ctx.setLineDash([0.3, 0.18]); ctx.lineDashOffset = -time; ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(t.x, t.y, t.r * k, 0, TAU); ctx.fillStyle = `rgba(214,58,34,${0.25 + k * 0.25})`; ctx.fill();
+  }
+
+  // ---- lumière
+  const glows = new Map<string, HTMLCanvasElement>(), glowOf = (col: string) => { let g = glows.get(col); if (!g) { g = mkCanvas(96, 96); const c = g.getContext('2d')!, r = c.createRadialGradient(48, 48, 0, 48, 48, 48); r.addColorStop(0, rgba(col, 1)); r.addColorStop(0.35, rgba(col, 0.72)); r.addColorStop(0.7, rgba(col, 0.24)); r.addColorStop(1, rgba(col, 0)); c.fillStyle = r; c.fillRect(0, 0, 96, 96); glows.set(col, g); } return g; };
+  let lightCv: HTMLCanvasElement | null = null, itemLight = 0, itemLightT = -9;
+  const WARM = '#ffb468', DIV = 6;
+  function lighting(m: MapState, x0: number, y0: number, x1: number, y1: number) {
+    const g = game!, st = g.state, dl = m.dark ? 0 : clamp(g.daylight(), 0, 1); let a: number[];
+    if (m.dark) a = m.theme === 'antre' ? [66, 50, 58] : m.theme === 'crypte' ? [52, 56, 76] : [60, 52, 56]; else { const w = Math.max(0, 1 - Math.abs(dl - 0.45) / 0.45), eve = g.hour() > 12 ? 1 : 0.55; a = [lerp(78, 255, dl), lerp(88, 255, dl), lerp(146, 255, dl)]; a[0] = Math.min(255, a[0] + 26 * w * eve); a[1] -= 14 * w * eve; a[2] -= 46 * w * eve; const wq = st.weather === 'pluie' ? 0.8 : st.weather === 'brume' ? 0.93 : 1; if (wq < 1) { a[0] *= wq * 0.96; a[1] *= wq; a[2] *= wq * 1.04; } }
+    night = 1 - dl; if (a[0] > 250 && a[1] > 250 && a[2] > 250) return;
+    const w = Math.ceil(canvas.width / DIV), h = Math.ceil(canvas.height / DIV); if (!lightCv || lightCv.width !== w || lightCv.height !== h) lightCv = mkCanvas(w, h); const c = lightCv.getContext('2d')!; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = `rgb(${a.map(v => clamp(v, 0, 255) | 0).join()})`; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'screen';
+    const L = (x: number, y: number, r: number, col: string, k: number, flick = 0) => { if (x < x0 - r || x > x1 + r || y < y0 - r || y > y1 + r) return; const q = flick ? 1 + 0.045 * Math.sin(time * 9 + flick) + 0.035 * Math.sin(time * 17.3 + flick * 2) : 1, R = r * q * S / DIV; c.globalAlpha = clamp(k, 0, 1); c.drawImage(glowOf(col), X(x) / DIV - R, Y(y) / DIV - R, R * 2, R * 2); };
+    const f = m.dark ? 1 : clamp(night * 1.25, 0, 1), p = st.player; if (time - itemLightT > 0.5) { itemLightT = time; itemLight = 0; const it = g.content.items; for (const e of Object.values(p.equip)) if (e) itemLight = Math.max(itemLight, it[e.id]?.light ?? 0); p.hotbar.forEach(id => { const l = id ? it[id]?.light ?? 0 : 0; if (l > itemLight && g.count(id!) > 0) itemLight = l; }); }
+    L(p.x, p.y - 0.5, m.dark ? 4.2 : 3, '#b9b4b0', (m.dark ? 0.5 : 0.24) * f); if (itemLight) L(p.x, p.y - 0.6, itemLight * 1.35, WARM, 0.95 * f, 3);
+    for (const e of m.structs) { const d = g.content.builds[e.def]; if (d?.light) L(e.x + d.w / 2, e.y + d.h - 0.6, d.light * 1.35, WARM, 0.95 * f, e.sid + 1); else if (d && (d.sprite === 'house' || d.sprite === 'longhouse' || d.sprite === 'manor')) L(e.x + d.w / 2, e.y + d.h, 2.4, WARM, 0.55 * f); } for (const d of m.decor) if (d.kind === 'torch' || d.kind === 'candles') L(TX(d.x) + 0.5, TX(d.y) + (d.kind === 'torch' ? 0.1 : 0.7), d.kind === 'torch' ? 5.6 : 3, WARM, 0.92 * f, d.x + d.y * 3);
+    for (const q of m.projectiles) if (q.kind !== 'arrow' && q.kind !== 'bolt') L(q.x, q.y - 0.5, 2.6, q.kind === 'frost' ? '#8fd0f0' : q.kind === 'poison' ? '#a5d052' : q.kind === 'fire' ? '#ff9a4a' : '#ffe9a8', 0.9 * f); for (const q of m.portals) if (q.kind === 'sortie') L(TX(q.x) + 0.5, TX(q.y), 4, '#dfe8c8', 0.85 * f); else if (q.kind === 'cave') L(TX(q.x) + 0.5, TX(q.y) + 0.5, 1.8, '#8a86b8', 0.3 * f);
+    for (const e of m.creatures) if (e.hp > 0) { const s = g.content.enemies[e.def]?.sprite; if (s === 'ghost' || s === 'spiritwolf') L(e.x, e.y - 0.6, 2.4, '#8fd6dc', 0.6 * f); else if (e.boss) L(e.x, e.y - 0.6, 3.4, '#e08a6a', 0.45 * f); } for (const s of fx.shapes) if (s.k === 'burst' || s.k === 'ring') L(s.x, s.y, s.r * 2, s.col, (1 - s.t / s.life) * 0.7 * f);
+    for (let y = Math.max(0, Math.floor(y0) - 2); y <= Math.min(m.h - 1, y1 + 2); y++) for (let x = Math.max(0, Math.floor(x0) - 2); x <= Math.min(m.w - 1, x1 + 2); x++) if (m.tiles[y * m.w + x] === T.LAVA && (x + y) % 2 === 0) L(x + 0.5, y + 0.5, 2.6, '#ff7a3a', 0.5 * f, x);
+    if (!m.dark) for (const n of m.npcs) if (m.tiles[(n.y | 0) * m.w + (n.x | 0)] === T.WOODFLOOR) L(n.x, n.y - 0.4, 3.6, WARM, 0.75 * f, n.eid + 1); // chandelles des logis
+    for (const q of glowNodes) L(q.x + 0.5, q.y + 0.4, 2.4, '#7fd0dc', 0.65 * f, q.x);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'darken'; c.fillStyle = `rgb(255,${lerp(255, 238, f) | 0},${lerp(255, 204, f) | 0})`; c.fillRect(0, 0, w, h); // la nuit reste chaude au coeur des feux
+    screen(); ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingEnabled = true; ctx.drawImage(lightCv, 0, 0, w * DIV, h * DIV); ctx.globalCompositeOperation = 'source-over';
+  }
+  let glowNodes: NodeState[] = [];
+  // ---- brouillard d'exploration
+  let fogCv: HTMLCanvasElement | null = null, fogImg: ImageData | null = null;
+  function fog(m: MapState, x0: number, y0: number, x1: number, y1: number) {
+    const ax = Math.floor(x0) - 1, ay = Math.floor(y0) - 1, w = Math.ceil(x1) - ax + 2, h = Math.ceil(y1) - ay + 2; if (!fogCv || fogCv.width !== w || fogCv.height !== h) { fogCv = mkCanvas(w, h); fogImg = fogCv.getContext('2d')!.createImageData(w, h); } const d = new Uint32Array(fogImg!.data.buffer), n = 0xff16100f;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = ax + x, b = ay + y; d[y * w + x] = a >= 0 && b >= 0 && a < m.w && b < m.h && m.explored[b * m.w + a] ? 0x0016100f : n; } fogCv.getContext('2d')!.putImageData(fogImg!, 0, 0); screen(); ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCv, X(ax), Y(ay), w * S, h * S);
+  }
+  // ---- eau, lave et ambiance
+  function water(m: MapState, x0: number, y0: number, x1: number, y1: number) {
+    world(); ctx.lineCap = 'round'; ctx.beginPath(); const lava: number[] = []; const a = Math.max(0, x0 | 0), b = Math.min(m.w - 1, x1 | 0), t = m.tiles, w = m.w;
+    for (let y = Math.max(1, y0 | 0); y <= Math.min(m.h - 2, y1 | 0); y++) for (let x = a; x <= b; x++) { const v = t[y * w + x]; if (v === T.LAVA) { if (hash(x, y, 7) < 0.4) lava.push(x, y); continue; } if (v !== T.WATER && v !== T.DEEP) continue; const q = hash(x, y, 7); if (q > 0.42) continue; const u = t[(y - 1) * w + x]; if (u !== v && u !== T.WATER && u !== T.DEEP) continue; const k = (time * 0.22 + q * 9) % 1, L = Math.sin(k * Math.PI) * 0.24; if (L < 0.04) continue; const cx = x + 0.3 + hash(x, y, 8) * 0.4 + k * 0.25, cy = y + 0.3 + hash(x, y, 9) * 0.4; ctx.moveTo(cx - L, cy); ctx.quadraticCurveTo(cx - L / 2, cy - 0.09, cx, cy); ctx.quadraticCurveTo(cx + L / 2, cy + 0.07, cx + L, cy - 0.01); }
+    ctx.strokeStyle = 'rgba(214,236,230,.62)'; ctx.lineWidth = 0.045; ctx.stroke(); for (let i = 0; i < lava.length; i += 2) { const k = (time * 0.5 + hash(lava[i], lava[i + 1], 2) * 3) % 1; ell(ctx, lava[i] + 0.5, lava[i + 1] + 0.5, 0.05 + k * 0.14, 0.04 + k * 0.1, rgba('#ffd66a', 1 - k), 0); }
+  }
+  function weather(dt: number, w: number, h: number) {
+    const g = game!, st = g.state, m = st.map; if (m.kind !== 'monde') return; screen(); const u = dpr, t = calm ? 0 : time, kind = st.weather, cx = camX * S, cy = camY * S; const wrap = (v: number, n: number) => ((v % n) + n) % n;
+    if (kind === 'pluie') { ctx.beginPath(); const n = 150; for (let i = 0; i < n; i++) { const L = (13 + hash(i, 4) * 12) * u, x = wrap(hash(i, 1) * w * 1.2 - t * 130 * u - cx, w + 60) - 30, y = wrap(hash(i, 2) * h * 1.2 + t * (780 + hash(i, 3) * 260) * u - cy, h + 60) - 30; ctx.moveTo(x, y); ctx.lineTo(x - L * 0.18, y + L); } ctx.strokeStyle = 'rgba(206,224,232,.5)'; ctx.lineWidth = 1.3 * u; ctx.stroke(); world(); ctx.beginPath(); for (let i = 0; i < 26; i++) { const k = (t * 1.8 + hash(i, 5)) % 1, s = Math.floor(t * 1.8 + hash(i, 5)), x = camX + (hash(i, s, 6) - 0.5) * w / S, y = camY + (hash(i, s, 7) - 0.5) * h / S; ctx.moveTo(x + 0.04 + k * 0.13, y); ctx.ellipse(x, y, 0.04 + k * 0.13, (0.04 + k * 0.13) * 0.45, 0, 0, TAU); } ctx.strokeStyle = 'rgba(214,232,236,.42)'; ctx.lineWidth = 0.03; ctx.stroke(); }
+    else if (kind === 'neige') { ctx.fillStyle = 'rgba(250,252,252,.92)'; for (let i = 0; i < 170; i++) { const q = hash(i, 3), r = (1.2 + q * 2.2) * u, x = wrap(hash(i, 1) * w + Math.sin(t * 0.8 + i) * 22 * u - t * 26 * u - cx, w + 20) - 10, y = wrap(hash(i, 2) * h + t * (42 + q * 55) * u - cy, h + 20) - 10; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); } }
+    else if (kind === 'brume') { const gl = glowOf('#d5dad4'); ctx.fillStyle = 'rgba(206,212,206,.2)'; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 0.3; for (let i = 0; i < 9; i++) { const R = (260 + hash(i, 1) * 240) * u, x = wrap(hash(i, 2) * w + t * (9 + i) * u - cx * 0.8, w + R * 2) - R, y = wrap(hash(i, 3) * h - cy * 0.8, h + R) - R / 2; ctx.drawImage(gl, x - R, y - R * 0.45, R * 2, R * 0.9); } ctx.globalAlpha = 1; }
+    if (calm) return; const s = g.season(), bio = g.biomeAt(camX | 0, camY | 0); if (kind !== 'pluie' && s === 'automne' && (bio === 'foret' || bio === 'plaine')) for (let i = 0; i < 12; i++) { const x = wrap(hash(i, 11) * w + t * 34 * u + Math.sin(t + i) * 40 * u - cx, w + 40) - 20, y = wrap(hash(i, 12) * h + t * (30 + i * 2) * u - cy, h + 40) - 20; ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.4 + i); ctx.fillStyle = ['#c8702c', '#b5472a', '#d9a03a'][i % 3]; ctx.beginPath(); ctx.ellipse(0, 0, 4.6 * u, 2.3 * u, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    if (night > 0.6 && s !== 'hiver' && kind === 'clair' && bio !== 'neige') for (let i = 0; i < 14; i++) { const a = Math.max(0, Math.sin(t * 1.3 + i * 2.1)); if (a < 0.05) continue; const x = wrap(hash(i, 13) * w + Math.sin(t * 0.5 + i) * 50 * u - cx, w), y = wrap(hash(i, 14) * h + Math.cos(t * 0.4 + i * 1.3) * 36 * u - cy, h); ctx.fillStyle = `rgba(214,240,120,${a * 0.25})`; ctx.beginPath(); ctx.arc(x, y, 6 * u, 0, TAU); ctx.fill(); ctx.fillStyle = `rgba(240,255,170,${a})`; ctx.beginPath(); ctx.arc(x, y, 1.8 * u, 0, TAU); ctx.fill(); } void dt;
+  }
+
+  // ---- informations au-dessus du monde
+  const label = (t: string, x: number, y: number, z: number, col = '#fff1d0', weight = 600) => { ctx.font = `${weight} ${z * dpr}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(42,28,25,.9)'; ctx.lineWidth = z * 0.26 * dpr; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); };
+  const bar = (x: number, y: number, w: number, h: number, k: number, col: string) => { x = Math.round(x - w / 2); y = Math.round(y); w = Math.round(w); h = Math.round(h); const b = Math.max(1, Math.round(1.4 * dpr)); ctx.fillStyle = INK; ctx.fillRect(x - b, y - b, w + 2 * b, h + 2 * b); ctx.fillStyle = '#5b4238'; ctx.fillRect(x, y, w, h); ctx.fillStyle = col; ctx.fillRect(x, y, Math.round(w * clamp(k, 0, 1)), h); ctx.fillStyle = 'rgba(255,244,214,.3)'; ctx.fillRect(x, y, Math.round(w * clamp(k, 0, 1)), Math.max(1, Math.round(h * 0.35))); };
+  const statuses = (a: Actor, y: number) => { if (!a.statuses.length) return; const z = 15 * dpr, n = a.statuses.length; a.statuses.forEach((s, i) => ctx.drawImage(icon(STAT_ICON[s.id], z), X(a.x) + (i - n / 2) * z, y - z)); };
+  function marker(i: number) { let r = marks.get(i); if (!r || time - r.t > 1) { let m = ''; try { const q = game!.questsAt(i); m = q.ready.length ? 'R' : q.offer.length ? '!' : q.active.length ? 'a' : ''; } catch { /* sim incomplète */ } marks.set(i, r = { t: time + (i % 7) * 0.03, m }); } return r.m; }
+  function overlays(m: MapState, x0: number, y0: number, x1: number, y1: number) {
+    const g = game!, p = g.state.player, inV = (a: { x: number; y: number }, q = 2) => a.x > x0 - q && a.x < x1 + q && a.y > y0 - q && a.y < y1 + q + 1, lit = (a: { x: number; y: number }) => m.kind === 'monde' || !!m.explored[(a.y | 0) * m.w + (a.x | 0)]; screen();
+    for (const e of m.creatures) { if (e.hp <= 0 || !inV(e) || !lit(e)) continue; const d = g.content.enemies[e.def]; if (!d) continue; const y = Y(e.y - topOf(d)) - 6 * dpr; if (e.boss || d.ai === 'boss') { bar(X(e.x), y, 92 * dpr, 8 * dpr, e.hp / e.hpMax, '#c23a2c'); label(d.name, X(e.x), y - 12 * dpr, 14, '#ffd9a0', 700); statuses(e, y - 20 * dpr); } else { const h = e.hp < e.hpMax - 0.01; if (h) bar(X(e.x), y, 36 * dpr, 4 * dpr, e.hp / e.hpMax, e.ally ? '#7fb84a' : '#c23a2c'); statuses(e, y - (h ? 3 : 0) * dpr); } }
+    m.npcs.forEach((n, i) => { if (!inV(n)) return; const d = g.content.npcs[n.def]; if (!d) return; const near = Math.hypot(n.x - p.x, n.y - p.y) < 5, k = marker(i), y = Y(n.y - 1.62); if (near) { label(d.name, X(n.x), y - 3 * dpr, 13); if (Math.hypot(n.x - p.x, n.y - p.y) < 2.6) label(d.title, X(n.x), y - 17 * dpr, 11, '#dfc793', 500); }
+      if (k) { const by = y - (near ? (Math.hypot(n.x - p.x, n.y - p.y) < 2.6 ? 45 : 27) : 10) * dpr + (calm ? 0 : Math.sin(time * 3.4 + i) * 2.5 * dpr); label(k === '!' ? '!' : '?', X(n.x), by, 25, k === 'a' ? '#b8ac96' : '#ffd34d', 800); } });
+    for (const v of m.villagers) { if (!inV(v)) continue; if (Math.hypot(v.x - p.x, v.y - p.y) < 3.5) label(v.name, X(v.x), Y(v.y - 1.62), 12, '#cfe4f2'); if (v.hp < v.hpMax - 0.01 && v.hp > 0) bar(X(v.x), Y(v.y - 1.5), 34 * dpr, 4 * dpr, v.hp / v.hpMax, '#6fa3d8'); if (v.mood < 25 && Math.sin(time * 2 + v.id) > 0) label('...', X(v.x) + 0.35 * S, Y(v.y - 1.5), 16, '#f0a08a', 800); }
+    for (const e of m.structs) { if (!inV(e, 5)) continue; const d = g.content.builds[e.def]; if (!d) continue; if (struck(e) < 4 && e.hp < d.hp) bar(X(e.x + d.w / 2), Y(e.y + d.h) + 3 * dpr, Math.min(70, d.w * 34) * dpr, 4 * dpr, e.hp / d.hp, '#d9a03e'); if (e.queue?.length) { const j = e.queue[0]; bar(X(e.x + d.w / 2), Y(e.y - 0.35), 34 * dpr, 4 * dpr, j.total ? clamp(j.t / j.total, 0, 1) : 0, '#8cb0d0'); } }
+    for (const q of m.portals) if (inV(q) && lit(q) && Math.hypot(q.x - p.x, q.y - p.y) < 7 && !(hi?.kind === 'portal')) label(q.label, X(TX(q.x) + 0.5), Y(TX(q.y) - (q.kind === 'descente' ? 0.35 : 1.15)), 13, '#f0dcae');
+    if (p.hp > 0) statuses(p, Y(p.y - 1.5)); if (hi) highlight(m, hi); fx.drawTexts(ctx, X, Y, dpr);
+  }
+  function highlight(m: MapState, t: InteractTarget) {
+    const g = game!; let x = t.x, y = t.y, r = 0.45, top = 1.5; if (t.kind === 'node') { const n = m.nodes.get(t.id); if (n) { x = n.x + 0.5; y = n.y + 0.85; const sp = g.content.nodes[n.def]?.sprite; top = TREES.has(sp!) ? 1.7 : 0.95; } } else if (t.kind === 'struct') { const s = m.structs.find(q => q.sid === t.id), d = s && g.content.builds[s.def]; if (s && d) { x = s.x + d.w / 2; y = s.y + d.h - 0.2; r = d.w * 0.55; top = d.h * 0.5 + 0.75; } } else if (t.kind === 'npc') { const n = m.npcs[t.id]; if (n) { x = n.x; y = n.y; } top = -0.42; } else if (t.kind === 'villager') { const v = m.villagers.find(q => q.id === t.id); if (v) { x = v.x; y = v.y; } top = -0.42; } else if (t.kind === 'portal') { x = Math.floor(x) + 0.5; y = Math.floor(y) + 0.9; r = 0.6; top = 1.9; } else if (t.kind === 'drop') { r = 0.3; top = 0.75; } else top = 0.7;
+    world(); const k = 1 + Math.sin(time * 4) * 0.05; ctx.beginPath(); ctx.ellipse(x, y, r * k, r * 0.42 * k, 0, 0, TAU); ctx.strokeStyle = 'rgba(42,28,25,.7)'; ctx.lineWidth = 0.11; ctx.stroke(); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 0.05; ctx.stroke(); screen();
+    const z = 14 * dpr; ctx.font = `600 ${z}px ${FONT}`; const tw = ctx.measureText(t.label).width, kw = 20 * dpr, w = tw + kw + 20 * dpr, h = 26 * dpr, cx = clamp(X(x), w / 2 + 4, canvas.width - w / 2 - 4), cy = Math.max(h, Y(y - top) - (top < 0 ? -8 : 8) * dpr), l = cx - w / 2; ctx.beginPath(); ctx.roundRect(l, cy - h / 2, w, h, 5 * dpr); ctx.fillStyle = 'rgba(42,28,25,.9)'; ctx.fill(); ctx.strokeStyle = '#c9a25a'; ctx.lineWidth = 1.2 * dpr; ctx.stroke(); ctx.beginPath(); ctx.roundRect(l + 5 * dpr, cy - 9 * dpr, kw - 1 * dpr, 18 * dpr, 3 * dpr); ctx.fillStyle = '#efe0b8'; ctx.fill(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK; ctx.fillText('E', l + 5 * dpr + kw / 2 - 0.5 * dpr, cy + dpr * 0.5); ctx.textAlign = 'left'; ctx.fillStyle = '#fbeecb'; ctx.fillText(t.label, l + kw + 12 * dpr, cy + dpr * 0.5);
+  }
+  function drawGhost(q: Ghost) {
+    const r = structSprite(q.def, q.x, q.y); if (!r) return; world(); const c = q.ok ? '#8ccc5a' : '#d8472e'; ctx.fillStyle = rgba(c, 0.3); ctx.fillRect(q.x, q.y, r.w, r.h); ctx.globalAlpha = 0.72; blit(r.s, q.x, q.y); at(q.x, q.y); setLine(LINE); drawStructAnim(ctx, r.spr as never, r.w, r.h, time, false, 0); ctx.globalAlpha = 1; world(); if (!q.ok) { ctx.fillStyle = rgba(c, 0.32); ctx.fillRect(q.x, q.y, r.w, r.h); } ctx.strokeStyle = c; ctx.lineWidth = 0.07; ctx.setLineDash([0.22, 0.14]); ctx.lineDashOffset = -time * 0.5; ctx.strokeRect(q.x, q.y, r.w, r.h); ctx.setLineDash([]);
+  }
+
+  /** Quatre puits en carré forment un seul grand puits de place. */
+  const wellAt = (m: MapState, o: { x: number; y: number }, dx: number, dy: number) => m.decor.some(d => d.kind === 'well' && TX(d.x) === TX(o.x) + dx && TX(d.y) === TX(o.y) + dy) ? 1 : 0;
+  const list: Item[] = [];
+  function render(dt: number) {
+    if (!game) return; const st = game.state, m = st.map, p = st.player; dt = Math.min(dt, 0.1); time += dt;
+    const snap = m !== map; if (snap) { map = m; fx.clear(); marks.clear(); bSize = gN = -1; hpSeen = new WeakMap(); hi = null; }
+    // le zoom ne recuit les sprites qu'une fois stabilisé
+    if (zoom !== lastZoom) { lastZoom = zoom; zoomStill = 0; } else zoomStill += dt; S = zoom * dpr; const want = clamp(Math.round(S), 24, 96); if ((want !== px && zoomStill > 0.2) || !cachePx) { px = want; } if (cachePx !== px) { cache.clear(); cachePx = px; }
+    const sn = game.season(); if (sn !== season) { season = sn; cache.clear(); }
+    const vw = canvas.width / S, vh = canvas.height / S, tx = p.x, ty = p.y - 0.6, far = snap || Math.hypot(tx - camX, ty - camY) > 14, e = far ? 1 : 1 - Math.exp(-dt * 8); camX += (tx - camX) * e; camY += (ty - camY) * e; if (m.kind !== 'grotte') { camX = m.w <= vw ? m.w / 2 : clamp(camX, vw / 2, m.w - vw / 2); camY = m.h <= vh ? m.h / 2 : clamp(camY, vh / 2, m.h - vh / 2); } // sous terre, le héros reste au centre : au bord de la carte il passait sous l'interface
+    fx.update(st.paused ? dt * 0.25 : dt); const sh = calm ? 0 : fx.shake; OX = Math.round(canvas.width / 2 - (camX + Math.sin(time * 71) * sh) * S); OY = Math.round(canvas.height / 2 - (camY + Math.cos(time * 57) * sh) * S);
+    const x0 = -OX / S, y0 = -OY / S, x1 = x0 + vw, y1 = y0 + vh; screen(); ctx.globalAlpha = 1; ctx.fillStyle = m.kind === 'grotte' ? '#0f1016' : '#2f5a78'; ctx.fillRect(0, 0, canvas.width, canvas.height); setLine(LINE); ctx.imageSmoothingEnabled = true;
+    terrain.setContext(m, sn); terrain.draw(ctx, OX, OY, S, canvas.width, canvas.height, px); water(m, x0, y0, x1, y1); reindex(m); regrid(m);
+    // sol construit
+    const vis = m.structs.filter(s => s.x < x1 + 1 && s.x > x0 - 9 && s.y < y1 + 4 && s.y > y0 - 9), B = game.content.builds; for (const s of vis) if (B[s.def] && (B[s.def].floor || B[s.def].sprite.startsWith('floor'))) struct(s); list.length = 0;
+    for (const s of vis) { const d = B[s.def]; if (!d || d.floor || d.sprite.startsWith('floor')) continue; if (FLAT.has(d.sprite)) struct(s); else list.push({ y: d.door && s.open ? s.y + 0.4 : s.y + d.h - 0.12, k: K.Struct, o: s }); }
+    for (const c of m.creatures) if (c.telegraph) telegraph(c);
+    if (ghost && B[ghost.def]) { world(); ctx.beginPath(); const gx = ghost.x + B[ghost.def].w / 2 | 0, gy = ghost.y + B[ghost.def].h / 2 | 0; for (let i = -4; i <= 5; i++) { ctx.moveTo(gx + i, gy - 4); ctx.lineTo(gx + i, gy + 5); ctx.moveTo(gx - 4, gy + i); ctx.lineTo(gx + 5, gy + i); } ctx.strokeStyle = 'rgba(255,244,210,.22)'; ctx.lineWidth = 0.03; ctx.stroke(); }
+    // objets dressés, triés par le pied
+    glowNodes = []; for (let cy = Math.max(0, y0 / CELL | 0) - 0; cy <= (y1 + 4) / CELL; cy++) for (let cx = Math.max(0, (x0 - 2) / CELL | 0); cx <= (x1 + 2) / CELL; cx++) { const b = buckets.get(cy * 1024 + cx); if (b) for (const n of b) if (n.x > x0 - 2 && n.x < x1 + 2 && n.y > y0 - 2 && n.y < y1 + 4) { if (m.nodes.get(n.nid) !== n) { bSize = -1; continue; } list.push({ y: n.y + 0.88, k: K.Node, o: n }); if (n.respawnAt == null && game.content.nodes[n.def]?.sprite === 'crystal') glowNodes.push(n); } }
+    const inV = (a: { x: number; y: number }, q = 2) => a.x > x0 - q && a.x < x1 + q && a.y > y0 - q && a.y < y1 + q + 1;
+    for (const o of m.decor) if (inV(o) && !(o.kind === 'well' && wellAt(m, o, -1, 0) | wellAt(m, o, 0, -1))) list.push({ y: TX(o.y) + 0.85, k: K.Decor, o }); for (const o of m.portals) if (inV(o)) list.push({ y: o.kind === 'descente' ? TX(o.y) : TX(o.y) + 0.5, k: K.Portal, o }); for (const o of m.drops) if (inV(o)) list.push({ y: o.y, k: K.Drop, o }); for (const o of m.creatures) if (inV(o, 3)) list.push({ y: o.y, k: K.Creature, o }); for (const o of m.npcs) if (inV(o)) list.push({ y: o.y, k: K.Npc, o }); for (const o of m.villagers) if (inV(o)) list.push({ y: o.y, k: K.Villager, o }); list.push({ y: p.y + 0.01, k: K.Player, o: p });
+    list.sort((a, b) => a.y - b.y);
+    for (const { k, o } of list) switch (k) {
+      case K.Node: node(o); break; case K.Struct: struct(o); break; case K.Drop: drop(o); break; case K.Creature: creature(o); break; case K.Player: player(); break;
+      case K.Decor: { const big = o.kind === 'well' && !!(wellAt(m, o, 1, 0) & wellAt(m, o, 0, 1)); at(TX(o.x) + 0.5, TX(o.y) + 0.85); setLine(LINE); if (o.kind === 'torch' || o.kind === 'candles') drawDecor(ctx, o.kind, calm ? 1 : time + o.x); else blit(sprite('d|' + o.kind, 2.4, 2, 1.2, 1.7, c => drawDecor(c, o.kind, 0)), TX(o.x) + (big ? 1 : 0.5), TX(o.y) + (big ? 1.8 : 0.85), false, big ? 1.9 : 1); break; }
+      case K.Portal: at(TX(o.x) + 0.5, TX(o.y) + 0.85); setLine(LINE); drawPortal(ctx, o.kind, time); break;
+      case K.Npc: { const d = game.content.npcs[o.def]; if (d) human(o, lookKey(d.look), d.look, {}); break; } case K.Villager: { const j = o.job != null ? m.structs.find(s => s.sid === o.job) : undefined, jd = j && B[j.def]?.job?.prof, tool: IconSpec | undefined = jd === 'bucheronnage' ? { shape: 'axe', color: DYE.fer } : jd === 'minage' ? { shape: 'pickaxe', color: DYE.fer } : jd === 'agriculture' ? { shape: 'hoe', color: DYE.fer } : jd === 'chasse' ? { shape: 'bow', color: '#7a5232' } : jd === 'forge' ? { shape: 'hammer', color: DYE.fer } : jd === 'cueillette' ? { shape: 'sickle', color: DYE.fer } : undefined; human(o, lookKey(o.look) + (tool?.shape ?? ''), o.look, { weapon: tool }); break; }
+    }
+    for (const q of m.projectiles) if (inV(q)) projectile(q); world(); fx.draw(ctx); if (ghost) drawGhost(ghost);
+    lighting(m, x0, y0, x1, y1); if (m.kind === 'grotte') fog(m, x0, y0, x1, y1); weather(dt, canvas.width, canvas.height); overlays(m, x0, y0, x1, y1); screen();
+    if (p.hp > 0 && p.hp < p.hpMax * 0.25) { const a = 0.3 + 0.12 * Math.sin(time * 5), w = canvas.width, h = canvas.height, gr = ctx.createRadialGradient(w / 2, h / 2, h * 0.42, w / 2, h / 2, w * 0.62); gr.addColorStop(0, 'rgba(150,24,18,0)'); gr.addColorStop(1, `rgba(150,24,18,${a})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h); }
+    ctx.globalAlpha = 1;
+  }
+  return {
+    resize(w, h, d) { W = Math.max(1, w); H = Math.max(1, h); dpr = clamp(d || 1, 0.5, 2); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; },
+    attach(g) { off?.(); game = g; map = null; off = g.on(e => { if (e.type === 'map') { marks.clear(); } else if (e.type === 'changed') marks.forEach(v => { v.t = Math.min(v.t, time - 0.8); }); else fx.event(e); }); },
+    render, get zoom() { return zoom; }, set zoom(v: number) { zoom = clamp(v, 24, 72); },
+    screenToWorld(sx, sy) { return { x: camX + (sx - W / 2) / zoom, y: camY + (sy - H / 2) / zoom }; }, worldToScreen(x, y) { return { x: W / 2 + (x - camX) * zoom, y: H / 2 + (y - camY) * zoom }; },
+    setGhost(g) { ghost = g; }, setHighlight(t) { hi = t; },
+  };
+}
+void flame; void ink; void limb; void rgb; void shade; void strHash;

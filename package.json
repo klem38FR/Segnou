@@ -1,0 +1,14 @@
+{
+  "name": "segnou",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sègnou - JRPG médiéval de survie, 2D solo",
+  "scripts": {
+    "check": "tsc --noEmit -p .",
+    "build": "node build.mjs",
+    "test": "tsx tests/run.ts",
+    "test:ui": "node tests/ui.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.28.2", "tsx": "^4.23.15", "typescript": "^6.0.3" }
+}
