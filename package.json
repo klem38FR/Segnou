@@ -10,5 +10,5 @@
     "test": "tsx tests/run.ts",
     "test:ui": "node tests/ui.mjs"
   },
-  "devDependencies": { "esbuild": "^0.28.2", "tsx": "^4.23.15", "typescript": "^6.0.3" }
+  "devDependencies": { "esbuild": "^0.28.2", "playwright": "^1.63.0", "tsx": "^4.23.15", "typescript": "^6.0.3" }
 }
