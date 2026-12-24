@@ -1,5 +1,7 @@
 # Sègnou
 
+**Jouer en ligne :** https://klem38fr.github.io/Segnou/
+
 JRPG médiéval de survie PvE, en 2D vue de dessus, solo, jouable dans un navigateur. Récolter, fabriquer, bâtir son domaine, explorer grottes et comptoirs, et s'élever jusqu'au rang de seigneur.
 
 - Combat en temps réel avec pause active.
