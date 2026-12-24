@@ -20,7 +20,7 @@ export function showTitle(content: Content, saves: { key: string; label: string 
   };
   const create = () => {
     const c = content.classes[st.cls];
-    const sw = (l: string, k: 'skin' | 'hair' | 'cloth', a: string[]) => `<div class="ligne"><span>${l}</span>${a.map((x, i) => `<button class="nuance ${st[k] === i ? 'sel' : ''}" style="background:${x}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join('')}</div>`;
+    const sw = (l: string, k: 'skin' | 'hair' | 'cloth', a: string[]) => `<div class="ligne"><span>${l}</span>${a.map((x, i) => `<button type="button" class="nuance ${st[k] === i ? 'sel' : ''}" style="background:${x}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join('')}</div>`;
     root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
       <div class="classes">${Object.values(content.classes).map(k => `<button type="button" class="classe ${k.id === st.cls ? 'sel' : ''}" data-cls="${k.id}" style="--c:${k.color}">${img(k.icon)}<b>${esc(k.name)}</b></button>`).join('')}</div>
       <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>${esc(c.desc)}</p><ul class="attrs">${Object.entries(c.base).map(([k, v]) => `<li>${MOD[k as 'str']}<b>${v}</b></li>`).join('')}</ul><p class="sous">Compétence de départ : ${esc(content.skills[c.startSkill]?.name ?? '')}</p></div></div>

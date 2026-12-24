@@ -2,6 +2,7 @@
 import type { Actor, DamageType, EnemyDef, ItemStack, NodeState, Result, StatusApply, StatusId, ToolKind } from '../core/types';
 import type { Sim } from './game';
 import type { Cr, Pr } from './grid';
+import { whoOf } from './grid';
 import { activeWeapon, gainProf, gainXp, profLevel, weaponDamage } from './stats';
 import { countIn, dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { questEvent } from './quests';
@@ -42,7 +43,7 @@ export function hurtCreature(g: Sim, c: Cr, h: Hit): number {
   const d = g.content.enemies[c.def]; if (!d || c.hp <= 0) return 0; const f = h.from ?? g.state.player;
   let n = h.dmg * armorFactor(h.type === 'physique' ? d.armor : d.armor * 0.4); if (h.type !== 'physique' && h.type === d.dmgType && h.type !== 'sacre') n *= 0.6; if (h.type === 'sacre' && d.family === 'mort') n *= 1.35;
   n = Math.max(1, Math.round(n)); c.hp -= n; c.flash = 0.18; g.emit({ type: 'damage', x: c.x, y: c.y, amount: n, crit: !!h.crit, on: 'ennemi', dmgType: h.type });
-  if (h.knock && !c.boss && (d.scale ?? 1) < 1.5) { const a = Math.atan2(c.y - f.y, c.x - f.x); g.ix.move(c, Math.cos(a) * h.knock, Math.sin(a) * h.knock, crRadius(d), 'creature'); }
+  if (h.knock && !c.boss && (d.scale ?? 1) < 1.5) { const a = Math.atan2(c.y - f.y, c.x - f.x); g.ix.move(c, Math.cos(a) * h.knock, Math.sin(a) * h.knock, crRadius(d), whoOf(d)); }
   applyStatus(g, c, h.status, c.boss); if (!c.ally) c.seen = true;
   if (c.hp <= 0) { killCreature(g, c, !!h.player); return n; }
   if (!c.ally && c.aiState !== 'chase' && c.aiState !== 'flee') { c.aiState = d.ai === 'fuyard' ? 'flee' : 'chase'; c.aiT = 0; g.alertPack(c); } else if (d.ai === 'fuyard') { c.aiState = 'flee'; c.aiT = 0; }

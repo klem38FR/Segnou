@@ -1916,6 +1916,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   // src/sim/grid.ts
   var SOLID = /* @__PURE__ */ new Set([T.VOID, T.DEEP, T.HOUSEWALL, T.CAVEWALL, T.MOUNTAIN, T.LAVA, T.CRYPTWALL, T.ROOF]);
   var tileSolid = (t2) => SOLID.has(t2);
+  var PASSE_EAU = /* @__PURE__ */ new Set(["bat", "ghost", "wyvern", "drac"]);
+  var whoOf = (d) => PASSE_EAU.has(d.sprite) ? "creature" : "terrestre";
   var MapIndex = class {
     constructor(map, c) {
       this.map = map;
@@ -1995,7 +1997,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     box(x, y, who) {
       if (!this.inside(x, y)) return true;
       const i = y * this.map.w + x;
-      return this.tile[i] === 1 || this.st[i] === 1 || this.st[i] === 2 && who !== "villageois";
+      return this.tile[i] === 1 || who === "terrestre" && this.map.tiles[i] === T.WATER || this.st[i] === 1 || this.st[i] === 2 && who !== "villageois";
     }
     blocked(x, y, who = "joueur") {
       return this.box(x, y, who) || this.node[y * this.map.w + x] === 1;
@@ -2138,7 +2140,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
             const wx = nx + this.ox, wy = ny + this.oy;
             if (!ix.inside(wx, wy)) continue;
             const wi = wy * ix.map.w + wx;
-            if (ix.tile[wi] || ix.node[wi]) continue;
+            if (ix.tile[wi] || ix.node[wi] || ix.map.tiles[wi] === T.WATER) continue;
             let w2 = 1;
             if (ix.st[wi]) {
               if (!this.breaking) continue;
@@ -3833,7 +3835,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     g2.emit({ type: "damage", x: c.x, y: c.y, amount: n3, crit: !!h.crit, on: "ennemi", dmgType: h.type });
     if (h.knock && !c.boss && (d.scale ?? 1) < 1.5) {
       const a = Math.atan2(c.y - f.y, c.x - f.x);
-      g2.ix.move(c, Math.cos(a) * h.knock, Math.sin(a) * h.knock, crRadius(d), "creature");
+      g2.ix.move(c, Math.cos(a) * h.knock, Math.sin(a) * h.knock, crRadius(d), whoOf(d));
     }
     applyStatus(g2, c, h.status, c.boss);
     if (!c.ally) c.seen = true;
@@ -4266,12 +4268,19 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var scaleOf = (c, d) => 1 + Math.max(0, c.level - d.level) * 0.08;
   function step(g2, c, d, ang, speed, dt) {
     const m = g2.state.map, t2 = m.tiles[Math.floor(c.y) * m.w + Math.floor(c.x)];
-    const v = speed * (has(c, "gel") ? 0.5 : 1) * (t2 === T.WATER && d.sprite !== "drac" ? 0.65 : 1);
+    const v = speed * (has(c, "gel") ? 0.5 : 1);
+    let who = whoOf(d);
+    if (t2 === T.WATER && who === "terrestre") {
+      const o = g2.ix.nearestFree(c.x, c.y, "terrestre");
+      ang = Math.atan2(o.y - c.y, o.x - c.x);
+      c.sideT = 0;
+      who = "creature";
+    }
     if (c.sideT && c.sideT > 0) {
       c.sideT -= dt;
       ang += c.side ?? 0;
     }
-    const want = v * dt, got = g2.ix.move(c, Math.cos(ang) * want, Math.sin(ang) * want, crRadius(d), "creature");
+    const want = v * dt, got = g2.ix.move(c, Math.cos(ang) * want, Math.sin(ang) * want, crRadius(d), who);
     c.vx = Math.cos(ang) * v;
     c.vy = Math.sin(ang) * v;
     c.dir = ang;
@@ -4297,7 +4306,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
   function seek(g2, c, d, tx, ty, speed, dt, onPlayer) {
     const straight = () => step(g2, c, d, Math.atan2(ty - c.y, tx - c.x), speed, dt);
-    if (!onPlayer || g2.ix.clear(c.x, c.y, tx, ty, true)) {
+    if (!onPlayer || g2.ix.clear(c.x, c.y, tx, ty, true, whoOf(d))) {
       straight();
       return true;
     }
@@ -4424,8 +4433,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const e = Math.hypot(dx, dy) || 0.01, need = 0.62;
       if (e < need) {
         const k = (need - e) * 0.25;
-        g2.ix.move(a, -dx / e * k, -dy / e * k, 0.3, "creature");
-        g2.ix.move(b2, dx / e * k, dy / e * k, 0.3, "creature");
+        g2.ix.move(a, -dx / e * k, -dy / e * k, 0.3, whoOf(g2.content.enemies[a.def]));
+        g2.ix.move(b2, dx / e * k, dy / e * k, 0.3, whoOf(g2.content.enemies[b2.def]));
       }
     }
     if (g2.ix.spikes) {
@@ -4463,7 +4472,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     const dp = Math.hypot(c.x - p.x, c.y - p.y);
     if (dp > 15) {
-      const f = g2.ix.nearestFree(p.x, p.y, "creature");
+      const f = g2.ix.nearestFree(p.x, p.y, whoOf(d));
       c.x = f.x;
       c.y = f.y;
       return;
@@ -4582,7 +4591,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           c.sumT = b2.summonEvery;
           if (list.filter((o) => o.def === b2.summons && o.hp > 0).length < 4) {
             for (let k = 0; k < 2; k++) {
-              const f = g2.ix.nearestFree(c.x + g2.rng.range(-2, 2), c.y + g2.rng.range(-2, 2), "creature", 6), s = g2.spawn(b2.summons, f.x, f.y, Math.max(1, c.level - 2));
+              const f = g2.ix.nearestFree(c.x + g2.rng.range(-2, 2), c.y + g2.rng.range(-2, 2), whoOf(g2.content.enemies[b2.summons]), 6), s = g2.spawn(b2.summons, f.x, f.y, Math.max(1, c.level - 2));
               if (s) {
                 s.aiState = "chase";
                 s.home = { ...c.home };
@@ -4674,7 +4683,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const d = g2.content.enemies[e.id], n3 = d.pack ? Math.min(g2.rng.int(d.pack[0], d.pack[1]), s.difficulty === "paisible" ? 2 : 9, far0 < 45 ? 2 : 9) : 1;
       const lv = d.level + Math.floor(far0 / 60) + (g2.rng.chance(0.25) ? 1 : 0);
       for (let i = 0; i < n3; i++) {
-        const f = g2.wix.nearestFree(x + g2.rng.range(-1.5, 1.5), y + g2.rng.range(-1.5, 1.5), "creature", 4);
+        const f = g2.wix.nearestFree(x + g2.rng.range(-1.5, 1.5), y + g2.rng.range(-1.5, 1.5), whoOf(d), 4);
         g2.spawn(e.id, f.x, f.y, lv);
       }
       return;
@@ -13166,7 +13175,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     };
     const create = () => {
       const c = content.classes[st.cls];
-      const sw = (l, k, a) => `<div class="ligne"><span>${l}</span>${a.map((x2, i) => `<button class="nuance ${st[k] === i ? "sel" : ""}" style="background:${x2}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join("")}</div>`;
+      const sw = (l, k, a) => `<div class="ligne"><span>${l}</span>${a.map((x2, i) => `<button type="button" class="nuance ${st[k] === i ? "sel" : ""}" style="background:${x2}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join("")}</div>`;
       root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
       <div class="classes">${Object.values(content.classes).map((k) => `<button type="button" class="classe ${k.id === st.cls ? "sel" : ""}" data-cls="${k.id}" style="--c:${k.color}">${img(k.icon)}<b>${esc(k.name)}</b></button>`).join("")}</div>
       <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>${esc(c.desc)}</p><ul class="attrs">${Object.entries(c.base).map(([k, v]) => `<li>${MOD[k]}<b>${v}</b></li>`).join("")}</ul><p class="sous">Compétence de départ : ${esc(content.skills[c.startSkill]?.name ?? "")}</p></div></div>

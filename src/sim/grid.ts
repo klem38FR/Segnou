@@ -10,8 +10,11 @@ export type Pr = ProjectileState & { dmg: number; crit?: boolean; type: import('
 const SOLID = new Set<number>([T.VOID, T.DEEP, T.HOUSEWALL, T.CAVEWALL, T.MOUNTAIN, T.LAVA, T.CRYPTWALL, T.ROOF]);
 export const tileSolid = (t: number) => SOLID.has(t);
 
-/** Qui se déplace : les villageois et PNJ passent les portes fermées. */
-export type Who = 'joueur' | 'creature' | 'villageois';
+/** Qui se déplace : les villageois et PNJ passent les portes fermées ; l'eau, même peu profonde, arrête les créatures terrestres. */
+export type Who = 'joueur' | 'creature' | 'terrestre' | 'villageois';
+const PASSE_EAU = new Set(['bat', 'ghost', 'wyvern', 'drac']);
+/** Seules les créatures volantes, les spectres et les dracs passent au-dessus ou au travers de l'eau. */
+export const whoOf = (d: { sprite: string }): Who => (PASSE_EAU.has(d.sprite) ? 'creature' : 'terrestre');
 
 /** Index spatial d'une carte : tout test de collision est un accès tableau. */
 export class MapIndex {
@@ -59,7 +62,7 @@ export class MapIndex {
   box(x: number, y: number, who: Who): boolean {
     if (!this.inside(x, y)) return true;
     const i = y * this.map.w + x;
-    return this.tile[i] === 1 || this.st[i] === 1 || (this.st[i] === 2 && who !== 'villageois');
+    return this.tile[i] === 1 || (who === 'terrestre' && this.map.tiles[i] === T.WATER) || this.st[i] === 1 || (this.st[i] === 2 && who !== 'villageois');
   }
   blocked(x: number, y: number, who: Who = 'joueur'): boolean { return this.box(x, y, who) || this.node[y * this.map.w + x] === 1; }
   structAt(x: number, y: number): StructState | null {
@@ -151,7 +154,7 @@ export class Flow {
           const nx = x + (e === 0 ? 1 : e === 1 ? -1 : 0), ny = y + (e === 2 ? 1 : e === 3 ? -1 : 0);
           if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
           const wx = nx + this.ox, wy = ny + this.oy; if (!ix.inside(wx, wy)) continue;
-          const wi = wy * ix.map.w + wx; if (ix.tile[wi] || ix.node[wi]) continue;
+          const wi = wy * ix.map.w + wx; if (ix.tile[wi] || ix.node[wi] || ix.map.tiles[wi] === T.WATER) continue; // les poursuivants contournent l'eau
           let w = 1; if (ix.st[wi]) { if (!this.breaking) continue; w = 11; }
           const ni = ny * N + nx, nc = c + w;
           if (nc < d[ni]) { d[ni] = nc; (q[nc] ??= []).push(ni); }

@@ -3,6 +3,7 @@ import type { BiomeDef, EnemyDef } from '../core/types';
 import { T } from '../core/types';
 import type { Sim } from './game';
 import type { Cr } from './grid';
+import { whoOf } from './grid';
 import { crRadius, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
 import { damageStruct } from './build';
 
@@ -11,9 +12,10 @@ const scaleOf = (c: Cr, d: EnemyDef) => 1 + Math.max(0, c.level - d.level) * 0.0
 type C = Cr & { wind?: number; side?: number; sideT?: number; lost?: number };
 
 function step(g: Sim, c: C, d: EnemyDef, ang: number, speed: number, dt: number): number {
-  const m = g.state.map, t = m.tiles[Math.floor(c.y) * m.w + Math.floor(c.x)]; const v = speed * (has(c, 'gel') ? 0.5 : 1) * (t === T.WATER && d.sprite !== 'drac' ? 0.65 : 1);
+  const m = g.state.map, t = m.tiles[Math.floor(c.y) * m.w + Math.floor(c.x)]; const v = speed * (has(c, 'gel') ? 0.5 : 1); let who = whoOf(d);
+  if (t === T.WATER && who === 'terrestre') { const o = g.ix.nearestFree(c.x, c.y, 'terrestre'); ang = Math.atan2(o.y - c.y, o.x - c.x); c.sideT = 0; who = 'creature'; } // tombée à l'eau : elle regagne la rive
   if (c.sideT && c.sideT > 0) { c.sideT -= dt; ang += c.side ?? 0; }
-  const want = v * dt, got = g.ix.move(c, Math.cos(ang) * want, Math.sin(ang) * want, crRadius(d), 'creature'); c.vx = Math.cos(ang) * v; c.vy = Math.sin(ang) * v; c.dir = ang;
+  const want = v * dt, got = g.ix.move(c, Math.cos(ang) * want, Math.sin(ang) * want, crRadius(d), who); c.vx = Math.cos(ang) * v; c.vy = Math.sin(ang) * v; c.dir = ang;
   if (got < want * 0.35) { c.stuck = (c.stuck ?? 0) + dt; if (c.stuck > 0.25 && !(c.sideT && c.sideT > 0)) { c.side = (g.rng.chance(0.5) ? 1 : -1) * g.rng.range(0.9, 1.7); c.sideT = g.rng.range(0.3, 0.7); } } else c.stuck = Math.max(0, (c.stuck ?? 0) - dt * 2);
   if (c.anim !== 'walk' && !(c.anim === 'attack' && c.animT < 0.45)) { c.anim = 'walk'; c.animT = 0; } return got;
 }
@@ -21,7 +23,7 @@ function rest(c: C) { c.vx = c.vy = 0; if (c.anim !== 'idle' && !(c.anim === 'at
 /** Va vers un point : ligne droite si dégagée, sinon champ de distances partagé. Renvoie faux si le but est inaccessible. */
 function seek(g: Sim, c: C, d: EnemyDef, tx: number, ty: number, speed: number, dt: number, onPlayer: boolean): boolean {
   const straight = () => step(g, c, d, Math.atan2(ty - c.y, tx - c.x), speed, dt);
-  if (!onPlayer || g.ix.clear(c.x, c.y, tx, ty, true)) { straight(); return true; }
+  if (!onPlayer || g.ix.clear(c.x, c.y, tx, ty, true, whoOf(d))) { straight(); return true; }
   const cx = Math.floor(c.x), cy = Math.floor(c.y), f = c.raid ? g.flowRaid() : g.flowPlayer(), n = f.next(cx, cy);
   if (!n) { straight(); return f.at(cx, cy) < 1e9 || Math.hypot(tx - c.x, ty - c.y) > 20; }
   if (c.raid && breakAt(g, c, d, n.x, n.y, dt)) return true; step(g, c, d, Math.atan2(n.y + 0.5 - c.y, n.x + 0.5 - c.x), speed, dt); return true;
@@ -52,7 +54,7 @@ export function updateCreatures(g: Sim, dt: number) {
     if (c.wind !== undefined) { c.wind -= dt; c.vx = c.vy = 0; if (c.wind <= 0) { c.wind = undefined; strike(g, c, d, c.target !== null ? (list.find(o => o.eid === c.target && o.hp > 0) ?? null) : null); } continue; }
     if (c.ally) ally(g, c, d, list, dt); else if (c.raid) raider(g, c, d, dp, dt); else hostile(g, c, d, dp, list, dt, inTown);
   }
-  for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) { const a = act[i], b = act[j], dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 0.7 || Math.abs(dy) > 0.7) continue; const e = Math.hypot(dx, dy) || 0.01, need = 0.62; if (e < need) { const k = (need - e) * 0.25; g.ix.move(a, (-dx / e) * k, (-dy / e) * k, 0.3, 'creature'); g.ix.move(b, (dx / e) * k, (dy / e) * k, 0.3, 'creature'); } }
+  for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) { const a = act[i], b = act[j], dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 0.7 || Math.abs(dy) > 0.7) continue; const e = Math.hypot(dx, dy) || 0.01, need = 0.62; if (e < need) { const k = (need - e) * 0.25; g.ix.move(a, (-dx / e) * k, (-dy / e) * k, 0.3, whoOf(g.content.enemies[a.def])); g.ix.move(b, (dx / e) * k, (dy / e) * k, 0.3, whoOf(g.content.enemies[b.def])); } }
   if (g.ix.spikes) for (const c of act) if (!c.ally && c.hp > 0) { const s = g.ix.structAt(Math.floor(c.x), Math.floor(c.y)), z = s && g.content.builds[s.def]?.spikes; if (z && (c.shootT ?? 0) < g.clock) { c.shootT = g.clock + 0.9; hurtCreature(g, c, { dmg: z.dmg, type: 'physique', from: { x: s!.x + 0.5, y: s!.y + 0.5 } }); damageStruct(g, s!, 3); } }
   if (gone) m.creatures = m.creatures.filter(c => c.hp > 0 || c.animT <= 1.2);
 }
@@ -60,7 +62,7 @@ function begin(c: C, x: number, y: number, target: number | null, d: EnemyDef) {
 function ally(g: Sim, c: C, d: EnemyDef, list: C[], dt: number) {
   const p = g.state.player; let t: C | null = null, bd = 9;
   for (const o of list) { const ai = g.content.enemies[o.def]?.ai; if (o.ally || o.hp <= 0 || ai === 'fuyard' || (ai === 'neutre' && o.aiState !== 'chase')) continue; const e = Math.hypot(o.x - c.x, o.y - c.y); if (e < bd && Math.hypot(o.x - p.x, o.y - p.y) < 13) { bd = e; t = o; } }
-  const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp > 15) { const f = g.ix.nearestFree(p.x, p.y, 'creature'); c.x = f.x; c.y = f.y; return; }
+  const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp > 15) { const f = g.ix.nearestFree(p.x, p.y, whoOf(d)); c.x = f.x; c.y = f.y; return; }
   if (t) { if (bd < d.range + hitR(g.content.enemies[t.def])) { rest(c); if (c.atkCd <= 0) begin(c, t.x, t.y, t.eid, d); } else step(g, c, d, Math.atan2(t.y - c.y, t.x - c.x), d.speed, dt); }
   else if (dp > 2.4) seek(g, c, d, p.x, p.y, Math.max(d.speed, dp > 5 ? 6 : 0), dt, true); else rest(c);
 }
@@ -87,7 +89,7 @@ function hostile(g: Sim, c: C, d: EnemyDef, dp: number, list: C[], dt: number, i
     if (c.boss && d.boss) {
       const b = d.boss; c.aoeT = (c.aoeT ?? (b.aoeEvery ?? 9) * 0.6) - dt; c.sumT = (c.sumT ?? (b.summonEvery ?? 18) * 0.5) - dt;
       if (b.aoeEvery && c.aoeT <= 0 && td < 9) { c.aoeT = b.aoeEvery * (c.hp < c.hpMax * 0.4 ? 0.7 : 1); const self = td < 2.6 && g.rng.chance(0.5); c.telegraph = { x: self ? c.x : tx, y: self ? c.y : ty, r: b.aoeRadius ?? 2.5, t: 0, max: 1.15 }; c.anim = 'attack'; c.animT = 0; g.sfx('horn'); return; }
-      if (b.summons && b.summonEvery && c.sumT <= 0) { c.sumT = b.summonEvery; if (list.filter(o => o.def === b.summons && o.hp > 0).length < 4) { for (let k = 0; k < 2; k++) { const f = g.ix.nearestFree(c.x + g.rng.range(-2, 2), c.y + g.rng.range(-2, 2), 'creature', 6), s = g.spawn(b.summons, f.x, f.y, Math.max(1, c.level - 2)); if (s) { s.aiState = 'chase'; s.home = { ...c.home }; } } g.emit({ type: 'fx', kind: 'summon', x: c.x, y: c.y, r: 2 }); g.toast(`${d.name} appelle des renforts !`, 'mauvais'); } }
+      if (b.summons && b.summonEvery && c.sumT <= 0) { c.sumT = b.summonEvery; if (list.filter(o => o.def === b.summons && o.hp > 0).length < 4) { for (let k = 0; k < 2; k++) { const f = g.ix.nearestFree(c.x + g.rng.range(-2, 2), c.y + g.rng.range(-2, 2), whoOf(g.content.enemies[b.summons]), 6), s = g.spawn(b.summons, f.x, f.y, Math.max(1, c.level - 2)); if (s) { s.aiState = 'chase'; s.home = { ...c.home }; } } g.emit({ type: 'fx', kind: 'summon', x: c.x, y: c.y, r: 2 }); g.toast(`${d.name} appelle des renforts !`, 'mauvais'); } }
     }
     const see = g.ix.clear(c.x, c.y, tx, ty, false); const face = Math.atan2(ty - c.y, tx - c.x);
     if (d.projectileSpeed) {
@@ -116,7 +118,7 @@ export function spawnWild(g: Sim, near = 23, far = 30, calm = false) {
     const far0 = Math.hypot(x - m.w / 2, y - m.h / 2), debut = far0 < 45 && p.level < 5, maxL = Math.min(2 + far0 * 0.115, p.level + (debut ? 0 : 6)); const b = g.content.biomes[g.biomeAt(x, y)]; if (!b) continue;
     const e = g.rng.weighted(b.spawns.filter(q => { const d = g.content.enemies[q.id]; return d && d.family !== 'allie' && (!q.night || night) && d.level <= maxL && (!calm || d.ai === 'fuyard') && !(debut && crowd && (d.ai === 'agressif' || d.ai === 'tireur')) && !(far0 < 30 && d.ai === 'agressif' && !night && g.day() < 2); })); if (!e) continue;
     const d = g.content.enemies[e.id], n = d.pack ? Math.min(g.rng.int(d.pack[0], d.pack[1]), s.difficulty === 'paisible' ? 2 : 9, far0 < 45 ? 2 : 9) : 1; const lv = d.level + Math.floor(far0 / 60) + (g.rng.chance(0.25) ? 1 : 0);
-    for (let i = 0; i < n; i++) { const f = g.wix.nearestFree(x + g.rng.range(-1.5, 1.5), y + g.rng.range(-1.5, 1.5), 'creature', 4); g.spawn(e.id, f.x, f.y, lv); } return;
+    for (let i = 0; i < n; i++) { const f = g.wix.nearestFree(x + g.rng.range(-1.5, 1.5), y + g.rng.range(-1.5, 1.5), whoOf(d), 4); g.spawn(e.id, f.x, f.y, lv); } return;
   }
 }
 /** Tours : tirent sur l'ennemi le plus proche. */

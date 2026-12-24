@@ -34,6 +34,11 @@ async function poser(id, x, y) { await p.keyboard.press('KeyB'); await p.click(`
 async function test(nom, f) { if (only && !nom.includes(only)) return; const t = Date.now(); try { await f(); ok(!errs.length, 'erreur dans la page : ' + errs[0]); console.log(`  ok    ${nom} - ${Date.now() - t} ms`); } catch (e) { fails++; await p?.screenshot({ path: `${OUT}/${nom.replace(/\W+/g, '_')}.png` }).catch(() => {}); console.log(`  ECHEC ${nom}\n        ${String(e.message).split('\n')[0]}`); } }
 
 console.log("Sègnou - tests d'interface");
+await test('création : couleurs, allure et difficulté changent sans lancer la partie', async () => {
+  await open(); await p.click('#neuf'); const vue = () => E(() => document.querySelector('#perso').toDataURL()); await p.fill('#nom', 'Aubin');
+  for (const [k, v] of [['skin', 3], ['hair', 3], ['cloth', 1], ['cloth', 4]]) { const a = await vue(); await clic(`.nuance[data-k=${k}][data-v="${v}"]`); ok(await p.isVisible('.creation') && await E(() => !document.body.classList.contains('enjeu')), `${k} lance la partie`); ok(await vue() !== a, `${k} ne change pas l'aperçu`); ok(await p.$eval(`.nuance[data-k=${k}][data-v="${v}"]`, e => e.classList.contains('sel')), `${k} non retenu`); }
+  await clic('[data-tog=beard]'); await clic('[data-diff=rude]'); ok(await p.inputValue('#nom') === 'Aubin', 'nom perdu'); await p.click('.creation footer .fort'); await p.click('#passer'); ok(await E(() => { const P = SEGNOU.game.state.player; return P.look.cloth === '#5b4560' && P.look.skin === '#7d5236' && P.look.beard && SEGNOU.game.state.difficulty === 'rude'; }), 'apparence non reprise en jeu');
+});
 await test('début : récolter, fabriquer, bâtir, conclure q01 à la souris et au clavier', async () => {
   await open(); await neuf(); await E(() => { plaine(); const g = SEGNOU.game, m = g.state.map, k = 144 * m.w + 146; m.nodes.set(k, { nid: k, def: 'buisson', x: 146, y: 144, hp: 10, respawnAt: null, hitT: 9 }); }); await w(700);
   const s = await monde(146.5, 144.5); await p.mouse.move(s.x, s.y); await p.keyboard.down('KeyD'); await w(150); await p.keyboard.up('KeyD'); await p.mouse.down(); await until(() => SEGNOU.game.count('branche') > 0, null, 'le buisson ne donne rien'); await p.mouse.up();
