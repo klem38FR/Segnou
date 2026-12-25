@@ -1,0 +1,12 @@
+/** Donjons : bâtiments à étages pour les niveaux 20 et plus. Un gardien par étage tient l'escalier, un maître tient le trésor. */
+import type { CaveDef } from '../core/types';
+const w = (s: string) => s.trim().split(/\s+/).map(p => { const [id, d] = p.split(':'); return { id, weight: Number(d) }; });
+const D = (id: string, name: string, theme: CaveDef['theme'], level: number, ring: number, angle: number, floors: number, size: number, guard: string, boss: string, enemies: string, desc: string): CaveDef =>
+  ({ id, name, theme, level, ring, angle, floors, size, boss, enemies: w(enemies), nodes: [{ id: 'coffre_ferre', density: 0 }, { id: 'coffre_maitre', density: 0 }], desc, donjon: { guard } });
+export const dungeons: CaveDef[] = [
+  D('bastion_sans_roi', 'Le Bastion Sans-Roi', 'bastion', 20, 0.72, 200, 3, 46, 'sergent_noir', 'connetable', 'garde_noir:12 arbaletrier_noir:9 limier:6', "Une garnison qui attend des ordres depuis soixante ans. Elle est toujours très bien tenue."),
+  D('abbaye_veilleurs', "L'Abbaye des Veilleurs", 'abbaye', 23, 0.82, 320, 3, 48, 'chantre', 'abbesse', 'moine_veilleur:11 ombre_cloitre:9 gargouille:4', "Ils avaient juré de ne pas dormir avant la fin du monde. Certains commencent à fatiguer."),
+  D('manoir_haute_brume', 'Le Manoir de Haute-Brume', 'manoir', 26, 0.88, 70, 3, 46, 'majordome', 'marquis', 'valet_creux:12 ombre_cloitre:5 limier:5 armure_vide:4', "Le dîner est servi. Il l'est depuis longtemps."),
+  D('tour_cartographe', 'La Tour du Cartographe', 'tour', 30, 0.92, 285, 5, 36, 'armure_scellee', 'cartographe', 'apprenti:11 armure_vide:7 gargouille:5', "Chaque étage est plus grand que le précédent. Il vaut mieux ne pas mesurer."),
+  D('citadelle_creuse', 'La Citadelle Creuse', 'citadelle', 35, 0.98, 135, 4, 54, 'heraut_creux', 'roi_creux', 'champion_creux:12 armure_vide:6 arbaletrier_creux:8 gargouille:3', "Un royaume entier tient dedans. Il n'a plus que son roi, et son roi n'a plus que lui."),
+];

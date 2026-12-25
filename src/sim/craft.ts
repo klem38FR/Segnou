@@ -56,7 +56,7 @@ function finish(g: Sim, r: RecipeDef, st: StructState | null, grade = 0) {
   if (slotOf(d) && r.out.qty === 1) {
     const q = 0.84 + 0.02 * (profLevel(g, r.prof) - 1) + 0.05 * (tier - 1) + p.derived.craftQualityPct / 100 + g.rng.range(-0.08, 0.12);
     s.quality = Math.round(Math.max(0.6, Math.min(1.6, q)) * 100) / 100;
-    if (s.quality >= 1.2 && g.rng.chance((s.quality - 1.1) * 0.8)) addAffixes(g, s, s.quality >= 1.45 && g.rng.chance(0.3) ? 'rare' : 'magique', g.rng, d.tier);
+    if (s.quality >= 1.2 && g.rng.chance((s.quality - 1.1) * 0.8)) addAffixes(g, s, grade >= 4 && g.rng.chance(0.15) ? 'epique' : (s.quality >= 1.45 || grade >= 3) && g.rng.chance(0.3) ? 'rare' : 'magique', g.rng);
     applyGrade(g, s, grade);
   }
   gainXp(g, r.xp); if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3));

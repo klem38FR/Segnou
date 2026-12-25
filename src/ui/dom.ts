@@ -1,6 +1,8 @@
+import { RARITY } from '../core/rarity';
+import type { PowerDef } from '../core/types';
 import type { IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
 import { drawIcon } from '../render';
-import { isWeaponTree, resolveSkill, statusList, times } from '../core/skills';
+import { isWeaponTree, resolveSkill, statusList, times, plus } from '../core/skills';
 import { reduction } from '../core/damage';
 import type { SkillMod, SpecId, StatusApply, WeaponFam } from '../core/types';
 
@@ -21,7 +23,7 @@ export const $ = <E extends HTMLElement = HTMLElement>(s: string, r: ParentNode 
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const cache = new Map<string, string>();
 export function iconUrl(ic: IconSpec): string {
-  const k = ic.shape + ic.color + (ic.color2 ?? '');
+  const k = ic.shape + ic.color + (ic.color2 ?? '') + (ic.form ?? 0);
   let u = cache.get(k);
   if (!u) {
     const c = document.createElement('canvas'); c.width = c.height = 96;
@@ -75,6 +77,13 @@ function modifText(m: SkillMod, r: number): string {
   if (m.pierce) L.push('traverse les cibles'); for (const [k, v] of Object.entries(times(m.mods, r)) as [ModKey, number][]) L.push(modText(k, v));
   return L.join(', ') + (L.length ? '.' : '') + (m.status ? statusText([{ ...m.status, dps: m.status.dps ? m.status.dps * r : undefined }]) : '');
 }
+/** Capacité d'objet à un rang donné, en clair. */
+export function powerText(q: PowerDef, r: number): string {
+  const L: string[] = []; if (q.proc) L.push(`${Math.round(q.proc.chance * 100)} % de chances ${q.proc.on === 'frappe' ? "à chaque coup d'arme porté" : 'à chaque coup reçu'}, au plus toutes les ${n1(q.cooldown ?? 5)} s :`);
+  if (q.effect) L.push(effectText(q.effect, r)); if (q.mods) L.push((Object.entries(plus(q.mods, q.perRank, r - 1)) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ') + '.');
+  if (q.tool) L.push([q.tool.doublePct ? `${q.tool.doublePct + (q.tool.doublePerRank ?? 0) * (r - 1)} % de chances de doubler la récolte` : '', q.tool.free ? "récolter ne coûte plus d'endurance" : '', q.tool.wearPct ? "s'use deux fois moins vite" : ''].filter(Boolean).join(', ') + '.');
+  if (q.kind === 'actif') L.push(`<span class="sous">Recharge ${n1(q.cooldown ?? 20)} s${q.mana ? `, ${q.mana} mana` : ''}${q.stamina ? `, ${q.stamina} endurance` : ''}.</span>`); return L.join(' ');
+}
 const KIND = { actif: 'Active', passif: 'Passive', modif: 'Amélioration', aura: 'Aura', declenche: 'Déclenchée' } as const;
 /** Fiche d'une compétence : effet au rang actuel, améliorations comprises, puis au rang suivant. */
 export function skillHtml(g: IGame, d: SkillDef, rank = g.state.player.skills[d.id] ?? 0): string {
@@ -91,7 +100,7 @@ export const specColor = (g: IGame, t: string) => (g.content.specs[t as SpecId] 
 export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): string {
   const d = g.content.items[s.id]; if (!d) return `<h3>${esc(s.id)}</h3>`;
   const w = g.weaponDamage(s), L: string[] = [];
-  let h = `<h3 class="r-${s.rarity ?? 'commun'}">${esc(g.itemName(s))}</h3><p class="sous">${CAT[d.cat]}${d.weapon || d.cat === 'bouclier' ? ', ' + (Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape))?.name.toLowerCase() ?? '') : d.equip ? ', ' + SLOT[d.equip.slot].toLowerCase() : ''}${s.rarity && s.rarity !== 'commun' ? ', ' + s.rarity : ''}${s.quality && Math.abs(s.quality - 1) > .04 ? `, qualité ${Math.round(s.quality * 100)} %` : ''}</p>`;
+  let h = `<h3 class="r-${s.rarity ?? 'commun'}">${esc(g.itemName(s))}</h3><p class="sous">${CAT[d.cat]}${d.weapon || d.cat === 'bouclier' ? ', ' + (Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape))?.name.toLowerCase() ?? '') : d.equip ? ', ' + SLOT[d.equip.slot].toLowerCase() : ''}${s.rarity && s.rarity !== 'commun' ? ', ' + RARITY[s.rarity].label.toLowerCase() : ''}${s.quality && Math.abs(s.quality - 1) > .04 ? `, qualité ${Math.round(s.quality * 100)} %` : ''}</p>`;
   const fam = Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape) && (d.weapon || d.equip?.slot === 'bouclier'));
   if (w && d.weapon) {
     const k = d.weapon; L.push(`<b class="degats">${n0(w[0])} à ${n0(w[1])}</b> dégâts ${DMG[k.dmgType ?? 'physique']}${k.hits ? `, ${k.hits} coups par attaque` : ''}`, `${n1(1 / k.interval)} attaque${1 / k.interval >= 2 ? 's' : ''} par seconde, environ ${n1((w[0] + w[1]) / 2 * (k.hits ?? 1) / k.interval)} dégâts par seconde`, `Portée ${n1(k.range)} m${k.arc ? `, ouverture ${k.arc}°` : ''}${k.aoe ? `, explose sur ${n1(k.aoe)} m` : ''}`);
@@ -108,10 +117,16 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   }
   if (d.seed) { const c = g.content.crops[d.seed.crop]; if (c) L.push(`Pousse en ${n1(c.days)} jours : ${c.seasons.map(x => SEASON[x].toLowerCase()).join(', ')}`); }
   if (L.length) h += `<ul class="faits">${L.map(x => `<li>${x}</li>`).join('')}</ul>`;
-  h += modsHtml(g.itemMods(s));
+  if (d.req?.level) h += `<p class="${g.state.player.level < d.req.level ? 'neg' : 'sous'}">Niveau ${d.req.level} requis</p>`;
+  if (d.req?.attr) h += Object.entries(d.req.attr).map(([k, v]) => `<p class="${g.state.player.derived[k as ModKey] < v! ? 'neg' : 'sous'}">${MOD[k as ModKey]} ${v} ${k === 'spi' ? 'requis' : 'requise'}</p>`).join('');
+  if (d.loot) h += '<p class="sous">Se trouve en butin, ne se fabrique pas</p>';
   if (d.equip?.reqLevel) h += `<p class="${g.state.player.level < d.equip.reqLevel ? 'neg' : 'sous'}">Niveau ${d.equip.reqLevel} requis</p>`;
   if (d.equip?.reqAttr) h += Object.entries(d.equip.reqAttr).map(([k, v]) => `<p class="${g.state.player.derived[k as ModKey] < v! ? 'neg' : 'sous'}">${MOD[k as ModKey]} ${v} ${k === 'spi' ? 'requis' : 'requise'}</p>`).join('');
-  h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value)}${d.durability ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ''}</p>` + extra;
+  // base (palier, qualité, rareté), puis bonus de rareté et de facture, puis capacités
+  const bonus = s.mods && Object.keys(s.mods).length ? s.mods : null, base = g.itemMods(bonus ? { ...s, mods: undefined } : s);
+  if (Object.keys(base).length) h += (bonus ? '<p class="sous tete">Base</p>' : '') + modsHtml(base, 'mods base'); if (bonus) h += `<p class="sous tete">Bonus${s.rarity && s.rarity !== 'commun' ? ` : ${RARITY[s.rarity].label.toLowerCase()}` : ''}</p>` + modsHtml(bonus);
+  for (const id of s.powers ?? []) { const q = g.content.powers[id]; if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: 'active, touche Y', passif: 'passive', declenche: 'déclenchée' }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`; }
+  h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}${d.durability ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ''}</p>` + extra;
   if (compare && d.equip) { const e = g.state.player.equip[d.equip.slot]; if (e && e !== s) h += `<div class="compare"><p class="sous">Porté actuellement</p>${itemHtml(g, e, '', false)}</div>`; }
   return h;
 }

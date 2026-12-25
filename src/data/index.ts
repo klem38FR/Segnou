@@ -2,6 +2,10 @@ import type { Content } from '../core/types';
 import { items as baseItems } from './items';
 import { baseRecipes } from './recipes';
 import { completeWeapons } from './weapons';
+import { alignGear, completeGear, toolReq } from './gear';
+import { dungeons } from './dungeons';
+import { powers, UNIQUE_POWERS } from './powers';
+for (const u of Object.values(uniques)) u.powers = UNIQUE_POWERS[u.id];
 import { byId } from './util';
 import { nodes } from './nodes';
 import { biomes } from './biomes';
@@ -21,7 +25,13 @@ import { ranks } from './ranks';
 import { raids } from './raids';
 import { villagerNames, tips, intro } from './text';
 
-const more = completeWeapons(baseItems), items = byId([...Object.values(baseItems), ...more.items]), recipes = [...baseRecipes, ...more.recipes];
+const more = completeWeapons(baseItems), gear = completeGear(baseItems), items = byId([...Object.values(baseItems), ...more.items, ...gear.items]), recipes = [...baseRecipes, ...more.recipes, ...gear.recipes];
+alignGear(items);
+for (const d of Object.values(items)) if (d.tool && !d.req) { const q = toolReq(d.tool.kind, d.tool.power); if (q) d.req = q; }
+/** Toute créature sauvage peut porter quelque chose : un voyageur est passé par là. */
+for (const e of Object.values(enemies)) if (e.family !== 'allie') e.gearChance = Math.max(e.gearChance, e.ai === 'fuyard' ? 0.012 : 0.04);
+/** Les quêtes secondaires d'un certain niveau offrent aussi une pièce d'équipement. */
+for (const q of Object.values(quests)) if (q.kind === 'secondaire' && (q.reqLevel ?? 0) >= 3 && !q.rewards.gear && !q.rewards.unique) q.rewards.gear = [{ level: q.reqLevel! + 1, rarity: 'magique' }];
 /** Chaque atelier (hors feux) offre un rangement ; ses matériaux servent aussi à fabriquer. */
 for (const b of Object.values(builds)) if (b.station && b.sprite !== 'campfire' && !b.storage) b.storage = 12;
-export const CONTENT: Content = { items, recipes, nodes, biomes, builds, crops, start, weapons, specs, classes, skills, profs, enemies, affixes, uniques, settlements, npcs, quests, caves, ranks, raids, villagerNames, tips, intro };
+export const CONTENT: Content = { items, recipes, nodes, biomes, builds, crops, start, weapons, specs, classes, skills, profs, enemies, affixes, powers, uniques, settlements, npcs, quests, caves: [...caves, ...dungeons], ranks, raids, villagerNames, tips, intro };

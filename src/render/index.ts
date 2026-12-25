@@ -1,4 +1,5 @@
 /** Rendu Canvas 2D de Sègnou : orchestrateur (caméra, tri, caches, lumière, météo). */
+import { RARITIES } from '../core/rarity';
 import { T, type Actor, type CreatureState, type EnemyDef, type Ghost, type IGame, type IRenderer, type IconSpec, type InteractTarget, type ItemStack, type MapState, type NodeState, type SpriteLook, type StatusId, type StructState, type PlanState } from '../core/types';
 import { drawHuman, viewOf, type HumanOpts, type View } from './characters';
 import { CREATURE_BOX, FLYERS, drawCreature, isHumanoid } from './creatures';
@@ -14,7 +15,7 @@ export { drawCharacter } from './characters';
 export { drawMap } from './map';
 
 interface Spr { cv: HTMLCanvasElement; ax: number; ay: number; px: number }
-const RAR: Record<string, string> = { magique: '#6fa3e8', rare: '#f0cc4a', unique: '#f0823a' };
+const RAR: Record<string, string> = Object.fromEntries(RARITIES.slice(1).map(r => [r.id, r.color]));
 const STAT_ICON: Record<StatusId, IconSpec> = { brulure: { shape: 'fire', color: '#e0602a' }, gel: { shape: 'frost', color: '#9fdcf0' }, poison: { shape: 'poison', color: '#8ab83c' }, saignement: { shape: 'heart', color: '#b8303a' }, etourdi: { shape: 'star', color: '#f0cc4a' } };
 type Item = { y: number; k: number; o: any };
 const enum K { Node, Struct, Decor, Portal, Drop, Creature, Npc, Villager, Player }
@@ -36,7 +37,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   const world = () => ctx.setTransform(S, 0, 0, S, OX, OY), screen = () => ctx.setTransform(1, 0, 0, 1, 0, 0), at = (x: number, y: number, k = 1) => ctx.setTransform(S * k, 0, 0, S * k, X(x), Y(y));
   const blit = (s: Spr, x: number, y: number, flip = false, k = 1) => { const q = S / s.px * k; if (q === 1 && !flip) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(s.cv, Math.round(X(x) - s.ax * s.px), Math.round(Y(y) - s.ay * s.px)); } else { ctx.setTransform(flip ? -q : q, 0, 0, q, X(x), Y(y)); ctx.drawImage(s.cv, -s.ax * s.px, -s.ay * s.px); } };
   const white = (key: string, s: Spr): Spr => sprite(key + '|w', s.cv.width / px, s.cv.height / px, s.ax, s.ay, c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff2dc'; c.fillRect(0, 0, s.cv.width, s.cv.height); });
-  const icons = new Map<string, HTMLCanvasElement>(), icon = (i: IconSpec, size: number) => { size = Math.max(8, Math.round(size)); const k = i.shape + i.color + (i.color2 ?? '') + size; let v = icons.get(k); if (!v) { v = mkCanvas(size, size); drawIcon(v.getContext('2d')!, i, size); if (icons.size > 300) icons.clear(); icons.set(k, v); } return v; };
+  const icons = new Map<string, HTMLCanvasElement>(), icon = (i: IconSpec, size: number) => { size = Math.max(8, Math.round(size)); const k = i.shape + i.color + (i.color2 ?? '') + (i.form ?? 0) + size; let v = icons.get(k); if (!v) { v = mkCanvas(size, size); drawIcon(v.getContext('2d')!, i, size); if (icons.size > 300) icons.clear(); icons.set(k, v); } return v; };
   // ---- suivi (secousses de cibles, marqueurs, orientation, télégraphes)
   let hpSeen = new WeakMap<object, { hp: number; t: number }>(), faceSeen = new WeakMap<object, boolean>(), marks = new Map<number, { t: number; m: string }>();
   const struck = (o: { hp: number }) => { let r = hpSeen.get(o); if (!r) hpSeen.set(o, r = { hp: o.hp, t: -99 }); if (o.hp < r.hp - 0.01) r.t = time; r.hp = o.hp; return time - r.t; };
@@ -64,7 +65,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     const p = game!.state.player, it = game!.content.items, e = p.equip, hot = p.hotbar[p.activeHot], hd = hot ? it[hot] : undefined; let weapon = spec(e.arme);
     if (hd && (hd.tool || hd.light) && HELD[hd.icon.shape] && (p.anim !== 'attack' || hd.tool)) weapon = hd.icon; // l'outil actif se voit en main
     const two = e.arme && it[e.arme.id]?.weapon?.twoHanded && weapon === spec(e.arme), o: HumanOpts = { weapon, shield: two ? undefined : spec(e.bouclier), helmet: spec(e.tete), torso: spec(e.torse), legs: spec(e.jambes), boots: spec(e.pieds), blocking: p.blocking };
-    const key = lookKey(p.look) + [o.weapon, o.shield, o.helmet, o.torso, o.legs, o.boots].map(i => i ? i.shape + i.color + (i.color2 ?? '') : '-').join(); human(p, key, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.dodgeT > 0 ? 0.12 : 0);
+    const key = lookKey(p.look) + [o.weapon, o.shield, o.helmet, o.torso, o.legs, o.boots].map(i => i ? i.shape + i.color + (i.color2 ?? '') + (i.form ?? 0) : '-').join(); human(p, key, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.dodgeT > 0 ? 0.12 : 0);
     if (p.dodgeT > 0 && !calm && Math.random() < 0.5) fx.emit(p.x, p.y, 1, ['#d9cba8'], 0.5, 0.4, 0.09, 0.4, 1, 0, 0.05);
   }
   function creature(e: CreatureState) {
@@ -114,10 +115,12 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   // ---- lumière
   const glows = new Map<string, HTMLCanvasElement>(), glowOf = (col: string) => { let g = glows.get(col); if (!g) { g = mkCanvas(96, 96); const c = g.getContext('2d')!, r = c.createRadialGradient(48, 48, 0, 48, 48, 48); r.addColorStop(0, rgba(col, 1)); r.addColorStop(0.35, rgba(col, 0.72)); r.addColorStop(0.7, rgba(col, 0.24)); r.addColorStop(1, rgba(col, 0)); c.fillStyle = r; c.fillRect(0, 0, 96, 96); glows.set(col, g); } return g; };
   let lightCv: HTMLCanvasElement | null = null, itemLight = 0, itemLightT = -9;
+  /** Donjons : on y voit mieux que sous terre, chaque bâtiment a sa teinte. */
+  const HALL: Record<string, number[]> = { bastion: [98, 88, 84], abbaye: [104, 98, 86], manoir: [88, 72, 92], tour: [78, 90, 116], citadelle: [84, 66, 92] };
   const WARM = '#ffb468', DIV = 6;
   function lighting(m: MapState, x0: number, y0: number, x1: number, y1: number) {
     const g = game!, st = g.state, dl = m.dark ? 0 : clamp(g.daylight(), 0, 1); let a: number[];
-    if (m.dark) a = m.theme === 'antre' ? [66, 50, 58] : m.theme === 'crypte' ? [52, 56, 76] : [60, 52, 56]; else { const w = Math.max(0, 1 - Math.abs(dl - 0.45) / 0.45), eve = g.hour() > 12 ? 1 : 0.55; a = [lerp(78, 255, dl), lerp(88, 255, dl), lerp(146, 255, dl)]; a[0] = Math.min(255, a[0] + 26 * w * eve); a[1] -= 14 * w * eve; a[2] -= 46 * w * eve; const wq = st.weather === 'pluie' ? 0.8 : st.weather === 'brume' ? 0.93 : 1; if (wq < 1) { a[0] *= wq * 0.96; a[1] *= wq; a[2] *= wq * 1.04; } }
+    if (m.dark) a = m.theme === 'antre' ? [66, 50, 58] : m.theme === 'crypte' ? [52, 56, 76] : HALL[m.theme ?? ''] ?? [60, 52, 56]; else { const w = Math.max(0, 1 - Math.abs(dl - 0.45) / 0.45), eve = g.hour() > 12 ? 1 : 0.55; a = [lerp(78, 255, dl), lerp(88, 255, dl), lerp(146, 255, dl)]; a[0] = Math.min(255, a[0] + 26 * w * eve); a[1] -= 14 * w * eve; a[2] -= 46 * w * eve; const wq = st.weather === 'pluie' ? 0.8 : st.weather === 'brume' ? 0.93 : 1; if (wq < 1) { a[0] *= wq * 0.96; a[1] *= wq; a[2] *= wq * 1.04; } }
     night = 1 - dl; if (a[0] > 250 && a[1] > 250 && a[2] > 250) return;
     const w = Math.ceil(canvas.width / DIV), h = Math.ceil(canvas.height / DIV); if (!lightCv || lightCv.width !== w || lightCv.height !== h) lightCv = mkCanvas(w, h); const c = lightCv.getContext('2d')!; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = `rgb(${a.map(v => clamp(v, 0, 255) | 0).join()})`; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'screen';
     const L = (x: number, y: number, r: number, col: string, k: number, flick = 0) => { if (x < x0 - r || x > x1 + r || y < y0 - r || y > y1 + r) return; const q = flick ? 1 + 0.045 * Math.sin(time * 9 + flick) + 0.035 * Math.sin(time * 17.3 + flick * 2) : 1, R = r * q * S / DIV; c.globalAlpha = clamp(k, 0, 1); c.drawImage(glowOf(col), X(x) / DIV - R, Y(y) / DIV - R, R * 2, R * 2); };
@@ -211,7 +214,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     for (const { k, o } of list) switch (k) {
       case K.Node: node(o); break; case K.Struct: struct(o); break; case K.Drop: drop(o); break; case K.Creature: creature(o); break; case K.Player: player(); break;
       case K.Decor: { const big = o.kind === 'well' && !!(wellAt(m, o, 1, 0) & wellAt(m, o, 0, 1)); at(TX(o.x) + 0.5, TX(o.y) + 0.85); setLine(LINE); if (o.kind === 'torch' || o.kind === 'candles') drawDecor(ctx, o.kind, calm ? 1 : time + o.x); else blit(sprite('d|' + o.kind, 2.4, 2, 1.2, 1.7, c => drawDecor(c, o.kind, 0)), TX(o.x) + (big ? 1 : 0.5), TX(o.y) + (big ? 1.8 : 0.85), false, big ? 1.9 : 1); break; }
-      case K.Portal: at(TX(o.x) + 0.5, TX(o.y) + 0.85); setLine(LINE); drawPortal(ctx, o.kind, time); break;
+      case K.Portal: at(TX(o.x) + 0.5, TX(o.y) + 0.85); setLine(LINE); drawPortal(ctx, o.kind, time, game.content.caves.find(d => d.id === o.cave)?.donjon ? (o.kind === 'cave' ? 'porche' : 'porte') : undefined); break;
       case K.Npc: { const d = game.content.npcs[o.def]; if (d) human(o, lookKey(d.look), d.look, {}); break; } case K.Villager: { const j = o.job != null ? m.structs.find(s => s.sid === o.job) : undefined, jd = j && B[j.def]?.job?.prof, tool: IconSpec | undefined = jd === 'bucheronnage' ? { shape: 'axe', color: DYE.fer } : jd === 'minage' ? { shape: 'pickaxe', color: DYE.fer } : jd === 'agriculture' ? { shape: 'hoe', color: DYE.fer } : jd === 'chasse' ? { shape: 'bow', color: '#7a5232' } : jd === 'forge' ? { shape: 'hammer', color: DYE.fer } : jd === 'cueillette' ? { shape: 'sickle', color: DYE.fer } : undefined; human(o, lookKey(o.look) + (tool?.shape ?? ''), o.look, { weapon: tool }); break; }
     }
     for (const q of m.projectiles) if (inV(q)) projectile(q); world(); fx.draw(ctx); if (ghost) drawGhost(ghost);

@@ -39,4 +39,21 @@ export const affixes: AffixDef[] = [
   A('suffixe', 'compagnon', 'du Compagnon', 'craftQualityPct', 3, 9, 1, ['tete', ...BIJOUX]),
   A('suffixe', 'marchand', 'du Marchand', 'goldPct', 5, 18, 1, BIJOUX),
   A('suffixe', 'sablier', 'du Sablier', 'cdrPct', 3, 9, 2, ['tete', ...BIJOUX]),
+  // ----- Paliers runique et des anciens -----
+  A('prefixe', 'devastateur', 'redoutable', 'dmgFlat', 12, 24, 5, ARMES),
+  A('prefixe', 'titanesque', 'titanesque', 'hpMax', 45, 95, 5, [...CORPS, ...BIJOUX]),
+  A('prefixe', 'imprenable', 'imprenable', 'armor', 34, 64, 5, CORPS),
+  A('prefixe', 'perfide', 'perfide', 'letalite', 6, 20, 4, ARMES),
+  A('prefixe', 'insatiable', 'insatiable', 'lifestealPct', 4, 7, 5, [...ARMES, 'anneau']),
+  A('suffixe', 'geant', 'du Géant', 'str', 7, 14, 5, TOUT),
+  A('suffixe', 'lynx', 'du Lynx', 'dex', 7, 14, 5, TOUT),
+  A('suffixe', 'archiviste', "de l'Archiviste", 'int', 7, 14, 5, TOUT),
+  A('suffixe', 'rocher', 'du Rocher', 'vit', 7, 14, 5, TOUT),
+  A('suffixe', 'ermite', "de l'Ermite", 'spi', 7, 14, 5, TOUT),
+  A('suffixe', 'briseur', 'du Briseur', 'penPct', 6, 16, 4, ARMES),
+  A('suffixe', 'devoreur', 'du Sortilège', 'penMagPct', 6, 16, 4, [...ARMES, 'amulette']),
+  // ----- Paliers 2 à 4 des attributs, bonus de lignée -----
+  A('suffixe', 'aurochs', "de l'Aurochs", 'str', 3, 8, 3, TOUT), A('suffixe', 'martre', 'de la Martre', 'dex', 3, 8, 3, TOUT), A('suffixe', 'corneille', 'de la Corneille', 'int', 3, 8, 3, TOUT), A('suffixe', 'sanglier', 'du Sanglier', 'vit', 3, 8, 3, TOUT), A('suffixe', 'moine', 'du Moine', 'spi', 3, 8, 3, TOUT),
+  A('prefixe', 'ardent', 'torride', 'feuPct', 5, 14, 2, [...ARMES, ...BIJOUX, 'torse', 'tete']), A('prefixe', 'transi', 'polaire', 'givrePct', 5, 14, 2, [...ARMES, ...BIJOUX, 'torse', 'tete']), A('prefixe', 'sacre', 'céleste', 'sacrePct', 5, 14, 2, [...ARMES, ...BIJOUX, 'torse', 'tete']), A('prefixe', 'fielleux', 'toxique', 'poisonPct', 5, 14, 2, [...ARMES, ...BIJOUX]),
+  A('prefixe', 'epineux', 'acariâtre', 'epines', 2, 7, 2, CORPS), A('prefixe', 'lucide', 'lucide', 'cdrPct', 2, 5, 2, ['tete', 'torse', ...BIJOUX, 'arme']),
 ];

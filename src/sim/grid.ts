@@ -1,5 +1,6 @@
 import type { Content, CreatureState, DropState, MapState, NodeState, NpcState, ProjectileState, StructState, ItemStack } from '../core/types';
 import { T } from '../core/types';
+import { SOLID_DECOR } from './dungeongen';
 
 /** Champs internes ajoutés aux états du contrat (sauvegardés, ignorés par l'UI et le rendu). */
 export type Cr = CreatureState & { si?: number; wx?: number; wy?: number; stuck?: number; sumT?: number; aoeT?: number; shootT?: number; hx?: number; hy?: number; seen?: boolean; rank?: number; boost?: number; shred?: { pct: number; t: number } };
@@ -30,7 +31,7 @@ export class MapIndex {
     const n = map.w * map.h;
     this.tile = new Uint8Array(n); this.node = new Uint8Array(n); this.st = new Uint8Array(n); this.sid = new Int32Array(n); this.floor = new Int32Array(n);
     for (let i = 0; i < n; i++) if (SOLID.has(map.tiles[i])) this.tile[i] = 1;
-    for (const d of map.decor) if (d.kind === 'well' || d.kind === 'cart' || d.kind === 'crate') this.tile[Math.floor(d.y) * map.w + Math.floor(d.x)] = 1;
+    for (const d of map.decor) if (SOLID_DECOR.has(d.kind)) this.tile[Math.floor(d.y) * map.w + Math.floor(d.x)] = 1;
     for (const nd of map.nodes.values()) this.syncNode(nd);
     this.syncStructs();
   }

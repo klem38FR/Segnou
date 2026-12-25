@@ -1,10 +1,11 @@
 /** Cœur de la simulation : état, boucle, interactions, changement de carte. Implémente IGame sans DOM. */
-import type { AttrKey, BiomeId, CaveDef, Content, Derived, EnemyDef, EquipSlot, GameEvent, GameState, IGame, InputState, InteractTarget, ItemStack, NewGameOpts, NodeState, NpcDef, PlayerState, ProfId, QuestDef, RecipeDef, Result, SeasonId, SfxId, StationId, StructState, Buff } from '../core/types';
+import type { MapState, AttrKey, BiomeId, CaveDef, Content, Derived, EnemyDef, EquipSlot, GameEvent, GameState, IGame, InputState, InteractTarget, ItemStack, NewGameOpts, NodeState, NpcDef, PlayerState, ProfId, QuestDef, RecipeDef, Result, SeasonId, SfxId, StationId, StructState, Buff } from '../core/types';
 import { T } from '../core/types';
 import { Rng } from './rng';
 import { Flow, MapIndex, type Cr, type Dr, type Npc } from './grid';
 import { BIOMES, generateWorld } from './worldgen';
 import { generateCave } from './cavegen';
+import { generateDungeon } from './dungeongen';
 import * as St from './stats';
 import * as Inv from './inventory';
 import * as Cf from './craft';
@@ -94,6 +95,7 @@ export class Sim implements IGame {
       this.fPlayer.age += dt; this.fRaid.age += dt; this.fBase.age += dt; if (this.flowDirty) { this.flowDirty = false; this.fPlayer.age = this.fRaid.age = this.fBase.age = 99; }
       this.sec += dt; const second = this.sec >= 1; if (second) this.sec -= 1;
       this.movePlayer(dt, input); if (input.attack) Cb.playerAttack(this, this.aim.x, this.aim.y);
+      if (this.note) { this.toast(this.note, 'info'); this.note = ''; }
       Cb.tickStatuses(this, dt, second); if (second && p.auras.length) Cb.pulseAuras(this); Cb.updateZones(this, dt); Ai.updateCreatures(this, dt); Cb.updateProjectiles(this, dt); Ai.updateTowers(this, dt);
       if (s.over) return;
       for (const n of s.map.npcs) { const q = n as Npc; if (Math.abs(q.x - p.x) > 28 || Math.abs(q.y - p.y) > 28) continue; if (Math.hypot(q.x - p.x, q.y - p.y) < 2.2) { q.vx = q.vy = 0; q.anim = 'idle'; q.animT += dt; q.dir = Math.atan2(p.y - q.y, p.x - q.x); } else Vi.stroll(this, this.ix, q as Stroller, { x: q.hx, y: q.hy }, 1.4, dt); }
@@ -153,6 +155,7 @@ export class Sim implements IGame {
     if (m === s.world) for (const q of m.places) { const d = Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)); if (q.kind === 'cave') { if (d < 7 && !s.flags['vu:' + q.id]) { s.flags['vu:' + q.id] = true; q.known = true; this.toast(`Entrée découverte : ${q.name}.`, 'info'); St.gainXp(this, 10); this.emit({ type: 'map' }); } } else if (d < q.r + 1) this.visit(q.id, q.name, q.kind !== 'depart'); }
   }
   private visit(id: string, name: string, tell: boolean) { const s = this.state; if (s.flags['visite:' + id]) return; s.flags['visite:' + id] = true; const q = s.world.places.find(q => q.id === id); if (q) q.known = true; if (tell) { this.toast(`Lieu découvert : ${name}.`, 'bon'); this.sfx('quest'); St.gainXp(this, 20); this.emit({ type: 'map' }); } Qu.questEvent(this, 'visit', id); }
+  /** Message à dire à la première image, une fois l'interface branchée. */ note = '';
   arrive() { this.tileKey = -1; this.zones = []; this.hitNodes.clear(); this.state.map.projectiles = []; this.flowDirty = true; this.fPlayer.tx = this.fRaid.tx = this.fBase.tx = -1; this.explore(true); }
 
   // ---------- Grottes ----------
@@ -161,18 +164,19 @@ export class Sim implements IGame {
     const old = this.priv.caves[m.id]; this.priv.caves[m.id] = { day: dead.length && old?.dead.length ? old.day : this.dayf(), nodes: nodeDeltas(this.content, m), dead, drops: m.drops as Dr[], explored: packBits(m.explored) };
   }
   loadCave(def: CaveDef, floor: number, from: 'haut' | 'bas'): void {
-    const s = this.state, g = generateCave(this.content, s.seed, def, floor), m = g.map, memo = this.priv.caves[m.id]; s.map = m; this.ix = new MapIndex(m, this.content); this.priv.cave = { id: def.id, floor }; this.caveSpawns = g.spawns.length;
+    const s = this.state, g = (def.donjon ? generateDungeon : generateCave)(this.content, s.seed, def, floor), m = g.map, memo = this.priv.caves[m.id]; s.map = m; this.ix = new MapIndex(m, this.content); this.priv.cave = { id: def.id, floor }; this.caveSpawns = g.spawns.length;
     const fresh = !memo || this.dayf() - memo.day > CAVE_RESET;
     if (memo) { applyDeltas(m, this.ix, memo.nodes); for (const nid of [...this.ix.depleted]) { const n = m.nodes.get(nid)!; if (n.respawnAt! <= this.dayf()) { n.respawnAt = null; n.hp = this.content.nodes[n.def].hp; this.ix.syncNode(n); } } m.drops = memo.drops; unpackBits(memo.explored, m.explored); if (fresh) delete this.priv.caves[m.id]; }
     const t = s.flags['bossJour:' + def.id], bossGone = typeof t === 'number' && this.dayf() - t < BOSS_RESET;
-    g.spawns.forEach((q, i) => { if (q.boss ? bossGone : !fresh && memo!.dead.includes(i)) return; const c = this.spawn(q.def, q.x, q.y, q.level, q.boss); if (c) c.si = i; });
+    g.spawns.forEach((q, i) => { if (q.boss ? bossGone : !fresh && memo!.dead.includes(i)) return; const c = this.spawn(q.def, q.x, q.y, q.level, q.boss); if (c) { c.si = i; if (q.elite) c.elite = true; } });
     const down = m.portals.find(q => q.kind === 'descente'), at = from === 'bas' && down ? down : g.entry, f = this.ix.nearestFree(at.x, at.y + 1); s.player.x = f.x; s.player.y = f.y;
   }
   private usePortal(i: number): Result {
     const s = this.state, q = s.map.portals[i]; if (!q) return this.fail('Aucun passage ici.'); const def = this.content.caves.find(c => c.id === q.cave); if (!def) return this.fail('Le passage est effondré.');
-    if (s.map === s.world) { if (s.raidActive) return this.fail("Pas pendant l'assaut : défends ton domaine !"); if (def.reqItem && !this.count(def.reqItem)) return this.fail(`Il te faut : ${this.content.items[def.reqItem]?.name ?? def.reqItem}.`); this.keepAllies(() => this.loadCave(def, 1, 'haut')); this.visit(def.id, def.name, true); }
+    if (s.map === s.world) { if (s.raidActive) return this.fail("Pas pendant l'assaut : défends ton domaine !"); if (def.reqItem && !this.count(def.reqItem)) return this.fail(`Il te faut : ${this.content.items[def.reqItem]?.name ?? def.reqItem}.`); this.keepAllies(() => this.loadCave(def, 1, 'haut')); this.visit(def.id, def.name, true); if (s.player.level < def.level - 2) this.toast(`${def.name} : niveau ${def.level} conseillé. Tu es niveau ${s.player.level}.`, 'mauvais'); }
+    else if (def.donjon && q.kind === 'descente' && s.map.creatures.some(c => c.elite && c.hp > 0)) return this.fail(`L'escalier est gardé : vaincs d'abord ${this.content.enemies[def.donjon.guard]?.name ?? 'le gardien'}.`);
     else { this.rememberCave(); this.keepAllies(() => (q.kind === 'descente' ? this.loadCave(def, q.floor, 'haut') : q.floor >= 1 ? this.loadCave(def, q.floor, 'bas') : this.exitCave(def.id))); }
-    this.arrive(); this.emit({ type: 'map' }); this.sfx('door'); this.changed(); return { ok: true, msg: s.map === s.world ? 'Retour au grand jour.' : s.map.name };
+    this.arrive(); this.emit({ type: 'map' }); this.sfx('door'); this.changed(); return { ok: true, msg: s.map === s.world ? 'Retour au grand air.' : s.map.name };
   }
   private keepAllies(go: () => void) { const s = this.state, l = s.map.creatures.filter(c => c.ally && c.hp > 0); s.map.creatures = s.map.creatures.filter(c => !c.ally); go(); for (const c of l) { const f = this.ix.nearestFree(s.player.x, s.player.y, 'creature'); c.x = f.x; c.y = f.y; s.map.creatures.push(c); } }
   private exitCave(id?: string) { const s = this.state; s.map = s.world; this.ix = this.wix; this.priv.cave = null; const q = id && s.world.portals.find(q => q.cave === id); if (q) { const f = this.wix.nearestFree(q.x, q.y + 1.2); s.player.x = f.x; s.player.y = f.y; } }
@@ -202,7 +206,7 @@ export class Sim implements IGame {
     for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) {
       if (!this.ix.inside(x, y)) continue; const i = y * m.w + x, sid = this.ix.sid[i], d = Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y);
       if (sid && !seen.has(sid)) { seen.add(sid); const st = this.ix.byId.get(sid), l = st && this.structLabel(st); if (st && l) { const D = this.content.builds[st.def]; tryT('struct', sid, st.x + D.w / 2, st.y + D.h / 2, 1.5, 0, () => l, this.distStruct(st)); } }
-      const nd = m.nodes.get(i); if (nd && nd.respawnAt === null) tryT('node', nd.nid, x + 0.5, y + 0.5, 1.75, 0.1, () => `Récolter : ${this.content.nodes[nd.def]?.name ?? ''}`);
+      const nd = m.nodes.get(i); if (nd && nd.respawnAt === null) tryT('node', nd.nid, x + 0.5, y + 0.5, 1.75, 0.1, () => { const q = this.content.nodes[nd.def]; return `${q?.sprite === 'chestloot' ? 'Ouvrir' : q?.chest ? 'Fouiller' : 'Récolter'} : ${q?.name ?? ''}`; });
       if ((m.tiles[i] === T.WATER || m.tiles[i] === T.DEEP) && d < wd) { wd = d; wx = x + 0.5; wy = y + 0.5; }
     }
     for (const q of m.decor) if (q.kind === 'well') { const d = Math.max(0, Math.hypot(q.x - p.x, q.y - p.y) - 0.6); if (d < wd) { wd = d; wx = q.x; wy = q.y; } }
@@ -283,6 +287,8 @@ export class Sim implements IGame {
   className() { return Pg.className(this); }
   weaponFam() { return Pg.heldFam(this); }
   setSkillbar(slot: number, id: string | null) { const p = this.state.player, b = p.skillbar; if (slot < 0 || slot >= b.length || (id && (!['actif', 'aura'].includes(this.content.skills[id]?.kind ?? '') || !p.skills[id]))) return; if (id) for (let i = 0; i < b.length; i++) if (b[i] === id) b[i] = null; b[slot] = id; this.changed(); }
+  itemPowers() { return St.itemPowers(this); }
+  usePower(id?: string) { return Cb.usePower(this, id); }
   castSkill(slot: number) { return Cb.castSkill(this, slot); }
   wait(h: number) { return Sv.wait(this, h); }
   shopStock(n: number) { return Np.shopStock(this, n); }
@@ -322,16 +328,27 @@ export function newGame(content: Content, o: NewGameOpts): IGame {
   g.recalc(); p.hp = p.hpMax; p.stamina = p.derived.staMax; p.mana = p.derived.manaMax; for (let k = 0; k < 8; k++) Ai.spawnWild(g, 12, 26, true);
   if (content.quests.q01) Qu.startQuest(g, content.quests.q01, true); g.arrive(); return g;
 }
+/** Un lieu ajouté par une mise à jour peut occuper un terrain bâti : constructions, chantiers et contenu sont rendus au sol, au point de départ. */
+function freeGround(content: Content, map: MapState, w: { structs: MapState['structs']; plans?: MapState['plans']; drops: MapState['drops'] }): number {
+  const wall = (id: string, X: number, Y: number) => { const b = content.builds[id]; if (!b) return false; for (let y = Y; y < Y + b.h; y++) for (let x = X; x < X + b.w; x++) { const t = map.tiles[y * map.w + x]; if (t === T.HOUSEWALL || t === T.ROOF || t === T.MOUNTAIN) return true; } return false; };
+  const structs = map.structs.filter(s => wall(s.def, s.x, s.y)), plans = (w.plans ?? []).filter(q => wall(q.def, q.x, q.y)); if (!structs.length && !plans.length) return 0;
+  const back: ItemStack[] = []; for (const s of structs) back.push(...(s.items ?? []).filter((i): i is ItemStack => !!i), ...content.builds[s.def].cost.map(c => ({ ...c }))); for (const q of plans) for (const id in q.given) back.push({ id, qty: q.given[id] });
+  let did = 1 + Math.max(0, ...w.drops.map(q => q.did)); did += 1e7; back.forEach((item, i) => w.drops.push({ did: did++, x: map.w / 2 + 1.5 + (i % 5) * 0.4, y: map.h / 2 + 1.5 + Math.floor(i / 5) * 0.4, item, t: -99999 }));
+  map.structs = map.structs.filter(s => !structs.includes(s)); if (w.plans) w.plans = w.plans.filter(q => !plans.includes(q)); return structs.length + plans.length;
+}
 export function loadGame(content: Content, json: string): IGame {
   const d = parse(json);
   try {
     const g = new Sim(content, d.state.seed), { map, biomes } = generateWorld(content, d.state.seed); g.biomes = biomes; g.rng.s = d.rng; g.priv = d.priv; const okItem = (s: ItemStack | null) => (s && content.items[s.id] ? s : null);
     for (const nid of d.priv.removed) map.nodes.delete(nid); unpackBits(d.world.explored, map.explored); for (const q of map.places) if (d.world.known.includes(q.id)) q.known = true; map.npcs.forEach((n, i) => (n.eid = i + 1));
-    map.structs = d.world.structs.filter(s => content.builds[s.def]); for (const s of map.structs) { const n = content.builds[s.def].storage; if (n && !s.items) s.items = new Array(n).fill(null); if (s.items) s.items = s.items.map(okItem); } map.plans = (d.world.plans ?? []).filter(q => content.builds[q.def]); map.villagers = d.world.villagers; map.drops = d.world.drops.filter(q => !q.item || content.items[q.item.id]); map.creatures = d.world.creatures.filter(c => content.enemies[c.def]);
+    map.structs = d.world.structs.filter(s => content.builds[s.def]);
+    const rendu = freeGround(content, map, d.world);
+    for (const s of map.structs) { const n = content.builds[s.def].storage; if (n && !s.items) s.items = new Array(n).fill(null); if (s.items) s.items = s.items.map(okItem); } map.plans = (d.world.plans ?? []).filter(q => content.builds[q.def]); map.villagers = d.world.villagers; map.drops = d.world.drops.filter(q => !q.item || content.items[q.item.id]); map.creatures = d.world.creatures.filter(c => content.enemies[c.def]);
     const p = { ...d.player, derived: {} as Derived } as PlayerState; p.inv = p.inv.map(okItem); for (const k in p.equip) if (!okItem(p.equip[k as EquipSlot] ?? null)) delete p.equip[k as EquipSlot]; for (const id in content.profs) p.profs[id as ProfId] ??= { level: 1, xp: 0, next: St.profXpFor(1) };
-    g.state = { ...d.state, player: p, map, world: map } as GameState; g.ix = g.wix = new MapIndex(map, content); applyDeltas(map, g.wix, d.world.nodes);
-    const at = d.priv.cave, def = at && content.caves.find(c => c.id === at.id); if (d.cave && at && def) { const x = p.x, y = p.y; g.loadCave(def, at.floor, 'haut'); g.state.map.creatures = d.cave.creatures.filter(c => content.enemies[c.def]); p.x = x; p.y = y; } else { if (at) { p.x = p.respawn.x; p.y = p.respawn.y; } g.priv.cave = null; }
+    g.state = { ...d.state, player: p, map, world: map } as GameState; g.ix = g.wix = new MapIndex(map, content); applyDeltas(map, g.wix, d.world.nodes); if (rendu) g.note = `Un donjon s'élève là où tu avais bâti : ${rendu} construction${rendu > 1 ? 's' : ''}, matériaux et contenu t'attendent au point de départ.`;
+    const at = d.priv.cave, def = at && content.caves.find(c => c.id === at.id); if (d.cave && at && def) { const x = p.x, y = p.y; g.loadCave(def, at.floor, 'haut'); g.state.map.creatures = d.cave.creatures.filter(c => content.enemies[c.def]); p.x = x; p.y = y; } else { if (at) { p.x = p.respawn.x; p.y = p.respawn.y; } g.priv.cave = null; if (g.ix.box(Math.floor(p.x), Math.floor(p.y), 'joueur')) { const f = g.ix.nearestFree(p.x, p.y); p.x = f.x; p.y = f.y; } }
     if (d.version === 1) { const up = (s: ItemStack | null | undefined) => { if (s?.mods?.armor) s.mods.armor *= 4; }; p.inv.forEach(up); Object.values(p.equip).forEach(up); for (const s of map.structs) s.items?.forEach(up); for (const q of map.drops) up(q.item); } // l'armure a changé d'échelle
+    p.inv.forEach(s => Inv.giftOld(g, s)); Object.values(p.equip).forEach(s => Inv.giftOld(g, s)); for (const q of map.structs) q.items?.forEach(s => Inv.giftOld(g, s)); for (const q of map.drops) Inv.giftOld(g, q.item); // avant les capacités d'objet
     const old = !Array.isArray((p as Partial<PlayerState>).specs); if (old) { delete (p as { cls?: unknown }).cls; p.weapon = null; p.arms = []; p.specs = []; p.mastery = {}; p.auras = []; } // avant la v0.2 : les classes de départ n'existent plus
     const { hp, stamina, mana } = p; if (old) Pg.resetPoints(g); g.recalc(); p.hp = Math.min(hp, p.hpMax); p.stamina = Math.min(stamina, p.derived.staMax); p.mana = Math.min(mana, p.derived.manaMax); g.arrive(); g.state.version = 2; for (const k of Object.keys(g.state.flags)) if (k.startsWith('choix:')) delete g.state.flags[k]; return g;
   } catch (e) { throw new Error('Sauvegarde illisible : ' + (e instanceof Error ? e.message : String(e))); }

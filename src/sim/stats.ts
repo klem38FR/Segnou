@@ -1,6 +1,8 @@
 /** Statistiques dérivées, expérience, pratiques, attributs et compétences apprises. */
-import type { AttrKey, Derived, ItemDef, ItemStack, ModKey, ProfId, Result, StatMods } from '../core/types';
+import type { EquipSlot, PowerDef, AttrKey, Derived, ItemDef, ItemStack, ModKey, ProfId, Result, StatMods } from '../core/types';
 import { SKILL_POINTS } from '../core/types';
+import { baseMult } from '../core/rarity';
+import { plus } from '../core/skills';
 import type { Sim } from './game';
 import { announce, classOf, treeActive } from './progress';
 
@@ -13,18 +15,22 @@ export const profXpFor = (lvl: number) => Math.round(22 * Math.pow(Math.max(1, l
 export const num = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 export function addMods(acc: Record<ModKey, number>, m: StatMods | undefined, k = 1) { if (m) for (const key in m) acc[key as ModKey] += num(m[key as ModKey]) * k; }
 
-/** Mods réels d'un objet : base x qualité (les malus ne sont pas amplifiés) + affixes. */
+/** Mods réels d'un objet : base x qualité x rareté (les malus ne sont pas amplifiés) + bonus. */
 export function itemMods(def: ItemDef | undefined, s: ItemStack): StatMods {
-  const out: StatMods = {}, q = s.quality ?? 1;
+  const out: StatMods = {}, q = baseMult(s);
   if (def?.equip) for (const k in def.equip.mods) { const v = num(def.equip.mods[k as ModKey]); out[k as ModKey] = v > 0 ? Math.round(v * q * 10) / 10 : v; }
   if (s.mods) for (const k in s.mods) out[k as ModKey] = Math.round((num(out[k as ModKey]) + num(s.mods[k as ModKey])) * 10) / 10;
   return out;
 }
 export function weaponDamage(def: ItemDef | undefined, s: ItemStack): [number, number] | null {
-  if (!def?.weapon) return null; const q = s.quality ?? 1;
+  if (!def?.weapon) return null; const q = baseMult(s);
   return [Math.max(1, Math.round(def.weapon.min * q)), Math.max(1, Math.round(def.weapon.max * q))]; // la qualité déplace toute la fourchette
 }
 
+/** Capacités de l'équipement porté et en état. Une même capacité ne se cumule pas : le meilleur rang l'emporte. */
+export function itemPowers(g: Sim): { def: PowerDef; rank: number; slot: EquipSlot }[] {
+  const out = new Map<string, { def: PowerDef; rank: number; slot: EquipSlot }>(), eq = g.state.player.equip; for (const k in eq) { const s = eq[k as EquipSlot]; if (!s?.powers || (s.dur !== undefined && s.dur <= 0)) continue; const r = Math.max(1, g.content.items[s.id]?.tier ?? 1); for (const id of s.powers) { const def = g.content.powers[id], o = out.get(id); if (def && (!o || o.rank < r)) out.set(id, { def, rank: r, slot: k as EquipSlot }); } } return [...out.values()];
+}
 export const FIST: NonNullable<ItemDef['weapon']> = { style: 'melee', min: 2, max: 4, interval: 0.6, range: 1.3, arc: 90 };
 export function activeWeapon(g: Sim): { def: ItemDef | null; stack: ItemStack | null; w: NonNullable<ItemDef['weapon']> } {
   const s = g.state.player.equip.arme; const d = s ? g.content.items[s.id] : undefined;
@@ -42,6 +48,7 @@ export function computeDerived(g: Sim): Derived {
   for (const k of MODS) a[k] = 0;
   for (const k of ATTRS) a[k] = p.attrs[k];
   for (const s of Object.values(p.equip)) if (s && !(s.dur !== undefined && s.dur <= 0)) addMods(a, itemMods(c.items[s.id], s));
+  for (const q of itemPowers(g)) if (q.def.kind === 'passif') addMods(a, plus(q.def.mods ?? {}, q.def.perRank, q.rank - 1));
   for (const id in p.skills) { const sk = c.skills[id]; if (sk?.mods && (sk.kind === 'passif' || (sk.kind === 'aura' && p.auras.includes(id))) && treeActive(g, sk)) addMods(a, sk.mods, p.skills[id]); }
   for (const s of p.specs) addMods(a, c.specs[s]?.bar, p.mastery[s] ?? 0); addMods(a, classOf(g)?.mods);
   for (const id in p.profs) addMods(a, c.profs[id as ProfId]?.perLevel, p.profs[id as ProfId].level - 1);

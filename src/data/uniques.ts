@@ -14,4 +14,15 @@ export const uniques = byId<UniqueDef>([
   U('bottes_passeur', 'bottes_cuir', 'Bottes du Passeur', { moveSpeedPct: 8, dodgePct: 4, thirstPct: -15 }, "Jamais sèches, jamais trouées, jamais expliquées."),
   U('ecu_des_communs', 'bouclier_fer', 'Écu des Communs', { armor: 20, blockPct: 6, vit: 4 }, "Chaque village y a mis un clou. Certains y ont mis leur nom."),
   U('anneau_promesse', 'anneau_or', 'Anneau de la Promesse', { hpMax: 25, xpPct: 8, pricePct: 6, spi: 4 }, "Gravé à l'intérieur : « À celui qui restera. »"),
+  // ----- Donjons -----
+  U('dernier_ordre', 'espadon_runique', 'Dernier Ordre', { dmgPct: 16, str: 12, atkSpeedPct: 8, armor: 40 }, "L'ordre était : tenez. Personne n'a précisé jusqu'à quand."),
+  U('clef_de_garnison', 'marteau2_runique', 'Clef de Garnison', { penPct: 20, vit: 12, hpMax: 80 }, "Ouvre toutes les portes du Bastion. Une seule fois chacune."),
+  U('oeil_ouvert', 'baton_runique', "L'Œil qui ne ferme pas", { spellPct: 22, sacrePct: 20, manaRegen: 3, cdrPct: 6 }, "Il te regarde quand tu dors. Il te trouve paresseux."),
+  U('voile_abbesse', 'tissu_tete_5', "Voile de l'Abbesse", { int: 12, spi: 12, manaMax: 60, soinPct: 15 }, "On y voit très bien au travers. C'est bien le problème."),
+  U('couvert_du_marquis', 'dague_ancien', 'Couvert du Marquis', { critPct: 10, critDmgPct: 40, lifestealPct: 5, dex: 14 }, "La fourchette a été perdue. Les invités aussi."),
+  U('gants_de_reception', 'griffes_ancien', 'Tenue de Réception', { atkSpeedPct: 14, poisonPct: 25, dodgePct: 6, dex: 12 }, "On se serre la main, on se dit au revoir."),
+  U('meridien', 'arc_ancien', 'Le Méridien', { rangedPct: 25, letalite: 30, critPct: 8, dex: 14 }, "La flèche va toujours droit. C'est le monde qui se plie."),
+  U('table_des_distances', 'grimoire_ancien', 'Table des Distances', { spellPct: 26, penMagPct: 18, int: 16, manaMax: 90 }, "Donne la distance exacte entre toi et ta fin."),
+  U('couronne_creuse', 'plaque_tete_6', 'La Couronne Creuse', { str: 14, vit: 16, hpMax: 150, dmgPct: 10 }, "Elle va à tout le monde. C'est ce qui l'a perdue."),
+  U('mur_du_royaume', 'bouclier_pavois_6', 'Mur du Royaume', { armor: 90, blockPct: 12, epines: 30, vit: 14 }, "Le dernier pan encore debout. Il compte le rester."),
 ]);

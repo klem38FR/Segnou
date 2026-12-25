@@ -23,6 +23,8 @@ export function groundTones(season: SeasonId, theme?: string): Record<number, To
     hiver: { grass: ['#b9bfae', '#dde3e2', '#ebf0ef'], forest: ['#a5ada0', '#cbd3d0', '#dde4e2'], marsh: ['#828c82', '#9ba6a0', '#b9c4c0'] },
   };
   const s = g[season], w = season === 'hiver', cave: Tones = theme === 'mine' ? ['#6a5341', '#78604b', '#857057'] : theme === 'antre' ? ['#4c4a50', '#5a565c', '#686269'] : ['#635a53', '#71675e', '#7f7469'];
+  const HALL: Record<string, Tones> = { bastion: ['#6f685e', '#7b7367', '#887f72'], abbaye: ['#8a8068', '#988d73', '#a59a80'], manoir: ['#5a4650', '#66505a', '#725a65'], tour: ['#55657c', '#60718a', '#6c7e98'], citadelle: ['#544a60', '#5f546c', '#6b5f79'] };
+  if (theme && HALL[theme]) cave.splice(0, 3, ...HALL[theme]);
   return {
     [T.VOID]: ['#17121a', '#17121a', '#17121a'], [T.DEEP]: ['#2f5a78', '#356484', '#3b6d8d'], [T.WATER]: ['#44809a', '#4b8aa3', '#5596ab'], [T.SAND]: w ? ['#cfc6ac', '#dcd6c4', '#e8e6dc'] : ['#cdb179', '#d9bf88', '#e2cb98'],
     [T.GRASS]: s.grass, [T.FOREST]: s.forest, [T.MARSH]: s.marsh, [T.ROCK]: ['#948b7b', '#a39a88', '#b2a996'], [T.SNOW]: ['#d5dfe4', '#e6edef', '#f3f6f5'], [T.PATH]: w ? ['#a59176', '#b5a288', '#cbbda6'] : ['#a58157', '#b38f63', '#bf9d70'],
@@ -34,6 +36,8 @@ const UNDER = new Uint8Array(32); for (let i = 0; i < 32; i++) UNDER[i] = i; UND
 const isWater = (c: number) => c === T.WATER || c === T.DEEP;
 const isWall = (c: number) => c === T.CAVEWALL || c === T.MOUNTAIN;
 
+/** Pierre des murs de chaque donjon. */
+const WALLS: Record<string, string> = { bastion: '#8a7f70', abbaye: '#b8aa88', manoir: '#7d5a60', tour: '#6f85a4', citadelle: '#6d5f80' };
 interface Chunk { cv: HTMLCanvasElement; sum: number; px: number; used: number }
 export class Terrain {
   private chunks = new Map<number, Chunk>(); private free: HTMLCanvasElement[] = []; private pal!: Pal; private key = ''; private map: MapState | null = null; private tick = 0; private season: SeasonId = 'ete';
@@ -152,8 +156,9 @@ export class Terrain {
     const t = this.at(x, y), snow = this.season === 'hiver';
     if (t === T.WOODFLOOR) { planks(c, x, y, 1, 1, '#a67d53', false, x * 3 + y * 5, 0.25, 0); for (const [a, b, X, Y, X2, Y2] of [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1]]) if (this.at(x + a, y + b) !== t) ln(c, [x + X, y + Y, x + X2, y + Y2], 0.07, '#5d3f2a'); if (this.at(x, y - 1) === T.HOUSEWALL) { c.fillStyle = 'rgba(43,27,46,.28)'; c.fillRect(x, y, 1, 0.2); } return; }
     if (t === T.BRIDGE) { const hor = this.at(x - 1, y) === t || this.at(x + 1, y) === t || (!isWater(this.at(x - 1, y)) && !isWater(this.at(x + 1, y))), n = (a: number, b: number) => this.at(x + a, y + b) === t; if (hor) { if (!n(0, 1)) { c.fillStyle = 'rgba(24,34,46,.4)'; c.fillRect(x, y + 1, 1, 0.16); } planks(c, x, y, 1, 1, '#a27a50', true, x * 3, 0.25, 0); if (!n(0, -1)) limb(c, [x, y + 0.06, x + 1, y + 0.06], 0.1, '#7a5232', 0.8); if (!n(0, 1)) limb(c, [x, y + 0.94, x + 1, y + 0.94], 0.12, '#7a5232', 0.8); } else { planks(c, x, y, 1, 1, '#a27a50', false, y * 3, 0.25, 0); if (!n(-1, 0)) limb(c, [x + 0.06, y, x + 0.06, y + 1], 0.1, '#7a5232', 0.8); if (!n(1, 0)) limb(c, [x + 0.94, y, x + 0.94, y + 1], 0.1, '#7a5232', 0.8); } return; }
-    if (t === T.CRYPTWALL) { const f = this.at(x, y + 1) !== t; if (f) { masonry(c, x, y + 0.24, 1, 0.76, '#7c7a83', x + y * 7, 0.25, 0); c.fillStyle = 'rgba(30,18,34,.35)'; c.fillRect(x, y + 0.86, 1, 0.14); c.fillRect(x, y + 1, 1, 0.16); if (hash(x, y, 3) > 0.86) { box(c, x + 0.34, y + 0.4, 0.32, 0.36, '#1d161f', 1, 0.14); ell(c, x + 0.5, y + 0.64, 0.09, 0.09, DYE.os, 0.8); for (const d of [-0.03, 0.03]) ell(c, x + 0.5 + d, y + 0.64, 0.02, 0.025, INK, 0); } } box(c, x, y, 1, f ? 0.26 : 1, '#3b3843', 0); if (f) { c.fillStyle = '#9896a0'; c.fillRect(x, y + 0.2, 1, 0.05); ln(c, [x, y + 0.27, x + 1, y + 0.27], 0.04, INK); } for (const [a, b, X, Y, X2, Y2] of [[0, -1, 0, 0, 1, 0], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1], [0, 1, 0, 1, 1, 1]]) if (this.at(x + a, y + b) !== t) ln(c, [x + X, y + Y, x + X2, y + Y2], 0.05, INK); return; }
+    if (t === T.CRYPTWALL) { const f = this.at(x, y + 1) !== t, hall = WALLS[this.map?.theme ?? ''], wallCol = hall ?? '#7c7a83'; if (f) { masonry(c, x, y + 0.24, 1, 0.76, wallCol, x + y * 7, 0.25, 0); c.fillStyle = 'rgba(30,18,34,.35)'; c.fillRect(x, y + 0.86, 1, 0.14); c.fillRect(x, y + 1, 1, 0.16); if (!hall && hash(x, y, 3) > 0.86) { box(c, x + 0.34, y + 0.4, 0.32, 0.36, '#1d161f', 1, 0.14); ell(c, x + 0.5, y + 0.64, 0.09, 0.09, DYE.os, 0.8); for (const d of [-0.03, 0.03]) ell(c, x + 0.5 + d, y + 0.64, 0.02, 0.025, INK, 0); } } box(c, x, y, 1, f ? 0.26 : 1, hall ? shade(hall, -0.62) : '#3b3843', 0); if (f) { c.fillStyle = hall ? shade(hall, 0.25) : '#9896a0'; c.fillRect(x, y + 0.2, 1, 0.05); ln(c, [x, y + 0.27, x + 1, y + 0.27], 0.04, INK); } for (const [a, b, X, Y, X2, Y2] of [[0, -1, 0, 0, 1, 0], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1], [0, 1, 0, 1, 1, 1]]) if (this.at(x + a, y + b) !== t) ln(c, [x + X, y + Y, x + X2, y + Y2], 0.05, INK); return; }
     if (t !== T.ROOF && t !== T.HOUSEWALL) return;
+    const k = this.map!.portals.find(p => p.kind === 'cave' && Math.abs(x + 0.5 - p.x) < 5 && y + 0.5 - p.y < 1 && y + 0.5 - p.y > -7); if (k) { this.keep(c, x, y, Math.round(x + 0.5 - k.x), Math.round(y + 0.5 - k.y), WALLS[k.cave.split('_')[0]] ?? '#8a7f70', snow); return; }
     if (this.roofy(x, y)) this.roof(c, x, y, snow);
     else if (!this.house(x, y)) this.rampart(c, x, y);
     else { // mur : tête puis façade à colombage
@@ -162,6 +167,23 @@ export class Terrain {
       if (top) { box(c, x, y, 1, top, '#8a6040', 0); c.fillStyle = '#a87a52'; if (f) c.fillRect(x, y + 0.05, 1, 0.07); else { c.fillRect(x + 0.16, y, 0.68, 1); for (const a of [0.16, 0.5, 0.84]) ln(c, [x + a, y, x + a, y + 1], 0.025, '#6b4730'); if (hash(x, y, 9) < 0.6) { const b = y + 0.2 + hash(x, y, 10) * 0.6; ln(c, [x + 0.16, b, x + 0.5, b], 0.025, '#6b4730'); } if (snow) box(c, x + 0.1, y, 0.8, 1, '#eaeff0', 0); } if (f) ln(c, [x, y + top, x + 1, y + top], 0.045, INK); }
       const e = (a: number, b: number) => { const k = this.at(x + a, y + b); return k !== T.HOUSEWALL && k !== T.ROOF; }; if (e(-1, 0)) ln(c, [x, y, x, y + 1], 0.05, INK); if (e(1, 0)) ln(c, [x + 1, y, x + 1, y + 1], 0.05, INK); if (e(0, -1)) ln(c, [x, y, x + 1, y], 0.05, INK); if (f) ln(c, [x, y + 1, x + 1, y + 1], 0.05, INK);
     }
+  }
+  /** Donjon vu du dehors : deux tours carrées crénelées, un corps d'ardoise, une façade de pierre. dx, dy : écart à la porte. */
+  private keep(c: Ctx, x: number, y: number, dx: number, dy: number, st: string, snow: boolean) {
+    const tower = Math.abs(dx) >= 3, face = dy >= -1;
+    if (face) {
+      masonry(c, x, y, 1, 1, st, x * 3 + y * 7, 0.25, 0); if (dy === 0) { c.fillStyle = 'rgba(43,27,46,.26)'; c.fillRect(x, y + 0.82, 1, 0.18); c.fillStyle = 'rgba(32,20,30,.3)'; c.fillRect(x, y + 1, 1, 0.15); ln(c, [x, y + 1, x + 1, y + 1], 0.055, INK); }
+      if (dy === -1 && !tower) { box(c, x, y - 0.02, 1, 0.14, shade(st, 0.25), 0.7); c.fillStyle = 'rgba(43,27,46,.3)'; c.fillRect(x, y + 0.14, 1, 0.14); }
+      if (dy === -1 && Math.abs(dx) !== 3 && dx) { box(c, x + 0.38, y + 0.36, 0.24, 0.6, shade(st, -0.35), 0.8, 0.12); box(c, x + 0.44, y + 0.44, 0.12, 0.46, '#e9b75a', 0, 0.05); }
+    } else if (tower) {
+      box(c, x, y, 1, 1, shade(st, 0.1), 0); for (let i = 0; i < 4; i++) { c.fillStyle = shade(st, 0.1 + (hash(x * 2 + i, y, 4) - 0.5) * 0.2); c.fillRect(x + 0.03 + (i % 2) * 0.49, y + 0.03 + (i >> 1) * 0.49, 0.45, 0.45); } if (snow) { c.fillStyle = 'rgba(234,239,240,.75)'; c.fillRect(x, y, 1, 1); }
+      const out = Math.sign(dx), edge = Math.abs(dx) === 4 ? out : -out; for (const b of [0.06, 0.56]) box(c, x + (edge < 0 ? 0 : 0.74), y + b, 0.26, 0.32, shade(st, 0.3), 0.8);
+      if (dy === -6 || dy === -2) for (const a of [0.02, 0.52]) box(c, x + a, y + (dy === -2 ? 0.72 : 0), 0.32, 0.28, shade(st, 0.3), 0.85); if (dy === -2) ln(c, [x, y + 1, x + 1, y + 1], 0.05, INK);
+    } else {
+      const base = mix(DYE.ardoise, st, 0.18), ridge = dy === -4; for (let q = 0; q < 4; q++) for (let i = -1; i < 5; i++) { const xx = x + i * 0.25 + (q % 2) * 0.125, yy = y + q * 0.25, h = hash(Math.round(xx * 8), Math.round(yy * 4), 5); clipped(c, () => c.rect(x, y, 1, 1), () => { c.fillStyle = snow && dy < -3 ? shade('#e8edee', (h - 0.5) * 0.08) : shade(base, (dy < -4 ? -0.18 : 0.02) + (h - 0.5) * 0.22); c.fillRect(xx, yy, 0.255, 0.255); c.fillStyle = shade(base, -0.4); c.fillRect(xx, yy + 0.23, 0.25, 0.022); }); }
+      if (ridge) limb(c, [x, y + 0.5, x + 1, y + 0.5], 0.13, shade(base, 0.25), 0.8); if (dy === -4 && dx === 0) { limb(c, [x + 0.5, y + 0.5, x + 0.5, y - 0.9], 0.06, '#6d4a33'); poly(c, [x + 0.52, y - 0.9, x + 1.15, y - 0.72, x + 0.52, y - 0.5], '#8a2f2c', 0.8); }
+    }
+    const e = (a: number, b: number) => { const k = this.at(x + a, y + b); return k !== T.HOUSEWALL && k !== T.ROOF && k !== T.COBBLE; }; if (e(-1, 0) || dx === 3) ln(c, [x, y, x, y + 1], 0.055, INK); if (e(1, 0) || dx === -3) ln(c, [x + 1, y, x + 1, y + 1], 0.055, INK); if (dy === -6) ln(c, [x, y, x + 1, y], 0.055, INK);
   }
   private facade(c: Ctx, x: number, y: number, h: number) {
     const v = hash(x, Math.floor(y), 6), OAK = '#6b4730'; box(c, x, y, 1, h, '#e0cda2', 0); c.fillStyle = 'rgba(200,160,100,.25)'; c.fillRect(x, y + h * 0.55, 1, h * 0.45); limb(c, [x, y + 0.05, x + 1, y + 0.05], 0.09, OAK, 0.5);

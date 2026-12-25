@@ -121,6 +121,15 @@ export function generateWorld(c: Content, seed: number): World {
     if (ci >= 0) targets.push(ci);
     map.places.push({ id: s.id, name: s.name, kind: s.kind, x: (ci >= 0 ? ci % W : p.x) + 0.5, y: (ci >= 0 ? Math.floor(ci / W) : p.y) + 0.5, r: Math.max(lw, lh) / 2, known: false });
   };
+  /** Donjon : façade de 9 tuiles, toit derrière, porte au milieu, cour pavée devant. */
+  const placeDungeon = (d: CaveDef) => {
+    const p = spot(d.ring, d.angle, 24, 124, 8); taken.push({ ...p, r: 8 }); flatten(p.x, p.y, 7, null);
+    for (let y = -7; y <= 4; y++) for (let x = -6; x <= 6; x++) { const i = id(p.x + x, p.y + y); zone[i] = 1; if (Math.abs(x) <= 4 && y >= -6 && y <= 0) tiles[i] = y < -1 ? T.ROOF : T.HOUSEWALL; else if (Math.abs(x) <= 4 && y > 0 && y <= 3) tiles[i] = T.COBBLE; }
+    tiles[id(p.x, p.y)] = T.COBBLE; targets.push(id(p.x, p.y + 3));
+    map.portals.push({ x: p.x + 0.5, y: p.y + 0.5, kind: 'cave', cave: d.id, floor: 1, label: d.name });
+    map.places.push({ id: d.id, name: d.name, kind: 'cave', x: p.x + 0.5, y: p.y + 0.5, r: 7, known: false });
+    for (const x of [-2, 2]) map.decor.push({ kind: 'torch', x: p.x + x + 0.5, y: p.y + 1.5 }); for (const x of [-4, 4]) map.decor.push({ kind: d.theme === 'abbaye' ? 'grave' : 'statue', x: p.x + x + 0.5, y: p.y + 2.5 });
+  };
   const placeCave = (d: CaveDef) => {
     const p = spot(d.ring, d.angle, 24, 124, 4); taken.push({ ...p, r: 4 });
     flatten(p.x, p.y, 3, null);
@@ -136,7 +145,8 @@ export function generateWorld(c: Content, seed: number): World {
     map.decor.push({ kind: 'torch', x: p.x + 1.5, y: p.y + 1.5 });
   };
   for (const s of c.settlements) placeSettlement(s);
-  for (const d of c.caves) placeCave(d);
+  for (const d of c.caves) if (!d.donjon) placeCave(d);
+  for (const d of c.caves) if (d.donjon) placeDungeon(d); // après les grottes : leurs emplacements ne bougent pas
   carvePaths(tiles, zone, map, targets, id(mid, mid), seed);
 
   // ---- ressources ----
@@ -173,6 +183,11 @@ export function generateWorld(c: Content, seed: number): World {
   if (chest) for (let k = 0, n = 0; k < 600 && n < 26; k++) {
     const x = 10 + Math.floor(hash2(seed + 61, k, 1) * (W - 20)), y = 10 + Math.floor(hash2(seed + 61, k, 2) * (H - 20)), i = id(x, y);
     if (start(x, y) < 40 || zone[i] || near[i] || !NATURAL.has(tiles[i])) continue; add(chest.id, x, y); n++;
+  }
+  // paquetages abandonnés : trouvailles modestes, partout sauf au départ
+  if (c.nodes.depouille) for (let k = 0, n = 0; k < 700 && n < 34; k++) {
+    const x = 10 + Math.floor(hash2(seed + 67, k, 1) * (W - 20)), y = 10 + Math.floor(hash2(seed + 67, k, 2) * (H - 20)), i = id(x, y);
+    if (start(x, y) < 24 || zone[i] || near[i] || map.nodes.has(i) || !NATURAL.has(tiles[i])) continue; add('depouille', x, y); n++;
   }
   return { map, biomes };
 }

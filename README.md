@@ -6,6 +6,8 @@ JRPG médiéval de survie PvE, en 2D vue de dessus, solo, jouable dans un naviga
 
 - Combat en temps réel avec pause active.
 - Monde hybride : nature et grottes générées, villes et quêtes faites main.
+- Cinq donjons en bâtiment pour les niveaux 20 à 35 : gardien par étage, maître, coffres scellés.
+- 600 objets sur sept paliers, trois lignées d'armure, cinq raretés, bonus et capacités actives ou passives.
 - Départ avec un simple couteau, arme de prédilection à la première quête parmi 15 (16 familles en tout), puis deux spécialisations parmi 8 (niveaux 3 et 10) qui forment l'une des 28 classes. Pratiques qui progressent par l'usage.
 - Domaine à développer : ateliers, cultures, villageois, défenses et raids.
 

@@ -11,7 +11,7 @@ export function shopStock(g: Sim, npc: number): ItemStack[] {
   const n = g.state.map.npcs[npc], shop = n && g.content.npcs[n.def]?.shop; if (!shop) return [];
   const cur = g.state.shops[n.def]; if (cur && g.day() - cur.day < RESTOCK) return cur.stock;
   const stock = shop.stock.filter(s => g.content.items[s.id]).map(s => makeStack(g, s.id, s.qty));
-  if (shop.gearTier !== undefined) for (let k = 0; k < 4; k++) { const s = genGear(g, shop.gearTier, g.rng, k === 0 ? 'magique' : 'commun', 0.12); if (s && s.rarity !== 'unique') stock.push(s); }
+  if (shop.gearTier !== undefined) for (let k = 0; k < 4; k++) { const s = genGear(g, shop.gearTier, g.rng, k === 0 ? 'magique' : 'commun', 0.12); if (s && s.rarity !== 'unique' && s.rarity !== 'epique') stock.push(s); }
   g.state.shops[n.def] = { stock, day: g.day() }; return stock;
 }
 const discount = (g: Sim, npc: number) => { const p = g.state.player, n = g.state.map.npcs[npc]; return Math.min(35, p.derived.pricePct + Math.min(12, (p.rep[n?.settlement ?? ''] ?? 0) * 0.12)) / 100; };

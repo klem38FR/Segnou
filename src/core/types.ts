@@ -17,7 +17,7 @@ export type IconShape =
   | 'shield' | 'helmet' | 'hood' | 'chest' | 'robe' | 'legs' | 'boots' | 'ring' | 'amulet'
   // compétences et effets
   | 'slash' | 'whirl' | 'shout' | 'heart' | 'bolt' | 'fire' | 'frost' | 'poison' | 'light' | 'dash' | 'trap' | 'eye' | 'fist' | 'wall' | 'summon' | 'star' | 'gear';
-export interface IconSpec { shape: IconShape; color: string; color2?: string }
+export interface IconSpec { shape: IconShape; color: string; color2?: string; form?: 0 | 1 | 2 /* silhouette : modèle courant, léger ou ouvragé, lourd ou d'apparat */ }
 
 // ---------- Statistiques ----------
 export type AttrKey = 'str' | 'dex' | 'int' | 'vit' | 'spi'; // Force, Dextérité, Intelligence, Vitalité, Esprit
@@ -51,23 +51,30 @@ export interface ProfDef { id: ProfId; name: string; desc: string; icon: IconSpe
 export type ItemCat = 'ressource' | 'composant' | 'nourriture' | 'potion' | 'graine' | 'outil' | 'arme' | 'bouclier' | 'armure' | 'bijou' | 'munition' | 'quete' | 'livre';
 export type EquipSlot = 'arme' | 'bouclier' | 'tete' | 'torse' | 'jambes' | 'pieds' | 'anneau' | 'amulette';
 export type ToolKind = 'hache' | 'pioche' | 'faucille' | 'marteau' | 'houe' | 'canne' | 'couteau';
-export type Rarity = 'commun' | 'magique' | 'rare' | 'unique';
+export type Rarity = 'commun' | 'magique' | 'rare' | 'epique' | 'unique'; // règles : core/rarity.ts
 export type WeaponStyle = 'melee' | 'tir' | 'magie';
 export interface ItemDef {
   id: string; name: string; desc: string; cat: ItemCat; icon: IconSpec;
-  stack: number; weight: number; value: number; tier: number; // tier 0..5
-  tool?: { kind: ToolKind; power: number };                   // power 1..5, doit atteindre node.minPower
+  stack: number; weight: number; value: number; tier: number; // tier 0..6, voir GEAR_LEVEL
+  tool?: { kind: ToolKind; power: number };                   // power 1..7, doit atteindre node.minPower
   weapon?: { style: WeaponStyle; min: number; max: number; interval: number; range: number; arc?: number; twoHanded?: boolean; ammo?: string; projectileSpeed?: number; dmgType?: DamageType; status?: StatusApply; hits?: number /* coups par attaque */; aoe?: number /* rayon d'explosion du projectile */; shred?: number /* % d'armure retiré à la cible pendant 6 s */ };
   equip?: { slot: EquipSlot; mods: StatMods; reqLevel?: number; reqAttr?: Partial<Record<AttrKey, number>> };
+  req?: { level?: number; attr?: Partial<Record<AttrKey, number>> }; // outils : niveau et attributs exigés
+  loot?: boolean;                                             // se trouve, ne se fabrique pas
   durability?: number;                                        // absent = indestructible
   use?: { hunger?: number; thirst?: number; energy?: number; warmth?: number; hp?: number; mana?: number; stamina?: number; cure?: StatusId[]; buff?: { name: string; duration: number; mods: StatMods }; learnRecipe?: string; xp?: number };
   seed?: { crop: string };                                    // id de CropDef
   light?: number;                                             // rayon lumineux si équipé/en barre rapide (torche)
 }
+/** Niveau du personnage à partir duquel un palier d'équipement se porte et se trouve. */
+export const GEAR_LEVEL = [1, 2, 5, 10, 13, 20, 27] as const;
+export const tierFor = (level: number) => { let t = 0; GEAR_LEVEL.forEach((l, i) => { if (l <= level + 1) t = i; }); return t; };
 export interface AffixDef { id: string; name: string; kind: 'prefixe' | 'suffixe'; mod: ModKey; min: number; max: number; tier: number; slots: EquipSlot[] }
-export interface UniqueDef { id: string; base: string; name: string; lore: string; mods: StatMods }
+export interface UniqueDef { id: string; base: string; name: string; lore: string; mods: StatMods; powers?: string[] }
+/** Capacité portée par un objet. Rang = palier de l'objet (1 à 6). */
+export interface PowerDef { id: string; name: string; kind: 'passif' | 'declenche' | 'actif'; slots: (EquipSlot | 'outil')[]; line?: ('str' | 'dex' | 'int')[] /* lignées admises, absent = toutes */; mods?: StatMods; perRank?: StatMods; proc?: { on: 'frappe' | 'blesse'; chance: number }; effect?: ActiveEffect; cooldown?: number; mana?: number; stamina?: number; tool?: { doublePct?: number; doublePerRank?: number; free?: boolean; wearPct?: number } }
 /** Instance réelle dans un inventaire. */
-export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; grade?: number /* facture 0..4, voir core/grades.ts */ }
+export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; powers?: string[] /* capacités : ids de PowerDef */; grade?: number /* facture 0..4, voir core/grades.ts */ }
 
 // ---------- Artisanat ----------
 export type StationId = 'main' | 'feu' | 'etabli' | 'fourneau' | 'forge' | 'tannerie' | 'metier' | 'cuisine' | 'alambic' | 'moulin';
@@ -80,6 +87,7 @@ export interface NodeDef {
   id: string; name: string; sprite: NodeSprite; tool: ToolKind | null /* null = à mains nues possible */; minPower: number; hp: number;
   handAllowed?: boolean; drops: { id: string; min: number; max: number; chance: number }[]; prof: ProfId; xp: number;
   respawnDays: number; solid: boolean; tint?: string;
+  chest?: { gear: [number, number]; rarity: Rarity; luck: number; sealed?: boolean /* fermé tant que le maître des lieux vit */ };
 }
 
 // ---------- Tuiles et biomes ----------
@@ -180,15 +188,15 @@ export type Objective =
 export interface QuestDef {
   id: string; name: string; kind: 'principale' | 'secondaire'; giver: string; turnIn?: string /* défaut giver */; intro: string; progress: string; outro: string;
   objectives: (Objective & { text: string })[]; requires?: string[]; reqLevel?: number;
-  rewards: { xp: number; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number };
+  rewards: { xp: number; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number; gear?: { level: number; rarity: Rarity }[] /* équipement tiré au sort */ };
 }
-export interface CaveDef { id: string; name: string; theme: 'grotte' | 'crypte' | 'mine' | 'antre'; level: number; ring: number; angle: number; floors: number; size: number; enemies: { id: string; weight: number }[]; nodes: { id: string; density: number }[]; boss: string; desc: string; reqItem?: string }
+export interface CaveDef { id: string; name: string; theme: 'grotte' | 'crypte' | 'mine' | 'antre' | 'bastion' | 'abbaye' | 'manoir' | 'tour' | 'citadelle'; donjon?: { guard: string /* gardien d'étage : sa mort ouvre l'escalier */ }; level: number; ring: number; angle: number; floors: number; size: number; enemies: { id: string; weight: number }[]; nodes: { id: string; density: number }[]; boss: string; desc: string; reqItem?: string }
 export interface RankDef { rank: number; title: string; desc: string; needs: { prestige: number; level: number; villagers: number; quest?: string }; mods: StatMods; villagerCap: number }
 
 // ---------- Contenu complet, exporté par src/data/index.ts sous le nom CONTENT ----------
 export interface Content {
   items: Record<string, ItemDef>; recipes: RecipeDef[]; nodes: Record<string, NodeDef>; biomes: Record<BiomeId, BiomeDef>; builds: Record<string, BuildDef>; crops: Record<string, CropDef>;
-  start: StartDef; weapons: Record<WeaponFam, WeaponFamDef>; specs: Record<SpecId, SpecDef>; classes: ClassDef[]; skills: Record<string, SkillDef>; profs: Record<ProfId, ProfDef>; enemies: Record<string, EnemyDef>; affixes: AffixDef[]; uniques: Record<string, UniqueDef>;
+  start: StartDef; weapons: Record<WeaponFam, WeaponFamDef>; specs: Record<SpecId, SpecDef>; classes: ClassDef[]; skills: Record<string, SkillDef>; profs: Record<ProfId, ProfDef>; enemies: Record<string, EnemyDef>; affixes: AffixDef[]; powers: Record<string, PowerDef>; uniques: Record<string, UniqueDef>;
   settlements: SettlementDef[]; npcs: Record<string, NpcDef>; quests: Record<string, QuestDef>; caves: CaveDef[]; ranks: RankDef[];
   raids: { minDay: number; enemies: { id: string; qty: number }[]; name: string }[]; villagerNames: string[]; tips: string[]; intro: string[];
 }
@@ -204,7 +212,7 @@ export interface PlayerState extends Actor {
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; dodgeT: number; dodgeCd: number; blocking: boolean;
   respawn: { x: number; y: number }; kills: number; deaths: number;
 }
-export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; raid?: boolean; telegraph?: { x: number; y: number; r: number; t: number; max: number } }
+export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* gardien d'étage */; raid?: boolean; telegraph?: { x: number; y: number; r: number; t: number; max: number } }
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
@@ -217,7 +225,7 @@ export interface ProjectileState { pid: number; x: number; y: number; vx: number
 export interface MapState {
   id: string /* 'monde' ou 'cave:<caveId>:<étage>' */; kind: 'monde' | 'grotte'; name: string; w: number; h: number; tiles: Uint8Array; explored: Uint8Array; dark: boolean; theme?: CaveDef['theme'];
   nodes: Map<number, NodeState>; creatures: CreatureState[]; npcs: NpcState[]; villagers: VillagerState[]; structs: StructState[]; plans?: PlanState[]; drops: DropState[]; projectiles: ProjectileState[];
-  portals: { x: number; y: number; kind: 'cave' | 'sortie' | 'descente'; cave: string; floor: number; label: string }[]; places: { id: string; name: string; kind: 'ville' | 'comptoir' | 'cave' | 'depart'; x: number; y: number; r: number; known: boolean }[]; decor: { kind: 'torch' | 'well' | 'crate' | 'cart' | 'sign' | 'grave' | 'candles'; x: number; y: number }[];
+  portals: { x: number; y: number; kind: 'cave' | 'sortie' | 'descente'; cave: string; floor: number; label: string }[]; places: { id: string; name: string; kind: 'ville' | 'comptoir' | 'cave' | 'depart'; x: number; y: number; r: number; known: boolean }[]; decor: { kind: 'torch' | 'well' | 'crate' | 'cart' | 'sign' | 'grave' | 'candles' | 'pillar' | 'shelf' | 'table' | 'barrel' | 'rack' | 'statue' | 'carpet' | 'bench'; x: number; y: number }[];
 }
 export interface QuestState { id: string; status: 'active' | 'prete' | 'finie'; counts: number[]; contract?: QuestDef /* contrats générés */ }
 export interface GameState {
@@ -266,7 +274,7 @@ export interface IGame {
   // construction
   canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; prestige(): number;
   // personnage
-  spendAttr(a: AttrKey): Result; learnSkill(id: string): Result; canLearn(id: string): Result; setSkillbar(slot: number, id: string | null): void; castSkill(slot: number): Result; wait(hours: number): Result;
+  spendAttr(a: AttrKey): Result; learnSkill(id: string): Result; canLearn(id: string): Result; setSkillbar(slot: number, id: string | null): void; castSkill(slot: number): Result; itemPowers(): { def: PowerDef; rank: number; slot: EquipSlot }[] /* capacités de l'équipement porté */; usePower(id?: string): Result /* sans id : la première prête */; wait(hours: number): Result;
   pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; learnArm(f: WeaponFam): Result; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
   questTargets(): QuestTarget[]; unitAt(x: number, y: number): UnitInfo | null; chooseSpec(s: SpecId): Result; raiseMastery(s: SpecId): Result; toggleAura(id: string): Result; className(): string; weaponFam(): WeaponFam | null /* famille de l'arme en main */;
   // PNJ (npc = index dans state.map.npcs)

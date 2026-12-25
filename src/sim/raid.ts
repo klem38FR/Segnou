@@ -1,6 +1,7 @@
 /** Raids nocturnes sur le domaine, annoncés au soir, proportionnels au prestige. Reportés si le joueur est sous terre ou au loin. */
 import type { Sim } from './game';
 import { prestige } from './build';
+import { tierFor } from '../core/types';
 import { genGear, give } from './inventory';
 import { gainXp } from './stats';
 
@@ -27,7 +28,7 @@ export function startRaid(g: Sim): boolean {
 export function endRaid(g: Sim, won: boolean) {
   const s = g.state, day = g.day(); if (!s.raidActive) return; s.raidActive = false; s.nextRaidDay = day + g.rng.int(4, 6); g.emit({ type: 'raid', name: '', on: false });
   for (const c of s.world.creatures) if (c.raid) { c.raid = false; if (!won) { c.hp = -1; c.animT = 9; } } if (!won) s.world.creatures = s.world.creatures.filter(c => c.hp > 0);
-  if (won) { const n = Number(s.flags.raidNombre ?? 1), gold = 15 + day * 3 + n * 5; s.player.gold += gold; const it = genGear(g, Math.min(5, 0.5 + s.player.level / 4), g.rng, 'magique', 0.05); if (it) give(g, it); s.flags.raidsRepousses = Number(s.flags.raidsRepousses ?? 0) + 1; g.toast(`Assaut repoussé ! Tu récupères ${gold} deniers sur les assaillants.`, 'bon'); g.sfx('quest'); gainXp(g, 30 + n * 8 + day * 4); }
+  if (won) { const n = Number(s.flags.raidNombre ?? 1), gold = 15 + day * 3 + n * 5; s.player.gold += gold; const it = genGear(g, tierFor(s.player.level), g.rng, 'magique', 0.05); if (it) give(g, it); s.flags.raidsRepousses = Number(s.flags.raidsRepousses ?? 0) + 1; g.toast(`Assaut repoussé ! Tu récupères ${gold} deniers sur les assaillants.`, 'bon'); g.sfx('quest'); gainXp(g, 30 + n * 8 + day * 4); }
   else g.toast("L'aube disperse les assaillants.", 'info'); g.changed();
 }
 export function updateRaid(g: Sim) { const s = g.state; if (s.raidActive && !s.world.creatures.some(c => c.raid && c.hp > 0)) endRaid(g, true); }

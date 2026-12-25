@@ -1,8 +1,9 @@
 /** Quêtes faites main et contrats : comptage, remise, rangs. */
 import type { Cost, Objective, QuestDef, QuestState, RankDef, Result } from '../core/types';
+import { tierFor } from '../core/types';
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
-import { countIn, give, makeStack, makeUnique, takeFrom } from './inventory';
+import { countIn, give, makeStack, makeUnique, genGear, takeFrom } from './inventory';
 import { gainXp, recalc } from './stats';
 import { prestige } from './build';
 
@@ -41,7 +42,7 @@ export function refreshQuests(g: Sim) {
 }
 function finishQuest(g: Sim, d: QuestDef, q: QuestState) {
   q.status = 'finie'; const p = g.state.player, r = d.rewards, name = d.name;
-  if (r.gold) { p.gold += r.gold; g.sfx('coin'); } for (const c of r.items ?? []) give(g, makeStack(g, c.id, c.qty)); if (r.unique && g.content.uniques[r.unique]) give(g, makeUnique(g, r.unique)); if (r.recipe) g.learnRecipe(r.recipe);
+  if (r.gold) { p.gold += r.gold; g.sfx('coin'); } for (const c of r.items ?? []) give(g, makeStack(g, c.id, c.qty)); if (r.unique && g.content.uniques[r.unique]) give(g, makeUnique(g, r.unique)); for (const q of r.gear ?? []) { const it = genGear(g, tierFor(q.level), g.rng, q.rarity, 0.04); if (it) give(g, it); } if (r.recipe) g.learnRecipe(r.recipe);
   if (r.rep) { const pl = g.content.settlements.find(s => Object.values(s.npcs).includes(d.giver))?.id; if (pl) g.addRep(pl, r.rep); }
   g.toast(`Quête terminée : ${name}. +${r.xp} XP${r.gold ? `, +${r.gold} deniers` : ''}.`, 'quete'); g.sfx('quest'); gainXp(g, r.xp);
   if (d.id === 'q01' && g.content.quests.q02 && !g.state.quests.q02) startQuest(g, g.content.quests.q02);
@@ -86,6 +87,7 @@ export function makeContracts(g: Sim, npc: string, place: string, day: number): 
     else if (kind === 'collect') { const it = rng.pick(res), n = Math.max(2, Math.min(24, Math.round(rng.range(22, 45) / Math.max(1, it.value)))); out.push({ id, name: `Commande : ${it.name}`, kind: 'secondaire', giver: npc, intro: `On cherche ${a} de quoi remplir les réserves. Paiement à la livraison.`, progress: 'La commande n\'est pas complète.', outro: 'Tout y est. Merci bien.', objectives: [{ type: 'collect', id: it.id, qty: n, text: `Livrer : ${it.name}` }], rewards: { xp: 20 + 9 * lvl, gold: Math.round(it.value * n * 0.9 + 12), rep: 3 } }); }
     else { const r = rng.pick(crafts), it = c.items[r.out.id], n = Math.max(1, Math.min(8, Math.round(24 / Math.max(3, it.value)))) * r.out.qty; out.push({ id, name: `Ouvrage : ${it.name}`, kind: 'secondaire', giver: npc, intro: `Un atelier ${de} veut savoir ce que valent tes mains. Fabrique, garde la pièce, touche la paie.`, progress: 'L\'ouvrage n\'est pas fini.', outro: 'Du travail honnête. Voilà ton dû.', objectives: [{ type: 'craft', id: it.id, qty: n, text: `Fabriquer : ${it.name}` }], rewards: { xp: 25 + 9 * lvl, gold: Math.round(it.value * n * 0.5 + 14), rep: 3, items } }); }
   }
+  for (const d of out) if (rng.chance(0.35)) d.rewards.gear = [{ level: lvl, rarity: lvl >= 8 && rng.chance(0.3) ? 'rare' : 'magique' }];
   return out;
 }
 

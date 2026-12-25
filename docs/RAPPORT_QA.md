@@ -146,5 +146,12 @@ Les mesures de début de partie ci-dessus datent d'avant cette refonte, avec les
 | Refonte des classes | Demande | Fait | `npm test` « départ », « spécialisations », « compétences », « ancienne sauvegarde » ; `test:ui` « progression » |
 | Armes : 16 familles, coups spéciaux, fourchettes, factures, apprentissage | Demande | Fait | `npm test` « dégâts », « armes », « apprendre », « factures » |
 | Chantiers, rangement d'atelier, repères de quête, niveau au survol | Demande | Fait | `npm test` « chantiers », « repères » ; `test:ui` « chantier » |
+| Équipement : formes, sept paliers, prérequis, trois lignées d'armure, bijoux, outils | Demande | Fait | `npm test` « équipement », « lignées », « outils » |
+| Rareté unifiée, épique, 40 capacités d'objet | Demande | Fait | `npm test` « rareté », « capacités » ; `test:ui` « objet épique » |
+| Butin sur bêtes et hostiles, coffres, quêtes, monde | Demande | Fait | `npm test` « butin » |
+| Cinq donjons de niveau 20 à 35 | Demande | Fait | `npm test` « donjons », « donjon de bout en bout » ; `test:ui` « donjon » |
+| Une base bâtie là où un donjon apparaît aurait été emmurée | Majeur | Corrigé avant livraison | `npm test` « ancienne partie » |
+
+Donjons : le banc oppose un personnage du niveau conseillé, équipé en commun à son palier, à des cibles, sans esquive ni soin. Les maîtres tombent en 25 à 135 s et retirent 2 à 14 % de vie par seconde. Un guerrier immobile n'atteint pas les tireurs : cette mesure ne vaut rien pour eux. Aucun donjon n'a été joué en entier par une personne.
 
 Équilibrage : `npm run equilibrage` compare les dégâts des 8 spécialisations et des 15 armes principales contre des cibles immobiles. C'est un ordre de grandeur. Les 28 classes n'ont pas été comparées en jeu réel, et la progression au-delà des premiers niveaux n'a pas été jouée par un humain.

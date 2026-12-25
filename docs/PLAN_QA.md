@@ -136,6 +136,17 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | GRO-05 | Avec et sans torche dans une carte `dark` | Visibilité différente, commandes lisibles | M | P2 |
 | GRO-06 | Mourir ou recharger dans une grotte | Aucun blocage, monde extérieur conservé | A | P1 |
 
+### Donjons, équipement et rareté
+
+| Id | Action | Attendu | Mode | Priorité |
+|---|---|---|---|---|
+| DON-01 | Générer chaque étage sur 10 graines | Tout relié, un gardien ou un maître, deux coffres au moins, entrée sans créature | A | P1 |
+| DON-02 | Monter sans vaincre le gardien ; ouvrir un coffre scellé | Refus avec message | A | P1 |
+| DON-03 | Finir un donjon au niveau conseillé, sans tricher | Faisable, ni mur ni promenade | M | P1 |
+| EQU-01 | Porter une pièce sans le niveau ou l'attribut | Refus avec message | A | P1 |
+| EQU-02 | Tirer chaque objet à chaque rareté | Nombre de bonus et de capacités conforme, bonus dans la lignée | A | P1 |
+| EQU-03 | Lancer ou déclencher chaque capacité | Effet visible, recharge respectée, pas de cumul | A | P1 |
+
 ### Monde et exploration
 | Id | Préparation et action | Attendu | Mode | Prio |
 |---|---|---|---|---|

@@ -29,3 +29,17 @@ for (const f of Object.values(C.weapons)) {
     for (let t = 0; t < 40; t += DT) { p.hp = p.hpMax; p.stamina = p.derived.staMax; p.hunger = p.thirst = p.energy = p.warmth = 100; const e = es[0]; g.update(DT, { mx: 0, my: 0, aimX: e.x, aimY: e.y, attack: true, sprint: false, block: false, dodge: false }); } r.push(Math.round(es.reduce((a, e) => a + 1e6 - e.hp, 0) / 40)); }
   console.log(f.name.padEnd(24), '|', String(r[0]).padStart(3), '|', r[1]);
 }
+
+/** Donjons : un personnage du niveau conseillé, équipé au palier de son niveau, face à un occupant, au gardien et au maître. Il frappe sans esquiver. */
+import { tierFor } from '../src/core/types';
+console.log('\ndonjon (niveau, palier)          | adversaire : secondes pour le vaincre, % de vie perdu par seconde sans esquive');
+for (const d of C.caves.filter(d => d.donjon)) for (const [spec, fam, at, kit] of [['guerre', 'espadon', 'str', 'plaque'], ['chasse', 'arc', 'dex', 'cuir'], ['givre', 'baton', 'int', 'tissu']] as [SpecId, WeaponFam, 'str' | 'dex' | 'int', string][]) {
+  const t = tierFor(d.level - 1), out: string[] = []; for (const foe of [d.enemies[0].id, d.donjon!.guard, d.boss]) {
+    const g = newGame(C, { name: 'T', seed: 3, look, difficulty: 'normal' }) as Sim, p = g.state.player, m = g.state.map; m.creatures = []; for (let y = 128; y < 160; y++) for (let x = 128; x < 160; x++) { const i = y * m.w + x; g.ix.removeNode(i); m.tiles[i] = T.GRASS; g.ix.tile[i] = 0; } p.x = p.y = 144.5; g.state.quests.q01.status = 'finie'; g.chooseWeapon(fam); p.level = d.level; g.chooseSpec(spec);
+    p.attrs[at] += d.level * 1.8; p.attrs.vit += d.level * 1.2; p.skillPoints = d.level * 3; for (let k = 0; k < 22; k++) g.raiseMastery(spec); const tree = Object.values(C.skills).filter(s => s.tree === spec || s.tree === fam); for (let k = 0; k < 30; k++) for (const s of tree) g.learnSkill(s.id);
+    p.equip.arme = makeStack(g, Object.values(C.items).find(i => i.weapon && !i.loot && i.tier === t && C.weapons[fam].shapes.includes(i.icon.shape))!.id); for (const s of ['tete', 'torse', 'jambes', 'pieds'] as const) p.equip[s] = makeStack(g, `${kit}_${s}_${t}`); p.inv[20] = { id: 'fleche', qty: 400 }; g.recalc();
+    const e = g.spawn(foe, p.x + 1.6, p.y, C.enemies[foe].level)!; let hits = 0, s = 0; g.on(q => { if (q.type === 'damage' && q.on === 'joueur') hits += q.amount; }); const bar = Object.keys(p.skills).filter(i => C.skills[i].kind === 'actif');
+    for (; s < 240 && e.hp > 0; s += DT) { p.hunger = p.thirst = p.energy = p.warmth = 100; p.hp = p.hpMax; m.creatures = m.creatures.filter(c => c === e || c.ally); g.aim = { x: e.x, y: e.y }; for (const id of bar) if (!(p.cooldowns[id] > 0) && p.atkCd <= 0.15) { p.skillbar[5] = id; if (g.castSkill(5).ok) break; } g.update(DT, { mx: 0, my: 0, aimX: e.x, aimY: e.y, attack: true, sprint: false, block: false, dodge: false }); }
+    out.push(`${foe} ${s.toFixed(0)} s, ${(hits / Math.max(1, s) / p.hpMax * 100).toFixed(1)} %`);
+  } console.log(`${d.name} (${d.level}, ${t}) ${spec}`.padEnd(44), '|', out.join(' | '));
+}

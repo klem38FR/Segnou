@@ -1,10 +1,12 @@
 /** Sac, équipement, objets, butin aléatoire, conteneurs. */
 import type { EquipSlot, ItemDef, ItemStack, ModKey, Rarity, Result, StatMods, StructState } from '../core/types';
+import { RARITY, affinity, lineOf, rank } from '../core/rarity';
 import type { Sim } from './game';
-import type { Rng } from './rng';
+import { Rng, strSeed } from './rng';
 import type { Dr } from './grid';
 import { gainXp, recalc } from './stats';
 import { plantSeed } from './build';
+import { toolLock } from './combat';
 
 export const INV_SIZE = 40, CRAFT_RADIUS = 12;
 type Bag = (ItemStack | null)[];
@@ -22,7 +24,7 @@ export function makeStack(g: Sim, id: string, qty = 1, quality?: number): ItemSt
 export function addTo(g: Sim, bag: Bag, s: ItemStack): number {
   const max = plain(s) ? Math.max(1, g.content.items[s.id]?.stack ?? 1) : 1; let left = s.qty;
   if (max > 1) for (const b of bag) if (b && left > 0 && b.qty < max && same(b, s)) { const n = Math.min(left, max - b.qty); b.qty += n; left -= n; }
-  for (let i = 0; i < bag.length && left > 0; i++) if (!bag[i]) { const n = Math.min(left, max); bag[i] = { ...s, qty: n, ...(s.mods ? { mods: { ...s.mods } } : {}) }; left -= n; }
+  for (let i = 0; i < bag.length && left > 0; i++) if (!bag[i]) { const n = Math.min(left, max); bag[i] = { ...s, qty: n, ...(s.mods ? { mods: { ...s.mods } } : {}), ...(s.powers ? { powers: [...s.powers] } : {}) }; left -= n; }
   return left;
 }
 export function countIn(bag: Bag, id: string): number { let n = 0; for (const s of bag) if (s?.id === id) n += s.qty; return n; }
@@ -59,38 +61,50 @@ export function takeAvail(g: Sim, id: string, qty: number) {
 
 export function itemName(g: Sim, s: ItemStack): string { return s.name ?? g.content.items[s.id]?.name ?? s.id; }
 
-const RAR: Record<Rarity, number> = { commun: 1, magique: 2.2, rare: 4.5, unique: 9 };
 export function stackValue(g: Sim, s: ItemStack): number {
   const d = g.content.items[s.id]; if (!d) return 0; const wear = d.durability && s.dur !== undefined ? 0.4 + 0.6 * (s.dur / d.durability) : 1;
-  return d.value * RAR[s.rarity ?? 'commun'] * (s.quality ?? 1) * wear;
+  return d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1) * wear;
 }
 
 /** Pièce d'équipement aléatoire de palier donné, avec rareté, qualité et affixes. */
 export function genGear(g: Sim, tier: number, rng: Rng, minRarity: Rarity = 'commun', luck = 0): ItemStack | null {
-  const c = g.content, t = Math.max(0, Math.min(5, Math.round(tier)));
-  const bases = Object.values(c.items).filter(d => slotOf(d) && d.cat !== 'outil' && d.cat !== 'quete' && d.tier <= t && d.tier >= t - 2); if (!bases.length) return null;
-  const base = rng.weighted(bases.map(d => ({ d, weight: d.tier === t ? 4 : d.tier === t - 1 ? 2 : 1 })))!.d;
-  const roll = rng.next() - luck; let rarity: Rarity = roll < 0.03 ? 'unique' : roll < 0.13 ? 'rare' : roll < 0.45 ? 'magique' : 'commun';
-  const ord: Rarity[] = ['commun', 'magique', 'rare', 'unique']; if (ord.indexOf(rarity) < ord.indexOf(minRarity)) rarity = minRarity;
-  if (rarity === 'unique') { const u = Object.values(c.uniques).filter(u => c.items[u.base] && c.items[u.base].tier <= t && c.items[u.base].tier >= t - 2); if (u.length) return makeUnique(g, rng.pick(u).id); rarity = 'rare'; }
-  const s = makeStack(g, base.id, 1, rng.range(0.85, 1.25)); if (rarity === 'commun') return s;
-  return addAffixes(g, s, rarity, rng, t);
+  const c = g.content, t = Math.max(0, Math.min(6, Math.round(tier)));
+  const bases = Object.values(c.items).filter(d => (slotOf(d) || d.tool) && d.cat !== 'quete' && d.tier <= t && d.tier >= t - 2); if (!bases.length) return null;
+  const kind = (d: ItemDef) => (d.tool ? 'outil' : slotOf(d)!), W: Record<string, number> = { arme: 34, bouclier: 9, tete: 11, torse: 12, jambes: 11, pieds: 11, anneau: 5, amulette: 4, outil: 8 }, kinds = [...new Set(bases.map(kind))], k0 = rng.weighted(kinds.map(k => ({ k, weight: W[k] ?? 1 })))!.k, pool0 = bases.filter(d => kind(d) === k0);
+  // l'arme penche une fois sur trois vers une famille apprise par le joueur
+  const mine = k0 === 'arme' && rng.next() < 0.34 ? pool0.filter(d => g.state.player.arms.some(a => c.weapons[a].shapes.includes(d.icon.shape))) : [], base = rng.weighted((mine.length ? mine : pool0).map(d => ({ d, weight: d.tier === t ? 4 : d.tier === t - 1 ? 2 : 1 })))!.d;
+  const roll = rng.next() - luck; let rarity: Rarity = roll < 0.02 ? 'unique' : roll < 0.05 && t >= 2 ? 'epique' : roll < 0.15 ? 'rare' : roll < 0.45 ? 'magique' : 'commun'; if (rank(rarity) < rank(minRarity)) rarity = minRarity;
+  if (rarity === 'unique') { const u = Object.values(c.uniques).filter(u => c.items[u.base] && c.items[u.base].tier <= t && c.items[u.base].tier >= t - 2); if (u.length && !base.tool) return makeUnique(g, rng.pick(u).id); rarity = 'rare'; }
+  return addAffixes(g, makeStack(g, base.id, 1, rng.range(0.85, 1.25)), rarity, rng);
 }
-export function addAffixes(g: Sim, s: ItemStack, rarity: Rarity, rng: Rng, tier: number): ItemStack {
-  const d = g.content.items[s.id], slot = slotOf(d)!; const pool = g.content.affixes.filter(a => a.slots.includes(slot) && a.tier <= tier + 1);
-  const n = rarity === 'rare' ? rng.int(3, 4) : rng.int(1, 2), mods: StatMods = {}, used = new Set<ModKey>(); let pre = '', suf = '', np = 0, ns = 0;
-  const cap = rarity === 'rare' ? 2 : 1;
-  for (let k = 0; k < 40 && np + ns < n && pool.length; k++) {
-    const a = rng.pick(pool); if (used.has(a.mod) || (a.kind === 'prefixe' ? np : ns) >= cap) continue;
+/** Donne à un objet sa rareté : bonus dans sa lignée, à l'échelle de son palier, puis capacités. Règles : core/rarity.ts. */
+export function addAffixes(g: Sim, s: ItemStack, rarity: Rarity, rng: Rng): ItemStack {
+  const d = g.content.items[s.id], slot = slotOf(d), R = RARITY[rarity], t = d.tier; if (rarity === 'commun' || rarity === 'unique') return s;
+  if (d.tool) { s.rarity = rarity; s.mods = { harvestPct: Math.round((rng.int(6, 10) + t * 3) * (1 + rank(rarity) * 0.25) * R.power) }; s.powers = rollPowers(g, d, R.powers, rng); s.name = `${d.name} ${rarity === 'epique' ? 'du Maître-Récolteur' : 'du Moissonneur'}`; return s; }
+  // chaque bonus existe en plusieurs forces : seule la meilleure permise par le palier reste en lice
+  const all = g.content.affixes.filter(a => a.slots.includes(slot!) && a.tier <= t), pool = all.filter(a => !all.some(b => b.mod === a.mod && b.tier > a.tier)).map(a => ({ a, weight: affinity(d, a.mod) })).filter(q => q.weight > 0);
+  const n = rng.int(R.affixes[0], R.affixes[1]), mods: StatMods = {}, used = new Set<ModKey>(), cap = rarity === 'epique' ? 3 : rarity === 'rare' ? 2 : 1; let pre = '', suf = '', np = 0, ns = 0;
+  for (let k = 0; k < 80 && np + ns < n && pool.length; k++) {
+    const { a } = rng.weighted(pool)!; if (used.has(a.mod) || (a.kind === 'prefixe' ? np : ns) >= cap) continue;
     if (a.kind === 'prefixe') { np++; pre ||= a.name; } else { ns++; suf ||= a.name; }
-    used.add(a.mod); const v = rng.range(a.min, a.max); mods[a.mod] = Number.isInteger(a.min) && Number.isInteger(a.max) ? Math.round(v) : Math.round(v * 10) / 10;
+    const v = rng.range(a.min, a.max) * R.power * (1 + Math.max(0, t - a.tier) * (a.mod.endsWith('Pct') ? 0.05 : 0.16)); used.add(a.mod); mods[a.mod] = Number.isInteger(a.min) && Number.isInteger(a.max) ? Math.max(1, Math.round(v)) : Math.round(v * 10) / 10;
   }
   if (!used.size) return s;
   if (pre && /^\S+s\b/.test(d.name) && !/[sx]$/.test(pre)) pre += 's'; // bottes solides, braies souples
-  s.rarity = rarity; s.mods = mods; s.name = [d.name, pre, suf].filter(Boolean).join(' '); return s;
+  s.rarity = rarity; s.mods = mods; const w = rollPowers(g, d, R.powers, rng); if (w.length) s.powers = w; s.name = [d.name, pre, suf].filter(Boolean).join(' '); return s;
+}
+/** Capacités tirées au sort selon l'emplacement et la lignée ; à partir de deux, la première est active si l'emplacement le permet. */
+export function rollPowers(g: Sim, d: ItemDef, n: number, rng: Rng): string[] {
+  const slot = d.tool ? 'outil' : slotOf(d)!, line = lineOf(d), pool = Object.values(g.content.powers).filter(q => q.slots.includes(slot) && (!q.line || !line || q.line.includes(line))), out: string[] = [];
+  while (out.length < n) { const l = pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind === 'actif' === (out.length === 0))), m = l.length ? l : pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind !== 'actif')); if (!m.length) break; out.push(rng.pick(m).id); } return out;
 }
 export function makeUnique(g: Sim, uid: string): ItemStack {
-  const u = g.content.uniques[uid]; const s = makeStack(g, u.base, 1, 1.15); s.rarity = 'unique'; s.name = u.name; s.mods = { ...u.mods }; return s;
+  const u = g.content.uniques[uid]; const s = makeStack(g, u.base, 1, 1.15); s.rarity = 'unique'; s.name = u.name; s.mods = { ...u.mods }; if (u.powers) s.powers = [...u.powers]; return s;
+}
+/** Objets rares et uniques d'avant les capacités : chacun reçoit la sienne, toujours la même pour un même objet. */
+export function giftOld(g: Sim, s: ItemStack | null | undefined) {
+  if (!s || s.powers || rank(s.rarity) < 2) return; const d = g.content.items[s.id]; if (!d) return; const u = Object.values(g.content.uniques).find(u => u.name === s.name); if (u && s.rarity === 'unique') { if (u.powers) s.powers = [...u.powers]; return; }
+  s.powers = rollPowers(g, d, 1, new Rng(strSeed(s.id + JSON.stringify(s.mods ?? {}), 7)));
 }
 
 // ---------- API ----------
@@ -136,7 +150,7 @@ export function useItem(g: Sim, i: number): Result {
   const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); const d = g.content.items[s.id]; if (!d) return g.fail('Objet inconnu.');
   if (g.state.over) return g.fail('Tu es à terre.');
   if (slotOf(d) && !d.use && !d.tool) return equipItem(g, i);
-  if (d.tool) { let k = p.hotbar.indexOf(s.id); if (k < 0) { k = p.hotbar.indexOf(null); if (k < 0) k = p.activeHot; p.hotbar[k] = s.id; } p.activeHot = k; g.changed(); return { ok: true, msg: `${d.name} en main.` }; }
+  if (d.tool) { const lock = toolLock(g, s.id); if (lock) return g.fail(`${d.name} : il te faut ${lock}.`); let k = p.hotbar.indexOf(s.id); if (k < 0) { k = p.hotbar.indexOf(null); if (k < 0) k = p.activeHot; p.hotbar[k] = s.id; } p.activeHot = k; g.changed(); return { ok: true, msg: `${d.name} en main.` }; }
   if (d.seed) return plantSeed(g, d.id);
   const u = d.use; if (!u) return g.fail("Cet objet ne s'utilise pas directement.");
   if (u.learnRecipe) {

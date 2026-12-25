@@ -1,3 +1,4 @@
+import { tierFor } from '../core/types';
 import type { Content, Cost } from '../core/types';
 import { CONTENT } from './index';
 
@@ -20,7 +21,7 @@ export function validate(c: Content): string[] {
   // ----- Objets -----
   const recipeIds = new Set(c.recipes.map(r => r.id));
   for (const i of Object.values(c.items)) {
-    if (i.stack < 1 || i.weight < 0 || i.tier < 0 || i.tier > 5) E(`objet ${i.id} : bornes`);
+    if (i.stack < 1 || i.weight < 0 || i.tier < 0 || i.tier > 6) E(`objet ${i.id} : bornes`);
     if (i.weapon) { if (i.weapon.min > i.weapon.max) E(`arme ${i.id} : min > max`); if (i.equip?.slot !== 'arme') E(`arme ${i.id} : emplacement`); if (i.weapon.ammo && c.items[i.weapon.ammo]?.cat !== 'munition') E(`arme ${i.id} : munition ${i.weapon.ammo}`); }
     if (i.equip && i.stack !== 1) E(`équipement ${i.id} empilable`);
     if (i.seed && !c.crops[i.seed.crop]) E(`graine ${i.id} : culture inconnue`);
@@ -62,6 +63,9 @@ export function validate(c: Content): string[] {
   // ----- Créatures, uniques, affixes -----
   for (const e of Object.values(c.enemies)) { drop(e.loot, `créature ${e.id}`); if (e.dmg[0] > e.dmg[1] || e.gold[0] > e.gold[1] || e.hp <= 0) E(`créature ${e.id} : bornes`); if (e.ai === 'boss' && !e.boss) E(`créature ${e.id} : bloc boss absent`); if (e.boss?.summons && !c.enemies[e.boss.summons]) E(`créature ${e.id} : invocation`); if (e.ai === 'tireur' && !e.projectileSpeed) E(`créature ${e.id} : vitesse de projectile`); }
   for (const u of Object.values(c.uniques)) if (!c.items[u.base]?.equip) E(`unique ${u.id} : base ${u.base}`);
+  for (const u of Object.values(c.uniques)) if (!u.powers?.length || u.powers.some(p => !c.powers[p])) E(`unique ${u.id} : capacité`);
+  for (const q of Object.values(c.powers)) { if (q.kind !== 'passif' && (!q.effect || !q.cooldown)) E(`capacité ${q.id} : effet`); if (q.kind === 'declenche' && !q.proc) E(`capacité ${q.id} : déclencheur`); if (!q.slots.length && !Object.values(c.uniques).some(u => u.powers?.includes(q.id))) E(`capacité ${q.id} : jamais portée`); if (q.effect?.type === 'summon' && !c.enemies[q.effect.enemy]) E(`capacité ${q.id} : invocation`); }
+  for (const s of ['arme', 'bouclier', 'tete', 'torse', 'jambes', 'pieds', 'anneau', 'amulette'] as const) for (const l of ['str', 'dex', 'int'] as const) if (Object.values(c.powers).filter(q => q.slots.includes(s) && (!q.line || q.line.includes(l))).length < 2) E(`capacités : moins de deux pour ${s} ${l}`);
   for (const a of c.affixes) if (a.min > a.max || !a.slots.length) E(`affixe ${a.id} : bornes`);
   // ----- PNJ et lieux -----
   const placed = new Map<string, string>(); const givers = new Map<string, string>();
@@ -93,7 +97,7 @@ export function validate(c: Content): string[] {
   }
   // ----- Quêtes -----
   const places = new Set([...c.settlements.map(s => s.id), ...c.caves.map(s => s.id)]), caveBoss = new Set(c.caves.map(k => k.boss));
-  const wild = new Set<string>(); for (const b of Object.values(c.biomes)) b.spawns.forEach(s => wild.add(s.id)); for (const k of c.caves) { k.enemies.forEach(e => wild.add(e.id)); wild.add(k.boss); } for (const r of c.raids) r.enemies.forEach(e => wild.add(e.id));
+  const wild = new Set<string>(); for (const b of Object.values(c.biomes)) b.spawns.forEach(s => wild.add(s.id)); for (const k of c.caves) { k.enemies.forEach(e => wild.add(e.id)); wild.add(k.boss); if (k.donjon) wild.add(k.donjon.guard); } for (const r of c.raids) r.enemies.forEach(e => wild.add(e.id));
   const families = new Set([...wild].map(i => c.enemies[i]?.family));
   for (const q of Object.values(c.quests)) {
     const w = `quête ${q.id}`;
@@ -119,6 +123,7 @@ export function validate(c: Content): string[] {
     if (rank !== c.ranks.length - 1) E(`rang ${rank + 1} inatteignable`); for (const q in c.quests) if (!done.has(q)) E(`quête ${q} inachevable (progression)`); }
   c.ranks.forEach((r, i) => { if (r.rank !== i) E(`rang ${i} mal ordonné`); if (r.needs.quest && !c.quests[r.needs.quest]) E(`rang ${i} : quête`); });
   // ----- Grottes et raids -----
+  for (const k of c.caves) if (k.donjon) { if (!c.enemies[k.donjon.guard]) E(`donjon ${k.id} : gardien`); if (k.level < 20) E(`donjon ${k.id} : niveau ${k.level} sous 20`); }
   for (const k of c.caves) { for (const e of k.enemies) if (!c.enemies[e.id]) E(`grotte ${k.id} : ${e.id}`); for (const n of k.nodes) if (!c.nodes[n.id]) E(`grotte ${k.id} : nœud ${n.id}`); if (!c.enemies[k.boss]?.boss) E(`grotte ${k.id} : boss`); if (k.reqItem) item(k.reqItem, `grotte ${k.id}`); }
   for (const r of c.raids) for (const e of r.enemies) if (!c.enemies[e.id]) E(`raid ${r.name} : ${e.id}`);
   if (err.length) return err; // les points fixes supposent des références saines
@@ -128,6 +133,8 @@ export function validate(c: Content): string[] {
     const have = new Set<string>(), built = new Set<string>(), learn = new Set(c.recipes.filter(r => r.known).map(r => r.id));
     const nodes = new Set<string>(); for (const b of Object.values(c.biomes)) b.nodes.forEach(n => nodes.add(n.id)); for (const k of c.caves) k.nodes.forEach(n => nodes.add(n.id));
     for (const id of wild) c.enemies[id].loot.forEach(l => have.add(l.id));
+    // les variantes se tirent au sort sur les créatures et dans les coffres de leur palier
+    const top = Math.max(...[...wild].filter(id => c.enemies[id].gearChance > 0).map(id => tierFor(c.enemies[id].level))); if (withTrade) for (const i of Object.values(c.items)) if (i.loot && i.tier <= top) have.add(i.id);
     // Les recettes secrètes s'apprennent par livre (boutique, butin) ou quête, quelles que soient les sources de matériaux.
     const sold = new Set(Object.values(c.npcs).flatMap(n => n.shop?.stock.map(s => s.id) ?? []));
     for (const q of Object.values(c.quests)) { if (q.rewards.recipe) learn.add(q.rewards.recipe); q.rewards.items?.forEach(i => sold.add(i.id)); }

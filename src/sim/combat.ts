@@ -1,11 +1,12 @@
 /** Combat du joueur, récolte par coups, projectiles, compétences, statuts, dégâts et butin. */
-import type { ActiveEffect, Actor, DamageType, EnemyDef, ItemStack, NodeState, Result, SkillDef, StatusApply, Statuses, StatusId, ToolKind } from '../core/types';
+import type { PowerDef, ActiveEffect, Actor, DamageType, EnemyDef, ItemStack, NodeState, Result, SkillDef, StatusApply, Statuses, StatusId, ToolKind } from '../core/types';
 import type { Sim } from './game';
 import type { Cr, Pr } from './grid';
 import { whoOf } from './grid';
-import { activeWeapon, gainProf, gainXp, profLevel, weaponDamage } from './stats';
+import { itemPowers, activeWeapon, gainProf, gainXp, profLevel, weaponDamage } from './stats';
 import { countIn, dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { questEvent } from './quests';
+import { tierFor } from '../core/types';
 import { statusList } from '../core/skills';
 import { effective, multiplier } from '../core/damage';
 import { armActive, heldFam, resolved, toggleAura, treeActive } from './progress';
@@ -76,7 +77,17 @@ function countCombo(g: Sim, x: number, y: number) { const f = heldFam(g); if (!f
 let deep = false; // un effet déclenché n'en déclenche pas d'autre
 function procs(g: Sim, on: 'frappe' | 'blesse', x: number, y: number) {
   const p = g.state.player; if (deep || g.state.over) return; deep = true;
-  try { for (const id in p.skills) { const s = g.content.skills[id], r = p.skills[id]; if (s?.kind !== 'declenche' || s.proc?.on !== on || !(r > 0) || !s.effect || (p.cooldowns[id] ?? 0) > 0 || !treeActive(g, s) || !g.rng.chance(s.proc.chance + s.proc.chancePerRank * (r - 1))) continue; p.cooldowns[id] = s.cooldown ?? 1; g.emit({ type: 'text', x: p.x, y: p.y - 1, msg: s.name, color: '#ffe0a0' }); runEffect(g, s, s.effect, r, x, y); } } finally { deep = false; }
+  try { for (const id in p.skills) { const s = g.content.skills[id], r = p.skills[id]; if (s?.kind !== 'declenche' || s.proc?.on !== on || !(r > 0) || !s.effect || (p.cooldowns[id] ?? 0) > 0 || !treeActive(g, s) || !g.rng.chance(s.proc.chance + s.proc.chancePerRank * (r - 1))) continue; p.cooldowns[id] = s.cooldown ?? 1; g.emit({ type: 'text', x: p.x, y: p.y - 1, msg: s.name, color: '#ffe0a0' }); runEffect(g, s, s.effect, r, x, y); }
+    for (const { def: q, rank: r } of itemPowers(g)) { const k = 'objet:' + q.id; if (q.kind !== 'declenche' || q.proc?.on !== on || !q.effect || (p.cooldowns[k] ?? 0) > 0 || !g.rng.chance(q.proc.chance)) continue; p.cooldowns[k] = q.cooldown ?? 5; g.emit({ type: 'text', x: p.x, y: p.y - 1, msg: q.name, color: '#d9b8ff' }); runEffect(g, null, q.effect, r, x, y); }
+  } finally { deep = false; }
+}
+/** Capacité active d'un objet porté : celle demandée, sinon la première prête. */
+export function usePower(g: Sim, id?: string): Result {
+  const p = g.state.player; if (g.state.paused) return g.fail('Impossible en pause : reprends la partie.'); if (g.state.over) return g.fail('Tu es à terre.'); if (has(p, 'etourdi')) return g.fail('Tu es étourdi.');
+  const l = itemPowers(g).filter(q => q.def.kind === 'actif' && (!id || q.def.id === id)); if (!l.length) return g.fail("Aucun objet porté n'a de capacité active."); const cd = (q: { def: PowerDef }) => p.cooldowns['objet:' + q.def.id] ?? 0;
+  const { def: q, rank: r } = l.find(q => cd(q) <= 0 && (q.def.mana ?? 0) <= p.mana && (q.def.stamina ?? 0) <= p.stamina) ?? l[0]; if (cd({ def: q }) > 0) return g.fail(`${q.name} : encore ${cd({ def: q }).toFixed(1)} s.`); if ((q.mana ?? 0) > p.mana) return g.fail('Pas assez de mana.'); if ((q.stamina ?? 0) > p.stamina) return g.fail("Pas assez d'endurance.");
+  p.mana -= q.mana ?? 0; p.stamina -= q.stamina ?? 0; p.cooldowns['objet:' + q.id] = (q.cooldown ?? 20) * (1 - p.derived.cdrPct / 100); p.dir = Math.atan2(g.aim.y - p.y, g.aim.x - p.x); p.anim = 'attack'; p.animT = 0; p.atkCd = Math.max(p.atkCd, 0.3); g.emit({ type: 'text', x: p.x, y: p.y - 1, msg: q.name, color: '#d9b8ff' });
+  deep = true; try { runEffect(g, null, q.effect!, r, g.aim.x, g.aim.y); } finally { deep = false; } g.changed(); return { ok: true };
 }
 /** Auras à dégâts : une pulsation par seconde. */
 export function pulseAuras(g: Sim) {
@@ -90,31 +101,35 @@ function killCreature(g: Sim, c: Cr, byPlayer: boolean) {
   const gold = Math.round(g.rng.range(d.gold[0], d.gold[1]) * (1 + p.derived.goldPct / 100)); if (gold > 0) dropAt(g, c.x, c.y, null, false, gold);
   const luck = 1 + (wild ? 0.02 * (profLevel(g, 'chasse') - 1) : 0);
   for (const l of d.loot) if (g.content.items[l.id] && g.rng.chance(l.chance * luck)) dropAt(g, c.x, c.y, makeStack(g, l.id, g.rng.int(l.min, l.max)));
-  if (d.gearChance > 0) for (let k = 0; k < (c.boss ? 2 : 1); k++) if (g.rng.chance(d.gearChance)) { const it = genGear(g, Math.min(5, c.level / 3.4), g.rng, c.boss ? (k ? 'magique' : 'rare') : 'commun', c.boss ? 0.05 : 0); if (it) dropAt(g, c.x, c.y, it); }
+  if (d.gearChance > 0) for (let k = 0; k < (c.boss ? 2 : 1); k++) if (g.rng.chance(d.gearChance)) { const it = genGear(g, tierFor(c.level), g.rng, c.boss ? (k ? 'rare' : c.level >= 20 ? 'epique' : 'rare') : c.elite ? 'rare' : 'commun', c.boss ? 0.05 : c.level >= 20 ? 0.03 : 0); if (it) dropAt(g, c.x, c.y, it); }
   questEvent(g, 'kill', d.family); if (c.boss) g.bossDown(c, d);
 }
 
 // ---------- Récolte ----------
+/** Exigence non remplie d'un outil, en toutes lettres ; null si on peut s'en servir. */
+export function toolLock(g: Sim, id: string): string | null { const r = g.content.items[id]?.req, p = g.state.player; if (!r) return null; if (r.level && p.level < r.level) return `niveau ${r.level}`; for (const k in r.attr) if (p.derived[k as 'str'] < r.attr[k as 'str']!) return `${{ str: 'Force', dex: 'Dextérité', int: 'Intelligence', vit: 'Vitalité', spi: 'Esprit' }[k as 'str']} ${r.attr[k as 'str']}`; return null; }
 export function bestTool(g: Sim, kind: ToolKind): { s: ItemStack; power: number } | null {
-  let b: { s: ItemStack; power: number } | null = null; for (const s of [...g.state.player.inv, ...Object.values(g.state.player.equip)]) { const t = s && g.content.items[s.id]?.tool; if (!s || !t || t.kind !== kind || (s.dur !== undefined && s.dur <= 0)) continue; if (!b || t.power > b.power || (t.power === b.power && (s.dur ?? 0) < (b.s.dur ?? 0))) b = { s, power: t.power }; } return b;
+  let b: { s: ItemStack; power: number } | null = null; for (const s of [...g.state.player.inv, ...Object.values(g.state.player.equip)]) { const t = s && g.content.items[s.id]?.tool; if (!s || !t || t.kind !== kind || (s.dur !== undefined && s.dur <= 0) || toolLock(g, s.id)) continue; if (!b || t.power > b.power || (t.power === b.power && (s.dur ?? 0) < (b.s.dur ?? 0))) b = { s, power: t.power }; } return b;
 }
 const TOOL_NAME: Record<ToolKind, string> = { hache: 'une hache', pioche: 'une pioche', faucille: 'une faucille', marteau: 'un marteau', houe: 'une houe', canne: 'une canne à pêche', couteau: 'un couteau' };
 /** Un coup sur un nœud : l'outil d'une puissance p retire 10 x p points, la main nue 5. */
 export function hitNode(g: Sim, nd: NodeState): Result {
   const p = g.state.player, d = g.content.nodes[nd.def]; if (!d || nd.respawnAt !== null) return { ok: false, msg: 'Plus rien à récolter ici.' };
+  if (d.chest?.sealed && g.state.map.creatures.some(c => c.boss && c.hp > 0)) { p.atkCd = 0.5; return g.fail(`${d.name} : scellé tant que le maître des lieux vit.`); }
   const tool = d.tool ? bestTool(g, d.tool) : null; let power = tool?.power ?? 0;
+  const locked = d.tool ? g.state.player.inv.find(s => s && g.content.items[s.id]?.tool?.kind === d.tool && (g.content.items[s.id].tool!.power) >= d.minPower && toolLock(g, s.id)) : null; if (locked && power < d.minPower && !(d.handAllowed && !tool)) { p.atkCd = 0.5; return g.fail(`${g.content.items[locked.id].name} : il te faut ${toolLock(g, locked.id)}.`); }
   if (d.tool && !tool && !d.handAllowed) { p.atkCd = 0.5; return g.fail(`${d.name} : il te faut ${TOOL_NAME[d.tool]}.`); }
   if (d.tool && power < d.minPower && !(d.handAllowed && !tool)) { p.atkCd = 0.5; return g.fail(`${d.name} : outil trop faible (puissance ${d.minPower} requise).`); }
   if (!d.tool) { const f = bestTool(g, d.prof === 'cueillette' ? 'faucille' : 'pioche'); if (f && d.prof === 'cueillette') { power = f.power; wear(g, f.s, 0.5); } else power = 1; }
-  p.dir = Math.atan2(nd.y + 0.5 - p.y, nd.x + 0.5 - p.x); p.anim = 'attack'; p.animT = 0; p.atkCd = d.tool === 'canne' ? 0.95 : 0.48; p.stamina = Math.max(0, p.stamina - 2.5);
-  if (tool) wear(g, tool.s); const tired = p.stamina <= 1 ? 0.5 : 1, dmg = (power > 0 ? 10 * power : 5) * (1 + p.derived.harvestPct / 100) * tired;
+  p.dir = Math.atan2(nd.y + 0.5 - p.y, nd.x + 0.5 - p.x); p.anim = 'attack'; p.animT = 0; p.atkCd = d.tool === 'canne' ? 0.95 : 0.48; const gifts = (tool?.s.powers ?? []).map(i => g.content.powers[i]?.tool); if (!gifts.some(q => q?.free)) p.stamina = Math.max(0, p.stamina - 2.5);
+  if (tool) wear(g, tool.s, gifts.some(q => q?.wearPct) ? 0.5 : 1); const tired = p.stamina <= 1 ? 0.5 : 1, dmg = (power > 0 ? 10 * power : 5) * (1 + (p.derived.harvestPct + (tool?.s.mods?.harvestPct ?? 0)) / 100) * tired;
   nd.hp -= dmg; nd.hitT = 0; g.hitNodes.add(nd); const x = nd.x + 0.5, y = nd.y + 0.5; const kind = d.prof === 'bucheronnage' ? 'chop' : d.prof === 'minage' ? 'mine' : d.prof === 'peche' ? 'splash' : 'pick';
   g.sfx(kind); g.emit({ type: 'fx', kind, x, y }); if (d.hp > 10) g.emit({ type: 'damage', x, y, amount: Math.round(dmg), crit: false, on: 'node' });
   if (nd.hp > 0) return { ok: true };
   nd.hp = 0; nd.respawnAt = g.dayf() + d.respawnDays * (0.85 + g.rng.next() * 0.3); g.ix.syncNode(nd); g.flowDirty = true;
-  const lvl = profLevel(g, d.prof), yieldK = 1 + 0.015 * (lvl - 1);
-  for (const o of d.drops) if (g.content.items[o.id] && g.rng.chance(o.chance)) { const f = g.rng.int(o.min, o.max) * yieldK; give(g, makeStack(g, o.id, Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0))); }
-  if (d.sprite === 'chestloot') { const cave = g.caveDef(), far = Math.hypot(p.x - 144, p.y - 144) / 130, lv = cave ? cave.level : 1 + far * 12; const it = genGear(g, Math.min(5, lv / 3.4 + 0.3), g.rng, 'commun', 0.1); if (it) give(g, it); const gold = Math.round(g.rng.range(4, 9) * (1 + lv * 0.6)); p.gold += gold; g.emit({ type: 'text', x, y, msg: `+${gold} deniers`, color: '#f0c544' }); g.sfx('coin'); }
+  const lvl = profLevel(g, d.prof), yieldK = 1 + 0.015 * (lvl - 1), trk = Math.max(1, tool ? g.content.items[tool.s.id].tier : 1), double = gifts.reduce((a, q) => a + (q?.doublePct ? q.doublePct + (q.doublePerRank ?? 0) * (trk - 1) : 0), 0);
+  for (const o of d.drops) if (g.content.items[o.id] && g.rng.chance(o.chance)) { const f = g.rng.int(o.min, o.max) * yieldK * (g.rng.chance(double / 100) ? 2 : 1); give(g, makeStack(g, o.id, Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0))); }
+  if (d.chest) { const cave = g.caveDef(), far = Math.hypot(p.x - 144, p.y - 144) / 130, lv = cave ? cave.level + (g.priv.cave?.floor ?? 1) - 1 : 1 + far * 12; for (let k = g.rng.int(d.chest.gear[0], d.chest.gear[1]); k > 0; k--) { const it = genGear(g, tierFor(lv), g.rng, d.chest.rarity, d.chest.luck); if (it) give(g, it); } if (d.sprite === 'chestloot') { const gold = Math.round(g.rng.range(4, 9) * (1 + lv * 0.6) * (d.chest.sealed ? 4 : 1)); p.gold += gold; g.emit({ type: 'text', x, y, msg: `+${gold} deniers`, color: '#f0c544' }); g.sfx('coin'); } }
   gainXp(g, d.xp, x, y); gainProf(g, d.prof, 3 + d.xp * 0.8); g.changed(); return { ok: true };
 }
 export function frontNode(g: Sim, aimX: number, aimY: number, reach: number): NodeState | null {

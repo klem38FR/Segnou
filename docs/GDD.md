@@ -294,7 +294,7 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 
 ### Armes
 
-16 familles, cinq paliers chacune (rudimentaire, cuivre, fer, acier, argent). La première est choisie à la fin de la première quête ; les autres s'apprennent ensuite contre 3 points de compétence. Une arme non apprise reste utilisable, avec son coup spécial, mais sans son arbre.
+16 familles, sept paliers chacune (rudimentaire, cuivre, fer, acier, argent, runique, des anciens), en trois modèles : courant (fabriqué), léger et lourd (butin seulement). La première est choisie à la fin de la première quête ; les autres s'apprennent ensuite contre 3 points de compétence. Une arme non apprise reste utilisable, avec son coup spécial, mais sans son arbre.
 
 | Arme | Façon de frapper | Fer : fourchette | Attaques/s | Portée | Mains | Coup spécial |
 |---|---|---|---|---|---|---|
@@ -554,9 +554,54 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 | Le Grand Drac | 14 | 2100 | 36-50 | 14 | 2300 | boss |
 | Sire Guigard le Creux | 17 | 3100 | 44-60 | 22 | 4000 | boss |
 
+### Équipement
+
+Sept paliers, portés à partir des niveaux 1, 2, 5, 10, 13, 20 et 27. Toute pièce de palier 2 et plus demande aussi un attribut (sauf bijoux et vêtements fourrés, ouverts à tous). Tables : `src/data/gear.ts`, `src/data/weapons.ts`.
+
+| Lignée | Demande | Statistiques de base | Armure, tenue complète, palier 6 |
+|---|---|---|---|
+| Étoffe : capuches, robes, braies, chaussons | Intelligence | Intelligence, sorts, mana, régénération de mana | 106 |
+| Cuir : coiffes, vestes, jambières, bottes | Dextérité | Dextérité, esquive, endurance, critique, vitesse | 203 |
+| Plaque : casques, cuirasses, chausses, bottes ferrées | Force | armure, Vitalité, vie, résistance au feu | 319 |
+
+- Boucliers : rondelle (légère, Dextérité, esquive), écu (équilibré), pavois (lourd, Force, blocage et épines, ralentit).
+- Bijoux : cinq pierres, une par attribut (rubis Force, émeraude Dextérité, saphir Intelligence, grenat Vitalité, opale Esprit), paliers 2 à 6.
+- Outils : puissance 1 à 7. À partir du fer, niveau et attribut exigés. Un outil trop exigeant est ignoré au profit d'un autre du sac ; sinon un message dit ce qui manque.
+
+### Rareté
+
+Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rarity.ts`.
+
+| Rareté | Statistiques de base | Bonus | Force des bonus | Capacités | Valeur |
+|---|---|---|---|---|---|
+| Commun | x1 | 0 | - | 0 | x1 |
+| Magique | x1,05 | 1 à 2 | x1 | 0 | x2,2 |
+| Rare | x1,10 | 3 à 4 | x1,1 | 1 | x4,5 |
+| Épique | x1,16 | 4 à 5 | x1,25 | 2, dont une active sur arme, torse, bouclier ou amulette | x7,5 |
+| Unique | x1,20 | fixes, écrits à la main | - | 1, la sienne | x10 |
+
+- Un bonus est tiré dans la lignée de l'objet : pas de Force sur un bâton, pas de sorts sur une cuirasse. Sa force suit le palier.
+- Certaines pièces n'ont pas assez de bonus possibles à bas palier pour atteindre le maximum.
+- Outils : le bonus est la récolte ; les capacités sont Abondance, Inlassable et Trempe parfaite.
+- Capacités (`src/data/powers.ts`, 40) : passive, déclenchée (coup porté ou reçu) ou active (touche Y pour la première prête, ou clic sur son bouton). Rang = palier de l'objet. La même capacité sur deux pièces ne se cumule pas, le meilleur rang compte.
+- Artisanat : une bonne qualité peut donner magique ou rare ; la main de maître peut donner épique.
+
 ### Butin
 
-Raretés : commun, magique (1 à 2 affixes), rare (3 à 4), unique. 35 affixes et 12 uniques. Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »).
+58 affixes et 22 uniques. Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »). Le palier tiré suit le niveau de la source.
+
+| Source | Équipement |
+|---|---|
+| Bêtes craintives (lapin, cerf...) | 1,2 % |
+| Autres bêtes | 4 % au moins |
+| Humanoïdes et morts hostiles | 4 à 30 % |
+| Gardien d'étage | une pièce rare au moins |
+| Boss | deux pièces rares au moins, dont une épique à partir du niveau 20 |
+| Coffre ancien (monde, grottes) | 1 pièce |
+| Paquetage abandonné (monde) | 0 ou 1 pièce |
+| Coffre ferré (donjons, 2 à 5 par étage) | 1 à 2 pièces magiques au moins |
+| Coffre du maître (scellé tant qu'il vit) | 2 à 3 pièces rares au moins |
+| Quêtes secondaires, contrats, assauts repoussés | une pièce magique ou rare selon le cas |
 
 ## 9. Monde hybride
 
@@ -578,6 +623,20 @@ Le relief, les biomes et les ressources sont générés à partir d'une graine. 
 | La Crypte du Prieuré Muet | 10 | 2 | 0.68 | 40 | L'Abbé sans visage |
 | Le Gouffre du Drac | 13 | 3 | 0.74 | 110 | Le Grand Drac |
 | Malebalme (Clé de Malebalme requise) | 16 | 3 | 0.94 | 345 | Sire Guigard le Creux |
+
+### Donjons
+
+Instances en bâtiment, à partir du niveau 20. Même principe que les grottes (étages, boss qui revient après 6 jours), mais des pièces, des portes et du mobilier. Le gardien d'étage tient l'escalier : il faut le vaincre pour monter. Entrer trop tôt est permis, avec un avertissement.
+
+| Donjon | Niveau | Étages | Gardien | Maître | Quête |
+|---|---|---|---|---|---|
+| Le Bastion Sans-Roi | 20 | 3 | Sergent du Bastion | Le Connétable Sans-Roi | La relève (Roland) |
+| L'Abbaye des Veilleurs | 23 | 3 | Chantre sans sommeil | L'Abbesse aux yeux ouverts | Laisser dormir (Clémence) |
+| Le Manoir de Haute-Brume | 26 | 3 | Majordome | Le Marquis de Haute-Brume | Refuser une invitation (Eudes) |
+| La Tour du Cartographe | 30 | 5 | Armure scellée | Le Cartographe | Une carte juste (Eudes) |
+| La Citadelle Creuse | 35 | 4 | Héraut de la Citadelle | Le Roi Creux | Le trône de personne (Ferréol) |
+
+Éclats de rune et souffles anciens ne tombent que là : ils donnent les lingots runiques et des anciens, donc les paliers 5 et 6 de la forge.
 
 ## 10. Interface et commandes
 

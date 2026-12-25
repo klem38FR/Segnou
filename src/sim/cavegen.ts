@@ -5,7 +5,7 @@ import { Rng, strSeed } from './rng';
 import type { Cr } from './grid';
 
 export const caveMapId = (cave: string, floor: number) => `cave:${cave}:${floor}`;
-export interface CaveGen { map: MapState; entry: { x: number; y: number }; spawns: { def: string; x: number; y: number; level: number; boss?: boolean }[]; chests: number[] }
+export interface CaveGen { map: MapState; entry: { x: number; y: number }; spawns: { def: string; x: number; y: number; level: number; boss?: boolean; elite?: boolean }[]; chests: number[] }
 
 export function generateCave(c: Content, seed: number, def: CaveDef, floor: number): CaveGen {
   const rng = new Rng(strSeed(caveMapId(def.id, floor), seed));

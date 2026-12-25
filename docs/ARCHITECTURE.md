@@ -15,7 +15,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `game.ts` | classe `Sim` : état, boucle `update`, déplacement, interaction, ramassage, grottes, mort |
 | `rng.ts` | hachage 2D et bruit fractal (génération), mulberry32 (partie en cours, état sauvegardé) |
 | `grid.ts` | `MapIndex` (collisions et index par tuile), `Flow` (champ de distances partagé), champs internes |
-| `worldgen.ts`, `cavegen.ts` | monde 288 x 288 et étages de grottes |
+| `worldgen.ts`, `cavegen.ts`, `dungeongen.ts` | monde 288 x 288, étages de grottes, étages de donjons (pièces par divisions successives) |
 | `stats.ts` | statistiques dérivées, XP, pratiques, apprentissage |
 | `inventory.ts`, `craft.ts`, `build.ts` | sac, butin, coffres ; files d'artisanat ; construction, cultures, prestige |
 | `combat.ts`, `ai.ts`, `raid.ts` | attaque, récolte, sorts, projectiles ; comportements, apparitions, tours ; raids |
@@ -47,9 +47,13 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 - Prix : achat `valeur x 1,35 x (1 - remise)`, vente `valeur x 0,45 x (1 + remise)`, toujours inférieure à l'achat ; remise max 35 %.
 - Qualité d'artisanat : `0,84 + 0,02 par niveau + 0,05 par palier d'atelier + bonus`, bornée à 0,6..1,6.
 
+- Rareté : `core/rarity.ts` (base, nombre et force des bonus, capacités, valeur, lignées). Base réelle = valeur x qualité x rareté, dans `baseMult`.
+
 ## Sauvegarde
 
 JSON versionné (`version: 2` ; la version 1, d'avant les spécialisations, est reprise : points rendus, choix d'arme et de voies proposés), racine `player` (dont `name`, `level`). Le monde est régénéré par la graine ; seuls sont écrits : nœuds entamés, nœuds supprimés, constructions, villageois, objets au sol, créatures, exploration en bits. En grotte, `priv.caves` garde les écarts de chaque étage et `cave` les créatures présentes. Environ 40 Ko en début de partie. Toute modification de la génération ou du format demande d'augmenter `SAVE_VERSION`. `loadGame` lève une `Error` en français si le fichier est corrompu ou inconnu.
+
+Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `freeGround` rend constructions, chantiers et contenu au point de départ. Les objets rares et uniques d'avant les capacités en reçoivent une, toujours la même pour un même objet (`giftOld`).
 
 ## Vers un rendu 3D
 

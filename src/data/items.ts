@@ -1,5 +1,6 @@
 import type { ItemDef, ItemCat, IconShape, ToolKind, EquipSlot, StatMods, WeaponStyle, AttrKey } from '../core/types';
 import { byId } from './util';
+import { GEAR_LEVEL } from '../core/types';
 
 type Extra = Partial<ItemDef> & { c2?: string };
 function I(id: string, name: string, cat: ItemCat, shape: IconShape, color: string, stack: number, weight: number, value: number, tier: number, desc: string, x: Extra = {}): ItemDef {
@@ -9,7 +10,7 @@ function I(id: string, name: string, cat: ItemCat, shape: IconShape, color: stri
 const TOOL_DUR = [60, 90, 160, 260, 420, 600];
 const tool = (id: string, name: string, kind: ToolKind, shape: IconShape, color: string, power: number, weight: number, value: number, desc: string) =>
   I(id, name, 'outil', shape, color, 1, weight, value, power - 1, desc, { tool: { kind, power }, durability: TOOL_DUR[power], c2: '#7a5230' });
-const REQ = [1, 2, 5, 10, 13, 16];
+const REQ = GEAR_LEVEL;
 type W = NonNullable<ItemDef['weapon']>;
 const arme = (id: string, name: string, style: WeaponStyle, shape: IconShape, color: string, tier: number, weight: number, value: number, w: Omit<W, 'style'>, desc: string, mods: StatMods = {}, reqAttr?: Partial<Record<AttrKey, number>>) =>
   I(id, name, 'arme', shape, color, 1, weight, value, tier, desc, { weapon: { style, ...w }, equip: { slot: 'arme', mods, reqLevel: REQ[tier], reqAttr }, durability: 120 + tier * 90, c2: '#6b4a2b' });
@@ -25,6 +26,10 @@ export const items = byId<ItemDef>([
   I('bois', 'Bûche', R, 'log', '#7d5531', 60, 1, 2, 0, "Fendue, elle chauffe. Droite, elle tient un toit."),
   I('bois_dur', 'Cœur de chêne', R, 'log', '#4f321c', 60, 1.4, 9, 3, "Plus vieux que le plus vieux des vieux du village."),
   I('pierre', 'Pierre', R, 'stone', '#8f8d86', 60, 1, 1, 0, "Ça ne se mange pas, mais ça ne pourrit pas non plus."),
+  I('eclat_rune', 'Éclat de rune', C, 'relic', '#6f86c8', 60, 0.2, 40, 5, "Il bourdonne quand on le tient. Il se tait quand on l'écoute."),
+  I('ame_ancienne', 'Souffle ancien', C, 'relic', '#c9a04a', 30, 0.1, 140, 6, "Ce qui restait d'eux, une fois tout le reste parti."),
+  I('lingot_runique', 'Lingot runique', C, 'ingot', '#6f86c8', 60, 1.4, 130, 5, "Il faut le marteler dans le bon ordre, sinon il répond."),
+  I('lingot_ancien', 'Lingot des anciens', C, 'ingot', '#c9a04a', 60, 1.4, 320, 6, "Personne ne sait le fondre. Il accepte, voilà tout."),
   I('silex', 'Silex', R, 'stone', '#4c4a52', 60, 0.4, 2, 0, "Coupe la corde, le cuir et les doigts distraits."),
   I('fibre', 'Fibres végétales', R, 'fiber', '#8fa85a', 99, 0.1, 1, 0, "Orties et herbes longues, à tordre avec patience."),
   I('roseau', 'Roseau', R, 'fiber', '#b5a561', 60, 0.2, 1, 0, "Bon pour les toits, meilleur que rien pour les lits."),

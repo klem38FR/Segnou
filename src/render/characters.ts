@@ -51,7 +51,7 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
   // bras arrière (profil) ou bras gauche
   const armW = bone ? 0.065 : 0.15 * bulk, sleeve = bone ? DYE.os : ghoul ? skin : metal ? shade(cloth, -0.12) : cloth;
   const arm = (sx: number, sy: number, hx: number, hy: number, dark: boolean) => { limb(c, [sx, sy, (sx + hx) / 2 + (side ? -0.03 : sx * 0.25), (sy + hy) / 2, hx, hy], armW, dark ? shade(sleeve, -0.18) : sleeve); ell(c, hx, hy, 0.075, 0.075, bone ? DYE.os : dark ? shade(skin, -0.12) : skin, 0.9); };
-  const shield = () => { if (!o.shield) return; const b = o.blocking, x = side ? (b ? 0.3 : 0.15) : back ? hand.lx - 0.03 : hand.lx - (b ? 0.12 : 0), y = b ? -0.66 : -0.56; c.save(); c.translate(x, y); drawShieldShape(c, o.shield.color, o.shield.color2 ?? DYE.lin, b ? 1.25 : 1.05, side); c.restore(); };
+  const shield = () => { if (!o.shield) return; const b = o.blocking, x = side ? (b ? 0.3 : 0.15) : back ? hand.lx - 0.03 : hand.lx - (b ? 0.12 : 0), y = b ? -0.66 : -0.56; c.save(); c.translate(x, y); drawShieldShape(c, o.shield.color, o.shield.color2 ?? DYE.lin, b ? 1.25 : 1.05, side, o.shield.form); c.restore(); };
   if (side) { arm(0.03, -0.84, hand.lx, hand.ly, true); if (!o.blocking) shield(); }
   else if (back) { shield(); arm(-0.24 * bulk, -0.84, hand.lx, hand.ly, false); arm(0.24 * bulk, -0.84, hand.rx, hand.ry, false); }
 
@@ -69,7 +69,7 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
     else if (!back) { if (robed) { c.fillStyle = trim; c.fillRect(side ? 0.08 : -0.055, -0.95, 0.11, 1); } else poly(c, side ? [0.02, -1, 0.2, -1, 0.14, -0.78] : [-0.1, -1, 0.1, -1, 0, -0.76], trim, 0.7); }
     ln(c, [-hw / 2, hem - 0.03, 0, hem + 0.02, hw / 2, hem - 0.03], 0.055, trim); c.restore();
     limb(c, [-w * 0.45, -0.54, 0, -0.51, w * 0.45, -0.54], 0.065, o.torso ? '#5a3a2a' : shade(trim, -0.35), 0.7); if (!back) box(c, side ? 0.08 : -0.035, -0.565, 0.075, 0.075, DYE.laiton, 0.6);
-    if (metal && !side) for (const s of [-1, 1]) ell(c, s * 0.24 * bulk, -0.85, 0.1, 0.085, shade(cloth, 0.18));
+    if (metal && !side) for (const s of [-1, 1]) ell(c, s * 0.24 * bulk, -0.85, o.torso?.form === 2 ? 0.14 : 0.1, o.torso?.form === 2 ? 0.115 : 0.085, shade(cloth, o.torso?.form ? 0.28 : 0.18)); if (metal && o.torso?.form === 2 && !back) ell(c, side ? 0.09 : 0, -0.74, 0.05, 0.055, trim, 0.7);
   }
   if (back) { cape(); if (o.quiver) { limb(c, [0.13, -0.93, -0.06, -0.55], 0.14, '#6d4a30'); for (const d of [0, 0.07]) poly(c, [0.1 + d, -1.05, 0.17 + d, -1.07, 0.15 + d, -0.95], '#ece2c8', 0.7); } }
 
@@ -129,10 +129,10 @@ function head(c: Ctx, L: SpriteLook, o: HumanOpts, view: View, shut: boolean, f:
   let hat = L.hat ?? 'none', hatCol = L.cloth, hatTrim = L.cloth2;
   if (o.helmet) { hat = o.helmet.shape === 'hood' ? 'hood' : 'helm'; hatCol = o.helmet.color; hatTrim = o.helmet.color2 ?? DYE.laiton; } else if (hat === 'helm') { hatCol = DYE.fer; hatTrim = DYE.laiton; } else if (hat === 'straw') hatCol = '#d8b65e';
   c.save(); c.translate(x, y);
-  if (o.greathelm) {
+  if (o.greathelm || (o.helmet?.shape === 'helmet' && o.helmet.form === 2)) {
     const m = hatCol; box(c, -0.25, -0.27, 0.5, 0.53, m, 1, 0.12); c.fillStyle = 'rgba(43,27,46,.22)'; c.beginPath(); c.roundRect(side ? -0.23 : 0.06, -0.25, 0.17, 0.49, 0.08); c.fill();
     if (!back) { limb(c, side ? [0.02, -0.02, 0.24, -0.02] : [-0.18, -0.02, 0.18, -0.02], 0.055, '#1c1413', 0); if (o.eyes) for (const ex of side ? [0.14] : [-0.09, 0.09]) ell(c, ex, -0.02, 0.03, 0.022, o.eyes, 0); ln(c, side ? [0.14, 0.05, 0.14, 0.24] : [0, -0.24, 0, 0.24], 0.035, hatTrim); for (let i = 0; i < 3; i++) ell(c, (side ? 0.05 : 0.08) + (i % 2) * 0.05, 0.1 + i * 0.045, 0.012, 0.012, '#1c1413', 0); }
-    if (o.plume) blob(c, [0.02, -0.26, -0.04, -0.44, -0.2, -0.46, -0.36, -0.32, -0.32, -0.14, -0.2, -0.28], o.plume);
+    if (o.plume || o.helmet?.form === 2) blob(c, [0.02, -0.26, -0.04, -0.44, -0.2, -0.46, -0.36, -0.32, -0.32, -0.14, -0.2, -0.28], o.plume ?? DYE.garance);
     c.restore(); return;
   }
   // chevelure longue derrière
@@ -162,7 +162,7 @@ function head(c: Ctx, L: SpriteLook, o: HumanOpts, view: View, shut: boolean, f:
     if (side) { c.moveTo(0.17, -0.2); c.quadraticCurveTo(0.05, -0.02, 0.12, 0.22); c.quadraticCurveTo(-0.12, 0.34, -0.3, 0.24); c.bezierCurveTo(-0.34, -0.1, -0.3, -0.36, -0.04, -0.34); c.quadraticCurveTo(0.14, -0.33, 0.17, -0.2); }
     else if (back) { c.moveTo(-0.3, 0.26); c.bezierCurveTo(-0.36, -0.42, 0.36, -0.42, 0.3, 0.26); c.quadraticCurveTo(0, 0.38, -0.3, 0.26); }
     else { c.moveTo(-0.3, 0.26); c.bezierCurveTo(-0.37, -0.42, 0.37, -0.42, 0.3, 0.26); c.quadraticCurveTo(0.2, 0.3, 0.13, 0.26); c.quadraticCurveTo(0.27, -0.05, 0, -0.18); c.quadraticCurveTo(-0.27, -0.05, -0.13, 0.26); c.quadraticCurveTo(-0.2, 0.3, -0.3, 0.26); }
-    c.closePath(); c.fillStyle = hatCol; c.fill(); ink(c); if (!back) ln(c, side ? [0.16, -0.19, 0.06, -0.02, 0.11, 0.2] : [-0.12, 0.24, -0.24, -0.05, 0, -0.17], 0.03, hatTrim); if (!back && !side) ln(c, [0.12, 0.24, 0.24, -0.05, 0, -0.17], 0.03, hatTrim);
+    c.closePath(); c.fillStyle = hatCol; c.fill(); ink(c); if (!back) ln(c, side ? [0.16, -0.19, 0.06, -0.02, 0.11, 0.2] : [-0.12, 0.24, -0.24, -0.05, 0, -0.17], 0.03 + (o.helmet?.form ?? 0) * 0.014, hatTrim); if (!back && !side) ln(c, [0.12, 0.24, 0.24, -0.05, 0, -0.17], 0.03 + (o.helmet?.form ?? 0) * 0.014, hatTrim); if (!back && o.helmet?.form === 2) ell(c, side ? 0.13 : 0, -0.22, 0.045, 0.05, hatTrim, 0.6);
   } else if (hat === 'helm') {
     c.beginPath(); c.moveTo(-0.285, -0.02); c.bezierCurveTo(-0.32, -0.4, 0.32, -0.4, 0.285, -0.02); if (back) c.lineTo(0.24, 0.16), c.lineTo(-0.24, 0.16); else if (side) c.lineTo(-0.02, -0.03), c.lineTo(-0.06, 0.18), c.lineTo(-0.27, 0.16); c.closePath(); c.fillStyle = hatCol; c.fill(); ink(c);
     ln(c, [-0.15, -0.2, -0.05, -0.27], 0.045, shade(hatCol, 0.55)); if (!back) { limb(c, side ? [-0.02, -0.04, 0.28, -0.04] : [-0.27, -0.04, 0.27, -0.04], 0.05, hatTrim, 0.7); limb(c, side ? [0.22, -0.04, 0.22, 0.09] : [0, -0.04, 0, 0.09], 0.05, hatTrim, 0.7); }
