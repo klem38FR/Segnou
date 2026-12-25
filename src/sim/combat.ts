@@ -6,7 +6,7 @@ import { whoOf } from './grid';
 import { itemPowers, activeWeapon, gainActivity, gainProf, gainXp, profLevel, weaponDamage } from './stats';
 import { countIn, dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { assaultKill, questEvent } from './quests';
-import { GEAR_LEVEL, tierFor } from '../core/types';
+import { tierFor } from '../core/types';
 import { scaledFoeXp } from '../core/xp';
 import { statusList } from '../core/skills';
 import { effective, multiplier } from '../core/damage';
@@ -132,7 +132,7 @@ export function hitNode(g: Sim, nd: NodeState): Result {
   for (const o of d.drops) if (g.content.items[o.id] && g.rng.chance(o.chance)) { const f = g.rng.int(o.min, o.max) * yieldK * (g.rng.chance(double / 100) ? 2 : 1); give(g, makeStack(g, o.id, Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0))); }
   if (d.sprite === 'indice') questEvent(g, 'fouille', d.id);
   if (d.chest) { const cave = g.caveDef(), far = Math.hypot(p.x - 144, p.y - 144) / 130, lv = cave ? g.instanceLevel(cave) + (g.priv.cave?.floor ?? 1) - 1 : 1 + far * 12; for (let k = g.rng.int(d.chest.gear[0], d.chest.gear[1]); k > 0; k--) { const it = genGear(g, tierFor(lv), g.rng, d.chest.rarity, d.chest.luck); if (it) give(g, it); } if (d.sprite === 'chestloot') { const gold = Math.round(g.rng.range(4, 9) * (1 + lv * 0.6) * (d.chest.sealed ? 4 : 1)); p.gold += gold; g.emit({ type: 'text', x, y, msg: `+${gold} deniers`, color: '#f0c544' }); g.sfx('coin'); } }
-  gainActivity(g, d.xp, GEAR_LEVEL[Math.max(0, Math.min(6, d.minPower - 1))], x, y); gainProf(g, d.prof, 3 + d.xp * 0.8); g.changed(); return { ok: true };
+  gainActivity(g, d.xp, Math.max(1, d.minPower), x, y); gainProf(g, d.prof, 3 + d.xp * 0.8); g.changed(); return { ok: true };
 }
 export function frontNode(g: Sim, aimX: number, aimY: number, reach: number): NodeState | null {
   const p = g.state.player, m = g.state.map, cx = Math.floor(p.x), cy = Math.floor(p.y), aim = Math.atan2(aimY - p.y, aimX - p.x); let b: NodeState | null = null, bs = 1e9;

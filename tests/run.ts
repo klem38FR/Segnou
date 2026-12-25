@@ -5,7 +5,7 @@ import { generateWorld } from '../src/sim/worldgen';
 import { generateCave } from '../src/sim/cavegen';
 import { generateDungeon } from '../src/sim/dungeongen';
 import { addAffixes, genGear, slotOf } from '../src/sim/inventory';
-import { tierFor } from '../src/core/types';
+import { GEAR_LEVEL, tierFor } from '../src/core/types';
 import { activityXp, foeXp, scaledFoeXp, xpFor } from '../src/core/xp';
 import { RARITIES } from '../src/core/rarity';
 import { MapIndex } from '../src/sim/grid';
@@ -260,10 +260,10 @@ test('instances : niveau du joueur, taille du groupe, niveau figé pendant la vi
   const a = at('bastion_sans_roi', 20), b = a.l.find(c => c.boss)!.hpMax, n = a.l.length, four = at('bastion_sans_roi', 20, 4), B = four.l.find(c => c.boss)!.hpMax; ok(Math.abs(B / b - 3.1) < 0.05, `groupe de 4 : vie x${B / b}`); ok(four.l.length > n, `groupe de 4 : ${four.l.length} occupants contre ${n}`); let prev = 0; for (const L of [1, 5, 10, 20, 40, 60]) { const h = at('malebalme', L).l.find(c => c.boss)!.hpMax; ok(h > prev, 'croissance'); prev = h; }
   g.party = 1; const lo = at('bastion_sans_roi', 6); p.level = 15; g.recalc(); const h = loadGame(C, g.save()) as Sim; ok(h.instanceLevel(lo.d) === 6, `niveau rechargé ${h.instanceLevel(lo.d)}`); ok(g.instanceLevel(lo.d) === 6, 'niveau figé'); return `vie du Connétable : ${b} seul, ${B} à quatre`;
 });
-test('expérience : coût arithmétique, effort croissant sans mur, sources à la hauteur, ancienne partie', () => {
-  for (let n = 1; n < 59; n++) ok(xpFor(n + 1) - xpFor(n) === 100, `pas au niveau ${n}`); const by = (f: (l: number) => number) => [1, 10, 20, 35, 59].map(l => Math.round((xpFor(l) / f(l)) * 10) / 10), foes = by(foeXp), wood = by(l => activityXp(5, 1, l)), dungeon = by(l => { const e = C.enemies, x = (id: string) => scaledFoeXp(e[id].xp, e[id].level, l); return 55 * x('garde_noir') + 2 * x('sergent_noir') + x('connetable'); }), bossFight = by(l => scaledFoeXp(C.enemies.connetable.xp, 22, l));
-  for (const [k, l] of Object.entries({ adversaires: foes, arbres: wood })) for (let i = 1; i < l.length; i++) ok(l[i] >= l[i - 1] * 0.95 && (i === 1 || l[i] < l[i - 1] * 1.6), `${k} par niveau : ${l}`); ok(foes[4] < 40 && wood[4] < 130, `mur en fin de partie : ${foes} ${wood}`);
-  for (const e of Object.values(C.enemies)) if (e.family !== 'allie') { const n = xpFor(e.level) / e.xp; ok(n > 0.4 && n < 60, `${e.id} : ${n} par niveau`); } for (const q of Object.values(C.quests)) ok((q.rewards.part ?? 0) + q.rewards.xp / 60 >= 0.25, `${q.id} : récompense maigre`);
+test('expérience : coût U(n+1) = U(n) + 10 n, effort croissant sans mur, sources à la hauteur, ancienne partie', () => {
+  for (let n = 1; n < 59; n++) ok(xpFor(n + 1) === xpFor(n) + 10 * n, `pas au niveau ${n}`); const by = (f: (l: number) => number) => [1, 10, 20, 35, 59].map(l => Math.round((xpFor(l) / f(l)) * 10) / 10), foes = by(foeXp), wood = by(l => activityXp(5, 1, l)), dungeon = by(l => { const e = C.enemies, x = (id: string) => scaledFoeXp(e[id].xp, e[id].level, l); return 55 * x('garde_noir') + 2 * x('sergent_noir') + x('connetable'); }), bossFight = by(l => scaledFoeXp(C.enemies.connetable.xp, 22, l));
+  for (const [k, l] of Object.entries({ adversaires: foes, arbres: wood })) for (let i = 1; i < l.length; i++) ok(l[i] >= l[i - 1] * 0.95 && l[i] < l[i - 1] * 2.6, `${k} par niveau : ${l}`); ok(foes[4] < 40 && wood[4] < 130, `mur en fin de partie : ${foes} ${wood}`);
+  for (const e of Object.values(C.enemies)) if (e.family !== 'allie') { const n = xpFor(e.level) / e.xp; ok(n > 0.4 && n < 60, `${e.id} : ${n} par niveau`); } for (const [b, o] of [[5, 1], [14, 2], [160, 20]]) for (let l = o; l < 59; l++) ok(activityXp(b, o, l + 1) >= activityXp(b, o, l), `gain en baisse au niveau ${l}`); for (const q of C.recipes) { const o = GEAR_LEVEL[C.items[q.out.id].tier]; ok(activityXp(q.xp, o, o) <= xpFor(o) * 0.35, `${q.id} : ${activityXp(q.xp, o, o)} XP pour ${xpFor(o)}`); } for (const q of Object.values(C.quests)) ok((q.rewards.part ?? 0) + q.rewards.xp / 60 >= 0.25, `${q.id} : récompense maigre`);
   const g = make('guerrier', 4), p = g.state.player; p.level = 20; const d = JSON.parse(g.save()); d.player.xp = 3117; d.player.xpNext = 6234; const h = loadGame(C, JSON.stringify(d)).state.player; ok(h.level === 20 && h.xpNext === 1960 && h.xp === 980, `reprise : ${h.level} ${h.xp}/${h.xpNext}`); const again = loadGame(C, (loadGame(C, JSON.stringify(d)) as Sim).save()).state.player; ok(again.xp === 980, 'converti deux fois');
   return `niveaux 1, 10, 20, 35, 59 : adversaires ${foes.join('/')}, arbres ${wood.join('/')}, Connétable ${bossFight.join('/')}, Bastion entier ${dungeon.map(v => Math.round(100 / v) / 100).join('/')} niveau gagné`;
 });

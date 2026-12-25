@@ -90,12 +90,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 (() => {
   // src/core/xp.ts
   var XP_BASE = 60;
-  var XP_STEP = 100;
-  var xpFor = (n3) => XP_BASE + XP_STEP * (Math.max(1, n3) - 1);
+  var XP_STEP = 10;
+  var xpFor = (n3) => {
+    const l = Math.max(1, n3);
+    return XP_BASE + XP_STEP * l * (l - 1) / 2;
+  };
   var foesPerLevel = (l) => 12 + 0.35 * l;
   var foeXp = (l) => xpFor(l) / foesPerLevel(l);
   var scaledFoeXp = (xp, own, level) => Math.max(1, Math.round(xp * foeXp(level) / foeXp(own)));
-  var activityXp = (base, own, level) => Math.max(1, Math.round(base * (1 + 0.18 * (Math.max(level, own) - 1)) / (1 + 0.18 * (own - 1))));
+  var gesturesPerLevel = (l) => 12 + 1.6 * (l - 1);
+  var activityXp = (base, own, level) => Math.max(1, Math.round(base / (5 * (1 + 0.6 * (own - 1))) * (xpFor(Math.max(1, level)) / gesturesPerLevel(Math.max(1, level)))));
 
   // src/data/util.ts
   function costs(s) {
@@ -5224,7 +5228,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         g2.sfx("coin");
       }
     }
-    gainActivity(g2, d.xp, GEAR_LEVEL[Math.max(0, Math.min(6, d.minPower - 1))], x, y);
+    gainActivity(g2, d.xp, Math.max(1, d.minPower), x, y);
     gainProf(g2, d.prof, 3 + d.xp * 0.8);
     g2.changed();
     return { ok: true };
@@ -8234,7 +8238,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
             s.flags["vu:" + q.id] = true;
             q.known = true;
             this.toast(`Entrée découverte : ${q.name}.`, "info");
-            gainActivity(this, 10);
+            gainActivity(this, 6);
             this.emit({ type: "map" });
           }
         } else if (d < q.r + 1) this.visit(q.id, q.name, q.kind !== "depart");
@@ -8249,7 +8253,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (tell) {
         this.toast(`Lieu découvert : ${name}.`, "bon");
         this.sfx("quest");
-        gainActivity(this, 20);
+        gainActivity(this, 12);
         this.emit({ type: "map" });
       }
       questEvent(this, "visit", id);
