@@ -251,24 +251,25 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 
 ## 7. Personnage
 
-Niveau maximum : 60. Coût d'un niveau : `U(1) = 60`, puis `U(n+1) = U(n) + 10 n`. Total jusqu'au niveau 60 : 345740 XP. Par niveau : 3 points d'attribut, 3 points de compétence. Règles : `src/core/xp.ts`.
+Niveau maximum : 60. Coût d'un niveau : `U(1) = 60`, puis `U(n+1) = U(n) + 15 n`. Total jusqu'au niveau 60 : 516840 XP. Par niveau : 3 points d'attribut, 3 points de compétence. Règles : `src/core/xp.ts`.
 
 | Niveau | XP pour le suivant | XP cumulée | Adversaires ordinaires de ton niveau | Chênes abattus |
 |---|---|---|---|---|
 | 1 | 60 | 0 | 12 | 12 |
-| 2 | 70 | 60 | 13 | 14 |
-| 5 | 160 | 340 | 14 | 18 |
-| 10 | 510 | 1740 | 16 | 26 |
-| 20 | 1960 | 12540 | 19 | 42 |
-| 30 | 4410 | 42340 | 22 | 58 |
-| 40 | 7860 | 101140 | 26 | 74 |
-| 50 | 12310 | 198940 | 30 | 90 |
-| 59 | 17170 | 328570 | 33 | 105 |
+| 2 | 75 | 60 | 14 | 15 |
+| 5 | 210 | 390 | 18 | 24 |
+| 10 | 735 | 2340 | 22 | 38 |
+| 20 | 2910 | 18240 | 28 | 63 |
+| 30 | 6585 | 62640 | 34 | 87 |
+| 40 | 11760 | 150540 | 39 | 111 |
+| 50 | 18435 | 296940 | 44 | 135 |
+| 59 | 25725 | 491115 | 49 | 157 |
 
 Une seule source suffit à chaque ligne : adversaires ou chênes, pas les deux.
 
-- Créatures : un adversaire ordinaire rapporte le coût du niveau divisé par 12 + 0,35 x niveau. Sous-boss et maîtres valent plusieurs adversaires.
-- Récolte, fabrication, construction, culture, découverte : le gain suit le coût du niveau, divisé par 12 + 1,6 x (niveau - 1) gestes simples. Une activité plus avancée vaut plusieurs gestes.
+- Gains calés sur une courbe de référence R plus basse que le coût : `R(1) = 60`, `R(n+1) = R(n) + 10 n`. Le rythme se règle en changeant le seul pas du coût.
+- Créatures : un adversaire ordinaire rapporte R divisé par 12 + 0,35 x niveau. Sous-boss et maîtres valent plusieurs adversaires.
+- Récolte, fabrication, construction, culture, découverte : le gain vaut R divisé par 12 + 1,6 x (niveau - 1) gestes simples. Une activité plus avancée vaut plusieurs gestes.
 - Quêtes et annonces : une part du niveau en cours. Assauts repoussés : 12 à 40 % d'un niveau.
 - Une partie d'avant cette courbe garde son niveau et sa part du niveau en cours.
 

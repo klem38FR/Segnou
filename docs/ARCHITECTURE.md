@@ -38,7 +38,7 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 ## Formules
 
 - Temps : 1 h de jeu = 35 s, 1 jour = 14 min, saison = 4 jours.
-- Niveau suivant : `U(1) = 60, U(n+1) = U(n) + 10 n`, dans `core/xp.ts` avec tous les gains ; pratique suivante : `22 x n^1.45`, plafond 30.
+- Niveau suivant : `U(1) = 60, U(n+1) = U(n) + 15 n`, dans `core/xp.ts` avec tous les gains ; pratique suivante : `22 x n^1.45`, plafond 30.
 - Vie `72 + 6 Vit + 8 (niv - 1)`, endurance `78 + 2 Vit`, mana `20 + 4 Int + 2 (niv - 1)`, charge `60 + 3 For`.
 - Bonus de dégâts : mêlée 1,3 % par Force, tir 1,3 % par Dextérité, sorts 1,5 % par Intelligence.
 - Réduction : `100 / (100 + 4 x armure)`, puis résistance (max 75 %). Créatures : +10 % vie et +8 % dégâts par niveau au-dessus de leur base.

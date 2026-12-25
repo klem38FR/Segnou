@@ -90,16 +90,18 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 (() => {
   // src/core/xp.ts
   var XP_BASE = 60;
-  var XP_STEP = 10;
+  var XP_STEP = 15;
+  var GAIN_STEP = 10;
   var xpFor = (n3) => {
     const l = Math.max(1, n3);
     return XP_BASE + XP_STEP * l * (l - 1) / 2;
   };
+  var gainFor = (l) => XP_BASE + GAIN_STEP * l * (l - 1) / 2;
   var foesPerLevel = (l) => 12 + 0.35 * l;
-  var foeXp = (l) => xpFor(l) / foesPerLevel(l);
+  var foeXp = (l) => gainFor(l) / foesPerLevel(l);
   var scaledFoeXp = (xp, own, level) => Math.max(1, Math.round(xp * foeXp(level) / foeXp(own)));
   var gesturesPerLevel = (l) => 12 + 1.6 * (l - 1);
-  var activityXp = (base, own, level) => Math.max(1, Math.round(base / (5 * (1 + 0.6 * (own - 1))) * (xpFor(Math.max(1, level)) / gesturesPerLevel(Math.max(1, level)))));
+  var activityXp = (base, own, level) => Math.max(1, Math.round(base / (5 * (1 + 0.6 * (own - 1))) * (gainFor(Math.max(1, level)) / gesturesPerLevel(Math.max(1, level)))));
 
   // src/data/util.ts
   function costs(s) {
