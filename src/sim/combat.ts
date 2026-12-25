@@ -5,7 +5,7 @@ import type { Cr, Pr } from './grid';
 import { whoOf } from './grid';
 import { itemPowers, activeWeapon, gainProf, gainXp, profLevel, weaponDamage } from './stats';
 import { countIn, dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
-import { questEvent } from './quests';
+import { assaultKill, questEvent } from './quests';
 import { tierFor } from '../core/types';
 import { statusList } from '../core/skills';
 import { effective, multiplier } from '../core/damage';
@@ -51,7 +51,7 @@ export function hurtCreature(g: Sim, c: Cr, h: Hit): number {
   const d = g.content.enemies[c.def]; if (!d || c.hp <= 0) return 0; const f = h.from ?? g.state.player;
   // même ordre que League of Legends : dégâts bruts, puis multiplicateur de résistance de la cible
   const q = h.player ? g.state.player.derived : null, phys = h.type === 'physique', own = !phys && h.type !== 'sacre' && h.type === d.dmgType ? 65 : 0;
-  const R = effective(phys ? d.armor : d.armor * 0.4 + own, phys ? { shred: c.shred && c.shred.t > g.clock ? c.shred.pct : 0, penPct: q?.penPct, pen: q?.letalite } : { penPct: q?.penMagPct });
+  const arm = d.armor * ((c as Cr).k?.armor ?? 1), R = effective(phys ? arm : arm * 0.4 + own, phys ? { shred: c.shred && c.shred.t > g.clock ? c.shred.pct : 0, penPct: q?.penPct, pen: q?.letalite } : { penPct: q?.penMagPct });
   let n = h.dmg * multiplier(R) * (h.type === 'sacre' && d.family === 'mort' ? 1.35 : 1);
   n = Math.max(1, Math.round(n)); c.hp -= n; c.flash = 0.18; g.emit({ type: 'damage', x: c.x, y: c.y, amount: n, crit: !!h.crit, on: 'ennemi', dmgType: h.type });
   if (h.knock && !c.boss && (d.scale ?? 1) < 1.5) { const a = Math.atan2(c.y - f.y, c.x - f.x); g.ix.move(c, Math.cos(a) * h.knock, Math.sin(a) * h.knock, crRadius(d), whoOf(d)); }
@@ -96,13 +96,13 @@ export function pulseAuras(g: Sim) {
 function killCreature(g: Sim, c: Cr, byPlayer: boolean) {
   const d = g.content.enemies[c.def], s = g.state, p = s.player; c.hp = 0; c.anim = 'dead'; c.animT = 0; c.telegraph = undefined; g.emit({ type: 'fx', kind: 'death', x: c.x, y: c.y, r: d.scale ?? 1 }); if (c.boss) g.sfx('death');
   if (c.ally) return; const near = Math.hypot(c.x - p.x, c.y - p.y) < 26; if (!byPlayer && !near) return;
-  const up = 1 + Math.max(0, c.level - d.level) * 0.08; gainXp(g, d.xp * up, c.x, c.y); p.kills++;
+  const up = c.k ? c.k.xp : 1 + Math.max(0, c.level - d.level) * 0.08; gainXp(g, d.xp * up, c.x, c.y); p.kills++;
   const wild = d.family === 'gibier' || d.family === 'sanglier' || d.family === 'loup' || d.family === 'ours'; if (wild) gainProf(g, 'chasse', 3 + d.level * 2);
-  const gold = Math.round(g.rng.range(d.gold[0], d.gold[1]) * (1 + p.derived.goldPct / 100)); if (gold > 0) dropAt(g, c.x, c.y, null, false, gold);
+  const gold = Math.round(g.rng.range(d.gold[0], d.gold[1]) * (c.k?.gold ?? 1) * (1 + p.derived.goldPct / 100)); if (gold > 0) dropAt(g, c.x, c.y, null, false, gold);
   const luck = 1 + (wild ? 0.02 * (profLevel(g, 'chasse') - 1) : 0);
   for (const l of d.loot) if (g.content.items[l.id] && g.rng.chance(l.chance * luck)) dropAt(g, c.x, c.y, makeStack(g, l.id, g.rng.int(l.min, l.max)));
   if (d.gearChance > 0) for (let k = 0; k < (c.boss ? 2 : 1); k++) if (g.rng.chance(d.gearChance)) { const it = genGear(g, tierFor(c.level), g.rng, c.boss ? (k ? 'rare' : c.level >= 20 ? 'epique' : 'rare') : c.elite ? 'rare' : 'commun', c.boss ? 0.05 : c.level >= 20 ? 0.03 : 0); if (it) dropAt(g, c.x, c.y, it); }
-  questEvent(g, 'kill', d.family); if (c.boss) g.bossDown(c, d);
+  questEvent(g, 'kill', d.family); if (g.priv.cave && s.map !== s.world) questEvent(g, 'purge', g.priv.cave.id); if (c.quest) assaultKill(g, c.quest); if (c.elite) { s.flags['boss:' + c.def] = true; questEvent(g, 'boss', c.def); g.toast(`${d.name} est vaincu.`, 'bon'); } if (c.boss) g.bossDown(c, d);
 }
 
 // ---------- Récolte ----------
@@ -129,7 +129,8 @@ export function hitNode(g: Sim, nd: NodeState): Result {
   nd.hp = 0; nd.respawnAt = g.dayf() + d.respawnDays * (0.85 + g.rng.next() * 0.3); g.ix.syncNode(nd); g.flowDirty = true;
   const lvl = profLevel(g, d.prof), yieldK = 1 + 0.015 * (lvl - 1), trk = Math.max(1, tool ? g.content.items[tool.s.id].tier : 1), double = gifts.reduce((a, q) => a + (q?.doublePct ? q.doublePct + (q.doublePerRank ?? 0) * (trk - 1) : 0), 0);
   for (const o of d.drops) if (g.content.items[o.id] && g.rng.chance(o.chance)) { const f = g.rng.int(o.min, o.max) * yieldK * (g.rng.chance(double / 100) ? 2 : 1); give(g, makeStack(g, o.id, Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0))); }
-  if (d.chest) { const cave = g.caveDef(), far = Math.hypot(p.x - 144, p.y - 144) / 130, lv = cave ? cave.level + (g.priv.cave?.floor ?? 1) - 1 : 1 + far * 12; for (let k = g.rng.int(d.chest.gear[0], d.chest.gear[1]); k > 0; k--) { const it = genGear(g, tierFor(lv), g.rng, d.chest.rarity, d.chest.luck); if (it) give(g, it); } if (d.sprite === 'chestloot') { const gold = Math.round(g.rng.range(4, 9) * (1 + lv * 0.6) * (d.chest.sealed ? 4 : 1)); p.gold += gold; g.emit({ type: 'text', x, y, msg: `+${gold} deniers`, color: '#f0c544' }); g.sfx('coin'); } }
+  if (d.sprite === 'indice') questEvent(g, 'fouille', d.id);
+  if (d.chest) { const cave = g.caveDef(), far = Math.hypot(p.x - 144, p.y - 144) / 130, lv = cave ? g.instanceLevel(cave) + (g.priv.cave?.floor ?? 1) - 1 : 1 + far * 12; for (let k = g.rng.int(d.chest.gear[0], d.chest.gear[1]); k > 0; k--) { const it = genGear(g, tierFor(lv), g.rng, d.chest.rarity, d.chest.luck); if (it) give(g, it); } if (d.sprite === 'chestloot') { const gold = Math.round(g.rng.range(4, 9) * (1 + lv * 0.6) * (d.chest.sealed ? 4 : 1)); p.gold += gold; g.emit({ type: 'text', x, y, msg: `+${gold} deniers`, color: '#f0c544' }); g.sfx('coin'); } }
   gainXp(g, d.xp, x, y); gainProf(g, d.prof, 3 + d.xp * 0.8); g.changed(); return { ok: true };
 }
 export function frontNode(g: Sim, aimX: number, aimY: number, reach: number): NodeState | null {

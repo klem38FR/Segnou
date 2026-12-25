@@ -149,9 +149,12 @@ Les mesures de début de partie ci-dessus datent d'avant cette refonte, avec les
 | Équipement : formes, sept paliers, prérequis, trois lignées d'armure, bijoux, outils | Demande | Fait | `npm test` « équipement », « lignées », « outils » |
 | Rareté unifiée, épique, 40 capacités d'objet | Demande | Fait | `npm test` « rareté », « capacités » ; `test:ui` « objet épique » |
 | Butin sur bêtes et hostiles, coffres, quêtes, monde | Demande | Fait | `npm test` « butin » |
-| Cinq donjons de niveau 20 à 35 | Demande | Fait | `npm test` « donjons », « donjon de bout en bout » ; `test:ui` « donjon » |
+| Cinq donjons, adaptés depuis au niveau du joueur | Demande | Fait | `npm test` « donjons », « donjon de bout en bout » ; `test:ui` « donjon » |
+| Instances au niveau du joueur et du groupe | Demande | Fait. Groupe : formule testée de 1 à 4, le jeu reste solo | `npm test` « instances » |
+| Histoire en cinq actes, sous-boss, décisions | Demande | Fait | `npm test` « quêtes », « quêtes principales » ; `test:ui` « histoire » |
+| Quêtes uniques et annonces périodiques variées | Demande | Fait | `npm test` « annonces » |
 | Une base bâtie là où un donjon apparaît aurait été emmurée | Majeur | Corrigé avant livraison | `npm test` « ancienne partie » |
 
-Donjons : le banc oppose un personnage du niveau conseillé, équipé en commun à son palier, à des cibles, sans esquive ni soin. Les maîtres tombent en 25 à 135 s et retirent 2 à 14 % de vie par seconde. Un guerrier immobile n'atteint pas les tireurs : cette mesure ne vaut rien pour eux. Aucun donjon n'a été joué en entier par une personne.
+Instances : le banc oppose un personnage équipé en commun à son palier à chaque adversaire, sans esquive ni soin, à plusieurs niveaux. Un même maître demande un temps voisin du niveau 6 au niveau 35 (Connétable : 25 à 72 s ; Roi Creux : 46 à 152 s), plus long au niveau 50, où l'équipement ne progresse plus. Aucune instance ni l'histoire entière n'ont été jouées par une personne.
 
 Équilibrage : `npm run equilibrage` compare les dégâts des 8 spécialisations et des 15 armes principales contre des cibles immobiles. C'est un ordre de grandeur. Les 28 classes n'ont pas été comparées en jeu réel, et la progression au-delà des premiers niveaux n'a pas été jouée par un humain.

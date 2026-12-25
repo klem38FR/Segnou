@@ -2,7 +2,7 @@
 import type { CaveDef, Content, MapState } from '../core/types';
 import { T } from '../core/types';
 import { Rng, strSeed } from './rng';
-import { caveMapId, type CaveGen } from './cavegen';
+import { caveMapId, cluesOn, type CaveGen } from './cavegen';
 
 interface R { x: number; y: number; w: number; h: number; use?: string }
 type Decor = MapState['decor'][number]['kind'];
@@ -52,6 +52,7 @@ export function generateDungeon(c: Content, seed: number, def: CaveDef, floor: n
   // coffres : aléatoires dans les pièces, trois scellés autour du maître au dernier étage
   const others = rooms.filter(r => r !== A && r !== B), want = Math.max(2, Math.min(5, rng.int(2, 4) + (rooms.length > 9 ? 1 : 0))); if (c.nodes.coffre_ferre) for (let k = 0, n = 0; k < 40 && n < want && others.length; k++) { const e = edge(rng.pick(others)); if (e.length) { put('coffre_ferre', rng.pick(e)); n++; } }
   if (last && c.nodes.coffre_maitre) for (let n = 0; n < 3; n++) { const e = edge(B); if (e.length) put('coffre_maitre', rng.pick(e)); }
+  for (const q of cluesOn(def, floor)) for (let k = 0; k < 40; k++) { const e = edge(rng.pick(others.length ? others : rooms)); if (e.length) { const i = rng.pick(e); map.nodes.set(i, { nid: i, def: q, x: i % W, y: (i / W) | 0, hp: c.nodes[q].hp, respawnAt: null, hitT: 9 }); keep(i, 1); break; } }
   // mobilier : contre les murs, et au centre sans jamais fermer un passage
   for (const r of rooms) {
     const u = USES[r.use!]; for (const i of edge(r)) if (!busy.has(i) && rng.chance(0.24)) { map.decor.push({ kind: rng.pick(u.wall), ...at(i) }); busy.add(i); }

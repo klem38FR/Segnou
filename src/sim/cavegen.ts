@@ -83,6 +83,9 @@ export function generateCave(c: Content, seed: number, def: CaveDef, floor: numb
     busy.add(i); spawns.push({ def: e.id, ...at(i), level: lvl }); n++;
   }
   if (last && c.enemies[def.boss]) spawns.push({ def: def.boss, ...end, level: lvl + 1, boss: true });
+  if (!last && def.guard && c.enemies[def.guard]) { const g = cells.filter(i => { const n = Math.hypot(at(i).x - end.x, at(i).y - end.y); return n > 1.5 && n < 4 && !busy.has(i); }); spawns.push({ def: def.guard, ...(g.length ? at(rng.pick(g)) : end), level: lvl + 1, elite: true }); }
+  // indices de quête, tirés à part pour ne pas déplacer le reste
+  { const r2 = new Rng(strSeed(caveMapId(def.id, floor) + ':indices', seed)); for (const q of cluesOn(def, floor)) for (let k = 0; k < 400; k++) { const i = r2.pick(cells); if (busy.has(i) || d[i] < 8 || !clearAround(i)) continue; put(q, i); break; } }
   // décor le long des murs, lave de l'antre prise sur la roche
   for (const i of cells) {
     if (!busy.has(i) && tiles[i - W] === WL && rng.chance(crypt ? 0.1 : 0.05)) map.decor.push({ kind: crypt && rng.chance(0.5) ? 'candles' : 'torch', ...at(i) });
@@ -91,4 +94,6 @@ export function generateCave(c: Content, seed: number, def: CaveDef, floor: numb
   if (def.theme === 'antre') for (let k = 0; k < S / 8; k++) { const s = rng.pick(cells); for (const o of [0, 1, -1, 2, -2, W, -W]) if (tiles[s + o * 1] === WL) { const x = (s + o) % W, y = ((s + o) / W) | 0; if (x > 1 && y > 1 && x < W - 2 && y < H - 2) tiles[s + o] = T.LAVA; } }
   return { map, entry, spawns, chests };
 }
+/** Indices d'un étage : répartis du bas vers le haut. */
+export const cluesOn = (def: CaveDef, floor: number): string[] => (def.clues ?? []).flatMap(q => Array.from({ length: q.qty }, (_, k) => ((k % def.floors) + 1 === floor ? q.node : '')).filter(Boolean));
 export type { Cr };

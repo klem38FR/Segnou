@@ -4,7 +4,7 @@ import { tierFor } from '../core/types';
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
 import { countIn, give, makeStack, makeUnique, genGear, takeFrom } from './inventory';
-import { gainXp, recalc } from './stats';
+import { gainXp, recalc, xpFor } from './stats';
 import { prestige } from './build';
 
 /** « de Le Gué-Perdu » se dit « du Gué-Perdu ». */
@@ -15,19 +15,47 @@ const target = (o: Objective) => ('qty' in o ? o.qty : o.type === 'level' ? o.le
 const isAuto = (g: Sim, d: QuestDef) => AUTO.has(d.id) || !g.content.npcs[d.turnIn ?? d.giver];
 
 export function startQuest(g: Sim, d: QuestDef, quiet = false) {
-  const counts = d.objectives.map(o => (o.type === 'visit' && g.state.flags['visite:' + o.place] ? 1 : o.type === 'boss' && g.state.flags['boss:' + o.id] ? 1 : 0));
+  // un lieu déjà vu ou un maître déjà vaincu compte pour l'histoire, jamais pour une annonce
+  const past = !g.isContract(d.id), counts = d.objectives.map(o => (!past ? 0 : o.type === 'visit' && g.state.flags['visite:' + o.place] ? 1 : o.type === 'boss' && g.state.flags['boss:' + o.id] ? 1 : 0));
   const q: QuestState = { id: d.id, status: 'active', counts }; if (g.isContract(d.id)) q.contract = d; g.state.quests[d.id] = q;
   // les destinations deviennent visibles sur la carte
   const npcPlace = (n?: string) => (n ? g.content.settlements.find(s => Object.values(s.npcs).includes(n))?.id : undefined);
-  for (const pl of [npcPlace(d.turnIn ?? d.giver), ...d.objectives.map(o => (o.type === 'visit' ? o.place : o.type === 'talk' ? npcPlace(o.npc) : o.type === 'boss' ? g.content.caves.find(c => c.boss === o.id)?.id : undefined))]) { const p = g.state.world.places.find(p => p.id === pl); if (p) p.known = true; }
+  for (const pl of [npcPlace(d.turnIn ?? d.giver), ...d.objectives.map(o => (o.type === 'visit' ? o.place : o.type === 'talk' ? npcPlace(o.npc) : o.type === 'boss' ? bossPlace(g, o.id) : 'place' in o ? o.place : o.type === 'livrer' ? npcPlace(o.npc) : o.type === 'fouille' ? cluePlace(g, o.node) : undefined))]) { const p = g.state.world.places.find(p => p.id === pl); if (p) p.known = true; }
   if (!quiet) { g.toast(`Nouvelle quête : ${d.name}.`, 'quete'); g.sfx('quest'); } refreshQuests(g); g.changed();
+}
+/** Instance où se trouve un boss ou un sous-boss ; instance où se trouve un indice. */
+export const bossPlace = (g: Sim, id: string) => g.content.caves.find(c => c.boss === id || c.guard === id || c.donjon?.guard === id)?.id;
+export const cluePlace = (g: Sim, node: string) => g.content.caves.find(c => c.clues?.some(q => q.node === node))?.id;
+/** Une étape est ouverte si la quête n'est pas ordonnée, ou si tout ce qui précède est fait. */
+export const isOpen = (d: QuestDef, counts: number[], i: number) => !d.ordered || d.objectives.slice(0, i).every((o, k) => (counts[k] ?? 0) >= target(o));
+export const questXp = (g: Sim, d: QuestDef) => Math.round(d.rewards.xp + (d.rewards.part ?? 0) * xpFor(g.state.player.level));
+/** Remise en main propre : l'objet quitte le sac quand on parle à la bonne personne. */
+export function deliver(g: Sim, npc: string) {
+  for (const q of Object.values(g.state.quests)) if (q.status === 'active') { const d = questDef(g, q.id); d.objectives.forEach((o, i) => { if (o.type !== 'livrer' || o.npc !== npc || (q.counts[i] ?? 0) >= o.qty || !isOpen(d, q.counts, i) || countIn(g.state.player.inv, o.id) < o.qty) return; takeFrom(g.state.player.inv, o.id, o.qty); q.counts[i] = o.qty; if (o.say) g.said = { npc, text: o.say }; g.toast(`${o.text} : remis.`, 'quete'); g.sfx('coin'); g.invChanged(); }); }
+  refreshQuests(g);
+}
+/** Une fois par seconde, dehors : veilles à la bonne heure et assauts à tenir. */
+export function tickQuests(g: Sim) {
+  const s = g.state, p = s.player, W = s.world; if (s.over) return; let hit = false;
+  for (const q of Object.values(s.quests)) { if (q.status !== 'active') continue; const d = questDef(g, q.id); d.objectives.forEach((o, i) => {
+    if ((o.type !== 'veille' && o.type !== 'assaut') || (q.counts[i] ?? 0) >= target(o) || !isOpen(d, q.counts, i)) return; const pl = W.places.find(x => x.id === o.place); if (!pl) return; const near = s.map === W ? Math.hypot(p.x - pl.x, p.y - pl.y) : 1e9;
+    if (o.type === 'veille') { const h = g.hour(), ok = o.from <= o.to ? h >= o.from && h < o.to : h >= o.from || h < o.to; if (ok && near < pl.r + 4) { q.counts[i] = 1; hit = true; g.toast(`${o.text} : fait.`, 'quete'); } return; }
+    const key = 'assaut:' + q.id, foes = W.creatures.filter(c => c.quest === q.id && c.hp > 0);
+    if (s.flags[key] && (near > 48 || !foes.length)) { W.creatures = W.creatures.filter(c => c.quest !== q.id); delete s.flags[key]; q.counts[i] = 0; if (near > 48) g.toast(`${d.name} : tu as quitté les lieux, tout est à refaire.`, 'mauvais'); return; }
+    if (!s.flags[key] && near < pl.r + 3 && !s.raidActive) { s.flags[key] = true; q.counts[i] = 0; let a = g.rng.next() * 6.28; for (const f of o.foes) for (let k = 0; k < f.qty; k++) { a += 6.28 / o.qty; const e = g.wix.nearestFree(p.x + Math.cos(a) * 10, p.y + Math.sin(a) * 10, 'creature', 12), c = g.spawn(f.id, e.x, e.y, p.level, false, true); if (c) { c.quest = q.id; c.aiState = 'chase'; } } g.toast(`${o.text} : ils arrivent !`, 'mauvais'); g.sfx('horn'); }
+  }); }
+  if (hit) { refreshQuests(g); g.changed(); }
+}
+export function assaultKill(g: Sim, id: string) {
+  const q = g.state.quests[id]; if (!q || q.status !== 'active') return; const d = questDef(g, id), i = d.objectives.findIndex((o, k) => o.type === 'assaut' && (q.counts[k] ?? 0) < target(o) && isOpen(d, q.counts, k)); if (i < 0) return;
+  q.counts[i] = (q.counts[i] ?? 0) + 1; if (q.counts[i] >= target(d.objectives[i])) { delete g.state.flags['assaut:' + id]; g.toast(`${d.objectives[i].text} : tenu !`, 'quete'); } refreshQuests(g); g.changed();
 }
 export function questEvent(g: Sim, type: Objective['type'], id: string, qty = 1) {
   let hit = false;
-  for (const q of Object.values(g.state.quests)) if (q.status === 'active') questDef(g, q.id).objectives.forEach((o, i) => {
-    if (o.type !== type) return; const key = o.type === 'kill' ? o.family : o.type === 'visit' ? o.place : o.type === 'talk' ? o.npc : 'id' in o ? o.id : ''; if (key !== id) return;
-    const t = target(o), before = q.counts[i]; q.counts[i] = Math.min(t, before + qty); if (q.counts[i] !== before) { hit = true; if (q.counts[i] >= t || t <= 12 || q.counts[i] % 5 === 0) g.toast(`${o.text} (${q.counts[i]}/${t})`, 'quete'); }
-  });
+  for (const q of Object.values(g.state.quests)) if (q.status === 'active') { const D = questDef(g, q.id); D.objectives.forEach((o, i) => {
+    if (o.type !== type || !isOpen(D, q.counts, i)) return; const key = o.type === 'kill' ? o.family : o.type === 'visit' || o.type === 'purge' ? o.place : o.type === 'fouille' ? o.node : o.type === 'talk' ? o.npc : 'id' in o ? o.id : ''; if (key !== id) return;
+    const t = target(o), before = q.counts[i]; q.counts[i] = Math.min(t, before + qty); if (q.counts[i] !== before) { hit = true; if (o.type === 'talk' && o.say) g.said = { npc: o.npc, text: o.say }; if (q.counts[i] >= t || t <= 12 || q.counts[i] % 5 === 0) g.toast(`${o.text} (${q.counts[i]}/${t})`, 'quete'); }
+  }); }
   if (hit) { refreshQuests(g); g.changed(); }
 }
 /** Compteurs dynamiques (possession, niveau, rang) et passage à « prête ». */
@@ -35,25 +63,26 @@ export function refreshQuests(g: Sim) {
   const s = g.state, p = s.player;
   for (const q of Object.values(s.quests)) {
     if (q.status === 'finie') continue; const d = questDef(g, q.id); let done = d.objectives.length > 0;
-    d.objectives.forEach((o, i) => { const t = target(o); if (o.type === 'collect') q.counts[i] = Math.min(t, countIn(p.inv, o.id)); else if (o.type === 'level') q.counts[i] = Math.min(t, p.level); else if (o.type === 'rank') q.counts[i] = Math.min(t, p.rank); if ((q.counts[i] ?? 0) < t) done = false; });
+    d.objectives.forEach((o, i) => { const t = target(o); if (o.type === 'collect') q.counts[i] = Math.min(t, countIn(p.inv, o.id)); else if (o.type === 'level') q.counts[i] = Math.min(t, p.level); else if (o.type === 'rank') q.counts[i] = Math.min(t, p.rank); else if (!q.contract && (q.counts[i] ?? 0) < t && isOpen(d, q.counts, i) && ((o.type === 'visit' && s.flags['visite:' + o.place]) || (o.type === 'boss' && s.flags['boss:' + o.id]))) q.counts[i] = 1; if ((q.counts[i] ?? 0) < t) done = false; });
     const st = done ? 'prete' : 'active'; if (st === q.status) continue; q.status = st;
     if (st === 'prete') { if (isAuto(g, d)) { finishQuest(g, d, q); continue; } g.toast(`Quête accomplie : ${d.name}. Va voir ${g.content.npcs[d.turnIn ?? d.giver].name}.`, 'quete'); g.sfx('quest'); }
   }
 }
-function finishQuest(g: Sim, d: QuestDef, q: QuestState) {
-  q.status = 'finie'; const p = g.state.player, r = d.rewards, name = d.name;
-  if (r.gold) { p.gold += r.gold; g.sfx('coin'); } for (const c of r.items ?? []) give(g, makeStack(g, c.id, c.qty)); if (r.unique && g.content.uniques[r.unique]) give(g, makeUnique(g, r.unique)); for (const q of r.gear ?? []) { const it = genGear(g, tierFor(q.level), g.rng, q.rarity, 0.04); if (it) give(g, it); } if (r.recipe) g.learnRecipe(r.recipe);
+function finishQuest(g: Sim, d: QuestDef, q: QuestState, choice?: NonNullable<QuestDef['choices']>[number]) {
+  q.status = 'finie'; if (choice) { q.choice = choice.id; g.state.flags['decision:' + d.id] = 1 + d.choices!.indexOf(choice); if (choice.rep) g.addRep(choice.rep.place, choice.rep.n); }
+  const p = g.state.player, xp = questXp(g, d), r = choice ? { ...d.rewards, gold: d.rewards.gold + (choice.gold ?? 0), items: [...(d.rewards.items ?? []), ...(choice.items ?? [])], unique: choice.unique ?? d.rewards.unique } : d.rewards, name = d.name;
+  if (r.gold) { p.gold += r.gold; g.sfx('coin'); } for (const c of r.items ?? []) give(g, makeStack(g, c.id, c.qty)); if (r.unique && g.content.uniques[r.unique]) give(g, makeUnique(g, r.unique)); for (const q of r.gear ?? []) { const it = genGear(g, tierFor(q.level || p.level), g.rng, q.rarity, 0.04); if (it) give(g, it); } if (r.recipe) g.learnRecipe(r.recipe);
   if (r.rep) { const pl = g.content.settlements.find(s => Object.values(s.npcs).includes(d.giver))?.id; if (pl) g.addRep(pl, r.rep); }
-  g.toast(`Quête terminée : ${name}. +${r.xp} XP${r.gold ? `, +${r.gold} deniers` : ''}.`, 'quete'); g.sfx('quest'); gainXp(g, r.xp);
+  g.toast(`Quête terminée : ${name}. +${xp} XP${r.gold ? `, +${r.gold} deniers` : ''}.`, 'quete'); g.sfx('quest'); gainXp(g, xp);
   if (d.id === 'q01' && g.content.quests.q02 && !g.state.quests.q02) startQuest(g, g.content.quests.q02);
-  if (q.contract) g.state.flags.contrats = Number(g.state.flags.contrats ?? 0) + 1; g.invChanged(); if (d.kind === 'principale') checkVictory(g);
+  if (q.contract) g.state.flags.contrats = Number(g.state.flags.contrats ?? 0) + 1; pruneContracts(g); g.invChanged(); if (d.kind === 'principale') checkVictory(g);
 }
 /** Fin de l'histoire : chaque bout de chaîne des quêtes principales est remis. Le jeu continue ensuite. */
 function checkVictory(g: Sim) {
   if (g.state.flags.victoire) return; const main = Object.values(g.content.quests).filter(q => q.kind === 'principale'), last = main.filter(q => !main.some(o => o.requires?.includes(q.id)));
   if (last.length && last.every(q => g.state.quests[q.id]?.status === 'finie')) { g.state.flags.victoire = true; g.emit({ type: 'victory' }); }
 }
-const unlocked = (g: Sim, d: QuestDef) => !g.state.quests[d.id] && (d.requires ?? []).every(r => g.state.quests[r]?.status === 'finie') && g.state.player.level >= (d.reqLevel ?? 0);
+const unlocked = (g: Sim, d: QuestDef) => !g.state.quests[d.id] && (d.requires ?? []).every(r => g.state.quests[r]?.status === 'finie') && g.state.player.level >= (d.reqLevel ?? 0) && (!d.when || g.state.quests[d.when.quest]?.choice === d.when.choice);
 export function questsAt(g: Sim, npc: number): { offer: QuestDef[]; active: QuestDef[]; ready: QuestDef[] } {
   const n = g.state.map.npcs[npc], out = { offer: [] as QuestDef[], active: [] as QuestDef[], ready: [] as QuestDef[] }; const def = n && g.content.npcs[n.def]; if (!def) return out;
   for (const id of def.quests ?? []) { const d = g.content.quests[id]; if (d && unlocked(g, d)) out.offer.push(d); }
@@ -63,33 +92,57 @@ export function questsAt(g: Sim, npc: number): { offer: QuestDef[]; active: Ques
 }
 export function acceptQuest(g: Sim, npc: number, id: string): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const d = questsAt(g, npc).offer.find(q => q.id === id); if (!d) return g.fail('Cette quête n\'est pas disponible ici.');
-  if (g.isContract(id) && Object.values(g.state.quests).filter(q => q.contract && q.status !== 'finie').length >= 5) return g.fail('Tu as déjà cinq contrats en cours.');
+  if (g.isContract(id) && Object.values(g.state.quests).filter(q => q.contract && q.status !== 'finie').length >= 6) return g.fail('Tu as déjà six annonces en cours.');
   startQuest(g, d); return { ok: true };
 }
-export function turnIn(g: Sim, npc: number, id: string): Result {
+export function turnIn(g: Sim, npc: number, id: string, pick?: string): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; refreshQuests(g); const q = g.state.quests[id]; if (!q || q.status !== 'prete') return g.fail('Les objectifs ne sont pas remplis.'); const d = questDef(g, id); if ((d.turnIn ?? d.giver) !== a.id) return g.fail('Ce n\'est pas la bonne personne.');
-  for (const o of d.objectives) if (o.type === 'collect') takeFrom(g.state.player.inv, o.id, o.qty); finishQuest(g, d, q); return { ok: true, msg: d.outro };
+  const choice = d.choices?.find(c => c.id === pick); if (d.choices && !choice) return g.fail('Il faut trancher.');
+  for (const o of d.objectives) if (o.type === 'collect') takeFrom(g.state.player.inv, o.id, o.qty); finishQuest(g, d, q, choice); return { ok: true, msg: choice?.outro ?? d.outro };
 }
 export function abandonQuest(g: Sim, id: string) {
   const q = g.state.quests[id]; if (!q || q.status === 'finie') return; const d = questDef(g, id);
-  if (d.kind === 'principale') { g.toast('Une quête principale ne s\'abandonne pas.', 'mauvais'); return; } delete g.state.quests[id]; g.toast(`Quête abandonnée : ${d.name}.`, 'info'); g.changed();
+  if (d.kind === 'principale') { g.toast('Une quête principale ne s\'abandonne pas.', 'mauvais'); return; } delete g.state.quests[id]; delete g.state.flags['assaut:' + id]; g.state.world.creatures = g.state.world.creatures.filter(c => c.quest !== id); g.toast(`Quête abandonnée : ${d.name}.`, 'info'); g.changed();
 }
 
-/** Contrats du panneau : 3 offres renouvelées tous les deux jours, adaptées au niveau et à la région. */
+/**
+ * Annonces : ce qu'un panneau propose un jour donné. Chaque panneau a son caractère, et trois rythmes :
+ * une corvée du jour, trois contrats renouvelés tous les deux jours, une chasse de la semaine. Tout suit le niveau du joueur.
+ */
+type Kind = 'prime' | 'commande' | 'ouvrage' | 'livraison' | 'ronde' | 'purge' | 'veillee' | 'embuscade' | 'recolte';
+const TASTE: Record<string, Kind[]> = { mahaut: ['prime', 'recolte', 'ronde', 'commande', 'livraison'], firmin: ['livraison', 'ronde', 'ouvrage', 'embuscade', 'commande'], margot: ['veillee', 'recolte', 'prime', 'livraison', 'purge'], hugon: ['ouvrage', 'purge', 'embuscade', 'commande', 'prime'], josse: ['veillee', 'prime', 'purge', 'ronde', 'livraison'] };
 export function makeContracts(g: Sim, npc: string, place: string, day: number): QuestDef[] {
-  const c = g.content, lvl = g.state.player.level, rng = new Rng(strSeed(`${npc}:${day}`, g.state.seed)), out: QuestDef[] = []; const pl = c.settlements.find(s => s.id === place)?.name ?? 'le bourg', de = lieu(pl, 'de'), a = lieu(pl, 'à');
-  const wild = new Set(Object.values(c.biomes).flatMap(b => b.spawns.map(s => s.id))); const foes = Object.values(c.enemies).filter(e => wild.has(e.id) && e.ai !== 'fuyard' && e.level <= lvl + 2 && e.level >= lvl - 7);
-  const res = Object.values(c.items).filter(i => (i.cat === 'ressource' || i.cat === 'nourriture' || i.cat === 'composant') && i.value > 0 && i.tier <= Math.min(3, 1 + Math.floor(lvl / 5)));
-  const crafts = c.recipes.filter(r => r.known && (r.profLevel ?? 0) <= 3 + lvl / 2 && c.items[r.out.id] && c.items[r.out.id].tier <= Math.min(4, 1 + Math.floor(lvl / 4)));
-  for (let k = 0; k < 3; k++) {
-    const id = `contrat:${npc}:${day}:${k}`, kind = k === 0 && foes.length ? 'kill' : k === 1 || !crafts.length ? 'collect' : 'craft'; const items: Cost[] = [];
-    if (kind === 'kill') { const e = rng.pick(foes), n = rng.int(3, 6) + (e.level < 4 ? 2 : 0); out.push({ id, name: `Contrat : ${e.name}`, kind: 'secondaire', giver: npc, intro: `Les abords ${de} ne sont plus sûrs. Prime offerte pour chaque bête ou gredin en moins.`, progress: 'La prime attend toujours preneur.', outro: 'Beau travail. Voici la prime.', objectives: [{ type: 'kill', family: e.family, qty: n, text: `Éliminer : ${e.name} et semblables` }], rewards: { xp: Math.round(e.xp * n * 0.6 + 10 * lvl), gold: Math.round(8 + n * (2 + e.level * 1.6)), rep: 3 } }); }
-    else if (kind === 'collect') { const it = rng.pick(res), n = Math.max(2, Math.min(24, Math.round(rng.range(22, 45) / Math.max(1, it.value)))); out.push({ id, name: `Commande : ${it.name}`, kind: 'secondaire', giver: npc, intro: `On cherche ${a} de quoi remplir les réserves. Paiement à la livraison.`, progress: 'La commande n\'est pas complète.', outro: 'Tout y est. Merci bien.', objectives: [{ type: 'collect', id: it.id, qty: n, text: `Livrer : ${it.name}` }], rewards: { xp: 20 + 9 * lvl, gold: Math.round(it.value * n * 0.9 + 12), rep: 3 } }); }
-    else { const r = rng.pick(crafts), it = c.items[r.out.id], n = Math.max(1, Math.min(8, Math.round(24 / Math.max(3, it.value)))) * r.out.qty; out.push({ id, name: `Ouvrage : ${it.name}`, kind: 'secondaire', giver: npc, intro: `Un atelier ${de} veut savoir ce que valent tes mains. Fabrique, garde la pièce, touche la paie.`, progress: 'L\'ouvrage n\'est pas fini.', outro: 'Du travail honnête. Voilà ton dû.', objectives: [{ type: 'craft', id: it.id, qty: n, text: `Fabriquer : ${it.name}` }], rewards: { xp: 25 + 9 * lvl, gold: Math.round(it.value * n * 0.5 + 14), rep: 3, items } }); }
-  }
-  for (const d of out) if (rng.chance(0.35)) d.rewards.gear = [{ level: lvl, rarity: lvl >= 8 && rng.chance(0.3) ? 'rare' : 'magique' }];
+  const c = g.content, lvl = g.state.player.level, seed = g.state.seed, pl = c.settlements.find(s => s.id === place)?.name ?? 'le bourg', de = lieu(pl, 'de'), a = lieu(pl, 'à');
+  const wild = new Set(Object.values(c.biomes).flatMap(b => b.spawns.map(s => s.id))), all = Object.values(c.enemies).filter(e => wild.has(e.id) && e.ai !== 'fuyard' && e.family !== 'allie'), fit = all.filter(e => e.level <= lvl + 2 && e.level >= lvl - 7), foes = fit.length ? fit : [...all].sort((x, y) => y.level - x.level).slice(0, 5);
+  const res = Object.values(c.items).filter(i => (i.cat === 'ressource' || i.cat === 'nourriture' || i.cat === 'composant') && i.value > 0 && i.tier <= Math.min(3, 1 + Math.floor(lvl / 5))), crafts = c.recipes.filter(r => r.known && (r.profLevel ?? 0) <= 3 + lvl / 2 && c.items[r.out.id] && !c.items[r.out.id].loot && c.items[r.out.id].tier <= Math.min(4, 1 + Math.floor(lvl / 4)));
+  const seen = c.caves.filter(k => g.state.flags['visite:' + k.id]), known = c.settlements.filter(s => s.id !== place && (g.state.flags['visite:' + s.id] || s.id === 'gue')), taste = TASTE[npc] ?? ['prime', 'commande', 'ouvrage'];
+  const make = (id: string, kind: Kind, rng: Rng, period: 'jour' | 'quinzaine', k: number): QuestDef => {
+    const base = { id, kind: 'secondaire' as const, giver: npc, period }, pay = (p: number, gold: number) => ({ xp: 0, part: p * k, gold: Math.round(gold * k), rep: period === 'jour' ? 2 : 3 }), wage = 14 + lvl * 7;
+    if (kind === 'purge' && !seen.length) kind = 'prime'; if ((kind === 'livraison' || kind === 'ronde') && !known.length) kind = 'commande'; if (kind === 'ouvrage' && !crafts.length) kind = 'commande';
+    switch (kind) {
+      case 'prime': { const e = rng.pick(foes), n = rng.int(3, 6) + (e.level < 4 ? 2 : 0); return { ...base, name: `Prime : ${e.name}`, intro: `Les abords ${de} ne sont plus sûrs. Prime offerte pour chaque bête ou gredin en moins.`, progress: 'La prime attend toujours preneur.', outro: 'Beau travail. Voici la prime.', objectives: [{ type: 'kill', family: e.family, qty: n, text: `Éliminer : ${e.name} et semblables` }], rewards: pay(0.16, wage + n * e.level) }; }
+      case 'commande': { const it = rng.pick(res), n = Math.max(2, Math.min(24, Math.round(rng.range(22, 45) / Math.max(1, it.value)))); return { ...base, name: `Commande : ${it.name}`, intro: `On cherche ${a} de quoi remplir les réserves. Paiement à la livraison.`, progress: "La commande n'est pas complète.", outro: 'Tout y est. Merci bien.', objectives: [{ type: 'collect', id: it.id, qty: n, text: `Livrer : ${it.name}` }], rewards: pay(0.09, it.value * n * 0.9 + 10 + lvl * 2) }; }
+      case 'recolte': { const nd = rng.pick(Object.values(c.nodes).filter(q => q.drops[0] && q.minPower <= 1 && q.sprite !== 'indice' && !q.chest && Object.values(c.biomes).some(b => b.nodes.some(o => o.id === q.id)))), it = c.items[nd.drops[0].id], n = Math.min(20, it.stack, 8 + rng.int(0, 6)); return { ...base, name: `Corvée : ${it.name}`, intro: `Rien d'héroïque : il en faut ${n}, et vite. Cherche du côté : ${nd.name.toLowerCase()}.`, progress: 'Il en manque encore.', outro: 'Voilà qui est fait. Merci pour les bras.', objectives: [{ type: 'collect', id: it.id, qty: n, text: `Rapporter : ${it.name}` }], rewards: pay(0.08, it.value * n * 0.8 + 10 + lvl * 2) }; }
+      case 'ouvrage': { const r = rng.pick(crafts), it = c.items[r.out.id], n = Math.max(1, Math.min(8, Math.round(24 / Math.max(3, it.value)))) * r.out.qty; return { ...base, name: `Ouvrage : ${it.name}`, intro: `Un atelier ${de} veut savoir ce que valent tes mains. Fabrique, garde la pièce, touche la paie.`, progress: "L'ouvrage n'est pas fini.", outro: 'Du travail honnête. Voilà ton dû.', objectives: [{ type: 'craft', id: it.id, qty: n, text: `Fabriquer : ${it.name}` }], rewards: pay(0.11, it.value * n * 0.4 + 12 + lvl * 2) }; }
+      case 'livraison': { const s = rng.pick(known), who = rng.pick(Object.values(s.npcs)), N = c.npcs[who], it = rng.pick(res.filter(i => i.value >= 2)), n = Math.max(1, Math.min(10, Math.round(26 / it.value))); return { ...base, name: `Colis pour ${N.name}`, intro: `${N.name}, ${lieu(s.name, 'à')}, attend ceci depuis trois jours. Le dernier porteur attend encore plus longtemps, au fond d'un fossé.`, progress: `Le colis est pour ${N.name}, ${lieu(s.name, 'à')}.`, outro: 'Livré, compté, payé. On devrait toujours faire comme ça.', objectives: [{ type: 'livrer', npc: who, id: it.id, qty: n, text: `Remettre ${it.name} (${n}) à ${N.name}` }], rewards: pay(0.14, it.value * n + wage + s.ring * 40) }; }
+      case 'ronde': { const l = [...known].sort((x, y) => x.id.localeCompare(y.id)); const s1 = l.splice(rng.int(0, l.length - 1), 1)[0], s2 = l.length ? rng.pick(l) : null; return { ...base, ordered: true, name: s2 ? `Ronde : ${s1.name} et ${s2.name}` : `Ronde : ${s1.name}`, intro: "On paie quelqu'un pour passer, regarder, et revenir dire que tout va bien. C'est peu. C'est ce qui manque le plus.", progress: 'La ronde n\'est pas bouclée.', outro: 'Tout va bien, donc ? Parfait. Je paie surtout pour cette phrase.', objectives: [s1, s2].filter(q => !!q).map(q => ({ type: 'veille' as const, place: q!.id, from: 0, to: 24, text: `Passer ${lieu(q!.name, 'à')}` })), rewards: pay(s2 ? 0.16 : 0.1, wage * (s2 ? 1.4 : 0.9)) }; }
+      case 'purge': { const k0 = rng.pick(seen), n = rng.int(6, 10); return { ...base, name: `Nettoyage : ${k0.name}`, intro: `On entend du monde dans ce lieu : ${k0.name}. Trop de monde. Fais de la place.`, progress: 'Il en reste. On les entend.', outro: 'Le silence. Enfin, le bon.', objectives: [{ type: 'purge', place: k0.id, qty: n, text: `Vaincre des occupants : ${k0.name}` }], rewards: pay(0.2, wage * 1.5) }; }
+      case 'veillee': { const s = rng.pick([...known, ...c.settlements.filter(q => q.id === place)]); return { ...base, name: `Veillée : ${s.name}`, intro: "Quelqu'un doit rester debout cette nuit, entre dix heures et le chant du coq. Une présence suffit. Une lanterne aide.", progress: `Il faut être ${lieu(s.name, 'à')} la nuit, après vingt-deux heures.`, outro: "Rien ne s'est passé ? C'est exactement ce qu'on achetait.", objectives: [{ type: 'veille', place: s.id, from: 22, to: 5, text: `Veiller ${lieu(s.name, 'à')} (22 h à 5 h)` }], rewards: pay(0.12, wage) }; }
+      default: { const s = rng.pick([...known, ...c.settlements.filter(q => q.id === place)]), e = rng.pick(foes.filter(e => !e.projectileSpeed && (e.scale ?? 1) < 1.4).length ? foes.filter(e => !e.projectileSpeed && (e.scale ?? 1) < 1.4) : foes), n = rng.int(4, 6); return { ...base, name: `Embuscade : ${s.name}`, intro: `On les attend aux abords ${lieu(s.name, 'de')} : ${e.name} et compagnie. L'idée serait qu'ils te trouvent avant de trouver le bourg.`, progress: `Présente-toi ${lieu(s.name, 'à')} et tiens bon.`, outro: "Ils cherchaient des gens sans défense. Mauvaise adresse.", objectives: [{ type: 'assaut', place: s.id, foes: [{ id: e.id, qty: n }], qty: n, text: `Tenir les abords ${lieu(s.name, 'de')}` }], rewards: pay(0.22, wage * 1.6) }; }
+    }
+  };
+  const out: QuestDef[] = [], two = Math.floor((day - 1) / 2), week = Math.floor((day - 1) / 7), r1 = new Rng(strSeed(`${npc}:jour:${day}`, seed)), r2 = new Rng(strSeed(`${npc}:deux:${two}`, seed)), r3 = new Rng(strSeed(`${npc}:semaine:${week}`, seed));
+  out.push(make(`contrat:${npc}:j${day}`, rng1(r1, ['recolte', 'commande', 'veillee', 'livraison']), r1, 'jour', 0.7));
+  const pool = [...taste]; for (let k = 0; k < 3; k++) out.push(make(`contrat:${npc}:d${two}:${k}`, pool.splice(r2.int(0, pool.length - 1), 1)[0], r2, 'quinzaine', 1));
+  // chasse de la semaine : un maître ou un sous-boss d'un lieu déjà visité ; à défaut, une grande battue
+  const open = seen.filter(k => !k.reqItem); if (open.length) { const k0 = r3.pick(open), t = r3.pick([k0.boss, ...(k0.floors > 1 ? [k0.guard ?? k0.donjon?.guard ?? k0.boss] : [])]), e = c.enemies[t]; out.push({ id: `contrat:${npc}:s${week}`, kind: 'secondaire', giver: npc, period: 'semaine', name: `Chasse de la semaine : ${e.name}`, intro: `On le croyait parti pour de bon. On croit beaucoup de choses. ${k0.name} : il y est de nouveau, et la prime est sérieuse.`, progress: `Lieu : ${k0.name}. S'il a été vaincu récemment, il lui faut six jours pour revenir.`, outro: 'Encore toi. Tant mieux. À la semaine prochaine, sans doute.', objectives: [{ type: 'boss', id: t, text: `Vaincre ${e.name}` }], rewards: { xp: 0, part: 0.45, gold: 60 + lvl * 26, rep: 6, gear: [{ level: 0, rarity: 'rare' }] } }); }
+  else { const e = r3.pick(foes); out.push({ id: `contrat:${npc}:s${week}`, kind: 'secondaire', giver: npc, period: 'semaine', name: `Grande battue : ${e.name}`, intro: 'Une semaine, une seule espèce, et personne ne compte les heures.', progress: 'La battue continue.', outro: 'On dormira la fenêtre ouverte. Merci.', objectives: [{ type: 'kill', family: e.family, qty: 14, text: `Battue : ${e.name} et semblables` }], rewards: { xp: 0, part: 0.4, gold: 50 + lvl * 20, rep: 6, gear: [{ level: 0, rarity: 'rare' }] } }); }
+  for (const d of out) if (d.period === 'quinzaine' && r2.chance(0.3)) d.rewards.gear = [{ level: 0, rarity: 'magique' }];
   return out;
 }
+const rng1 = <T,>(r: Rng, l: T[]) => r.pick(l);
+/** Le registre garde les vingt dernières annonces remplies, pour que la sauvegarde ne grossisse pas sans fin. */
+export function pruneContracts(g: Sim) { const s = g.state, live = new Set(Object.values(g.priv.boards).flatMap(b => b.defs.map(d => d.id))), old = Object.values(s.quests).filter(q => q.contract && q.status === 'finie' && !live.has(q.id)); for (const q of old.slice(0, Math.max(0, old.length - 20))) delete s.quests[q.id]; }
 
 // ---------- Rangs ----------
 export const nextRank = (g: Sim): RankDef | null => [...g.content.ranks].sort((a, b) => a.rank - b.rank).find(r => r.rank > g.state.player.rank) ?? null;

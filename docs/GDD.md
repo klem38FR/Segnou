@@ -599,9 +599,9 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 | Boss | deux pièces rares au moins, dont une épique à partir du niveau 20 |
 | Coffre ancien (monde, grottes) | 1 pièce |
 | Paquetage abandonné (monde) | 0 ou 1 pièce |
-| Coffre ferré (donjons, 2 à 5 par étage) | 1 à 2 pièces magiques au moins |
+| Coffre ferré (bâtiments, 2 à 5 par étage) | 1 à 2 pièces magiques au moins |
 | Coffre du maître (scellé tant qu'il vit) | 2 à 3 pièces rares au moins |
-| Quêtes secondaires, contrats, assauts repoussés | une pièce magique ou rare selon le cas |
+| Quêtes, annonces, assauts repoussés | une pièce magique ou rare selon le cas |
 
 ## 9. Monde hybride
 
@@ -624,19 +624,50 @@ Le relief, les biomes et les ressources sont générés à partir d'une graine. 
 | Le Gouffre du Drac | 13 | 3 | 0.74 | 110 | Le Grand Drac |
 | Malebalme (Clé de Malebalme requise) | 16 | 3 | 0.94 | 345 | Sire Guigard le Creux |
 
+### Mise à l'échelle des instances
+
+Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste fixe pendant la visite. Aucun niveau n'est exigé. Règles : `src/core/scaling.ts`.
+
+- Occupants : niveau de l'instance, plus l'écart d'étage (3 au plus). Vie, dégâts, armure, expérience et or suivent des courbes de référence. Certains donjons ajoutent 1 ou 2 niveaux.
+- Butin et coffres : palier du niveau de l'instance.
+- Groupe de n joueurs : vie x(1 + 0,7 (n - 1)), dégâts x(1 + 0,1 (n - 1)), un quart d'occupants en plus par joueur. Le jeu étant solo, n vaut toujours 1 ; la formule est testée jusqu'à 4.
+- Hors instance, le monde garde ses niveaux : le danger croît avec la distance.
+
 ### Donjons
 
-Instances en bâtiment, à partir du niveau 20. Même principe que les grottes (étages, boss qui revient après 6 jours), mais des pièces, des portes et du mobilier. Le gardien d'étage tient l'escalier : il faut le vaincre pour monter. Entrer trop tôt est permis, avec un avertissement.
+Instances en bâtiment : pièces, portes, mobilier. Le gardien d'étage tient l'escalier : il faut le vaincre pour monter. Le maître revient après 6 jours. Chaque lieu a sa place dans l'histoire (voir `LORE.md`).
 
-| Donjon | Niveau | Étages | Gardien | Maître | Quête |
-|---|---|---|---|---|---|
-| Le Bastion Sans-Roi | 20 | 3 | Sergent du Bastion | Le Connétable Sans-Roi | La relève (Roland) |
-| L'Abbaye des Veilleurs | 23 | 3 | Chantre sans sommeil | L'Abbesse aux yeux ouverts | Laisser dormir (Clémence) |
-| Le Manoir de Haute-Brume | 26 | 3 | Majordome | Le Marquis de Haute-Brume | Refuser une invitation (Eudes) |
-| La Tour du Cartographe | 30 | 5 | Armure scellée | Le Cartographe | Une carte juste (Eudes) |
-| La Citadelle Creuse | 35 | 4 | Héraut de la Citadelle | Le Roi Creux | Le trône de personne (Ferréol) |
+| Lieu | Étages | Sous-boss | Maître | Quête |
+|---|---|---|---|---|
+| La Tour du Guet-Dormant | 2 | Le Guetteur | Le Borgne | Le guet qui dort |
+| Le Cellier aux Métiers | 1 | - | La Fileuse | Le fil noir |
+| Le Moulin Noyé | 1 | - | La Meunière | Le moulin noyé |
+| Le Bastion Sans-Roi | 3 | Sergent du Bastion | Le Connétable Sans-Roi | La relève |
+| L'Abbaye des Veilleurs | 3 | Chantre sans sommeil | L'Abbesse aux yeux ouverts | Laisser dormir |
+| Le Manoir de Haute-Brume | 3 | Majordome | Le Marquis de Haute-Brume | Refuser une invitation |
+| La Tour du Cartographe | 5 | Armure scellée | Le Cartographe | Une carte juste |
+| La Citadelle Creuse | 4 | Héraut de la Citadelle | Le Roi Creux | Le trône de personne |
 
-Éclats de rune et souffles anciens ne tombent que là : ils donnent les lingots runiques et des anciens, donc les paliers 5 et 6 de la forge.
+Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion (Mine Sourde), la Tire-Laine (Coupe-Jarrets), le Sacristain (Prieuré), le Drac borgne (Gouffre), le Sénéchal (Malebalme).
+
+Éclats de rune et souffles anciens viennent des cinq grands donjons : ils donnent les lingots runiques et des anciens, donc les paliers 5 et 6 de la forge.
+
+### Quêtes
+
+- **Histoire** : 26 quêtes en cinq actes, sans niveau exigé. Récompense en part du niveau en cours.
+- **Uniques** : 28 quêtes, dont deux qui dépendent d'une décision.
+- **Annonces** : cinq panneaux, chacun avec ses préférences. Une corvée du jour, trois contrats renouvelés tous les deux jours, une chasse de la semaine (maître ou sous-boss d'un lieu déjà visité). Six annonces en cours au plus.
+
+| Objectif | Ce qu'on fait |
+|---|---|
+| Rapporter, fabriquer, bâtir | possession à la remise, ouvrage, construction |
+| Vaincre, purger | une famille dans le monde, ou les occupants d'une instance |
+| Maître ou sous-boss | un combat nommé |
+| Parler, livrer | un personnage répond ; l'objet quitte le sac en main propre |
+| Veiller, passer | être sur place à certaines heures, ou simplement passer |
+| Assaut | tenir un lieu contre une vague de son niveau ; fuir remet la vague à zéro |
+| Indice | examiner un objet dans une instance |
+| Rang, niveau | progression du domaine |
 
 ## 10. Interface et commandes
 

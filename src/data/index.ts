@@ -3,6 +3,7 @@ import { items as baseItems } from './items';
 import { baseRecipes } from './recipes';
 import { completeWeapons } from './weapons';
 import { alignGear, completeGear, toolReq } from './gear';
+import { REWORK, story } from './story';
 import { dungeons } from './dungeons';
 import { powers, UNIQUE_POWERS } from './powers';
 for (const u of Object.values(uniques)) u.powers = UNIQUE_POWERS[u.id];
@@ -30,8 +31,10 @@ alignGear(items);
 for (const d of Object.values(items)) if (d.tool && !d.req) { const q = toolReq(d.tool.kind, d.tool.power); if (q) d.req = q; }
 /** Toute créature sauvage peut porter quelque chose : un voyageur est passé par là. */
 for (const e of Object.values(enemies)) if (e.family !== 'allie') e.gearChance = Math.max(e.gearChance, e.ai === 'fuyard' ? 0.012 : 0.04);
+for (const id in REWORK) { const { part, ...x } = REWORK[id], q = quests[id]; Object.assign(q, x); if (part) { q.rewards.part = part; q.rewards.xp = 0; delete q.reqLevel; } }
+for (const q of story) { quests[q.id] = q; (npcs[q.giver].quests ??= []).push(q.id); }
 /** Les quêtes secondaires d'un certain niveau offrent aussi une pièce d'équipement. */
-for (const q of Object.values(quests)) if (q.kind === 'secondaire' && (q.reqLevel ?? 0) >= 3 && !q.rewards.gear && !q.rewards.unique) q.rewards.gear = [{ level: q.reqLevel! + 1, rarity: 'magique' }];
+for (const q of Object.values(quests)) if (q.kind === 'secondaire' && (q.reqLevel ?? 0) >= 3 && !q.rewards.gear && !q.rewards.unique) q.rewards.gear = [{ level: 0, rarity: 'magique' }];
 /** Chaque atelier (hors feux) offre un rangement ; ses matériaux servent aussi à fabriquer. */
 for (const b of Object.values(builds)) if (b.station && b.sprite !== 'campfire' && !b.storage) b.storage = 12;
 export const CONTENT: Content = { items, recipes, nodes, biomes, builds, crops, start, weapons, specs, classes, skills, profs, enemies, affixes, powers, uniques, settlements, npcs, quests, caves: [...caves, ...dungeons], ranks, raids, villagerNames, tips, intro };

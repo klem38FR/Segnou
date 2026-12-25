@@ -28,6 +28,7 @@ export function drawNode(c: Ctx, s: NodeSprite, variant: number, season: SeasonI
   if (spent) {
     if (TREES.has(s) || s === 'stump') return stump(c, s === 'birch' ? '#d9d2c0' : s === 'pine' ? '#6a4530' : '#7a5538', shadow);
     if (MINERAL[s] || s === 'crystal' || s === 'claypit') { const m = s === 'claypit' ? '#a5714a' : s === 'crystal' ? '#6fb0bd' : MINERAL[s]!.stone; for (const [x, y, k] of [[-0.2, -0.04, 0.1], [0.05, 0.02, 0.12], [0.24, -0.08, 0.07]]) blob(c, [x - k, y, x - k * 0.5, y - k * 1.1, x + k * 0.6, y - k, x + k, y], shade(T(m), -0.12), 0.8); return; }
+    if (s === 'indice') { shadow(0.3); poly(c, [-0.14, 0, -0.07, -0.5, 0.07, -0.5, 0.14, 0], '#5d3f2a'); poly(c, [-0.32, -0.52, 0.32, -0.52, 0.26, -0.74, -0.26, -0.74], '#7a5232'); return; }
     if (s === 'chestloot') return lootChest(c, true, shadow, tint);
     if (s === 'bush' || s === 'berrybush') { shadow(0.3); for (let i = 0; i < 6; i++) limb(c, [0, 0, -0.1 + i * 0.04, -0.14, -0.25 + i * 0.1, -0.26 - (i % 3) * 0.05], 0.035, '#6b4c35', 0.7); return; }
     if (s === 'fishspot' || s === 'web' || s === 'bonepile' || s === 'driftwood') return;
@@ -61,6 +62,7 @@ export function drawNode(c: Ctx, s: NodeSprite, variant: number, season: SeasonI
     case 'driftwood': { shadow(0.45, 0.1); limb(c, [-0.4, -0.06, 0, -0.16, 0.4, -0.05], 0.13, T('#a8987e')); limb(c, [0.05, -0.12, 0.2, -0.25, 0.3, -0.34], 0.07, T('#a8987e')); ln(c, [-0.32, -0.09, 0, -0.16, 0.3, -0.08], 0.022, '#7b6c57'); return; }
     case 'bonepile': { shadow(0.36); for (const p of [[-0.3, -0.04, 0.2, -0.16], [-0.18, -0.2, 0.28, -0.02], [-0.05, 0, 0.1, -0.26]]) { limb(c, p, 0.05, DYE.os, 0.9); for (const i of [0, 2]) ell(c, p[i], p[i + 1], 0.045, 0.04, DYE.os, 0.7); } ell(c, 0.05, -0.2, 0.14, 0.13, DYE.os); box(c, -0.01, -0.12, 0.12, 0.08, DYE.os, 0.7, 0.02); for (const x of [0, 0.1]) ell(c, x, -0.2, 0.033, 0.04, INK, 0); return; }
     case 'chestloot': lootChest(c, false, shadow, tint); return;
+    case 'indice': { const k = tint ?? '#c8b27a'; shadow(0.3); poly(c, [-0.14, 0, -0.07, -0.5, 0.07, -0.5, 0.14, 0], '#5d3f2a'); poly(c, [-0.32, -0.52, 0.32, -0.52, 0.26, -0.74, -0.26, -0.74], '#7a5232'); poly(c, [-0.22, -0.56, 0.22, -0.56, 0.19, -0.86, -0.19, -0.86], k); for (const y of [-0.64, -0.71, -0.78]) ln(c, [-0.13, y, 0.12, y], 0.022, shade(k, k > '#8' ? -0.45 : 0.6)); ell(c, 0.15, -0.6, 0.05, 0.05, DYE.garance, 0.6); return; }
     case 'web': { c.save(); c.translate(0, -0.35); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2; ln(c, [0, 0, Math.cos(a) * 0.48, Math.sin(a) * 0.42], 0.022, 'rgba(236,236,228,.85)'); } for (const k of [0.15, 0.28, 0.4]) { const p: number[] = []; for (let i = 0; i <= 8; i++) { const a = i * TAU / 8 + 0.2; p.push(Math.cos(a) * k, Math.sin(a) * k * 0.88); } for (let i = 0; i < 8; i++) ln(c, [p[i * 2], p[i * 2 + 1], (p[i * 2] + p[i * 2 + 2]) * 0.42, (p[i * 2 + 1] + p[i * 2 + 3]) * 0.42, p[i * 2 + 2], p[i * 2 + 3]], 0.018, 'rgba(236,236,228,.8)'); } ell(c, 0.1, 0.07, 0.07, 0.1, '#ded9cc', 0.7, 0.5); c.restore(); return; }
     case 'fishspot': return; // animé, voir drawFishSpot
   }
@@ -115,4 +117,4 @@ export function drawPortal(c: Ctx, kind: 'cave' | 'sortie' | 'descente', t: numb
   else clipped(c, p, () => { c.fillStyle = '#1b1318'; c.fillRect(-0.5, -1.1, 1, 1.2); c.fillStyle = '#33262a'; c.fillRect(-0.5, -0.1, 1, 0.2); });
   c.beginPath(); p(); ink(c, 1.2); limb(c, [-0.5, 0.05, -0.5, -0.95], 0.11, '#6d4a33'); limb(c, [0.5, 0.05, 0.5, -0.95], 0.11, '#6d4a33'); limb(c, [-0.62, -1, 0.62, -1], 0.13, '#7a5438');
 }
-export const ALL_NODES: NodeSprite[] = ['oak', 'pine', 'birch', 'deadtree', 'bush', 'berrybush', 'rock', 'ironrock', 'copperrock', 'coalrock', 'silverrock', 'goldrock', 'crystal', 'claypit', 'reeds', 'flax', 'herb', 'flower', 'mushroom', 'fishspot', 'stump', 'driftwood', 'saltrock', 'bonepile', 'chestloot', 'web'];
+export const ALL_NODES: NodeSprite[] = ['oak', 'pine', 'birch', 'deadtree', 'bush', 'berrybush', 'rock', 'ironrock', 'copperrock', 'coalrock', 'silverrock', 'goldrock', 'crystal', 'claypit', 'reeds', 'flax', 'herb', 'flower', 'mushroom', 'fishspot', 'stump', 'driftwood', 'saltrock', 'bonepile', 'chestloot', 'web', 'indice'];

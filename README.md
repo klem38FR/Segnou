@@ -6,7 +6,8 @@ JRPG médiéval de survie PvE, en 2D vue de dessus, solo, jouable dans un naviga
 
 - Combat en temps réel avec pause active.
 - Monde hybride : nature et grottes générées, villes et quêtes faites main.
-- Cinq donjons en bâtiment pour les niveaux 20 à 35 : gardien par étage, maître, coffres scellés.
+- Une histoire en cinq actes (26 quêtes), 28 quêtes uniques, des décisions, et des annonces du jour, de deux jours et de la semaine.
+- 14 instances (grottes, tours, donjons) qui prennent le niveau du joueur : sous-boss, maître, coffres scellés.
 - 600 objets sur sept paliers, trois lignées d'armure, cinq raretés, bonus et capacités actives ou passives.
 - Départ avec un simple couteau, arme de prédilection à la première quête parmi 15 (16 familles en tout), puis deux spécialisations parmi 8 (niveaux 3 et 10) qui forment l'une des 28 classes. Pratiques qui progressent par l'usage.
 - Domaine à développer : ateliers, cultures, villageois, défenses et raids.
@@ -45,7 +46,7 @@ src/main.ts          point d'entrée
 src/index.html       page modèle
 tests/               tests automatisés
 docs/                documentation
-.claude/agents/      fiches des cinq agents
+.claude/agents/      fiches des six agents
 build.mjs            assemblage en un seul fichier
 ```
 
@@ -60,12 +61,13 @@ build.mjs            assemblage en un seul fichier
 
 ## L'équipe d'agents
 
-Cinq agents pour Claude Code, un par pôle et la QA :
+Six agents pour Claude Code, un par pôle, le lore et la QA :
 
 | Agent | Métiers | Dossiers |
 |---|---|---|
 | `production` | Production Director, Producer | `docs/PRODUCTION.md`, `README.md`, `.claude/agents/` |
-| `design` | Creative/Game Director, Game Designer, Level Designer, Narrative Designer, UX/UI Designer | `src/data/`, GDD, narration |
+| `design` | Creative/Game Director, Game Designer, Level Designer, UX/UI Designer | `src/data/`, GDD |
+| `lore` | Lore Master, Quest Designer, Dialogue Writer | `docs/LORE.md`, narration, `story.ts`, `quests.ts` |
 | `image-son` | Art Director, artistes 2D et 3D, animation et effets, Technical Artist, audio | `src/render/`, `src/audio/`, direction artistique |
 | `technologie` | Technical Director, programmeurs gameplay, moteur, IA, outils et interface (réseau hors périmètre) | `src/core/`, `src/sim/`, `src/ui/`, `src/main.ts`, build, architecture |
 | `qa` | Lead QA, QA Tester | `tests/`, `docs/PLAN_QA.md` |

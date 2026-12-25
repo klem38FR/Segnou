@@ -39,4 +39,13 @@ export const nodes = byId<NodeDef>([
   N('coffre_ferre', 'Coffre ferré', 'chestloot', null, 0, 10, 'potion_soin:1-3@60 potion_mana:1-2@40 eclat_rune:1-3@60 lingot_acier:1-2@40 gemme:1@25', 'cueillette', 40, 12, true, { tint: '#5c6b7a', chest: { gear: [1, 2], rarity: 'magique', luck: 0.06 } }),
   N('coffre_maitre', 'Coffre du maître des lieux', 'chestloot', null, 0, 10, 'eclat_rune:3-6 ame_ancienne:1-2@70 lingot_or:1-3 gemme:1-2', 'cueillette', 150, 6, true, { tint: '#8a2f2c', chest: { gear: [2, 3], rarity: 'rare', luck: 0.1, sealed: true } }),
   N('depouille', "Paquetage abandonné", 'bonepile', null, 0, 10, 'corde:1-2@50 bandage:1@40 torche:1@40 viande_sechee:1@30 fleche:3-8@30', 'cueillette', 8, 10, false, { chest: { gear: [0, 1], rarity: 'commun', luck: 0 } }),
+  // ----- Indices de quête : ils se remettent en place après une demi-journée -----
+  N('ordre_garde', "Ordre de garde", 'indice', null, 0, 10, 'essence:1@25', 'cueillette', 12, 0.5, true, { tint: '#c8b27a' }),
+  N('bobine_noire', "Bobine de fil noir", 'indice', null, 0, 10, 'essence:1@25', 'cueillette', 12, 0.5, true, { tint: '#2f2a36' }),
+  N('sac_farine', "Sac de farine moulue sous l'eau", 'indice', null, 0, 10, 'essence:1@25', 'cueillette', 12, 0.5, true, { tint: '#d8d2c0' }),
+  N('banniere_passee', "Bannière passée", 'indice', null, 0, 10, 'essence:1@25', 'cueillette', 12, 0.5, true, { tint: '#8a2f2c' }),
+  N('veilleuse', "Veilleuse", 'indice', null, 0, 10, 'essence:1@25', 'cueillette', 12, 0.5, true, { tint: '#e0c878' }),
+  N('portrait', "Portrait attablé", 'indice', null, 0, 10, 'essence:1@25', 'cueillette', 12, 0.5, true, { tint: '#7a4a5a' }),
+  N('instrument', "Instrument de mesure", 'indice', null, 0, 10, 'essence:1@25', 'cueillette', 12, 0.5, true, { tint: '#5a8ac0' }),
+  N('plaque_noms', "Plaque de noms", 'indice', null, 0, 10, 'essence:1@25', 'cueillette', 12, 0.5, true, { tint: '#a88ac0' }),
 ]);

@@ -16,10 +16,13 @@ Le joueur arrive là, serf en fuite, et allume un feu.
 
 ## Arc
 
-1. **S'installer** (q01 à q04). Survivre, se faire un nom au Gué-Perdu, trouver un collier de Malebalme au cou d'une ourse.
-2. **Comprendre** (q05 à q07). La mine paie encore ses morts, un brigand taxe avec le sceau volé, une vieille servante reconnaît l'encoche.
-3. **Défaire** (q08 à q10). Reprendre la charte, puis le cœur qui dégèle la porte, puis donner congé à Guigard.
-4. **Tenir** (q11). Le boss final n'est pas la fin : il faut encore que des gens vivent chez toi. Le titre s'écrit au registre de Mahaut, là où tout a commencé.
+Cinq actes. Détail, serments, chronologie et tableaux de quêtes : `LORE.md`.
+
+1. **S'installer.** Survivre, se faire un nom, trouver un collier de Malebalme au cou d'une ourse et un ordre de garde signé hier.
+2. **Comprendre.** Le linceul inachevé, la mine qui paie ses morts, le sceau volé, le moulin noyé : d'autres que Guigard retiennent.
+3. **Défaire.** Reprendre la charte, dégeler la porte, apprendre qui il était, puis lui donner congé.
+4. **Tenir.** Le titre s'écrit au registre de Mahaut, là où tout a commencé.
+5. **Les cinq serments.** La formule de l'Abbé venait d'ailleurs. Cinq maîtres, cinq clous, et une dernière nuit au Gué-Perdu.
 
 ## Personnages
 
@@ -99,42 +102,6 @@ Trois maisons, un poêle, et le vent. Après, il n'y a plus que Malebalme.
 - Une voix par personnage : Gontran compte ses mots, Firmin crie, Ysolde vouvoie et ironise, Ulric parle au vent, Ferréol n'entend rien.
 - Le narrateur et les villageois tutoient. Les notables vouvoient.
 - Pas de faux patois, pas de cadratin, pas d'explication que le décor donne déjà.
-
-## Quêtes principales
-
-| Id | Quête | Donneur | Niveau | Objectifs | Récompenses |
-|---|---|---|---|---|---|
-| q01 | Un feu à soi | Mahaut | 1 | Fabriquer une hache de pierre (panneau Artisanat, touche O) ; Fabriquer une pioche de pierre ; Construire un feu de camp (panneau Construction, touche B) ; Construire une paillasse pour dormir | 60 XP, 10 or, 2 Torche, 2 Bandage |
-| q02 | L'autre fumée | Mahaut | 1 | Trouver le comptoir du Gué-Perdu, à l'est ; Parler à Mahaut, l'intendante | 50 XP, 15 or, 2 Pain de campagne, 4 Graine de navet |
-| q03 | Faire ses preuves | Mahaut | 1 | Construire un établi ; Construire un coffre ; Tuer 3 loups | 130 XP, 30 or, 3 Outre d'eau, 20 Flèche |
-| q04 | La Balme aux Renards | Mahaut | 2 | Trouver la Balme aux Renards ; Vaincre Vieille-Griffe | 230 XP, 50 or, 2 Potion de soin, 4 Lingot de cuivre |
-| q05 | Une place au marché | Mahaut puis Dame Ysolde | 3 | Atteindre le rang de Tenancier ; Se rendre à Tisseranges ; Parler à Dame Ysolde | 280 XP, 70 or, 4 Toile de lin |
-| q06 | Les comptes de la Mine Sourde | Dame Ysolde | 4 | Vaincre le Contremaître de la Mine Sourde ; Rapporter le registre | 750 XP, 120 or, 6 Lingot de fer, recette : Lingot d'acier |
-| q07 | La main courte | Dame Ysolde puis Aldegonde | 7 | Vaincre Gaspard Main-Courte ; Reprendre le sceau de Malebalme ; Montrer le sceau à Aldegonde, au Col-Transi | 1300 XP, 200 or, 4 Potion de soin, « Écu des Communs » |
-| q08 | Le serment et la charte | Aldegonde | 9 | Vaincre l'Abbé sans visage ; Rapporter la charte de Malebalme | 2400 XP, 300 or, 2 Potion de soin forte, 2 Philtre des frimas |
-| q09 | Le cœur de l'eau | Aldegonde | 12 | Vaincre le Grand Drac ; Rapporter le Cœur du Grand Drac | 3600 XP, 400 or, 1 Clé de Malebalme, 6 Lingot d'acier |
-| q10 | Donner congé | Aldegonde | 14 | Entrer dans Malebalme ; Vaincre Sire Guigard le Creux | 5000 XP, 600 or, « Anneau de la Promesse » |
-| q11 | Sègnou | Mahaut | 1 | Dresser une bannière sur ton domaine ; Atteindre le rang de Sègnou | 3000 XP, 1000 or, 3 Festin seigneurial |
-
-`q01` et `q02` s'activent seules. `q01` se conclut sans remise, `q02` se remet à Mahaut.
-
-## Quêtes secondaires
-
-| Id | Quête | Donneur | Niveau | Objectifs | Récompenses |
-|---|---|---|---|---|---|
-| s01 | Confiture sans témoin | Barnabé | 1 | Apporter 12 poignées de baies ; Apporter 5 champignons | 70 XP, 30 or, 3 Graine de courge, 3 Graine de chou |
-| s02 | Le rôti du Pied-Sec | Odile | 1 | Apporter 5 viandes rôties | 80 XP, 35 or, 3 Bière d'orge, 1 Tomme de garde |
-| s03 | Du cuivre, sans discours | Gontran | 1 | Construire un fourneau ; Apporter 4 lingots de cuivre | 140 XP, 60 or, 1 Pioche de cuivre |
-| s04 | Quarante-deux fils | Maître Anselme | 3 | Apporter 6 toiles de lin | 260 XP, 90 or, recette : Étoffe fine |
-| s05 | La main verte | Bertrade | 2 | Préparer 2 parcelles ; Cuire 3 pains de campagne | 300 XP, 60 or, 4 Graine de courge, 6 Graine de chou, 6 Graine de lin |
-| s06 | Deux doigts de justice | Capitaine Roland | 4 | Mettre hors de nuire 8 brigands | 420 XP, 100 or, « Tranche-Dîme » |
-| s07 | Les lits pleins | Sœur Clémence | 3 | Apporter 10 herbes à plaies ; Apporter 6 fleurs de lune | 280 XP, 50 or, 2 Potion de soin, recette : Potion de soin forte |
-| s08 | La troisième barque | Vieux Nestor | 4 | Apporter 8 poissons ; Tuer 2 dracs des eaux | 700 XP, 90 or, « Bottes du Passeur » |
-| s09 | Ce qui tisse mal | Guenièvre la Grise | 4 | Tuer 8 araignées ; Apporter 4 glandes à venin | 420 XP, 80 or, 4 Antidote, « La Chandelle Têtue » |
-| s10 | La paie du fond | Thibaud | 5 | Livrer 15 houilles ; Livrer 12 minerais de fer | 520 XP, 160 or, 1 Pioche de fer |
-| s11 | Encre de regret | Eudes | 8 | Apporter 6 essences spectrales ; Rendre 10 morts au repos | 1100 XP, 150 or, « Note de Marge » |
-| s12 | Personne leur a dit | Ulric | 10 | Apaiser 8 loups spectraux ; Tuer 2 ours | 1600 XP, 180 or, « Murmure », recette : Arc en cœur de chêne |
-| s13 | La couleur entre cerise et paille | Maître Ferréol | 9 | Forger une épée d'acier | 1400 XP, 200 or, 3 Lingot d'acier, recette : Plastron d'acier |
 
 ## Objets uniques
 
