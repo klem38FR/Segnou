@@ -1,7 +1,7 @@
 /** Statistiques dérivées, expérience, pratiques, attributs et compétences apprises. */
 import type { EquipSlot, PowerDef, AttrKey, Derived, ItemDef, ItemStack, ModKey, ProfId, Result, StatMods } from '../core/types';
 import { SKILL_POINTS } from '../core/types';
-import { activityXp, xpFor } from '../core/xp';
+import { activityXp, profXpFor, xpFor } from '../core/xp';
 import { baseMult } from '../core/rarity';
 import { plus } from '../core/skills';
 import type { Sim } from './game';
@@ -10,10 +10,9 @@ import { announce, classOf, treeActive } from './progress';
 export const ATTRS: AttrKey[] = ['str', 'dex', 'int', 'vit', 'spi'];
 export const MODS: ModKey[] = ['str', 'dex', 'int', 'vit', 'spi', 'hpMax', 'staMax', 'manaMax', 'hpRegen', 'staRegen', 'manaRegen', 'armor', 'resFeu', 'resGivre', 'resPoison', 'letalite', 'penPct', 'penMagPct', 'dmgFlat', 'dmgPct', 'meleePct', 'rangedPct', 'spellPct', 'critPct', 'critDmgPct', 'atkSpeedPct', 'cdrPct', 'moveSpeedPct', 'dodgePct', 'blockPct', 'lifestealPct', 'harvestPct', 'craftQualityPct', 'carry', 'xpPct', 'goldPct', 'pricePct', 'feuPct', 'givrePct', 'poisonPct', 'sacrePct', 'epines', 'invocPct', 'soinPct', 'warmth', 'hungerPct', 'thirstPct'];
 export const LEVEL_MAX = 60, PROF_MAX = 30;
-export { xpFor } from '../core/xp';
+export { profXpFor, xpFor } from '../core/xp';
 /** Gain d'une activité, à la hauteur du niveau du joueur. */
 export const gainActivity = (g: Sim, base: number, own = 1, x?: number, y?: number) => { if (base > 0) gainXp(g, activityXp(base, own, g.state.player.level), x, y); };
-export const profXpFor = (lvl: number) => Math.round(22 * Math.pow(Math.max(1, lvl), 1.45));
 
 export const num = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 export function addMods(acc: Record<ModKey, number>, m: StatMods | undefined, k = 1) { if (m) for (const key in m) acc[key as ModKey] += num(m[key as ModKey]) * k; }

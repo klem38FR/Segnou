@@ -102,6 +102,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var scaledFoeXp = (xp, own, level) => Math.max(1, Math.round(xp * foeXp(level) / foeXp(own)));
   var gesturesPerLevel = (l) => 12 + 1.6 * (l - 1);
   var activityXp = (base, own, level) => Math.max(1, Math.round(base / (5 * (1 + 0.6 * (own - 1))) * (gainFor(Math.max(1, level)) / gesturesPerLevel(Math.max(1, level)))));
+  var PROF_BASE = 20;
+  var PROF_STEP = 12;
+  var profXpFor = (n3) => {
+    const l = Math.max(1, n3);
+    return PROF_BASE + PROF_STEP * l * (l - 1) / 2;
+  };
 
   // src/data/util.ts
   function costs(s) {
@@ -6172,7 +6178,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var gainActivity = (g2, base, own = 1, x, y) => {
     if (base > 0) gainXp(g2, activityXp(base, own, g2.state.player.level), x, y);
   };
-  var profXpFor = (lvl) => Math.round(22 * Math.pow(Math.max(1, lvl), 1.45));
   var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
   function addMods(acc2, m, k = 1) {
     if (m) for (const key in m) acc2[key] += num(m[key]) * k;
@@ -8940,6 +8945,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         p.specs = [];
         p.mastery = {};
         p.auras = [];
+      }
+      for (const q of Object.values(p.profs)) {
+        const n3 = profXpFor(q.level);
+        if (q.next !== n3) {
+          q.xp = Math.floor(q.xp / Math.max(1, q.next) * n3);
+          q.next = n3;
+        }
       }
       if (p.xpNext !== xpFor(p.level)) {
         p.xp = Math.floor(p.xp / Math.max(1, p.xpNext) * xpFor(p.level));

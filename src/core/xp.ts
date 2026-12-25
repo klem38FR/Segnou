@@ -18,3 +18,6 @@ export const scaledFoeXp = (xp: number, own: number, level: number) => Math.max(
 const gesturesPerLevel = (l: number) => 12 + 1.6 * (l - 1);
 /** Récolte, fabrication, construction, culture, découverte. « base » est la valeur écrite dans les données, « own » le niveau de l'activité : 5 vaut un geste simple au niveau 1, 62 au niveau 20. */
 export const activityXp = (base: number, own: number, level: number) => Math.max(1, Math.round((base / (5 * (1 + 0.6 * (own - 1)))) * (gainFor(Math.max(1, level)) / gesturesPerLevel(Math.max(1, level)))));
+/** Pratiques (forge, minage, mêlée...) : même formule que le niveau général, plus faible. U(1) = 20, puis U(n+1) = U(n) + 12 n. */
+export const PROF_BASE = 20, PROF_STEP = 12;
+export const profXpFor = (n: number) => { const l = Math.max(1, n); return PROF_BASE + (PROF_STEP * l * (l - 1)) / 2; };
