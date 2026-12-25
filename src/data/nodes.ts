@@ -36,8 +36,8 @@ export const nodes = byId<NodeDef>([
   N('tas_os', "Tas d'os", 'bonepile', null, 0, 10, 'os:2-4', 'cueillette', 2, 4, false),
   N('toiles', "Toiles d'araignée", 'web', null, 0, 10, 'soie:1-3', 'cueillette', 4, 4, false),
   N('coffre_ancien', 'Coffre oublié', 'chestloot', null, 0, 10, 'potion_soin:1-2@50 torche:1-3@40 clous:4-10@40 corde:1-2@40 lingot_cuivre:1-2@30 lingot_fer:1@15 gemme:1@6 anneau_cuivre:1@8', 'cueillette', 10, 12, true, { chest: { gear: [1, 1], rarity: 'commun', luck: 0.1 } }),
-  N('coffre_ferre', 'Coffre ferré', 'chestloot', null, 0, 10, 'potion_soin:1-3@60 potion_mana:1-2@40 eclat_rune:1-3@60 lingot_acier:1-2@40 gemme:1@25', 'cueillette', 40, 12, true, { tint: '#5c6b7a', chest: { gear: [1, 2], rarity: 'magique', luck: 0.06 } }),
-  N('coffre_maitre', 'Coffre du maître des lieux', 'chestloot', null, 0, 10, 'eclat_rune:3-6 ame_ancienne:1-2@70 lingot_or:1-3 gemme:1-2', 'cueillette', 150, 6, true, { tint: '#8a2f2c', chest: { gear: [2, 3], rarity: 'rare', luck: 0.1, sealed: true } }),
+  N('coffre_ferre', 'Coffre ferré', 'chestloot', null, 0, 10, 'potion_soin:1-3@60 potion_mana:1-2@40 eclat_rune:1-3@60 lingot_acier:1-2@40 gemme:1@25', 'cueillette', 20, 12, true, { tint: '#5c6b7a', chest: { gear: [1, 2], rarity: 'magique', luck: 0.06 } }),
+  N('coffre_maitre', 'Coffre du maître des lieux', 'chestloot', null, 0, 10, 'eclat_rune:3-6 ame_ancienne:1-2@70 lingot_or:1-3 gemme:1-2', 'cueillette', 80, 6, true, { tint: '#8a2f2c', chest: { gear: [2, 3], rarity: 'rare', luck: 0.1, sealed: true } }),
   N('depouille', "Paquetage abandonné", 'bonepile', null, 0, 10, 'corde:1-2@50 bandage:1@40 torche:1@40 viande_sechee:1@30 fleche:3-8@30', 'cueillette', 8, 10, false, { chest: { gear: [0, 1], rarity: 'commun', luck: 0 } }),
   // ----- Indices de quête : ils se remettent en place après une demi-journée -----
   N('ordre_garde', "Ordre de garde", 'indice', null, 0, 10, 'essence:1@25', 'cueillette', 12, 0.5, true, { tint: '#c8b27a' }),

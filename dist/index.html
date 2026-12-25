@@ -88,6 +88,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 <script>
 "use strict";
 (() => {
+  // src/core/xp.ts
+  var XP_BASE = 60;
+  var XP_STEP = 100;
+  var xpFor = (n3) => XP_BASE + XP_STEP * (Math.max(1, n3) - 1);
+  var foesPerLevel = (l) => 12 + 0.35 * l;
+  var foeXp = (l) => xpFor(l) / foesPerLevel(l);
+  var scaledFoeXp = (xp, own, level) => Math.max(1, Math.round(xp * foeXp(level) / foeXp(own)));
+  var activityXp = (base, own, level) => Math.max(1, Math.round(base * (1 + 0.18 * (Math.max(level, own) - 1)) / (1 + 0.18 * (own - 1))));
+
   // src/data/util.ts
   function costs(s) {
     return s.trim().split(/\s+/).filter(Boolean).map((p) => {
@@ -1330,8 +1339,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     N3("tas_os", "Tas d'os", "bonepile", null, 0, 10, "os:2-4", "cueillette", 2, 4, false),
     N3("toiles", "Toiles d'araignée", "web", null, 0, 10, "soie:1-3", "cueillette", 4, 4, false),
     N3("coffre_ancien", "Coffre oublié", "chestloot", null, 0, 10, "potion_soin:1-2@50 torche:1-3@40 clous:4-10@40 corde:1-2@40 lingot_cuivre:1-2@30 lingot_fer:1@15 gemme:1@6 anneau_cuivre:1@8", "cueillette", 10, 12, true, { chest: { gear: [1, 1], rarity: "commun", luck: 0.1 } }),
-    N3("coffre_ferre", "Coffre ferré", "chestloot", null, 0, 10, "potion_soin:1-3@60 potion_mana:1-2@40 eclat_rune:1-3@60 lingot_acier:1-2@40 gemme:1@25", "cueillette", 40, 12, true, { tint: "#5c6b7a", chest: { gear: [1, 2], rarity: "magique", luck: 0.06 } }),
-    N3("coffre_maitre", "Coffre du maître des lieux", "chestloot", null, 0, 10, "eclat_rune:3-6 ame_ancienne:1-2@70 lingot_or:1-3 gemme:1-2", "cueillette", 150, 6, true, { tint: "#8a2f2c", chest: { gear: [2, 3], rarity: "rare", luck: 0.1, sealed: true } }),
+    N3("coffre_ferre", "Coffre ferré", "chestloot", null, 0, 10, "potion_soin:1-3@60 potion_mana:1-2@40 eclat_rune:1-3@60 lingot_acier:1-2@40 gemme:1@25", "cueillette", 20, 12, true, { tint: "#5c6b7a", chest: { gear: [1, 2], rarity: "magique", luck: 0.06 } }),
+    N3("coffre_maitre", "Coffre du maître des lieux", "chestloot", null, 0, 10, "eclat_rune:3-6 ame_ancienne:1-2@70 lingot_or:1-3 gemme:1-2", "cueillette", 80, 6, true, { tint: "#8a2f2c", chest: { gear: [2, 3], rarity: "rare", luck: 0.1, sealed: true } }),
     N3("depouille", "Paquetage abandonné", "bonepile", null, 0, 10, "corde:1-2@50 bandage:1@40 torche:1@40 viande_sechee:1@30 fleche:3-8@30", "cueillette", 8, 10, false, { chest: { gear: [0, 1], rarity: "commun", luck: 0 } }),
     // ----- Indices de quête : ils se remettent en place après une demi-journée -----
     N3("ordre_garde", "Ordre de garde", "indice", null, 0, 10, "essence:1@25", "cueillette", 12, 0.5, true, { tint: "#c8b27a" }),
@@ -3057,6 +3066,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     quests[q.id] = q;
     (npcs[q.giver].quests ??= []).push(q.id);
   }
+  var before = (l) => 60 * Math.pow(l, 1.55);
+  for (const e of Object.values(enemies)) if (e.xp > 0) e.xp = Math.max(1, Math.round(e.xp / before(e.level) * 20 * foeXp(e.level)));
+  for (const q of Object.values(quests)) if (q.rewards.xp > 0 && q.id !== "q01" && q.id !== "q02") {
+    q.rewards.part = Math.round(Math.max(0.3, Math.min(0.9, q.rewards.xp / before(q.reqLevel ?? 2))) * 20) / 20;
+    q.rewards.xp = 0;
+  }
   for (const q of Object.values(quests)) if (q.kind === "secondaire" && (q.reqLevel ?? 0) >= 3 && !q.rewards.gear && !q.rewards.unique) q.rewards.gear = [{ level: 0, rarity: "magique" }];
   for (const b2 of Object.values(builds)) if (b2.station && b2.sprite !== "campfire" && !b2.storage) b2.storage = 12;
   var CONTENT = { items: items2, recipes, nodes, biomes, builds, crops, start, weapons, specs, classes, skills, profs, enemies, affixes, powers, uniques, settlements, npcs, quests, caves: [...caves, ...dungeons], ranks, raids, villagerNames, tips, intro };
@@ -4155,7 +4170,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var DMG = (l) => 4 + 1.3 * l + 0.055 * l * l;
   function adapt(d, level, party = 1) {
     const l = Math.max(1, level), b2 = d.level, n3 = Math.max(1, party) - 1;
-    return { hp: HP(l) / HP(b2) * (1 + 0.7 * n3), dmg: DMG(l) / DMG(b2) * (1 + 0.1 * n3), xp: Math.pow(l / b2, 1.55), armor: (l + 8) / (b2 + 8), gold: (l + 2) / (b2 + 2) };
+    return { hp: HP(l) / HP(b2) * (1 + 0.7 * n3), dmg: DMG(l) / DMG(b2) * (1 + 0.1 * n3), armor: (l + 8) / (b2 + 8), gold: (l + 2) / (b2 + 2) };
   }
   var extraFoes = (party) => 0.25 * (Math.max(1, party) - 1);
   var foeLevel = (instance, gap) => Math.max(1, instance + Math.max(0, Math.min(3, gap)));
@@ -4390,9 +4405,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         if (o.type !== type || !isOpen(D3, q.counts, i)) return;
         const key = o.type === "kill" ? o.family : o.type === "visit" || o.type === "purge" ? o.place : o.type === "fouille" ? o.node : o.type === "talk" ? o.npc : "id" in o ? o.id : "";
         if (key !== id) return;
-        const t2 = target(o), before = q.counts[i];
-        q.counts[i] = Math.min(t2, before + qty);
-        if (q.counts[i] !== before) {
+        const t2 = target(o), before2 = q.counts[i];
+        q.counts[i] = Math.min(t2, before2 + qty);
+        if (q.counts[i] !== before2) {
           hit = true;
           if (o.type === "talk" && o.say) g2.said = { npc: o.npc, text: o.say };
           if (q.counts[i] >= t2 || t2 <= 12 || q.counts[i] % 5 === 0) g2.toast(`${o.text} (${q.counts[i]}/${t2})`, "quete");
@@ -4736,7 +4751,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     w3.structs.push(st4);
     g2.wix.syncStructs();
     g2.flowDirty = true;
-    gainXp(g2, d.xp);
+    gainActivity(g2, d.xp, d.reqLevel ?? 1);
     gainProf(g2, "construction", 2 + d.xp * 0.5);
     g2.emit({ type: "fx", kind: "build", x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 });
     g2.sfx("build");
@@ -4858,7 +4873,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const f = y.qty * (g2.content.items[y.id]?.seed ? 1 : bonus);
         give(g2, makeStack(g2, y.id, Math.floor(f) + (g2.rng.chance(f % 1) ? 1 : 0)));
       }
-      gainXp(g2, 4 + c.days * 2);
+      gainActivity(g2, 4 + c.days * 2);
       gainProf(g2, "agriculture", 8 + c.days * 2);
       g2.sfx("pick");
       g2.emit({ type: "fx", kind: "pick", x: st4.x + 1, y: st4.y + 1 });
@@ -5099,8 +5114,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (c.ally) return;
     const near = Math.hypot(c.x - p.x, c.y - p.y) < 26;
     if (!byPlayer && !near) return;
-    const up = c.k ? c.k.xp : 1 + Math.max(0, c.level - d.level) * 0.08;
-    gainXp(g2, d.xp * up, c.x, c.y);
+    gainXp(g2, scaledFoeXp(d.xp, d.level, c.level), c.x, c.y);
     p.kills++;
     const wild = d.family === "gibier" || d.family === "sanglier" || d.family === "loup" || d.family === "ours";
     if (wild) gainProf(g2, "chasse", 3 + d.level * 2);
@@ -5210,7 +5224,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         g2.sfx("coin");
       }
     }
-    gainXp(g2, d.xp, x, y);
+    gainActivity(g2, d.xp, GEAR_LEVEL[Math.max(0, Math.min(6, d.minPower - 1))], x, y);
     gainProf(g2, d.prof, 3 + d.xp * 0.8);
     g2.changed();
     return { ok: true };
@@ -6149,7 +6163,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var MODS = ["str", "dex", "int", "vit", "spi", "hpMax", "staMax", "manaMax", "hpRegen", "staRegen", "manaRegen", "armor", "resFeu", "resGivre", "resPoison", "letalite", "penPct", "penMagPct", "dmgFlat", "dmgPct", "meleePct", "rangedPct", "spellPct", "critPct", "critDmgPct", "atkSpeedPct", "cdrPct", "moveSpeedPct", "dodgePct", "blockPct", "lifestealPct", "harvestPct", "craftQualityPct", "carry", "xpPct", "goldPct", "pricePct", "feuPct", "givrePct", "poisonPct", "sacrePct", "epines", "invocPct", "soinPct", "warmth", "hungerPct", "thirstPct"];
   var LEVEL_MAX = 60;
   var PROF_MAX = 30;
-  var xpFor = (n3) => Math.round(60 * Math.pow(n3, 1.55));
+  var gainActivity = (g2, base, own = 1, x, y) => {
+    if (base > 0) gainXp(g2, activityXp(base, own, g2.state.player.level), x, y);
+  };
   var profXpFor = (lvl) => Math.round(22 * Math.pow(Math.max(1, lvl), 1.45));
   var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
   function addMods(acc2, m, k = 1) {
@@ -6442,7 +6458,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (s.quality >= 1.2 && g2.rng.chance((s.quality - 1.1) * 0.8)) addAffixes(g2, s, grade >= 4 && g2.rng.chance(0.15) ? "epique" : (s.quality >= 1.45 || grade >= 3) && g2.rng.chance(0.3) ? "rare" : "magique", g2.rng);
       applyGrade(g2, s, grade);
     }
-    gainXp(g2, r.xp);
+    gainActivity(g2, r.xp, GEAR_LEVEL[d.tier]);
     if (r.prof) gainProf(g2, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3));
     const near = !st4 || g2.state.map === g2.state.world && g2.distStruct(st4) < 20;
     if (near) give(g2, s);
@@ -7243,7 +7259,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       s.flags.raidsRepousses = Number(s.flags.raidsRepousses ?? 0) + 1;
       g2.toast(`Assaut repoussé ! Tu récupères ${gold} deniers sur les assaillants.`, "bon");
       g2.sfx("quest");
-      gainXp(g2, 30 + n3 * 8 + day * 4);
+      gainXp(g2, xpFor(s.player.level) * Math.min(0.4, 0.12 + n3 * 0.01));
     } else g2.toast("L'aube disperse les assaillants.", "info");
     g2.changed();
   }
@@ -7332,7 +7348,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     if (hour === 6) {
       dailyVillagers(g2);
-      gainXp(g2, 3);
+      gainActivity(g2, 3);
       if (g2.day() > 1 && s.map === w3) g2.toast(`Jour ${g2.day()}.`, "info");
     }
     hourlyVillagers(g2);
@@ -7951,7 +7967,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const k = adapted ? adapt(d, Math.round(level), this.party) : null, lv = k ? Math.max(1, Math.round(level)) : Math.max(d.level, Math.round(level)), hp = Math.round(d.hp * (k ? k.hp : 1 + (lv - d.level) * 0.1) * (this.state.difficulty === "rude" ? 1.15 : 1));
       const c = { eid: this.nextId(), def, level: lv, x, y, vx: 0, vy: 0, dir: this.rng.next() * 6.28, hp, hpMax: hp, statuses: [], anim: "idle", animT: 0, flash: 0, home: { x, y }, target: null, aiState: "idle", aiT: this.rng.next() * 3, atkCd: 0.5 };
       if (boss3) c.boss = true;
-      if (k) c.k = { dmg: k.dmg, xp: k.xp, armor: k.armor, gold: k.gold };
+      if (k) c.k = { dmg: k.dmg, armor: k.armor, gold: k.gold };
       this.state.map.creatures.push(c);
       return c;
     }
@@ -8218,7 +8234,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
             s.flags["vu:" + q.id] = true;
             q.known = true;
             this.toast(`Entrée découverte : ${q.name}.`, "info");
-            gainXp(this, 10);
+            gainActivity(this, 10);
             this.emit({ type: "map" });
           }
         } else if (d < q.r + 1) this.visit(q.id, q.name, q.kind !== "depart");
@@ -8233,7 +8249,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (tell) {
         this.toast(`Lieu découvert : ${name}.`, "bon");
         this.sfx("quest");
-        gainXp(this, 20);
+        gainActivity(this, 20);
         this.emit({ type: "map" });
       }
       questEvent(this, "visit", id);
@@ -8918,6 +8934,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         p.specs = [];
         p.mastery = {};
         p.auras = [];
+      }
+      if (p.xpNext !== xpFor(p.level)) {
+        p.xp = Math.floor(p.xp / Math.max(1, p.xpNext) * xpFor(p.level));
+        p.xpNext = xpFor(p.level);
       }
       const { hp, stamina, mana } = p;
       if (old) resetPoints(g2);

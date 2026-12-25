@@ -2,7 +2,7 @@
 import type { Result, SeasonId } from '../core/types';
 import { T } from '../core/types';
 import type { Sim } from './game';
-import { gainXp } from './stats';
+import { gainActivity, gainXp } from './stats';
 import { hourlyVillagers, dailyVillagers } from './villagers';
 import { updateCraft } from './craft';
 import { hurtRaw } from './combat';
@@ -59,7 +59,7 @@ export function onHour(g: Sim) {
   }
   if (hour % 6 === 2) rollWeather(g);
   if (hour === 0) { if ((g.day() - 1) % DAYS_PER_SEASON === 0) g.toast({ printemps: 'Le printemps revient : la terre se réveille.', ete: "L'été s'installe : longues journées, bonnes récoltes.", automne: "L'automne arrive : fais des réserves.", hiver: "L'hiver tombe : fourrures et feu de bois." }[sea], 'info'); }
-  if (hour === 6) { dailyVillagers(g); gainXp(g, 3); if (g.day() > 1 && s.map === w) g.toast(`Jour ${g.day()}.`, 'info'); }
+  if (hour === 6) { dailyVillagers(g); gainActivity(g, 3); if (g.day() > 1 && s.map === w) g.toast(`Jour ${g.day()}.`, 'info'); }
   hourlyVillagers(g); raidClock(g, hour); g.changed();
 }
 export function rollWeather(g: Sim) {

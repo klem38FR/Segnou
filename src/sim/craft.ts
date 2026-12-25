@@ -1,8 +1,9 @@
 /** Artisanat : portée des ateliers, files d'attente, qualité selon la pratique. */
+import { GEAR_LEVEL } from '../core/types';
 import type { CraftJob, RecipeDef, Result, StationId, StructState } from '../core/types';
 import type { Sim } from './game';
 import { addAffixes, addTo, availCount, give, makeStack, slotOf, takeAvail } from './inventory';
-import { gainProf, gainXp, profLevel } from './stats';
+import { gainProf, gainActivity, gainXp, profLevel } from './stats';
 import { questEvent } from './quests';
 import { GRADES, gradeMods } from '../core/grades';
 import { familyOf, plus } from '../core/skills';
@@ -59,7 +60,7 @@ function finish(g: Sim, r: RecipeDef, st: StructState | null, grade = 0) {
     if (s.quality >= 1.2 && g.rng.chance((s.quality - 1.1) * 0.8)) addAffixes(g, s, grade >= 4 && g.rng.chance(0.15) ? 'epique' : (s.quality >= 1.45 || grade >= 3) && g.rng.chance(0.3) ? 'rare' : 'magique', g.rng);
     applyGrade(g, s, grade);
   }
-  gainXp(g, r.xp); if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3));
+  gainActivity(g, r.xp, GEAR_LEVEL[d.tier]); if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3));
   const near = !st || (g.state.map === g.state.world && g.distStruct(st) < 20);
   if (near) give(g, s);
   else { // le joueur est loin : coffre voisin de l'atelier, sinon au pied de l'atelier

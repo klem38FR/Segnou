@@ -4,7 +4,7 @@ import { T } from '../core/types';
 import type { Sim } from './game';
 import { isNatural } from './worldgen';
 import { availCount, give, makeStack, takeAvail } from './inventory';
-import { gainProf, gainXp, profLevel } from './stats';
+import { gainProf, gainActivity, gainXp, profLevel } from './stats';
 import { questEvent } from './quests';
 
 export const BUILD_RANGE = 12;
@@ -65,7 +65,7 @@ function raise(g: Sim, id: string, x: number, y: number): Result {
   if (d.door) st.open = false; if (d.storage) st.items = new Array(d.storage).fill(null); if (d.station) st.queue = [];
   for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) { const k = j * w.w + i; if (w.nodes.has(k)) { g.wix.removeNode(k); g.priv.removed.push(k); } }
   w.structs.push(st); g.wix.syncStructs(); g.flowDirty = true;
-  gainXp(g, d.xp); gainProf(g, 'construction', 2 + d.xp * 0.5);
+  gainActivity(g, d.xp, d.reqLevel ?? 1); gainProf(g, 'construction', 2 + d.xp * 0.5);
   g.emit({ type: 'fx', kind: 'build', x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.sfx('build');
   questEvent(g, 'build', id, 1); g.invChanged(); return { ok: true, msg: `${d.name} : construit.` };
 }
@@ -119,7 +119,7 @@ export function interactPlot(g: Sim, st: StructState): Result {
   if (st.crop.growth >= 1) {
     const bonus = 1 + 0.02 * (profLevel(g, 'agriculture') - 1); st.crop = undefined;
     for (const y of c.yields) { const f = y.qty * (g.content.items[y.id]?.seed ? 1 : bonus); give(g, makeStack(g, y.id, Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0))); }
-    gainXp(g, 4 + c.days * 2); gainProf(g, 'agriculture', 8 + c.days * 2); g.sfx('pick'); g.emit({ type: 'fx', kind: 'pick', x: st.x + 1, y: st.y + 1 }); return { ok: true, msg: `${c.name} : récolté.` };
+    gainActivity(g, 4 + c.days * 2); gainProf(g, 'agriculture', 8 + c.days * 2); g.sfx('pick'); g.emit({ type: 'fx', kind: 'pick', x: st.x + 1, y: st.y + 1 }); return { ok: true, msg: `${c.name} : récolté.` };
   }
   if (st.crop.watered) return { ok: true, msg: `${c.name} : ${Math.floor(st.crop.growth * 100)} % de croissance, déjà arrosé.` };
   st.crop.watered = true; gainProf(g, 'agriculture', 2); g.sfx('splash'); g.emit({ type: 'fx', kind: 'splash', x: st.x + 1, y: st.y + 1 }); g.changed(); return { ok: true, msg: `${c.name} : arrosé.` };

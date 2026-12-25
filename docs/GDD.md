@@ -251,20 +251,25 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 
 ## 7. Personnage
 
-XP vers le niveau suivant : 60 x n^1,55. Par niveau : 3 points d'attribut, 3 points de compétence.
+Niveau maximum : 60. Coût d'un niveau : suite arithmétique, `60 + 100 x (n - 1)`. Total jusqu'au niveau 60 : 174640 XP. Par niveau : 3 points d'attribut, 3 points de compétence. Règles : `src/core/xp.ts`.
 
-| Niveau | XP pour le suivant | XP cumulée |
-|---|---|---|
-| 1 | 60 | 0 |
-| 2 | 176 | 60 |
-| 3 | 329 | 236 |
-| 5 | 727 | 1079 |
-| 8 | 1506 | 3995 |
-| 10 | 2129 | 7309 |
-| 12 | 2824 | 11906 |
-| 15 | 3991 | 21513 |
+| Niveau | XP pour le suivant | XP cumulée | Adversaires ordinaires de ton niveau | Chênes abattus |
+|---|---|---|---|---|
+| 1 | 60 | 0 | 12 | 12 |
+| 5 | 460 | 840 | 14 | 51 |
+| 10 | 960 | 4140 | 16 | 74 |
+| 20 | 1960 | 18240 | 19 | 89 |
+| 30 | 2960 | 42340 | 22 | 95 |
+| 40 | 3960 | 76440 | 26 | 99 |
+| 50 | 4960 | 120540 | 30 | 101 |
+| 59 | 5860 | 168780 | 33 | 103 |
 
-Quêtes principales : 16800 XP. Secondaires : 7290 XP. Le reste vient des créatures, de la récolte et de l'artisanat.
+Une seule source suffit à chaque ligne : adversaires ou chênes, pas les deux.
+
+- Créatures : un adversaire ordinaire rapporte le coût du niveau divisé par 12 + 0,35 x niveau. Sous-boss et maîtres valent plusieurs adversaires.
+- Récolte, fabrication, construction, culture, découverte : +18 % de leur valeur de base par niveau du joueur au-dessus de celui de l'activité.
+- Quêtes et annonces : une part du niveau en cours. Assauts repoussés : 12 à 40 % d'un niveau.
+- Une partie d'avant cette courbe garde son niveau et sa part du niveau en cours.
 
 ### Départ
 
@@ -522,37 +527,37 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 
 | Créature | Niveau | PV | Dégâts | Armure | XP | Famille |
 |---|---|---|---|---|---|---|
-| Lapin | 1 | 6 | 0-0 | 0 | 3 | gibier |
-| Poule égarée | 1 | 5 | 0-0 | 0 | 2 | gibier |
-| Renard | 1 | 14 | 2-3 | 0 | 5 | gibier |
-| Cerf | 2 | 30 | 3-5 | 0 | 9 | gibier |
-| Sanglier | 2 | 42 | 5-8 | 2 | 13 | sanglier |
-| Loup | 2 | 35 | 5-8 | 1 | 15 | loup |
-| Ours | 6 | 150 | 14-21 | 5 | 60 | ours |
-| Gros rat | 1 | 13 | 2-4 | 0 | 5 | vermine |
-| Chauve-souris | 2 | 16 | 3-5 | 0 | 7 | vermine |
-| Vipère des paluds | 4 | 30 | 6-9 | 0 | 18 | vermine |
-| Araignée des balmes | 3 | 44 | 7-10 | 1 | 21 | araignee |
-| Détrousseur | 4 | 66 | 8-12 | 3 | 30 | bandit |
-| Archer brigand | 4 | 48 | 8-12 | 1 | 31 | bandit |
-| Brute à gages | 7 | 170 | 16-24 | 6 | 80 | bandit |
-| Pénitent creux | 9 | 125 | 17-25 | 2 | 84 | culte |
-| Mort debout | 5 | 78 | 10-15 | 4 | 38 | mort |
-| Archer sans repos | 6 | 64 | 11-16 | 2 | 44 | mort |
-| Goule | 7 | 110 | 14-20 | 2 | 58 | mort |
-| Spectre | 8 | 95 | 16-22 | 0 | 68 | mort |
-| Loup spectral | 10 | 145 | 19-27 | 3 | 92 | loup_spectral |
-| Drac des eaux | 9 | 175 | 18-26 | 6 | 95 | drac |
-| Golem de molasse | 11 | 330 | 26-36 | 16 | 150 | golem |
-| Troll des cols | 12 | 390 | 28-40 | 8 | 175 | troll |
-| Wyverne | 15 | 640 | 36-50 | 12 | 420 | wyverne |
-| Garde creux | 14 | 330 | 28-38 | 18 | 190 | mort |
-| Vieille-Griffe | 3 | 210 | 9-14 | 3 | 130 | boss |
-| Le Contremaître | 6 | 520 | 16-23 | 8 | 420 | boss |
-| Gaspard Main-Courte | 8 | 780 | 21-30 | 9 | 700 | boss |
-| L'Abbé sans visage | 11 | 1250 | 28-38 | 6 | 1400 | boss |
-| Le Grand Drac | 14 | 2100 | 36-50 | 14 | 2300 | boss |
-| Sire Guigard le Creux | 17 | 3100 | 44-60 | 22 | 4000 | boss |
+| Lapin | 1 | 6 | 0-0 | 0 | 5 | gibier |
+| Poule égarée | 1 | 5 | 0-0 | 0 | 3 | gibier |
+| Renard | 1 | 14 | 2-3 | 0 | 8 | gibier |
+| Cerf | 2 | 30 | 3-5 | 0 | 13 | gibier |
+| Sanglier | 2 | 42 | 5-8 | 2 | 19 | sanglier |
+| Loup | 2 | 35 | 5-8 | 1 | 22 | loup |
+| Ours | 6 | 150 | 14-21 | 5 | 49 | ours |
+| Gros rat | 1 | 13 | 2-4 | 0 | 8 | vermine |
+| Chauve-souris | 2 | 16 | 3-5 | 0 | 10 | vermine |
+| Vipère des paluds | 4 | 30 | 6-9 | 0 | 19 | vermine |
+| Araignée des balmes | 3 | 44 | 7-10 | 1 | 25 | araignee |
+| Détrousseur | 4 | 66 | 8-12 | 3 | 31 | bandit |
+| Archer brigand | 4 | 48 | 8-12 | 1 | 32 | bandit |
+| Brute à gages | 7 | 170 | 16-24 | 6 | 60 | bandit |
+| Pénitent creux | 9 | 125 | 17-25 | 2 | 53 | culte |
+| Mort debout | 5 | 78 | 10-15 | 4 | 35 | mort |
+| Archer sans repos | 6 | 64 | 11-16 | 2 | 36 | mort |
+| Goule | 7 | 110 | 14-20 | 2 | 43 | mort |
+| Spectre | 8 | 95 | 16-22 | 0 | 46 | mort |
+| Loup spectral | 10 | 145 | 19-27 | 3 | 54 | loup_spectral |
+| Drac des eaux | 9 | 175 | 18-26 | 6 | 60 | drac |
+| Golem de molasse | 11 | 330 | 26-36 | 16 | 81 | golem |
+| Troll des cols | 12 | 390 | 28-40 | 8 | 89 | troll |
+| Wyverne | 15 | 640 | 36-50 | 12 | 178 | wyverne |
+| Garde creux | 14 | 330 | 28-38 | 18 | 85 | mort |
+| Vieille-Griffe | 3 | 210 | 9-14 | 3 | 157 | boss |
+| Le Contremaître | 6 | 520 | 16-23 | 8 | 346 | boss |
+| Gaspard Main-Courte | 8 | 780 | 21-30 | 9 | 477 | boss |
+| L'Abbé sans visage | 11 | 1250 | 28-38 | 6 | 759 | boss |
+| Le Grand Drac | 14 | 2100 | 36-50 | 14 | 1032 | boss |
+| Sire Guigard le Creux | 17 | 3100 | 44-60 | 22 | 1527 | boss |
 
 ### Équipement
 
