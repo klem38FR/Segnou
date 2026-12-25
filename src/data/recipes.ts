@@ -8,7 +8,7 @@ const g = (station: StationId, prof: ProfId, rows: L[]): RecipeDef[] => rows.map
   return { id: id ?? out.id, out, in: costs(i), station, time, prof, profLevel: lvl, xp, known: !secret };
 });
 
-export const recipes: RecipeDef[] = [
+export const baseRecipes: RecipeDef[] = [
   ...g('main', 'menuiserie', [
     ['hache_pierre', 'branche:3 pierre:3 fibre:2', 3, 0, 5],
     ['pioche_pierre', 'branche:3 pierre:4 fibre:2', 3, 0, 5],
@@ -18,6 +18,7 @@ export const recipes: RecipeDef[] = [
     ['houe_bois', 'branche:4 pierre:2 fibre:2', 3, 0, 4],
     ['torche:2', 'branche:2 fibre:3', 2, 0, 2],
     ['gourdin', 'bois:2 fibre:2', 4, 0, 4],
+    ['couteau_simple', 'branche:2 silex:2 fibre:2', 4, 0, 4],
     ['epieu', 'branche:4 silex:1 fibre:2', 4, 0, 4],
     ['fleche:10', 'branche:3 silex:1 plume:2', 4, 0, 3],
     ['corde', 'fibre:6', 2, 0, 2],
@@ -48,6 +49,7 @@ export const recipes: RecipeDef[] = [
     ['arbalete', 'bois_dur:3 lingot_acier:3 corde:3 clous:8', 20, 12, 60, undefined, true],
     ['rondache', 'planche:5 corde:1', 7, 1, 8],
     ['sabots', 'bois:2', 4, 0, 4],
+    ['dague_rouillee', 'lingot_cuivre:1 branche:1', 5, 0, 7],
     ['epee_ebrechee', 'lingot_cuivre:1 branche:2', 6, 0, 8],
     ['baton_noueux', 'bois:2 resine:2', 6, 0, 7],
     ['baton_resine', 'bois:3 resine:6 lingot_cuivre:1', 10, 3, 14],
@@ -70,6 +72,7 @@ export const recipes: RecipeDef[] = [
     ['clous:20', 'lingot_fer:1', 4, 2, 5],
     ['hache_cuivre', 'lingot_cuivre:3 bois:2', 8, 1, 12],
     ['pioche_cuivre', 'lingot_cuivre:3 bois:2', 8, 1, 12],
+    ['dague_cuivre', 'lingot_cuivre:2 bois:1', 7, 1, 11],
     ['epee_cuivre', 'lingot_cuivre:4 bois:1', 9, 1, 14],
     ['masse_cuivre', 'lingot_cuivre:5 bois:1', 9, 2, 14],
     ['anneau_cuivre', 'lingot_cuivre:1', 6, 2, 10],
@@ -79,11 +82,13 @@ export const recipes: RecipeDef[] = [
     ['marteau_fer', 'lingot_fer:2 planche:2', 9, 4, 16],
     ['houe_fer', 'lingot_fer:2 planche:2', 9, 4, 16],
     ['couteau_fer', 'lingot_fer:1 cuir:1', 7, 3, 12],
+    ['dague_fer', 'lingot_fer:2 cuir:1', 10, 5, 20],
     ['epee_fer', 'lingot_fer:4 cuir:1', 13, 5, 26],
     ['hache_guerre', 'lingot_fer:4 planche:2 cuir:1', 13, 6, 28],
     ['lance_fer', 'lingot_fer:3 planche:3', 12, 5, 24],
     ['masse_fer', 'lingot_fer:5 cuir:1', 13, 6, 28],
     ['espadon_fer', 'lingot_fer:7 cuir:2', 17, 8, 36],
+    ['bouclier_cuivre', 'lingot_cuivre:3 planche:3', 9, 2, 14],
     ['bouclier_fer', 'lingot_fer:3 planche:4 clous:6', 13, 6, 26],
     ['casque_fer', 'lingot_fer:3 cuir:1', 12, 6, 24],
     ['cotte_mailles', 'lingot_fer:7 cuir:2', 20, 8, 42],
@@ -91,6 +96,7 @@ export const recipes: RecipeDef[] = [
     ['bottes_fer', 'lingot_fer:2 cuir:2', 12, 6, 24],
     ['hache_acier', 'lingot_acier:3 bois_dur:1', 18, 11, 48],
     ['pioche_acier', 'lingot_acier:3 bois_dur:1', 18, 11, 48],
+    ['dague_acier', 'lingot_acier:2 cuir_bouilli:1', 16, 11, 46],
     ['epee_acier', 'lingot_acier:4 cuir_bouilli:1', 20, 11, 55],
     ['lance_acier', 'lingot_acier:3 bois_dur:2', 20, 11, 52],
     ['espadon_acier', 'lingot_acier:7 cuir_bouilli:2', 26, 14, 75],
@@ -105,6 +111,8 @@ export const recipes: RecipeDef[] = [
     ['anneau_or', 'lingot_or:1 gemme:1', 18, 14, 56],
     ['amulette_argent', 'lingot_argent:2', 14, 10, 36],
     ['amulette_cristal', 'gemme:2 lingot_argent:1', 16, 11, 42],
+    ['bouclier_argent', 'lingot_argent:4 lingot_acier:2 essence:3', 24, 15, 85],
+    ['dague_argent', 'lingot_argent:3 lingot_acier:1 essence:3', 22, 14, 80],
     ['masse_argent', 'lingot_argent:5 lingot_acier:2 essence:4', 26, 15, 85, undefined, true],
     ['sceptre_argent', 'lingot_argent:4 gemme:2 essence:5', 26, 14, 85, undefined, true],
   ]),

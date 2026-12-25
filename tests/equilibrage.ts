@@ -1,0 +1,31 @@
+/** Banc d'équilibrage : `npx tsx tests/equilibrage.ts`. Un personnage de même niveau par spécialisation, points répartis à tour de rôle, contre des cibles immobiles. Donne un ordre de grandeur, pas une vérité. */
+import { CONTENT as C } from '../src/data/index';
+import { newGame, Sim } from '../src/sim/index';
+import { makeStack } from '../src/sim/inventory';
+import { T, type InputState, type SpecId, type WeaponFam } from '../src/core/types';
+const ARME: Record<SpecId, [WeaponFam, string, 'str' | 'dex' | 'int']> = { guerre: ['epee', 'epee_fer', 'str'], rempart: ['masse', 'masse_fer', 'str'], chasse: ['arc', 'arc_composite', 'dex'], ombre: ['dague', 'dague_fer', 'dex'], braise: ['baton', 'baton_resine', 'int'], givre: ['baton', 'baton_givre', 'int'], foi: ['baton', 'baton_resine', 'int'], sylve: ['baton', 'baton_resine', 'int'] };
+const look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' }, DT = 1 / 30;
+export function banc(spec: SpecId, lvl: number, foes: number) {
+  let tot = 0, taken = 0; const N = 3;
+  for (let seed = 1; seed <= N; seed++) {
+    const g = newGame(C, { name: 'T', seed, look, difficulty: 'normal' }) as Sim, p = g.state.player, m = g.state.map, [fam, arme, at] = ARME[spec]; m.creatures = [];
+    for (let y = 128; y < 160; y++) for (let x = 128; x < 160; x++) { const i = y * m.w + x; g.ix.removeNode(i); m.tiles[i] = T.GRASS; g.ix.tile[i] = 0; } p.x = p.y = 144.5; g.state.quests.q01.status = 'finie'; g.chooseWeapon(fam); p.level = lvl; g.chooseSpec(spec);
+    p.attrs[at] += lvl * 1.5; p.attrs.vit += lvl; p.attrs.spi += lvl * 0.5; p.skillPoints = (lvl - 1) * 3; while (p.skillPoints > (lvl - 1) * 1.8 && g.raiseMastery(spec).ok); p.equip.arme = makeStack(g, arme); if (spec === 'rempart') p.equip.bouclier = makeStack(g, 'rondache');
+    const tree = Object.values(C.skills).filter(s => s.tree === spec || s.tree === fam).sort((a, b) => a.row - b.row); for (let k = 0; k < 40 && p.skillPoints > 0; k++) for (const s of tree) g.learnSkill(s.id); p.inv[20] = { id: 'fleche', qty: 200 }; g.recalc(); p.hp = p.hpMax; p.mana = p.derived.manaMax; p.stamina = p.derived.staMax;
+    const bar = Object.keys(p.skills).filter(i => C.skills[i].kind === 'actif'); const es = Array.from({ length: foes }, (_, i) => { const e = g.spawn('ours', p.x + 1.5 + (i % 2) * 0.5, p.y - 1 + i * 0.8, 6)!; e.hp = e.hpMax = 1e6; return e; }); let hits = 0; g.on(e => { if (e.type === 'damage' && e.on === 'joueur') hits += e.amount; });
+    for (let t = 0; t < 30; t += DT) { const e = es[0]; g.state.player.hunger = p.thirst = p.energy = p.warmth = 100; p.hp = p.hpMax; g.aim = { x: e.x, y: e.y }; for (const id of bar) if (!(p.cooldowns[id] > 0) && p.atkCd <= 0.15) { p.skillbar[5] = id; if (g.castSkill(5).ok) break; } es.forEach(c => { c.x = Math.min(c.x, p.x + 2.2); }); g.update(DT, { mx: 0, my: 0, aimX: e.x, aimY: e.y, attack: true, sprint: false, block: false, dodge: false } as InputState); }
+    tot += es.reduce((a, e) => a + 1e6 - e.hp, 0) / 30; taken += hits / 30 / p.hpMax * 100;
+  }
+  return { dps: Math.round(tot / N), pris: Math.round(taken / N * 10) / 10 };
+}
+console.log('spécialisation  | niv. 6 : 1 cible, 4 cibles | niv. 12 : 1 cible, 4 cibles, % de vie perdu par s | niv. 18 : 1 cible, 4 cibles');
+for (const s of Object.keys(C.specs) as SpecId[]) { const a = banc(s, 6, 1), b = banc(s, 6, 4), c = banc(s, 12, 1), d = banc(s, 12, 4), e = banc(s, 18, 1), f = banc(s, 18, 4); console.log(s.padEnd(15), '|', a.dps, b.dps, '|', c.dps, d.dps, d.pris, '|', e.dps, f.dps); }
+
+/** Familles d'armes à matériel égal (fer), même niveau, sans spécialisation : coups simples et coup spécial seulement. */
+console.log("\narme (fer, niveau 8)     | 1 cible | 4 cibles groupées, dégâts par seconde après armure de l'ours");
+for (const f of Object.values(C.weapons)) {
+  if (f.secondary) continue; const it = Object.values(C.items).find(d => d.weapon && d.tier === 2 && f.shapes.includes(d.icon.shape))!, r: number[] = [];
+  for (const n of [1, 4]) { const g = newGame(C, { name: 'T', seed: 3, look, difficulty: 'normal' }) as Sim, p = g.state.player, m = g.state.map; m.creatures = []; for (let y = 128; y < 160; y++) for (let x = 128; x < 160; x++) { const i = y * m.w + x; g.ix.removeNode(i); m.tiles[i] = T.GRASS; g.ix.tile[i] = 0; } p.x = p.y = 144.5; g.state.quests.q01.status = 'finie'; g.chooseWeapon(f.id); p.level = 8; p.attrs[f.stat] += 12; p.attrs.vit += 100; p.equip.arme = makeStack(g, it.id); p.inv[20] = { id: 'fleche', qty: 200 }; p.inv[21] = { id: 'carreau', qty: 200 }; g.recalc(); p.hp = p.hpMax; const es = Array.from({ length: n }, (_, i) => { const e = g.spawn('ours', p.x + 1, p.y - 0.9 + i * 0.6, 6)!; e.hp = e.hpMax = 1e6; return e; });
+    for (let t = 0; t < 40; t += DT) { p.hp = p.hpMax; p.stamina = p.derived.staMax; p.hunger = p.thirst = p.energy = p.warmth = 100; const e = es[0]; g.update(DT, { mx: 0, my: 0, aimX: e.x, aimY: e.y, attack: true, sprint: false, block: false, dodge: false }); } r.push(Math.round(es.reduce((a, e) => a + 1e6 - e.hp, 0) / 40)); }
+  console.log(f.name.padEnd(24), '|', String(r[0]).padStart(3), '|', r[1]);
+}

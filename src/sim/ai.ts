@@ -8,7 +8,7 @@ import { crRadius, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
 import { damageStruct } from './build';
 
 export const ACTIVE = 30, DESPAWN = 46;
-const scaleOf = (c: Cr, d: EnemyDef) => 1 + Math.max(0, c.level - d.level) * 0.08;
+const scaleOf = (c: Cr, d: EnemyDef) => (1 + Math.max(0, c.level - d.level) * 0.08) * (c.boost ?? 1);
 type C = Cr & { wind?: number; side?: number; sideT?: number; lost?: number };
 
 function step(g: Sim, c: C, d: EnemyDef, ang: number, speed: number, dt: number): number {

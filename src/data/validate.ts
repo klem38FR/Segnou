@@ -12,7 +12,7 @@ export function validate(c: Content): string[] {
   const keyed = (r: Record<string, { id: string }>, w: string) => { for (const k in r) { if (r[k].id !== k) E(`${w} : clé ${k} différente de l'id ${r[k].id}`); if (!/^[a-z0-9_]+$/.test(k)) E(`${w} : id non ascii ${k}`); } };
   const drop = (l: { id: string; min: number; max: number; chance: number }[], w: string) => { for (const d of l) { item(d.id, w); if (!(d.min >= 1) || d.max < d.min || !(d.chance > 0 && d.chance <= 1)) E(`${w} : butin invalide ${d.id}`); } };
   const uniq = (ids: string[], w: string) => { const s = new Set<string>(); for (const i of ids) { if (s.has(i)) E(`${w} : id en double ${i}`); s.add(i); } };
-  keyed(c.items, 'items'); keyed(c.nodes, 'nodes'); keyed(c.biomes, 'biomes'); keyed(c.builds, 'builds'); keyed(c.crops, 'crops'); keyed(c.classes, 'classes'); keyed(c.skills, 'skills'); keyed(c.profs, 'profs'); keyed(c.enemies, 'enemies'); keyed(c.uniques, 'uniques'); keyed(c.npcs, 'npcs'); keyed(c.quests, 'quests');
+  keyed(c.items, 'items'); keyed(c.nodes, 'nodes'); keyed(c.biomes, 'biomes'); keyed(c.builds, 'builds'); keyed(c.crops, 'crops'); keyed(c.weapons, 'armes'); keyed(c.specs, 'spécialisations'); keyed(c.skills, 'skills'); keyed(c.profs, 'profs'); keyed(c.enemies, 'enemies'); keyed(c.uniques, 'uniques'); keyed(c.npcs, 'npcs'); keyed(c.quests, 'quests');
   uniq(c.recipes.map(r => r.id), 'recettes'); uniq(c.affixes.map(a => a.id), 'affixes'); uniq(c.settlements.map(s => s.id), 'lieux'); uniq(c.caves.map(s => s.id), 'grottes');
   // Typographie : pas de cadratin dans les textes
   const walk = (v: unknown, path: string) => { if (typeof v === 'string') { if (/[\u2013\u2014]/.test(v)) E(`${path} : tiret cadratin`); } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`); }; walk(c, 'contenu');
@@ -36,17 +36,26 @@ export function validate(c: Content): string[] {
   for (const k of Object.values(c.crops)) { cost(k.yields, `culture ${k.id}`); if (!k.seasons.length || k.days <= 0) E(`culture ${k.id} : saisons`); if (!Object.values(c.items).some(i => i.seed?.crop === k.id)) E(`culture ${k.id} : sans graine`); }
   for (const b of Object.values(c.builds)) { cost(b.cost, `construction ${b.id}`); if (b.job) { cost(b.job.perDay, `métier ${b.id}`); if (b.job.needs) cost(b.job.needs, `métier ${b.id}`); if (!c.profs[b.job.prof]) E(`métier ${b.id} : pratique`); } if (b.w < 1 || b.h < 1) E(`construction ${b.id} : taille`); if (b.reqRank && !c.ranks[b.reqRank]) E(`construction ${b.id} : rang`); }
   // ----- Classes et compétences -----
-  for (const k of Object.values(c.classes)) {
-    cost(k.startItems, `classe ${k.id}`); for (const e of k.startEquip) { item(e, `classe ${k.id}`); const q = c.items[e]?.equip; if (!q) E(`classe ${k.id} : ${e} non équipable`); else { if ((q.reqLevel ?? 1) > 1) E(`classe ${k.id} : ${e} niveau`); for (const [a, v] of Object.entries(q.reqAttr ?? {})) if (k.base[a as 'str'] < (v ?? 0)) E(`classe ${k.id} : ${e} attribut`); } }
-    const sk = Object.values(c.skills).filter(s => s.cls === k.id); if (sk.length !== 12) E(`classe ${k.id} : ${sk.length} compétences`);
-    const st = c.skills[k.startSkill]; if (!st || st.cls !== k.id || st.kind !== 'actif' || st.requires?.length) E(`classe ${k.id} : compétence de départ`);
-    uniq(sk.map(s => `${s.row}/${s.col}`), `arbre ${k.id}`);
+  cost(c.start.items, 'départ'); const depart = c.start.attrs;
+  const portable = (e: string, w: string) => { item(e, w); const q = c.items[e]?.equip; if (!q) { E(`${w} : ${e} non équipable`); return; } if ((q.reqLevel ?? 1) > 1) E(`${w} : ${e} niveau`); for (const [a, v] of Object.entries(q.reqAttr ?? {})) if (depart[a as 'str'] < (v ?? 0)) E(`${w} : ${e} attribut`); };
+  for (const e of c.start.equip) portable(e, 'départ');
+  const dons = Object.values(c.skills), arbre = (id: string) => dons.filter(s => s.tree === id), shapes = new Set<string>();
+  for (const f of Object.values(c.weapons)) {
+    cost(f.start, `arme ${f.id}`); portable(f.start[0].id, `arme ${f.id}`); if (!f.shapes.includes(c.items[f.start[0].id]?.icon.shape)) E(`arme ${f.id} : arme de base d'une autre famille`);
+    for (const x of f.shapes) { if (shapes.has(x)) E(`arme ${f.id} : forme ${x} en double`); shapes.add(x); }
+    const st = c.skills[f.starter]; if (!st || st.tree !== f.id || st.kind !== 'actif' || st.requires?.length || st.need > 1) E(`arme ${f.id} : compétence de départ`); if (arbre(f.id).length !== 6) E(`arme ${f.id} : ${arbre(f.id).length} compétences`);
   }
-  for (const s of Object.values(c.skills)) {
-    if (s.row < 0 || s.row > 4 || s.col < 0 || s.col > 2) E(`compétence ${s.id} : hors arbre`);
-    if (s.kind === 'actif' ? !s.effect || s.cooldown === undefined || (!s.mana && !s.stamina) : !s.mods) E(`compétence ${s.id} : incomplète`);
-    if (s.effect?.type === 'summon' && !c.enemies[s.effect.enemy]) E(`compétence ${s.id} : invocation`);
-    for (const q of s.requires ?? []) { const p = c.skills[q]; if (!p) E(`compétence ${s.id} : prérequis ${q}`); else if (p.cls !== s.cls || p.row >= s.row || p.reqLevel > s.reqLevel) E(`compétence ${s.id} : prérequis incohérent ${q}`); }
+  for (const i of Object.values(c.items)) if (i.weapon && !shapes.has(i.icon.shape)) E(`arme ${i.id} : aucune famille de prédilection`);
+  for (const s of Object.values(c.specs)) { const l = arbre(s.id); if (l.length < 18) E(`spécialisation ${s.id} : ${l.length} compétences`); for (const k of ['actif', 'passif', 'modif', 'aura', 'declenche']) if (!l.some(x => x.kind === k)) E(`spécialisation ${s.id} : aucune compétence ${k}`); }
+  for (const t of [...Object.keys(c.weapons), ...Object.keys(c.specs)]) uniq(arbre(t).map(s => `${s.row}/${s.col}`), `arbre ${t}`);
+  { const ids = Object.keys(c.specs), key = (a: string, b: string) => [a, b].sort().join('+'), want = new Set(ids.flatMap((a, i) => ids.slice(i + 1).map(b => key(a, b)))); for (const k of c.classes) { if (!want.delete(key(k.a, k.b))) E(`classe ${k.name} : paire inconnue ou en double`); } for (const w of want) E(`classe absente : ${w}`); uniq(c.classes.map(k => k.name), 'classes'); }
+  uniq(dons.map(s => s.name), 'noms de compétences');
+  for (const s of dons) {
+    const w = `compétence ${s.id}`, arme = s.tree in c.weapons; if (!arme && !(s.tree in c.specs)) E(`${w} : arbre ${s.tree}`); if (s.row < 0 || s.row > (arme ? 3 : 5) || s.col < 0 || s.col > (arme ? 1 : 3)) E(`${w} : hors arbre`); if (s.maxRank < 1 || s.need < 1) E(`${w} : rangs`);
+    if (s.kind === 'actif' && (!s.effect || !s.cooldown || (!s.mana && !s.stamina))) E(`${w} : active incomplète`); if (s.kind === 'passif' && !s.mods) E(`${w} : passive sans effet`); if (s.kind === 'aura' && (!s.mods || !s.reserve)) E(`${w} : aura incomplète`);
+    if (s.kind === 'declenche' && (!s.effect || !s.proc || !s.cooldown || s.proc.chance > 1)) E(`${w} : déclenchement incomplet`); if (s.kind === 'modif') { const o = c.skills[s.of ?? '']; if (!s.mod || !o || o.kind !== 'actif' || o.tree !== s.tree || !s.requires?.includes(o.id) || o.row > s.row) E(`${w} : amélioration mal rattachée`); else { const t = o.effect!.type, m = s.mod, okK: Record<string, string[]> = { melee: ['mult', 'arc', 'range', 'status'], projectile: ['mult', 'count', 'spread', 'range', 'aoe', 'pierce', 'status'], aoe: ['mult', 'radius', 'ticks', 'status'], heal: ['pct'], buff: ['duration', 'mods'], dash: ['mult', 'range', 'status'], summon: ['count', 'duration', 'power'] }; for (const k in m) if (!['cdPct', 'costPct', ...okK[t]].includes(k)) E(`${w} : ${k} sans effet sur ${t}`); } }
+    if (s.effect?.type === 'summon' && !c.enemies[s.effect.enemy]) E(`${w} : invocation`);
+    for (const q of s.requires ?? []) { const p = c.skills[q]; if (!p) E(`${w} : prérequis ${q}`); else if (p.tree !== s.tree || p.row > s.row || p.need > s.need) E(`${w} : prérequis incohérent ${q}`); }
   }
   const cycle = (ids: string[], next: (id: string) => string[], w: string) => { const st: Record<string, number> = {}; const go = (id: string) => { if (st[id] === 2) return; if (st[id] === 1) { E(`${w} : cycle par ${id}`); return; } st[id] = 1; next(id).forEach(go); st[id] = 2; }; ids.forEach(go); };
   cycle(Object.keys(c.skills), id => c.skills[id]?.requires ?? [], 'compétences'); cycle(Object.keys(c.quests), id => c.quests[id]?.requires ?? [], 'quêtes');

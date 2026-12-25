@@ -48,6 +48,7 @@ export function dailyVillagers(g: Sim) {
     if (job.needs && !job.needs.every(n => chests.reduce((k, c) => k + countIn(c.items!, n.id), 0) >= n.qty)) { g.toast(`${v.name} (${job.name}) manque de matériaux.`, 'mauvais'); return; }
     if (!near.length) { g.toast('Tes villageois ont besoin d\'un coffre pour déposer leur production.', 'mauvais'); return; }
     for (const n of job.needs ?? []) { let left = n.qty; for (const c of near) left -= takeFrom(c.items!, n.id, left); }
+    (v as { worked?: number }).worked = ((v as { worked?: number }).worked ?? 0) + 1;
     for (const o of job.perDay) { const f = o.qty * rate; let q = Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0); for (const c of near) { if (q <= 0) break; const l = addTo(g, c.items!, makeStack(g, o.id, q)); made += q - l; q = l; } lost += q; }
   });
   const gone = w.villagers.filter(v => v.mood <= 0); if (gone.length) { w.villagers = w.villagers.filter(v => v.mood > 0); g.toast(`${gone.map(v => v.name).join(', ')} : départ du domaine, faute de vivres.`, 'mauvais'); }

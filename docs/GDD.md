@@ -9,7 +9,7 @@ On arrive sans terre, on allume un feu, on bâtit un domaine, on devient « Sèg
 ### Piliers
 
 1. **La terre se mérite.** Tout objet utile a une origine visible : un arbre, un filon, une bête, un champ.
-2. **On devient ce qu'on fait.** Les pratiques montent par l'usage, la classe donne le style, l'équipement donne la marge.
+2. **On devient ce qu'on fait.** Les pratiques montent par l'usage, les spécialisations donnent le style, l'équipement donne la marge.
 3. **La fumée attire.** Un foyer qui grandit amène des villageois, des marchands et des pillards.
 4. **Réfléchir est une action.** La pause active permet de viser, changer d'arme, boire et lancer une compétence sans punir la lenteur.
 5. **Sec et chaleureux.** Un humour de paysan, jamais de parodie.
@@ -160,6 +160,9 @@ Recettes à apprendre :
 
 ## 6. Construction et domaine
 
+Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont apportées au fur et à mesure (E, ou bouton « Apporter »), et il s'élève quand tout est là. Retirer un plan rend tout. Avec tous les matériaux en main, il se bâtit d'un coup. Les ateliers, hors feux, offrent 12 cases de rangement où l'artisanat vient puiser. Les objets fabriqués, eux, demandent toutes leurs ressources d'emblée.
+
+
 | Construction | Catégorie | Taille | Coût | PV | Prestige | Condition |
 |---|---|---|---|---|---|---|
 | Feu de camp | survie | 1x1 | 4 Branche, 5 Pierre | 60 | 1 | - |
@@ -248,7 +251,7 @@ Recettes à apprendre :
 
 ## 7. Personnage
 
-XP vers le niveau suivant : 60 x n^1,55. Par niveau : 3 points d'attribut, 1 point de compétence.
+XP vers le niveau suivant : 60 x n^1,55. Par niveau : 3 points d'attribut, 3 points de compétence.
 
 | Niveau | XP pour le suivant | XP cumulée |
 |---|---|---|
@@ -263,22 +266,189 @@ XP vers le niveau suivant : 60 x n^1,55. Par niveau : 3 points d'attribut, 1 poi
 
 Quêtes principales : 16800 XP. Secondaires : 7290 XP. Le reste vient des créatures, de la récolte et de l'artisanat.
 
-| Classe | For | Dex | Int | Vit | Esp | Équipement de départ |
+### Départ
+
+Aucune classe à la création. Tous les personnages commencent avec 6 dans chaque attribut, une dague simple, des sabots et un baluchon.
+
+### Étapes
+
+| Moment | Choix | Effet |
+|---|---|---|
+| Fin de la première quête (« Un feu à soi ») | Arme de prédilection, parmi 15 | Arme de base, une compétence offerte, petit arbre de 6 compétences. Toutes les armes restent utilisables, mais cet arbre n'agit qu'avec une arme de la famille en main |
+| Niveau 3 | Première spécialisation, parmi 8 | Barre de maîtrise et arbre complet |
+| Niveau 10 | Seconde spécialisation, parmi les 7 autres | Second arbre, et la paire donne la classe avec son bonus |
+
+Les trois choix sont définitifs. Un maître (Sœur Clémence) rend tous les points de compétence et d'attribut contre des deniers.
+
+### Fonctionnement des arbres
+
+- 3 points par niveau, à répartir entre maîtrise et compétences.
+- **Maîtrise** (24 rangs) : chaque rang renforce les attributs ; les rangs 1, 4, 8, 12, 17 et 22 ouvrent les paliers.
+- **Active** : se place dans la barre (clic droit, R, F, X, G, H).
+- **Amélioration** : reliée à une active, elle en change la puissance, la portée, le nombre, la durée ou les effets.
+- **Passive** : toujours en action.
+- **Aura** : s'allume et s'éteint, réserve une part du mana.
+- **Déclenchée** : part seule, à un coup porté ou reçu, avec un délai minimal.
+
+Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donnent une classe) s'inspire de Titan Quest. Noms, textes, valeurs et compétences sont propres à Sègnou.
+
+### Armes
+
+16 familles, cinq paliers chacune (rudimentaire, cuivre, fer, acier, argent). La première est choisie à la fin de la première quête ; les autres s'apprennent ensuite contre 3 points de compétence. Une arme non apprise reste utilisable, avec son coup spécial, mais sans son arbre.
+
+| Arme | Façon de frapper | Fer : fourchette | Attaques/s | Portée | Mains | Coup spécial |
 |---|---|---|---|---|---|---|
-| Guerrier | 9 | 6 | 3 | 8 | 4 | Épée ébréchée, Rondache de bois, Sabots |
-| Rôdeur | 5 | 10 | 4 | 6 | 5 | Arc court, Capuche de toile, Sabots |
-| Mage | 3 | 5 | 10 | 5 | 7 | Bâton noueux, Capuche de toile, Sabots |
-| Clerc | 6 | 4 | 5 | 7 | 8 | Gourdin, Tunique de toile, Sabots |
+| Dague | Très rapide, courte portée, critiques fréquents. | 9 à 14 | 2 | 1,35 m | 1 | Double piqûre, tous les 4 coups |
+| Épée courte | Rapide et régulière, permet le bouclier. | 11 à 17 | 1,43 | 1,6 m | 1 | Taille ample, tous les 3 coups |
+| Hachette de combat | Dégâts très variables, saignement, permet le bouclier. | 8 à 22 | 1,25 | 1,5 m | 1 | Morsure profonde, tous les 4 coups |
+| Masse | Lente, étourdit et entame l'armure, permet le bouclier. | 17 à 24 | 1,09 | 1,5 m | 1 | Coup sourd, tous les 4 coups |
+| Lance | Longue portée, frappe étroite, permet le bouclier. | 10 à 16 | 1,39 | 2,3 m | 1 | Percée, tous les 3 coups |
+| Bouclier | Main secondaire : bloque, et riposte après une parade. | - | - | - | secondaire | Contre du bouclier, après une parade |
+| Épée à deux mains | Lente, large balayage, gros dégâts. | 20 à 31 | 0,91 | 2 m | 2 | Grand cercle, tous les 3 coups |
+| Marteau à deux mains | Très lent, brise l'armure, étourdit. | 26 à 36 | 0,74 | 1,9 m | 2 | Onde du marteau, tous les 3 coups |
+| Hache à deux mains | Lente, fourchette énorme : un coup sur deux est terrible. | 12 à 42 | 0,83 | 1,9 m | 2 | Coup de bûcheron, tous les 4 coups |
+| Faux | Touche tout devant elle à chaque coup, vole de la vie. | 14 à 25 | 0,95 | 2,3 m | 2 | Moisson, tous les 4 coups |
+| Griffes doubles | Deux coups par attaque, très rapide, portée minuscule. | 5 à 8 x2 | 2 | 1,25 m | 2 | Frénésie, tous les 5 coups |
+| Arc | À distance, cadence régulière, demande des flèches. | 13 à 20 | 1,25 | 10 m | 1 | Flèche perçante, tous les 5 coups |
+| Arbalète | Lente à charger, perce l'armure, demande des carreaux. | 20 à 29 | 0,71 | 11 m | 1 | Carreau brisant, tous les 3 coups |
+| Bâton de sorcier | Trait magique à distance, gros sorts, deux mains occupées par les mots. | 12 à 19 | 1,28 | 8 m | 1 | Décharge, tous les 4 coups |
+| Grimoire | Lent, chaque trait explose sur une petite zone. | 11 à 17 | 1,05 | 6,5 m | 1 | Chapitre final, tous les 4 coups |
+| Baguette | Très rapide, traits légers, permet le bouclier. | 6 à 11 | 2,08 | 7,5 m | 1 | Rafale, tous les 5 coups |
 
-Chaque classe a 12 compétences (7 actives, 5 passives) sur un arbre de 5 lignes et 3 colonnes. Lignes ouvertes aux niveaux 1, 3, 6, 10 et 14, rang maximum 5.
+| Arme | Reçue en premier choix | Compétences |
+|---|---|---|
+| Dague | Dague rouillée | Entaille, Doigts agiles, Lame souillée, Pas feutré, Revers, Jet de lames |
+| Épée courte | Épée courte ébréchée | Taille, Poignet souple, Fil vif, Garde haute, Contretemps, Moulinet |
+| Hachette de combat | Hachette de silex | Fente, Main calleuse, Fer ébréché, Mauvaise foi, Coup en travers, Lancer de hachette |
+| Masse | Gourdin | Assommoir, Bras lourd, Élan, Fend-l'armure, Onde de choc, Fracas |
+| Lance | Épieu | Estoc, Allonge, Embrocher, Œil du piquier, Seconde pointe, Grand balayage |
+| Bouclier | non proposée en premier | Heurt, Garde sûre, Umbo de fer, Dos au mur, Rebond, Mur mobile |
+| Épée à deux mains | Grande épée émoussée | Grand fendant, Poigne double, Plein élan, Pas de côté, Retour de lame, Tour de force |
+| Marteau à deux mains | Maillet de carrier | Écrasement, Dos de carrier, Poids mort, Brise-plaque, Secousse, Enclume du ciel |
+| Hache à deux mains | Cognée | Fendoir, Sang de bûcheron, Entaille béante, Rancune, Ébranchage, Abattage |
+| Faux | Faux de paysan | Fauchaison, Dos de faucheur, Pierre à faux, Grand andain, Glanage, Heure des moissons |
+| Griffes doubles | Griffes d'os | Lacérer, Instinct, Crochets, Peau de bête, Double griffure, Bond du lynx |
+| Arc | Arc court, Flèche x40 | Tir franc, Corde tendue, Empennage, Pas de tireur, Flèche sœur, Éventail de flèches |
+| Arbalète | Arbalète de chasse, Carreau d'arbalète x30 | Carreau lourd, Manivelle graissée, Pointe carrée, Point faible, Second cran, Carreau de poix |
+| Bâton de sorcier | Bâton noueux, Potion d'esprit | Trait de lueur, Bois savant, Double lueur, Souffle long, Reflux, Coup de tonnerre |
+| Grimoire | Carnet taché, Potion d'esprit | Page arrachée, Lecture du soir, Encre vive, Notes de bas de page, Relecture, Chapitre interdit |
+| Baguette | Baguette de noisetier, Potion d'esprit | Étincelle, Poignet vif, Étincelles jumelles, Économie de gestes, Écho, Arabesque |
 
-**Guerrier** : Peau dure (passif), Frappe lourde, Poigne de laboureur (passif), Coup d'épaule, Fauchage, Cri de guerre, Rempart, Charge, Large entaille (passif), Constitution de bœuf (passif), Fureur sourde (passif), Séisme.
+### Facture
 
-**Rôdeur** : Pied léger (passif), Tir ajusté, Œil vif (passif), Bond du chevreuil, Volée, Trait venimeux, Collet, Main sûre (passif), Point faible (passif), Appel du loup, Chasseur patient (passif), Pluie de flèches.
+À la fabrication d'un équipement, la pratique débloque cinq factures. Niveau requis : celui de la recette, plus l'écart.
 
-**Mage** : Bonne mémoire (passif), Trait de feu, Concentration (passif), Éclats de givre, Boule de feu, Écorce de pierre, Anneau de givre, Source vive (passif), Pas de brume, Morsure des éléments (passif), Verbe bref (passif), Pluie de braises.
+| Facture | Écart de pratique | Dégâts et armure | Matériaux | Statistiques |
+|---|---|---|---|---|
+| Ordinaire | 0 | - | x1 | - |
+| Bonne | +3 | +8 % | x1,5 | attribut de l'arme |
+| Belle | +6 | +17 % | x2 | attribut de l'arme |
+| Grande | +10 | +28 % | x2,5 | attribut et Vitalité |
+| De maître | +15 | +42 % | x3 | attribut, Vitalité et critique |
 
-**Clerc** : Foi tenace (passif), Éclat sacré, Bras séculier (passif), Imposition des mains, Châtiment, Bénédiction, Sang pur (passif), Cercle sacré, Robuste comme un chêne (passif), Gardien des seuils, Ferveur (passif), Jugement.
+### Spécialisations
+
+**Guerre** (Homme d'armes) : Mêlée offensive : balayages, saignement, coups redoublés.
+
+| Maîtrise | Compétences |
+|---|---|
+| 1 | Frappe lourde (active), Poigne de laboureur (passive), Cri de guerre (active) |
+| 4 | Lame dentelée (amélioration de Frappe lourde), Jambes de route (passive), Cri qui porte (amélioration de Cri de guerre), Charge (active) |
+| 8 | Large entaille (amélioration de Frappe lourde), Tourbillon (active), Charge brutale (amélioration de Charge) |
+| 12 | Coup double (déclenchée), Œil du cyclone (amélioration de Tourbillon), Soif de sang (passive), Geste du bourreau (passive) |
+| 17 | Rage (active), Moisson rouge (amélioration de Tourbillon), Fureur froide (aura) |
+| 22 | Rage sans fin (amélioration de Rage), Séisme (active), Répliques (amélioration de Séisme) |
+
+**Rempart** (Défenseur) : Tenir et rendre : bouclier, étourdissement, épines.
+
+| Maîtrise | Compétences |
+|---|---|
+| 1 | Coup de bouclier (active), Peau dure (passive), Bras ferme (passive) |
+| 4 | Choc sourd (amélioration de Coup de bouclier), Tenir (active), Sang-froid (passive), Ruée (active) |
+| 8 | Bord de fer (amélioration de Coup de bouclier), Muraille (amélioration de Tenir), Représailles (passive) |
+| 12 | Riposte (déclenchée), Corps de ferme (passive), Coup de talon (active), Bélier (amélioration de Ruée) |
+| 17 | Sous la bannière (aura), Sol fendu (amélioration de Coup de talon), Second souffle (active) |
+| 22 | Forteresse (active), Meurtrières (amélioration de Forteresse), Jamais couché (amélioration de Second souffle) |
+
+**Chasse** (Chasseur) : À distance : volées, pièges et loup compagnon.
+
+| Maîtrise | Compétences |
+|---|---|
+| 1 | Tir ajusté (active), Œil vif (passive), Appel du loup (active) |
+| 4 | Pointe barbelée (amélioration de Tir ajusté), Pas léger (passive), Crocs (amélioration de Appel du loup), Piège à mâchoires (active) |
+| 8 | Tir perçant (amélioration de Tir ajusté), Volée (active), Meute (amélioration de Appel du loup), Pièges enfouis (amélioration de Piège à mâchoires) |
+| 12 | Volée dense (amélioration de Volée), Chasseur patient (passive), Curée (déclenchée) |
+| 17 | Marque du gibier (aura), Pluie de flèches (active), Camouflage (passive) |
+| 22 | Pluie noire (amélioration de Pluie de flèches), Flèche du destin (active), Chef de meute (amélioration de Appel du loup) |
+
+**Ombre** (Rôdeur) : Vite et mal : poison, critiques, esquive.
+
+| Maîtrise | Compétences |
+|---|---|
+| 1 | Coup bas (active), Lame enduite (passive), Pas de l'ombre (active) |
+| 4 | Plaie ouverte (amélioration de Coup bas), Venin tenace (passive), Pas double (amélioration de Pas de l'ombre), Souplesse (passive) |
+| 8 | Point vital (amélioration de Coup bas), Lancer de lames (active), Opportuniste (passive) |
+| 12 | Éventail mortel (amélioration de Lancer de lames), Nuage âcre (active), Dérobade (déclenchée) |
+| 17 | Brume épaisse (amélioration de Nuage âcre), Voile de nuit (aura), Sangsue (passive) |
+| 22 | Danse des lames (active), Double obscur (active), Ombre portée (amélioration de Double obscur) |
+
+**Braise** (Porte-feu) : Dégâts de feu : explosions, brûlure, zones qui durent.
+
+| Maîtrise | Compétences |
+|---|---|
+| 1 | Trait de feu (active), Sang chaud (passive), Cercle de braises (active) |
+| 4 | Trait ardent (amélioration de Trait de feu), Tison (passive), Cercle large (amélioration de Cercle de braises), Cœur de fourneau (passive) |
+| 8 | Trait explosif (amélioration de Trait de feu), Gerbe d'étincelles (active), Braises tenaces (amélioration de Cercle de braises) |
+| 12 | Flammèche (active), Grande gerbe (amélioration de Gerbe d'étincelles), Retour de flamme (déclenchée), Manteau de flammes (aura) |
+| 17 | Souffleur (passive), Pluie de braises (active), Flammes sœurs (amélioration de Flammèche) |
+| 22 | Brasier (amélioration de Pluie de braises), Embrasement (active), Cendres fertiles (amélioration de Embrasement) |
+
+**Givre** (Porte-givre) : Contrôle : ralentir, geler, frapper quand rien ne bouge.
+
+| Maîtrise | Compétences |
+|---|---|
+| 1 | Éclat de givre (active), Calme d'hiver (passive), Anneau de givre (active) |
+| 4 | Éclats multiples (amélioration de Éclat de givre), Armure de glace (active), Anneau large (amélioration de Anneau de givre), Source vive (passive) |
+| 8 | Morsure (amélioration de Éclat de givre), Peau de verglas (amélioration de Armure de glace), Lame froide (passive) |
+| 12 | Pic de glace (active), Souffle blanc (déclenchée), Vieux glacier (passive), Bise (aura) |
+| 17 | Pic fendu (amélioration de Pic de glace), Blizzard (active), Patience (passive) |
+| 22 | Nuit blanche (amélioration de Blizzard), Tombeau (amélioration de Anneau de givre), Gardien de glace (active) |
+
+**Foi** (Frère lai) : Soins, bénédictions et lumière qui brûle les morts.
+
+| Maîtrise | Compétences |
+|---|---|
+| 1 | Éclat sacré (active), Ferveur (passive), Imposition des mains (active) |
+| 4 | Éclat large (amélioration de Éclat sacré), Vigile (passive), Mains sûres (amélioration de Imposition des mains), Bénédiction (active) |
+| 8 | Marteau de lumière (active), Arme bénie (passive), Bénédiction ample (amélioration de Bénédiction) |
+| 12 | Marteau éclatant (amélioration de Marteau de lumière), Sol consacré (active), Jugement (déclenchée), Abnégation (passive) |
+| 17 | Sol profond (amélioration de Sol consacré), Aura de grâce (aura), Psalmodie (passive) |
+| 22 | Colonne de lumière (active), Éblouissement (amélioration de Colonne de lumière), Asile (active) |
+
+**Sylve** (Homme des bois) : Invocations, ronces et poison des bois.
+
+| Maîtrise | Compétences |
+|---|---|
+| 1 | Ronces (active), Sève (passive), Gardien moussu (active) |
+| 4 | Ronces profondes (amélioration de Ronces), Écorce (active), Pierres vives (amélioration de Gardien moussu), Connaissance des simples (passive) |
+| 8 | Essaim (active), Écorce épineuse (amélioration de Écorce), Lien vivant (passive) |
+| 12 | Nid furieux (amélioration de Essaim), Renouveau (active), Second gardien (amélioration de Gardien moussu), Spores (déclenchée) |
+| 17 | Bosquet (aura), Printemps (amélioration de Renouveau), Sang vert (passive) |
+| 22 | Colère de la forêt (active), Racines mortes (amélioration de Colère de la forêt), Vieux moussu (amélioration de Gardien moussu) |
+
+### Classes
+
+| | Guerre | Rempart | Chasse | Ombre | Braise | Givre | Foi | Sylve |
+|---|---|---|---|---|---|---|---|---|
+| **Guerre** | - | Chevalier | Veneur | Spadassin | Boutefeu | Brise-glace | Templier | Berserker |
+| **Rempart** | Chevalier | - | Garde-chasse | Sentinelle | Forgefer | Gardien des cols | Paladin | Gardien du chêne |
+| **Chasse** | Veneur | Garde-chasse | - | Braconnier | Archer ardent | Trappeur des neiges | Justicier | Coureur des bois |
+| **Ombre** | Spadassin | Sentinelle | Braconnier | - | Incendiaire | Lame pâle | Inquisiteur | Empoisonneur |
+| **Braise** | Boutefeu | Forgefer | Archer ardent | Incendiaire | - | Élémentaliste | Thaumaturge | Sorcier |
+| **Givre** | Brise-glace | Gardien des cols | Trappeur des neiges | Lame pâle | Élémentaliste | - | Ermite | Chaman |
+| **Foi** | Templier | Paladin | Justicier | Inquisiteur | Thaumaturge | Ermite | - | Druide |
+| **Sylve** | Berserker | Gardien du chêne | Coureur des bois | Empoisonneur | Sorcier | Chaman | Druide | - |
+
 
 ### Pratiques
 
@@ -303,7 +473,16 @@ Chaque classe a 12 compétences (7 actives, 5 passives) sur un arbre de 5 lignes
 
 ## 8. Combat
 
-Dégâts reçus x 100 / (100 + 4 x armure). Coups annoncés au sol pour les boss. Blocage, esquive et pause active sont accessibles à toutes les classes.
+Le calcul suit la logique de League of Legends.
+
+1. Tirage dans la fourchette de l'arme (minimum à maximum), déplacée par la qualité et la facture.
+2. Bonus en pourcentage, puis multiplicateur de la compétence, critique et bonus d'élément.
+3. Résistance de la cible, dans cet ordre : armure entamée (%), pénétration (%), létalité (plate). La pénétration ne descend pas sous 0.
+4. Multiplicateur final : 100 / (100 + R) si R est positif ou nul, 2 - 100 / (100 - R) si R est négatif. Avec 100 d'armure, les dégâts physiques sont divisés par deux.
+
+Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et un bonus sacré contre les morts.
+
+ Coups annoncés au sol pour les boss. Blocage, esquive et pause active sont accessibles à toutes les classes.
 
 | Armure complète | Armure | Dégâts reçus |
 |---|---|---|
@@ -401,6 +580,9 @@ Le relief, les biomes et les ressources sont générés à partir d'une graine. 
 | Malebalme (Clé de Malebalme requise) | 16 | 3 | 0.94 | 345 | Sire Guigard le Creux |
 
 ## 10. Interface et commandes
+
+Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers la prochaine étape (y compris le matériau manquant le plus proche pendant la première quête). Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie.
+
 
 Les touches physiques (`e.code`) évitent tout problème entre AZERTY et QWERTY.
 

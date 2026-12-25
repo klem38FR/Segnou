@@ -1,9 +1,8 @@
-import type { ClassId, Content, Difficulty, NewGameOpts, SpriteLook } from '../core/types';
-import { $, esc, MOD, modsHtml, img } from './dom';
+import type { Content, Difficulty, NewGameOpts, SpriteLook } from '../core/types';
+import { $, esc } from './dom';
 import { drawCharacter } from '../render';
-void modsHtml;
 const SKIN = ['#f0cfae', '#dcae84', '#b98258', '#7d5236'], HAIR = ['#2c211b', '#5d3a20', '#9a5a2b', '#c9a35a', '#8d8a85'], CLOTH = ['#8e3b2e', '#355f73', '#5f6b36', '#8a6a3a', '#5b4560', '#4a4640'];
-const st = { name: '', cls: 'guerrier' as ClassId, skin: 1, hair: 1, cloth: 0, beard: false, dress: false, diff: 'normal' as Difficulty, seed: '' };
+const st = { name: '', skin: 1, hair: 1, cloth: 0, beard: false, dress: false, diff: 'normal' as Difficulty, seed: '' };
 const look = (): SpriteLook => ({ skin: SKIN[st.skin], hair: HAIR[st.hair], cloth: CLOTH[st.cloth], cloth2: '#3a2c20', beard: st.beard, dress: st.dress, hat: 'none' });
 let raf = 0;
 
@@ -19,11 +18,9 @@ export function showTitle(content: Content, saves: { key: string; label: string 
     $('#ok-imp').onclick = () => { if (!cb.importText($<HTMLTextAreaElement>('#txt-imp').value.trim())) $('#err-imp').textContent = "Ce texte n'est pas une sauvegarde lisible. Vérifie qu'il est complet."; };
   };
   const create = () => {
-    const c = content.classes[st.cls];
     const sw = (l: string, k: 'skin' | 'hair' | 'cloth', a: string[]) => `<div class="ligne"><span>${l}</span>${a.map((x, i) => `<button type="button" class="nuance ${st[k] === i ? 'sel' : ''}" style="background:${x}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join('')}</div>`;
     root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
-      <div class="classes">${Object.values(content.classes).map(k => `<button type="button" class="classe ${k.id === st.cls ? 'sel' : ''}" data-cls="${k.id}" style="--c:${k.color}">${img(k.icon)}<b>${esc(k.name)}</b></button>`).join('')}</div>
-      <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>${esc(c.desc)}</p><ul class="attrs">${Object.entries(c.base).map(([k, v]) => `<li>${MOD[k as 'str']}<b>${v}</b></li>`).join('')}</ul><p class="sous">Compétence de départ : ${esc(content.skills[c.startSkill]?.name ?? '')}</p></div></div>
+      <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>Un couteau, des sabots, un baluchon. Personne ne t'a rien appris : ton arme se choisira au premier feu, ta voie en chemin.</p><p class="sous">Arme de prédilection à la première quête, spécialisations aux niveaux 3 et 10. Les deux ensemble donnent ta classe.</p></div></div>
       <div class="ligne"><label for="nom">Nom</label><input id="nom" maxlength="18" value="${esc(st.name)}" placeholder="Ton nom" autocomplete="off"></div>
       ${sw('Peau', 'skin', SKIN)}${sw('Cheveux', 'hair', HAIR)}${sw('Habit', 'cloth', CLOTH)}
       <div class="ligne"><span>Allure</span><button type="button" class="puce ${st.beard ? 'sel' : ''}" data-tog="beard">Barbe</button><button type="button" class="puce ${st.dress ? 'sel' : ''}" data-tog="dress">Robe longue</button></div>
@@ -31,18 +28,18 @@ export function showTitle(content: Content, saves: { key: string; label: string 
       <div class="ligne"><label for="graine">Graine du monde</label><input id="graine" value="${esc(st.seed)}" placeholder="au hasard" inputmode="numeric" autocomplete="off"></div>
       <footer><button type="button" id="retour">Retour</button><button class="fort">Commencer</button></footer></form>`;
     scene($<HTMLCanvasElement>('#decor'));
-    const x = $<HTMLCanvasElement>('#perso').getContext('2d')!; const w = c.startEquip.map(i => content.items[i]).find(i => i?.weapon);
+    const x = $<HTMLCanvasElement>('#perso').getContext('2d')!; const w = content.start.equip.map(i => content.items[i]).find(i => i?.weapon);
     drawCharacter(x, look(), 320, { dir: Math.PI / 2, weapon: w?.icon });
     const keep = () => { st.name = $<HTMLInputElement>('#nom').value; st.seed = $<HTMLInputElement>('#graine').value; };
     const f = $<HTMLFormElement>('.creation');
     f.onclick = e => {
       const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.type === 'submit') return; keep(); const d = b.dataset, top = f.scrollTop;
       if (b.id === 'retour') return home();
-      if (d.cls) st.cls = d.cls as ClassId; if (d.k) st[d.k as 'skin'] = +d.v!; if (d.tog) st[d.tog as 'beard'] = !st[d.tog as 'beard']; if (d.diff) st.diff = d.diff as Difficulty; create(); $('.creation').scrollTop = top;
+      if (d.k) st[d.k as 'skin'] = +d.v!; if (d.tog) st[d.tog as 'beard'] = !st[d.tog as 'beard']; if (d.diff) st.diff = d.diff as Difficulty; create(); $('.creation').scrollTop = top;
     };
     f.onsubmit = e => {
       e.preventDefault(); keep(); let seed = 0; const t = st.seed.trim(); if (/^\d+$/.test(t)) seed = Number(t) >>> 0; else if (t) for (const ch of t) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0; else seed = Math.floor(Math.random() * 1e9);
-      cb.create({ name: st.name.trim() || 'Sans-Terre', cls: st.cls, look: look(), difficulty: st.diff, seed });
+      cb.create({ name: st.name.trim() || 'Sans-Terre', look: look(), difficulty: st.diff, seed });
     };
   };
   home();

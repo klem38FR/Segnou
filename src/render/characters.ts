@@ -13,7 +13,7 @@ export function viewOf(dir: number): { view: View; flip: boolean } {
   if (Math.abs(cx) >= Math.abs(cy) * 0.9) return { view: 'side', flip: cx < 0 };
   return { view: cy > 0 ? 'front' : 'back', flip: false };
 }
-const SHOOT = new Set(['bow', 'crossbow']), THRUST = new Set(['spear', 'fishingrod']), CAST = new Set(['staff']);
+const SHOOT = new Set(['bow', 'crossbow']), THRUST = new Set(['spear', 'fishingrod']), CAST = new Set(['staff', 'wand', 'tome']);
 
 /** Pied en (0,0), 1 unité = 1 tuile, hauteur ~1,45. */
 export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
@@ -83,7 +83,7 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
 }
 
 function armPose(view: View, f: number, anim: string, o: HumanOpts, walk: number) {
-  const shape = o.weapon?.shape ?? '', att = anim === 'attack', two = shape === 'greatsword' || shape === 'bow' || shape === 'crossbow';
+  const shape = o.weapon?.shape ?? '', att = anim === 'attack', two = shape === 'greatsword' || shape === 'warhammer' || shape === 'greataxe' || shape === 'scythe' || shape === 'bow' || shape === 'crossbow';
   let rx: number, ry: number, lx: number, ly: number, w = 0, squash = 1;
   const k = smooth(clamp(f * 1.35 - 0.12, 0, 1)); // armement bref, frappe franche, retour
   if (view === 'side') {

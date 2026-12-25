@@ -1,11 +1,11 @@
-import type { Content, CreatureState, DropState, MapState, NodeState, NpcState, ProjectileState, StatusApply, StructState, ItemStack } from '../core/types';
+import type { Content, CreatureState, DropState, MapState, NodeState, NpcState, ProjectileState, StructState, ItemStack } from '../core/types';
 import { T } from '../core/types';
 
 /** Champs internes ajoutés aux états du contrat (sauvegardés, ignorés par l'UI et le rendu). */
-export type Cr = CreatureState & { si?: number; wx?: number; wy?: number; stuck?: number; sumT?: number; aoeT?: number; shootT?: number; hx?: number; hy?: number; seen?: boolean; rank?: number };
+export type Cr = CreatureState & { si?: number; wx?: number; wy?: number; stuck?: number; sumT?: number; aoeT?: number; shootT?: number; hx?: number; hy?: number; seen?: boolean; rank?: number; boost?: number; shred?: { pct: number; t: number } };
 export type Npc = NpcState & { hx: number; hy: number; wt: number; wx: number; wy: number };
 export type Dr = DropState & { bag?: ItemStack[]; noAuto?: boolean };
-export type Pr = ProjectileState & { dmg: number; crit?: boolean; type: import('../core/types').DamageType; status?: StatusApply; pierce?: boolean; aoe?: number; hit?: number[]; ally?: boolean; src?: string };
+export type Pr = ProjectileState & { dmg: number; crit?: boolean; basic?: boolean; type: import('../core/types').DamageType; status?: import('../core/types').Statuses; pierce?: boolean; aoe?: number; hit?: number[]; ally?: boolean; src?: string };
 
 const SOLID = new Set<number>([T.VOID, T.DEEP, T.HOUSEWALL, T.CAVEWALL, T.MOUNTAIN, T.LAVA, T.CRYPTWALL, T.ROOF]);
 export const tileSolid = (t: number) => SOLID.has(t);

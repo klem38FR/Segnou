@@ -1,6 +1,7 @@
 import type { NeedKey } from './needs';
 import { NEEDS } from './needs';
 import { App, $, img, esc, n0, SEASON, STATUS } from './dom';
+import { resolveSkill } from '../core/skills';
 import { drawMap, drawCharacter } from '../render';
 
 /** Affichage permanent en jeu. Construit une fois, puis seules les valeurs changent. */
@@ -18,10 +19,10 @@ export class Hud {
     <section class="coin"><canvas id="minicarte" data-a="panel" data-p="carte" title="Ouvrir la carte (M)"></canvas><p id="h-temps"></p><p id="h-lieu"></p></section>
     <section id="suivi"></section>
     <section id="boss" hidden><p></p><div class="barre vie"><i></i></div></section>
-    <div id="banniere" hidden></div>
+    <div id="banniere" hidden></div><div id="cap" hidden><i></i><span></span></div>
     <section class="bas">
       <div class="xp"><i id="b-xp"></i></div>
-      <div id="barres"></div>
+      <button id="choix-b" class="fort" data-a="panel" data-p="choix" hidden></button><div id="barres"></div>
       <nav id="nav">${([['inventaire', 'Sac', 'I'], ['perso', 'Perso', 'P'], ['competences', 'Compétences', 'K'], ['construction', 'Construire', 'B'], ['artisanat', 'Artisanat', 'O'], ['quetes', 'Quêtes', 'J'], ['domaine', 'Domaine', 'L'], ['menu', 'Menu', 'Échap']] as const).map(([p, l, k]) => `<button data-a="panel" data-p="${p}" title="${l} (${k})"><span>${l}</span><kbd>${k}</kbd></button>`).join('')}</nav>
     </section>
     <div id="tactile"><div id="manche"><i></i></div><div class="tb"><button data-t="dodge">Esquive</button><button data-t="block">Garde</button><button data-t="inter">Agir</button><button data-t="pause">Pause</button><button data-t="attack" class="gros">Frapper</button></div></div>`;
@@ -33,7 +34,7 @@ export class Hud {
   }
   update(dt: number, mode: string) {
     const g = this.app.game, s = g.state, p = s.player, d = p.derived, pc = (a: number, b: number) => (100 * Math.max(0, Math.min(1, a / (b || 1)))).toFixed(1) + '%';
-    this.set('#h-nom', 't', p.name); this.set('#h-niv', 't', `niv. ${p.level}`);
+    this.set('#h-nom', 't', p.name); this.set('#h-niv', 't', p.specs.length ? `${g.className()} niv. ${p.level}` : `niv. ${p.level}`);
     this.set('#b-vie', 'w', pc(p.hp, p.hpMax)); this.set('#t-vie', 't', `${Math.ceil(p.hp)}/${Math.round(p.hpMax)}`);
     this.set('#b-sta', 'w', pc(p.stamina, d.staMax)); this.set('#t-sta', 't', `${Math.floor(p.stamina)}/${Math.round(d.staMax)}`);
     this.set('#b-mana', 'w', pc(p.mana, d.manaMax)); this.set('#t-mana', 't', `${Math.floor(p.mana)}/${Math.round(d.manaMax)}`);
@@ -49,13 +50,13 @@ export class Hud {
     this.set('#suivi', 'h', qs.map(q => { const D = g.questDef(q.id); return D ? `<article class="${q.status}"><h4>${esc(D.name)}</h4>${q.status === 'prete' ? `<p>Va voir ${esc(g.content.npcs[D.turnIn ?? D.giver]?.name ?? 'le commanditaire')}</p>` : D.objectives.map((o, i) => { const m = 'qty' in o ? o.qty : 1, c = Math.min(m, q.counts[i] ?? 0); return c >= m ? '' : `<p>${esc(o.text)}${m > 1 ? ` <b>${c}/${m}</b>` : ''}</p>`; }).join('')}${q.id === 'q01' && q.status === 'active' ? `<p class="sous">${document.body.classList.contains('tactile') ? 'Agir' : 'Clic gauche ou E'} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ''}</article>` : ''; }).join(''));
     // barres
     const pts = p.attrPoints || p.skillPoints;
-    this.set('#barres', 'h', `<div class="hb">${p.hotbar.map((id, i) => { const it = id ? g.content.items[id] : null, c = it ? g.count(it.id) + Object.values(p.equip).filter(e => e?.id === it.id).length : 0; return `<button class="slot ${i === p.activeHot ? 'sel' : ''} ${it && !c ? 'vide' : ''}" data-slot="hot" data-i="${i}" title="${it ? esc(it.name) : 'Case vide'}"><kbd>${i + 1}</kbd>${it ? img(it.icon) : ''}${it && c > 1 ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div><div class="sb">${p.skillbar.map((id, i) => { const k = id ? g.content.skills[id] : null, cd = id ? p.cooldowns[id] ?? 0 : 0; return `<button class="slot don ${k && ((k.mana ?? 0) > p.mana || (k.stamina ?? 0) > p.stamina) ? 'vide' : ''}" data-slot="don" data-i="${i}" title="${k ? esc(k.name) : 'Aucune compétence placée (K)'}"><kbd>${['Clic D', 'R', 'F', 'X'][i]}</kbd>${k ? img(k.icon) : ''}${cd > 0 ? `<u>${cd < 10 ? Math.ceil(cd) : Math.ceil(cd)}</u>` : ''}</button>`; }).join('')}</div>`);
-    this.root.classList.toggle('points', !!pts);
+    this.set('#barres', 'h', `<div class="hb">${p.hotbar.map((id, i) => { const it = id ? g.content.items[id] : null, c = it ? g.count(it.id) + Object.values(p.equip).filter(e => e?.id === it.id).length : 0; return `<button class="slot ${i === p.activeHot ? 'sel' : ''} ${it && !c ? 'vide' : ''}" data-slot="hot" data-i="${i}" title="${it ? esc(it.name) : 'Case vide'}"><kbd>${i + 1}</kbd>${it ? img(it.icon) : ''}${it && c > 1 ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div><div class="sb">${p.skillbar.map((id, i) => { const k = id ? g.content.skills[id] : null, q = k ? resolveSkill(g.content, p.skills, k) : null, cd = id && k?.kind !== 'aura' ? p.cooldowns[id] ?? 0 : 0; return `<button class="slot don ${q && (q.mana > p.mana || q.stamina > p.stamina) ? 'vide' : ''} ${id && p.auras.includes(id) ? 'allumee' : ''}" data-slot="don" data-i="${i}" title="${k ? esc(k.name) : 'Aucune compétence placée (K)'}"><kbd>${['Clic D', 'R', 'F', 'X', 'G', 'H'][i]}</kbd>${k ? img(k.icon) : ''}${cd > 0 ? `<u>${cd < 10 ? Math.ceil(cd) : Math.ceil(cd)}</u>` : ''}</button>`; }).join('')}</div>`);
+    this.root.classList.toggle('points', !!pts); const ch = g.pendingChoice(), cb = $('#choix-b', this.root); cb.hidden = !ch; if (ch) this.set('#choix-b', 't', ch === 'arme' ? 'Choisir ton arme de prédilection' : p.specs.length ? 'Choisir ta seconde spécialisation' : 'Choisir ta spécialisation');
     // boss
     const b = s.map.creatures.find(c => c.boss && c.hp > 0 && (c.aiState === 'chase' || !!c.telegraph) && Math.hypot(c.x - p.x, c.y - p.y) < 18), be = $('#boss', this.root);
     be.hidden = !b; if (b) { this.set('#boss p', 't', g.content.enemies[b.def].name); this.set('#boss .barre i', 'w', pc(b.hp, b.hpMax)); }
     const ban = $('#banniere', this.root); ban.hidden = !mode; if (mode) this.set('#banniere', 'h', mode);
-    const lk = JSON.stringify(p.look) + p.cls;
+    const lk = JSON.stringify(p.look) ;
     if (lk !== this.lookKey) { this.lookKey = lk; const c = $<HTMLCanvasElement>('#portrait', this.root).getContext('2d')!; c.clearRect(0, 0, 120, 120); c.save(); c.translate(-48, -20); drawCharacter(c, p.look, 216, { dir: Math.PI / 2 }); c.restore(); }
     this.mapT -= dt;
     if (this.mapT <= 0) { this.mapT = .15; const c = $<HTMLCanvasElement>('#minicarte', this.root), w = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w) { if (c.width !== w) c.width = c.height = w; drawMap(c, g, { cx: p.x, cy: p.y, tilesAcross: s.map.kind === 'grotte' ? 44 : 64, markers: true }); } }

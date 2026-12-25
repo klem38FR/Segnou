@@ -1,7 +1,7 @@
 import type { AiKind, CreatureSprite, EnemyDef } from '../core/types';
 import { byId, drops } from './util';
 const E = (id: string, name: string, sprite: CreatureSprite, ai: AiKind, family: string, level: number, hp: number, dmg: [number, number], armor: number, speed: number, range: number, interval: number, aggro: number, xp: number, gold: [number, number], gearChance: number, loot: string, x: Partial<EnemyDef> = {}): EnemyDef =>
-  ({ id, name, sprite, ai, level, hp, dmg, armor, speed, range, interval, aggro, xp, gold, loot: drops(loot), gearChance, family, ...x });
+  ({ id, name, sprite, ai, level, hp, dmg, armor: armor * 4, speed, range, interval, aggro, xp, gold, loot: drops(loot), gearChance, family, ...x });
 export const enemies = byId<EnemyDef>([
   // ----- Faune -----
   E('lapin', 'Lapin', 'rabbit', 'fuyard', 'gibier', 1, 6, [0, 0], 0, 4.6, 0.5, 1, 5, 3, [0, 0], 0, 'viande_crue:1 peau:1@60'),
@@ -40,5 +40,8 @@ export const enemies = byId<EnemyDef>([
   E('sire_guigard', 'Sire Guigard le Creux', 'knight', 'boss', 'boss', 17, 3100, [44, 60], 22, 3.4, 2.1, 1.3, 13, 4000, [300, 500], 1, 'essence:6-10 lingot_acier:4-6 lingot_or:2-3 noyau:1-2', { scale: 1.6, tint: '#3c4a5e', dmgType: 'physique', boss: { summons: 'garde_creux', summonEvery: 26, aoeEvery: 7, aoeRadius: 3.6 } }),
   // ----- Alliés invoqués (jamais dans la nature, sans butin) -----
   E('loup_allie', 'Loup compagnon', 'wolf', 'agressif', 'allie', 6, 130, [13, 19], 4, 4.8, 1.2, 0.9, 9, 0, [0, 0], 0, '', { tint: '#7d8a99' }),
-  E('gardien_allie', 'Gardien des seuils', 'knight', 'agressif', 'allie', 8, 210, [17, 25], 10, 3.4, 1.6, 1.2, 9, 0, [0, 0], 0, '', { tint: '#e8d58a', dmgType: 'sacre' }),
+  E('flammeche_allie', 'Flammèche', 'ghost', 'tireur', 'allie', 6, 80, [11, 16], 2, 4.2, 6.5, 1.1, 9, 0, [0, 0], 0, '', { tint: '#f08a3a', dmgType: 'feu', projectileSpeed: 11, scale: 0.75, status: { id: 'brulure', chance: 0.3, duration: 3, dps: 3 } }),
+  E('moussu_allie', 'Gardien moussu', 'golem', 'agressif', 'allie', 6, 190, [12, 18], 9, 3.8, 1.4, 1.2, 9, 0, [0, 0], 0, '', { tint: '#7f9a5a', scale: 0.85 }),
+  E('golem_allie', 'Gardien de glace', 'golem', 'agressif', 'allie', 9, 280, [20, 30], 14, 3.3, 1.5, 1.4, 9, 0, [0, 0], 0, '', { tint: '#9fd4ea', dmgType: 'givre', status: { id: 'gel', chance: 0.5, duration: 2 } }),
+  E('double_allie', 'Double obscur', 'cultist', 'agressif', 'allie', 9, 150, [22, 32], 4, 5, 1.3, 0.7, 9, 0, [0, 0], 0, '', { tint: '#4a3a5e', dmgType: 'poison', status: { id: 'poison', chance: 0.4, duration: 4, dps: 4 } }),
 ]);

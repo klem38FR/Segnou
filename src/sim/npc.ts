@@ -1,6 +1,7 @@
 /** Commerce, entraînement, auberge, voyage, réputation. */
 import type { ItemStack, ProfId, Result } from '../core/types';
 import type { Sim } from './game';
+import { resetPoints } from './progress';
 import { addTo, genGear, itemName, makeStack, stackValue } from './inventory';
 import { gainProf, profXpFor, recalc } from './stats';
 import { skip, threat } from './survival';
@@ -44,7 +45,7 @@ export function sleepInn(g: Sim, npc: number): Result {
 }
 export function respec(g: Sim, npc: number): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const p = g.state.player, r = a.def.respec; if (!r) return g.fail('Personne ici ne peut te défaire de tes habitudes.'); if (p.gold < r.price) return g.fail(`Il te faut ${r.price} deniers.`);
-  p.gold -= r.price; const cls = g.content.classes[p.cls]; let sk = 0; for (const id in p.skills) sk += p.skills[id]; p.skills = { [cls.startSkill]: 1 }; p.skillPoints += Math.max(0, sk - 1); p.attrs = { ...cls.base }; p.attrPoints = (p.level - 1) * 3; p.skillbar = [cls.startSkill, null, null, null]; p.cooldowns = {}; recalc(g); g.sfx('holy'); g.invChanged(); return { ok: true, msg: 'Tes points d\'attribut et de compétence sont rendus.' };
+  p.gold -= r.price; resetPoints(g); g.sfx('holy'); g.invChanged(); return { ok: true, msg: 'Tes points d\'attribut et de compétence sont rendus. Tes spécialisations restent.' };
 }
 export function travelOptions(g: Sim, npc: number): { id: string; name: string; price: number }[] {
   const n = g.state.map.npcs[npc]; if (!n || !g.content.npcs[n.def]?.travel) return []; const p = g.state.player;

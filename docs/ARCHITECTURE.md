@@ -7,6 +7,11 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | Fichier | Rôle |
 | --- | --- |
 | `index.ts` | exports publics : `newGame`, `loadGame` (et `Sim` pour les tests) |
+| `progress.ts` | arme de prédilection, spécialisations, classe, maîtrise, apprentissage, auras |
+| `guide.ts` | repères de quête, unité sous la souris |
+| `../core/damage.ts` | multiplicateur de résistance et pénétration |
+| `../core/grades.ts` | factures d'artisanat |
+| `../core/skills.ts` | calcul d'une compétence avec ses améliorations, partagé avec l'interface |
 | `game.ts` | classe `Sim` : état, boucle `update`, déplacement, interaction, ramassage, grottes, mort |
 | `rng.ts` | hachage 2D et bruit fractal (génération), mulberry32 (partie en cours, état sauvegardé) |
 | `grid.ts` | `MapIndex` (collisions et index par tuile), `Flow` (champ de distances partagé), champs internes |
@@ -44,7 +49,7 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 
 ## Sauvegarde
 
-JSON versionné (`version: 1`), racine `player` (dont `name`, `level`). Le monde est régénéré par la graine ; seuls sont écrits : nœuds entamés, nœuds supprimés, constructions, villageois, objets au sol, créatures, exploration en bits. En grotte, `priv.caves` garde les écarts de chaque étage et `cave` les créatures présentes. Environ 40 Ko en début de partie. Toute modification de la génération ou du format demande d'augmenter `SAVE_VERSION`. `loadGame` lève une `Error` en français si le fichier est corrompu ou inconnu.
+JSON versionné (`version: 2` ; la version 1, d'avant les spécialisations, est reprise : points rendus, choix d'arme et de voies proposés), racine `player` (dont `name`, `level`). Le monde est régénéré par la graine ; seuls sont écrits : nœuds entamés, nœuds supprimés, constructions, villageois, objets au sol, créatures, exploration en bits. En grotte, `priv.caves` garde les écarts de chaque étage et `cave` les créatures présentes. Environ 40 Ko en début de partie. Toute modification de la génération ou du format demande d'augmenter `SAVE_VERSION`. `loadGame` lève une `Error` en français si le fichier est corrompu ou inconnu.
 
 ## Vers un rendu 3D
 

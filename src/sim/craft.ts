@@ -4,6 +4,9 @@ import type { Sim } from './game';
 import { addAffixes, addTo, availCount, give, makeStack, slotOf, takeAvail } from './inventory';
 import { gainProf, gainXp, profLevel } from './stats';
 import { questEvent } from './quests';
+import { GRADES, gradeMods } from '../core/grades';
+import { familyOf, plus } from '../core/skills';
+import type { ItemStack } from '../core/types';
 
 export const stationRange = (tier = 1) => 4 + 2 * tier; // un meilleur atelier rayonne plus loin
 const serves = (g: Sim, s: StructState, st: StationId) => { const d = g.content.builds[s.def]; return d?.station === st || (st === 'feu' && d?.station === 'cuisine'); };
@@ -18,41 +21,49 @@ function bestStation(g: Sim, st: StationId): StructState | null {
   let b: StructState | null = null, bv = -1e9; for (const s of stationsOf(g)) if (serves(g, s, st)) { const v = (g.content.builds[s.def].stationTier ?? 1) * 10 - (s.queue?.length ?? 0) * 3 - g.distStruct(s) * 0.1; if (v > bv) { bv = v; b = s; } } return b;
 }
 const STN: Record<StationId, string> = { main: 'À la main', feu: 'Feu', etabli: 'Établi', fourneau: 'Fourneau', forge: 'Forge', tannerie: 'Tannerie', metier: 'Métier à tisser', cuisine: 'Cuisine', alambic: 'Alambic', moulin: 'Moulin' };
-export function canCraft(g: Sim, id: string, qty = 1): { ok: boolean; reasons: string[] } {
+const PROF_CAP = 30;
+/** Pratique requise pour une facture donnée ; null si l'objet ne s'équipe pas ou sort en série. */
+export function gradeLevel(g: Sim, id: string, grade: number): number | null { const r = g.recipe(id), d = r && g.content.items[r.out.id]; if (!r || !d || !slotOf(d) || r.out.qty !== 1 || !r.prof) return null; return Math.min(PROF_CAP, (r.profLevel ?? 0) + GRADES[grade].offset); }
+export const gradeCost = (r: RecipeDef, grade: number) => r.in.map(c => ({ id: c.id, qty: Math.ceil(c.qty * GRADES[grade].mat) }));
+function applyGrade(g: Sim, s: ItemStack, grade: number) { if (!grade) return; const d = g.content.items[s.id], f = familyOf(g.content, s.id); s.grade = grade; s.quality = Math.round((s.quality ?? 1) * (1 + GRADES[grade].power / 100) * 100) / 100; s.mods = plus(s.mods ?? {}, gradeMods(d, grade, f ? g.content.weapons[f].stat : 'vit'), 1); s.name = `${s.name ?? d.name} ${GRADES[grade].name}`; }
+export function gradePreview(g: Sim, id: string, grade: number): ItemStack { const r = g.recipe(id)!, s = makeStack(g, r.out.id, r.out.qty); if (gradeLevel(g, id, grade) !== null) applyGrade(g, s, grade); return s; }
+export function canCraft(g: Sim, id: string, qty = 1, grade = 0): { ok: boolean; reasons: string[] } {
   const r = g.recipe(id), p = g.state.player, reasons: string[] = []; if (!r) return { ok: false, reasons: ['Recette inconnue.'] };
   if (!r.known && !p.recipes.includes(id)) reasons.push('Recette à découvrir.');
   if (r.station !== 'main' && !nearbyStations(g).includes(r.station)) reasons.push(`Atelier requis : ${STN[r.station]}.`);
   if (r.prof && r.profLevel && profLevel(g, r.prof) < r.profLevel) reasons.push(`${g.content.profs[r.prof]?.name ?? r.prof} niveau ${r.profLevel} requis.`);
-  for (const c of r.in) { const n = availCount(g, c.id); if (n < c.qty * qty) reasons.push(`${g.content.items[c.id]?.name ?? c.id} : ${n}/${c.qty * qty}`); }
+  if (grade) { const lv = GRADES[grade] ? gradeLevel(g, id, grade) : null; if (lv === null) return { ok: false, reasons: ['Pas de facture pour cet objet.'] }; if (profLevel(g, r.prof) < lv) reasons.push(`${GRADES[grade].label} : ${g.content.profs[r.prof!].name} niveau ${lv} requis.`); }
+  for (const c of gradeCost(r, grade)) { const n = availCount(g, c.id); if (n < c.qty * qty) reasons.push(`${g.content.items[c.id]?.name ?? c.id} : ${n}/${c.qty * qty}`); }
   return { ok: !reasons.length, reasons };
 }
-export function craft(g: Sim, id: string, qty: number): Result {
+export function craft(g: Sim, id: string, qty: number, grade = 0): Result {
   const r = g.recipe(id); if (!r) return g.fail('Recette inconnue.'); qty = Math.max(1, Math.min(50, Math.floor(qty) || 1));
-  const k = canCraft(g, id, qty); if (!k.ok) return g.fail(k.reasons.join(' '));
+  const k = canCraft(g, id, qty, grade); if (!k.ok) return g.fail(k.reasons.join(' '));
   const st = r.station === 'main' ? null : bestStation(g, r.station); const q = st ? (st.queue ??= []) : g.state.handCraft;
   if (q.length >= 6) return g.fail("La file d'attente est pleine.");
-  for (const c of r.in) takeAvail(g, c.id, c.qty * qty);
+  for (const c of gradeCost(r, grade)) takeAvail(g, c.id, c.qty * qty);
   const tier = st ? g.content.builds[st.def].stationTier ?? 1 : 1;
-  q.push({ recipe: id, qty, t: 0, total: Math.max(0.3, r.time / (1 + 0.2 * (tier - 1) + 0.015 * (profLevel(g, r.prof) - 1))) });
+  q.push({ recipe: id, qty, t: 0, ...(grade ? { grade } : {}), total: Math.max(0.3, r.time * (1 + grade * 0.35) / (1 + 0.2 * (tier - 1) + 0.015 * (profLevel(g, r.prof) - 1))) });
   g.sfx('craft'); g.invChanged(); return { ok: true, msg: `Fabrication lancée : ${g.content.items[r.out.id]?.name ?? id}.` };
 }
 /** Index : d'abord la file à la main, puis toutes les files de la carte, dans l'ordre de state.map.structs (celui de l'UI). Rend 100 % des matériaux restants. */
 export function cancelCraft(g: Sim, index: number) {
   const s = g.state, qs: CraftJob[][] = [s.handCraft, ...s.map.structs.filter(x => x.queue).map(x => x.queue!)]; let i = index;
-  for (const q of qs) { if (i >= 0 && i < q.length) { const [j] = q.splice(i, 1), r = g.recipe(j.recipe); if (r) for (const c of r.in) give(g, makeStack(g, c.id, c.qty * j.qty), true); g.invChanged(); return; } i -= q.length; }
+  for (const q of qs) { if (i >= 0 && i < q.length) { const [j] = q.splice(i, 1), r = g.recipe(j.recipe); if (r) for (const c of gradeCost(r, j.grade ?? 0)) give(g, makeStack(g, c.id, c.qty * j.qty), true); g.invChanged(); return; } i -= q.length; }
 }
-function finish(g: Sim, r: RecipeDef, st: StructState | null) {
+function finish(g: Sim, r: RecipeDef, st: StructState | null, grade = 0) {
   const p = g.state.player, d = g.content.items[r.out.id]; if (!d) return; const tier = st ? g.content.builds[st.def]?.stationTier ?? 1 : 1; const s = makeStack(g, r.out.id, r.out.qty);
   if (slotOf(d) && r.out.qty === 1) {
     const q = 0.84 + 0.02 * (profLevel(g, r.prof) - 1) + 0.05 * (tier - 1) + p.derived.craftQualityPct / 100 + g.rng.range(-0.08, 0.12);
     s.quality = Math.round(Math.max(0.6, Math.min(1.6, q)) * 100) / 100;
     if (s.quality >= 1.2 && g.rng.chance((s.quality - 1.1) * 0.8)) addAffixes(g, s, s.quality >= 1.45 && g.rng.chance(0.3) ? 'rare' : 'magique', g.rng, d.tier);
+    applyGrade(g, s, grade);
   }
-  gainXp(g, r.xp); if (r.prof) gainProf(g, r.prof, 3 + r.xp * 0.6 + (r.profLevel ?? 0));
+  gainXp(g, r.xp); if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3));
   const near = !st || (g.state.map === g.state.world && g.distStruct(st) < 20);
   if (near) give(g, s);
   else { // le joueur est loin : coffre voisin de l'atelier, sinon au pied de l'atelier
-    let left = s.qty; for (const c of g.state.world.structs.filter(c => c.items && Math.hypot(c.x - st!.x, c.y - st!.y) < 14)) { left = addTo(g, c.items!, { ...s, qty: left }); if (left <= 0) break; }
+    let left = s.qty; for (const c of g.state.world.structs.filter(c => c.items && Math.hypot(c.x - st!.x, c.y - st!.y) < 14).sort((a, b) => Number(!!g.content.builds[a.def].station) - Number(!!g.content.builds[b.def].station))) { left = addTo(g, c.items!, { ...s, qty: left }); if (left <= 0) break; }
     if (left > 0) g.state.world.drops.push({ did: g.nextId(), x: st!.x + 0.5, y: st!.y + 1.6, item: { ...s, qty: left }, t: -99999 });
   }
   questEvent(g, 'craft', r.out.id, r.out.qty); g.sfx('craft');
@@ -61,7 +72,7 @@ function tickQueue(g: Sim, q: CraftJob[], dt: number, st: StructState | null) {
   while (q.length && dt > 0) {
     const j = q[0], r = g.recipe(j.recipe); if (!r) { q.shift(); continue; }
     const need = j.total - j.t; if (dt < need) { j.t += dt; return; }
-    dt -= need; j.t = 0; j.qty--; if (j.qty <= 0) q.shift(); finish(g, r, st);
+    dt -= need; j.t = 0; j.qty--; if (j.qty <= 0) q.shift(); finish(g, r, st, j.grade);
   }
 }
 export function updateCraft(g: Sim, dt: number) { tickQueue(g, g.state.handCraft, dt, null); for (const s of g.state.world.structs) if (s.queue?.length) tickQueue(g, s.queue, dt, s); }

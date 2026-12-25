@@ -12,6 +12,6 @@ export const uniques = byId<UniqueDef>([
   U('marge', 'baton_cristal', 'Note de Marge', { spellPct: 18, cdrPct: 8, int: 5 }, "Le texte principal était faux. L'annotation, elle, fonctionne."),
   U('pelisse_vieille_griffe', 'manteau_fourrure', 'Pelisse de Vieille-Griffe', { hpMax: 30, warmth: 10, str: 3, resPoison: 10 }, "Une griffe est restée dans la doublure. Elle a l'air de choisir son moment."),
   U('bottes_passeur', 'bottes_cuir', 'Bottes du Passeur', { moveSpeedPct: 8, dodgePct: 4, thirstPct: -15 }, "Jamais sèches, jamais trouées, jamais expliquées."),
-  U('ecu_des_communs', 'bouclier_fer', 'Écu des Communs', { armor: 5, blockPct: 6, vit: 4 }, "Chaque village y a mis un clou. Certains y ont mis leur nom."),
+  U('ecu_des_communs', 'bouclier_fer', 'Écu des Communs', { armor: 20, blockPct: 6, vit: 4 }, "Chaque village y a mis un clou. Certains y ont mis leur nom."),
   U('anneau_promesse', 'anneau_or', 'Anneau de la Promesse', { hpMax: 25, xpPct: 8, pricePct: 6, spi: 4 }, "Gravé à l'intérieur : « À celui qui restera. »"),
 ]);

@@ -134,3 +134,17 @@ Mémoire, 5 minutes de marche et d'ouverture de fenêtres, après ramasse-miette
 ## 7. Rejouer
 
 `npm run check && npm test && npm run build && npm run test:ui`. Le parcours d'interface prend environ une minute ; un filtre sur le nom est possible : `npm run test:ui -- grotte`. En cas d'échec, une capture est écrite dans `/tmp/segnou-ui`.
+
+## Complément : couleurs, eau et refonte des classes (25 décembre 2026)
+
+Les mesures de début de partie ci-dessus datent d'avant cette refonte, avec les anciennes classes. Elles n'ont pas été refaites avec un robot jouant de bout en bout dans le navigateur.
+
+| Défaut ou demande | Gravité | Statut | Contrôle |
+|---|---|---|---|
+| Choisir une couleur à la création lançait la partie | Majeur | Corrigé | `test:ui` « création » |
+| Les bêtes traversaient l'eau peu profonde | Mineur | Corrigé. Volants, spectres et dracs passent toujours | `npm test` « eau » |
+| Refonte des classes | Demande | Fait | `npm test` « départ », « spécialisations », « compétences », « ancienne sauvegarde » ; `test:ui` « progression » |
+| Armes : 16 familles, coups spéciaux, fourchettes, factures, apprentissage | Demande | Fait | `npm test` « dégâts », « armes », « apprendre », « factures » |
+| Chantiers, rangement d'atelier, repères de quête, niveau au survol | Demande | Fait | `npm test` « chantiers », « repères » ; `test:ui` « chantier » |
+
+Équilibrage : `npm run equilibrage` compare les dégâts des 8 spécialisations et des 15 armes principales contre des cibles immobiles. C'est un ordre de grandeur. Les 28 classes n'ont pas été comparées en jeu réel, et la progression au-delà des premiers niveaux n'a pas été jouée par un humain.

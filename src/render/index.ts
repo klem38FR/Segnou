@@ -1,5 +1,5 @@
 /** Rendu Canvas 2D de Sègnou : orchestrateur (caméra, tri, caches, lumière, météo). */
-import { T, type Actor, type CreatureState, type EnemyDef, type Ghost, type IGame, type IRenderer, type IconSpec, type InteractTarget, type ItemStack, type MapState, type NodeState, type SpriteLook, type StatusId, type StructState } from '../core/types';
+import { T, type Actor, type CreatureState, type EnemyDef, type Ghost, type IGame, type IRenderer, type IconSpec, type InteractTarget, type ItemStack, type MapState, type NodeState, type SpriteLook, type StatusId, type StructState, type PlanState } from '../core/types';
 import { drawHuman, viewOf, type HumanOpts, type View } from './characters';
 import { CREATURE_BOX, FLYERS, drawCreature, isHumanoid } from './creatures';
 import { FONT, Fx } from './fx';
@@ -178,6 +178,13 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     const r = structSprite(q.def, q.x, q.y); if (!r) return; world(); const c = q.ok ? '#8ccc5a' : '#d8472e'; ctx.fillStyle = rgba(c, 0.3); ctx.fillRect(q.x, q.y, r.w, r.h); ctx.globalAlpha = 0.72; blit(r.s, q.x, q.y); at(q.x, q.y); setLine(LINE); drawStructAnim(ctx, r.spr as never, r.w, r.h, time, false, 0); ctx.globalAlpha = 1; world(); if (!q.ok) { ctx.fillStyle = rgba(c, 0.32); ctx.fillRect(q.x, q.y, r.w, r.h); } ctx.strokeStyle = c; ctx.lineWidth = 0.07; ctx.setLineDash([0.22, 0.14]); ctx.lineDashOffset = -time * 0.5; ctx.strokeRect(q.x, q.y, r.w, r.h); ctx.setLineDash([]);
   }
 
+  /** Chantiers : silhouette du bâtiment à venir, barre d'avancement. */
+  function drawPlan(q: PlanState) {
+    const r = structSprite(q.def, q.x, q.y), d = game!.content.builds[q.def]; if (!r || !d) return; const n = d.cost.reduce((a, c) => a + c.qty, 0), h = d.cost.reduce((a, c) => a + Math.min(c.qty, q.given[c.id] ?? 0), 0), k = n ? h / n : 0;
+    world(); ctx.fillStyle = 'rgba(214,190,140,.28)'; ctx.fillRect(q.x, q.y, r.w, r.h); ctx.globalAlpha = 0.24 + 0.36 * k; blit(r.s, q.x, q.y); ctx.globalAlpha = 1; world(); ctx.strokeStyle = '#f0e2bc'; ctx.lineWidth = 0.06; ctx.setLineDash([0.2, 0.13]); ctx.strokeRect(q.x + 0.04, q.y + 0.04, r.w - 0.08, r.h - 0.08); ctx.setLineDash([]);
+    ctx.fillStyle = '#2b211a'; ctx.fillRect(q.x + 0.1, q.y + r.h - 0.17, r.w - 0.2, 0.12); ctx.fillStyle = '#dba63f'; ctx.fillRect(q.x + 0.12, q.y + r.h - 0.15, (r.w - 0.24) * k, 0.08);
+  }
+
   /** Quatre puits en carré forment un seul grand puits de place. */
   const wellAt = (m: MapState, o: { x: number; y: number }, dx: number, dy: number) => m.decor.some(d => d.kind === 'well' && TX(d.x) === TX(o.x) + dx && TX(d.y) === TX(o.y) + dy) ? 1 : 0;
   const list: Item[] = [];
@@ -192,7 +199,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     const x0 = -OX / S, y0 = -OY / S, x1 = x0 + vw, y1 = y0 + vh; screen(); ctx.globalAlpha = 1; ctx.fillStyle = m.kind === 'grotte' ? '#0f1016' : '#2f5a78'; ctx.fillRect(0, 0, canvas.width, canvas.height); setLine(LINE); ctx.imageSmoothingEnabled = true;
     terrain.setContext(m, sn); terrain.draw(ctx, OX, OY, S, canvas.width, canvas.height, px); water(m, x0, y0, x1, y1); reindex(m); regrid(m);
     // sol construit
-    const vis = m.structs.filter(s => s.x < x1 + 1 && s.x > x0 - 9 && s.y < y1 + 4 && s.y > y0 - 9), B = game.content.builds; for (const s of vis) if (B[s.def] && (B[s.def].floor || B[s.def].sprite.startsWith('floor'))) struct(s); list.length = 0;
+    const vis = m.structs.filter(s => s.x < x1 + 1 && s.x > x0 - 9 && s.y < y1 + 4 && s.y > y0 - 9), B = game.content.builds; for (const s of vis) if (B[s.def] && (B[s.def].floor || B[s.def].sprite.startsWith('floor'))) struct(s); for (const q of m.plans ?? []) if (q.x < x1 + 1 && q.x > x0 - 9 && q.y < y1 + 4 && q.y > y0 - 9) drawPlan(q); list.length = 0;
     for (const s of vis) { const d = B[s.def]; if (!d || d.floor || d.sprite.startsWith('floor')) continue; if (FLAT.has(d.sprite)) struct(s); else list.push({ y: d.door && s.open ? s.y + 0.4 : s.y + d.h - 0.12, k: K.Struct, o: s }); }
     for (const c of m.creatures) if (c.telegraph) telegraph(c);
     if (ghost && B[ghost.def]) { world(); ctx.beginPath(); const gx = ghost.x + B[ghost.def].w / 2 | 0, gy = ghost.y + B[ghost.def].h / 2 | 0; for (let i = -4; i <= 5; i++) { ctx.moveTo(gx + i, gy - 4); ctx.lineTo(gx + i, gy + 5); ctx.moveTo(gx - 4, gy + i); ctx.lineTo(gx + 5, gy + i); } ctx.strokeStyle = 'rgba(255,244,210,.22)'; ctx.lineWidth = 0.03; ctx.stroke(); }

@@ -32,7 +32,7 @@ Verdict de jalon : favorable si les trois commandes passent, tous les P1 sont ex
 | DAT-05 | Chaque nœud a un outil obtenable dont `power` atteint `minPower`, ou `handAllowed` | P1 |
 | DAT-06 | Plans de villes : caractères autorisés par LAYOUT, PNJ déclarés et atteignables | P1 |
 | DAT-07 | Quêtes : donneur et receveur existent, `requires` sans cycle, objectifs réalisables | P1 |
-| DAT-08 | Compétences : `row` 0 à 4, `col` 0 à 2, pas de chevauchement par classe, prérequis de la même classe, actif avec `effect` | P1 |
+| DAT-08 | Compétences : position unique par arbre, prérequis du même arbre, contenu complet selon le genre, améliorations compatibles avec leur active, 28 paires de classes couvertes | P1 |
 | DAT-09 | Chaque boss de grotte existe avec `ai: 'boss'` ; chaque grotte a des ennemis valides | P1 |
 | DAT-10 | Rangs continus, exigences et `villagerCap` non décroissants, quêtes requises existantes | P2 |
 | DAT-11 | Aucun texte visible ne contient de cadratin, de demi-cadratin ou de texte provisoire | P3 |
@@ -121,7 +121,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 |---|---|---|---|---|
 | CMP-01 | Gagner assez d'expérience pour plusieurs niveaux d'un coup | Tous les niveaux et points accordés, reliquat conservé | A | P1 |
 | CMP-02 | Apprendre sans points, niveau ou prérequis, ou au-delà de `maxRank` | Refus motivé, points inchangés | A | P1 |
-| CMP-03 | Lancer chaque compétence active des 4 classes | Effet conforme au type, mana ou endurance et recharge appliqués | A | P1 |
+| CMP-03 | Apprendre et utiliser les 255 compétences (`npm test`) | Effet conforme au type, mana ou endurance et recharge appliqués | A | P1 |
 | CMP-04 | Relancer pendant la recharge ou sans ressource | Refus motivé, aucun coût | A | P1 |
 | CMP-05 | Passif et amélioration temporaire | `derived` modifié une fois, retour à l'état initial à la fin | A | P1 |
 | CMP-06 | `respec` | Or débité, points rendus exactement, barre de compétences cohérente | A | P2 |

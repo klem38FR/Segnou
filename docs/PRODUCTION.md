@@ -12,7 +12,7 @@ But : un prototype jouable de bout en bout, en 2D, solo, dans un navigateur, à 
 | Survie | Faim, soif, énergie, chaleur, saisons, météo, cycle jour et nuit | Maladies longues, blessures par membre |
 | Récolte, artisanat | Outils à puissance requise, ateliers, qualité, 16 pratiques progressant par l'usage | Chaînes automatisées complexes |
 | Construction, domaine | Placement sur grille, stockage, cultures, villageois affectés à un poste, raids, rangs seigneuriaux | Terrassement, étages, diplomatie |
-| Personnage | 4 classes, 5 attributs, arbres de compétences, équipement à affixes et raretés, durabilité | Multiclassage, éditeur de personnage avancé |
+| Personnage | Arme de prédilection, 8 spécialisations, 28 classes, 5 attributs, arbres de compétences, équipement à affixes et raretés, durabilité | Éditeur de personnage avancé |
 | Combat | Temps réel avec pause active, esquive, blocage, états, boss | Groupe de compagnons contrôlables, combat au tour par tour |
 | Monde social | Quêtes principales et secondaires, contrats, commerce, entraînement, auberge, réputation | Romances, réactions en chaîne entre factions |
 | Technique | Sauvegarde locale, clavier et souris | Multijoueur, mobile, manette, traductions, magasin en ligne |
@@ -34,7 +34,7 @@ L'ordre est ferme, les dates ne sont pas fixées (voir section 7). Un jalon n'es
 - Aucun bug bloquant ou critique ouvert ; tous les cas P1 du plan QA sont exécutés.
 
 ### v0.2 - Équilibrage et contenu
-- La quête principale est terminée avec chacune des 4 classes, au moins une fois en difficulté normale.
+- La quête principale est terminée avec au moins 4 classes très différentes, au moins une fois en difficulté normale.
 - Aucune boucle d'or ou d'expérience sans risque connue ; aucune recette, compétence ou quête inaccessible (contrôle automatisé des données).
 - Chaque difficulté a été jouée ; les réglages modifiés sont consignés dans le GDD avec leur motif.
 - Des personnes extérieures au projet ont joué sans aide, et leurs blocages sont relevés. Leur nombre est à fixer par l'utilisateur.

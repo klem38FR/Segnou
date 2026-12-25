@@ -8,7 +8,8 @@
     "check": "tsc --noEmit -p .",
     "build": "node build.mjs",
     "test": "tsx tests/run.ts",
-    "test:ui": "node tests/ui.mjs"
+    "test:ui": "node tests/ui.mjs",
+    "equilibrage": "tsx tests/equilibrage.ts"
   },
   "devDependencies": { "esbuild": "^0.28.2", "playwright": "^1.63.0", "tsx": "^4.23.15", "typescript": "^6.0.3" }
 }

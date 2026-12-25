@@ -6,7 +6,7 @@ JRPG médiéval de survie PvE, en 2D vue de dessus, solo, jouable dans un naviga
 
 - Combat en temps réel avec pause active.
 - Monde hybride : nature et grottes générées, villes et quêtes faites main.
-- Quatre classes (guerrier, rôdeur, mage, clerc), arbres de compétences et pratiques qui progressent par l'usage.
+- Départ avec un simple couteau, arme de prédilection à la première quête parmi 15 (16 familles en tout), puis deux spécialisations parmi 8 (niveaux 3 et 10) qui forment l'une des 28 classes. Pratiques qui progressent par l'usage.
 - Domaine à développer : ateliers, cultures, villageois, défenses et raids.
 
 Version : 0.1.0, prototype en développement. Cette liste décrit le périmètre visé ; `docs/PRODUCTION.md` fixe les critères de validation.

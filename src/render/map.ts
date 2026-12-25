@@ -53,6 +53,13 @@ export function drawMap(canvas: HTMLCanvasElement, game: IGame, opts: { cx: numb
     // Domaine du joueur : bannière si des bâtiments existent
     const f = m.structs.find(e => game.content.builds[e.def]?.sprite === 'banner'); if (f && vis(f.x, f.y)) { const x = X(f.x + 0.5), y = Y(f.y + 0.5); c.fillStyle = INK; c.fillRect(x - 0.7 * d, y - 14 * d, 1.6 * d, 14 * d); poly(c, [x + d, y - 14 * d, x + 9 * d, y - 11 * d, x + d, y - 7 * d], DYE.garance); }
   }
+  // Repères de quête : étoile sur place, ou flèche au bord si le but est hors champ
+  if (opts.markers && m === st.world) for (const t of game.questTargets()) {
+    let x = X(t.x), y = Y(t.y); const pad = 13 * d, out = x < pad || y < pad || x > W - pad || y > H - pad, col = t.main ? '#f2c43d' : '#9fc7de'; const k = (big ? 9 : 7) * d;
+    if (out) { const cx0 = W / 2, cy0 = H / 2, dx = x - cx0, dy = y - cy0, f = Math.min((W / 2 - pad) / Math.abs(dx || 1e-6), (H / 2 - pad) / Math.abs(dy || 1e-6)); x = cx0 + dx * f; y = cy0 + dy * f; c.save(); c.translate(x, y); c.rotate(Math.atan2(dy, dx)); poly(c, [k, 0, -k * 0.7, -k * 0.8, -k * 0.25, 0, -k * 0.7, k * 0.8], col, 1.4); c.restore(); }
+    else { const pts: number[] = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? k * 0.45 : k; pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } poly(c, pts, col, 1.4); }
+    if (big) { c.font = `700 ${12 * d}px ${FONT}`; c.textBaseline = 'middle'; const w = c.measureText(t.label).width / 2 + 6 * d; c.textAlign = 'center'; const tx = Math.max(w, Math.min(W - w, x)), ty = y > H - 34 * d ? y - 18 * d : y + 18 * d; c.lineJoin = 'round'; c.strokeStyle = 'rgba(43,33,26,.92)'; c.lineWidth = 4 * d; c.strokeText(t.label, tx, ty); c.fillStyle = col; c.fillText(t.label, tx, ty); }
+  }
   const p = st.player, a = p.dir, r = (big ? 8 : 6.5) * d; c.save(); c.translate(X(p.x), Y(p.y)); c.rotate(a); poly(c, [r, 0, -r * 0.8, -r * 0.72, -r * 0.4, 0, -r * 0.8, r * 0.72], '#fff4d8', 1.3); poly(c, [r * 0.8, 0, -r * 0.6, r * 0.52, -r * 0.32, 0], DYE.garance, 0); c.restore();
   // voile de vieux papier sur les bords
   const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.72); g.addColorStop(0, 'rgba(90,58,30,0)'); g.addColorStop(1, 'rgba(90,58,30,.38)'); c.fillStyle = g; c.fillRect(0, 0, W, H); setLine(lw); void TAU;

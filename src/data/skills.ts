@@ -1,65 +1,331 @@
-import type { ActiveEffect, ClassId, IconShape, SkillDef, StatMods } from '../core/types';
+/**
+ * Arbres de compétences. Une spécialisation : barre de maîtrise (24 rangs) qui ouvre six paliers, puis
+ * actives, passives, améliorations d'actives, auras et effets déclenchés. Une arme : six compétences, ouvertes par le niveau du personnage.
+ */
+import type { ActiveEffect, DamageType, IconShape, SkillDef, SkillKind, SkillMod, StatMods, StatusApply, TreeId } from '../core/types';
 import { byId } from './util';
-const LV = [1, 3, 6, 10, 14];
-const COL: Record<ClassId, string> = { guerrier: '#d0644a', rodeur: '#6aa85c', mage: '#6f86e6', clerc: '#e2bf5a' };
-type Pos = [ClassId, number, number]; // classe, ligne, colonne
-const req = (r?: string) => (r ? { requires: r.split(' ') } : {});
-const A = (id: string, name: string, [cls, row, col]: Pos, shape: IconShape, cost: { mana?: number; stamina?: number }, cooldown: number, effect: ActiveEffect, desc: string, r?: string, color = COL[cls]): SkillDef =>
-  ({ id, cls, name, desc, icon: { shape, color }, kind: 'actif', maxRank: 5, row, col, reqLevel: LV[row], ...req(r), ...cost, cooldown, effect });
-const Pa = (id: string, name: string, [cls, row, col]: Pos, shape: IconShape, mods: StatMods, desc: string, r?: string, maxRank = 5): SkillDef =>
-  ({ id, cls, name, desc, icon: { shape, color: COL[cls] }, kind: 'passif', maxRank, row, col, reqLevel: LV[row], ...req(r), mods });
+import { specs } from './classes';
+import { weapons } from './weapons';
 
-export const skills = byId<SkillDef>([
-  // ----- Guerrier -----
-  Pa('peau_dure', 'Peau dure', ['guerrier', 0, 0], 'shield', { armor: 2, hpMax: 5 }, "Les coups s'usent sur toi avant que tu t'uses sous eux."),
-  A('frappe_lourde', 'Frappe lourde', ['guerrier', 0, 1], 'slash', { stamina: 16 }, 3, { type: 'melee', range: 1.8, arc: 90, mult: 1.6, multPerRank: 0.2, dmgType: 'physique', knockback: 0.8 }, "Un coup, mais un vrai. Repousse la cible."),
-  Pa('poigne', 'Poigne de laboureur', ['guerrier', 0, 2], 'fist', { meleePct: 4, carry: 3 }, "Dix ans de charrue dans les avant-bras."),
-  A('coup_epaule', "Coup d'épaule", ['guerrier', 1, 0], 'wall', { stamina: 18 }, 7, { type: 'melee', range: 1.6, arc: 100, mult: 0.9, multPerRank: 0.12, dmgType: 'physique', knockback: 1.6, status: { id: 'etourdi', chance: 1, duration: 1.4 } }, "Bouscule et étourdit tout ce qui se trouve devant.", 'peau_dure'),
-  A('fauchage', 'Fauchage', ['guerrier', 1, 1], 'whirl', { stamina: 24 }, 6, { type: 'melee', range: 2.1, arc: 360, mult: 1.2, multPerRank: 0.17, dmgType: 'physique' }, "Un tour complet, comme aux foins. Touche tout autour.", 'frappe_lourde'),
-  A('cri_guerre', 'Cri de guerre', ['guerrier', 1, 2], 'shout', { stamina: 15 }, 24, { type: 'buff', name: 'Cri de guerre', duration: 12, mods: { dmgPct: 12, staRegen: 2 }, modsPerRank: { dmgPct: 4 } }, "Renforce les dégâts et réveille les morts, parfois au sens propre.", 'poigne'),
-  A('rempart', 'Rempart', ['guerrier', 2, 0], 'shield', { stamina: 20 }, 28, { type: 'buff', name: 'Rempart', duration: 10, mods: { armor: 12, blockPct: 12 }, modsPerRank: { armor: 4, blockPct: 3 } }, "Tu plantes les pieds. Le reste du monde s'arrange autour.", 'coup_epaule'),
-  A('charge', 'Charge', ['guerrier', 2, 1], 'dash', { stamina: 22 }, 9, { type: 'dash', distance: 5.5, mult: 1.3, multPerRank: 0.2, dmgType: 'physique' }, "Traverse les rangs, tête baissée.", 'fauchage'),
-  Pa('lame_large', 'Large entaille', ['guerrier', 2, 2], 'sword', { critPct: 2, critDmgPct: 6 }, "Tu sais maintenant où ça fait mal.", 'cri_guerre'),
-  Pa('constitution', 'Constitution de bœuf', ['guerrier', 3, 0], 'heart', { hpMax: 16, hpRegen: 0.4 }, "Il faudra s'y mettre à plusieurs.", 'rempart'),
-  Pa('fureur', 'Fureur sourde', ['guerrier', 3, 2], 'fist', { atkSpeedPct: 4, lifestealPct: 1 }, "Tu frappes plus vite et chaque blessure rendue te rend un peu.", 'lame_large'),
-  A('seisme', 'Séisme', ['guerrier', 4, 1], 'star', { stamina: 40 }, 20, { type: 'aoe', at: 'self', radius: 4.2, range: 0, mult: 2.6, multPerRank: 0.4, dmgType: 'physique', status: { id: 'etourdi', chance: 0.8, duration: 1.8 } }, "La molasse se fend sous ton arme. Tout le monde trébuche, sauf toi.", 'charge'),
-  // ----- Rôdeur -----
-  Pa('pied_leger', 'Pied léger', ['rodeur', 0, 0], 'boots', { moveSpeedPct: 2, dodgePct: 2 }, "Les feuilles mortes n'ont rien entendu."),
-  A('tir_ajuste', 'Tir ajusté', ['rodeur', 0, 1], 'arrow', { stamina: 14 }, 3, { type: 'projectile', count: 1, spread: 0, speed: 20, range: 11, mult: 1.7, multPerRank: 0.2, dmgType: 'physique' }, "Un souffle, une flèche, un problème de moins."),
-  Pa('oeil_vif', 'Œil vif', ['rodeur', 0, 2], 'eye', { critPct: 2, rangedPct: 2 }, "Tu vois le défaut avant le visage."),
-  A('bond_chevreuil', 'Bond du chevreuil', ['rodeur', 1, 0], 'dash', { stamina: 18 }, 6, { type: 'dash', distance: 5, mult: 0.6, multPerRank: 0.12, dmgType: 'physique' }, "Un saut pour sortir du mauvais pas, ou pour y entrer en premier.", 'pied_leger'),
-  A('volee', 'Volée', ['rodeur', 1, 1], 'feather', { stamina: 22 }, 6, { type: 'projectile', count: 3, spread: 24, speed: 16, range: 9, mult: 0.85, multPerRank: 0.1, dmgType: 'physique' }, "Trois flèches en éventail. L'une d'elles aura raison.", 'tir_ajuste'),
-  A('trait_venimeux', 'Trait venimeux', ['rodeur', 1, 2], 'poison', { stamina: 18 }, 8, { type: 'projectile', count: 1, spread: 0, speed: 17, range: 10, mult: 1, multPerRank: 0.15, dmgType: 'poison', status: { id: 'poison', chance: 1, duration: 6, dps: 6 } }, "La pointe a trempé où il ne fallait pas.", 'oeil_vif', '#8cc04a'),
-  A('collet', 'Collet', ['rodeur', 2, 0], 'trap', { stamina: 20 }, 13, { type: 'aoe', at: 'cursor', radius: 2.2, range: 7, mult: 0.8, multPerRank: 0.15, dmgType: 'physique', status: { id: 'etourdi', chance: 1, duration: 2.2 } }, "Un lacet bien placé cloue sur place tout un groupe.", 'bond_chevreuil'),
-  Pa('main_sure', 'Main sûre', ['rodeur', 2, 1], 'bow', { rangedPct: 5, atkSpeedPct: 2 }, "La corde ne tremble plus. Toi non plus.", 'volee'),
-  Pa('point_faible', 'Point faible', ['rodeur', 2, 2], 'knife', { critDmgPct: 10 }, "Entre deux côtes, il y a toujours la place.", 'trait_venimeux'),
-  A('appel_loup', 'Appel du loup', ['rodeur', 3, 0], 'summon', { stamina: 30 }, 45, { type: 'summon', enemy: 'loup_allie', count: 1, duration: 30 }, "Il ne t'obéit pas. Il est d'accord avec toi.", 'collet'),
-  Pa('chasseur_patient', 'Chasseur patient', ['rodeur', 3, 2], 'eye', { rangedPct: 4, critPct: 2, staRegen: 0.5 }, "Tu attends mieux que la plupart des gens agissent.", 'point_faible'),
-  A('pluie_fleches', 'Pluie de flèches', ['rodeur', 4, 1], 'arrow', { stamina: 42 }, 20, { type: 'aoe', at: 'cursor', radius: 3.4, range: 10, mult: 0.8, multPerRank: 0.12, dmgType: 'physique', ticks: 5 }, "Le ciel se couvre par endroits, et uniquement là.", 'main_sure'),
-  // ----- Mage -----
-  Pa('memoire', 'Bonne mémoire', ['mage', 0, 0], 'book', { manaMax: 10, xpPct: 1 }, "Tu as gardé les livres dans la tête, personne ne peut les reprendre."),
-  A('trait_feu', 'Trait de feu', ['mage', 0, 1], 'fire', { mana: 9 }, 1.6, { type: 'projectile', count: 1, spread: 0, speed: 13, range: 9, mult: 1.5, multPerRank: 0.18, dmgType: 'feu', status: { id: 'brulure', chance: 0.35, duration: 3, dps: 4 } }, "La première page de tous les grimoires, et la plus tachée.", undefined, '#e8763a'),
-  Pa('concentration', 'Concentration', ['mage', 0, 2], 'star', { spellPct: 4 }, "Plus rien n'existe, sauf ce qui va brûler."),
-  A('eclats_givre', 'Éclats de givre', ['mage', 1, 0], 'frost', { mana: 15 }, 5, { type: 'projectile', count: 5, spread: 40, speed: 12, range: 7, mult: 0.6, multPerRank: 0.08, dmgType: 'givre', status: { id: 'gel', chance: 0.4, duration: 2.5 } }, "Une poignée d'hiver jetée au visage.", 'memoire', '#8fd3ea'),
-  A('boule_feu', 'Boule de feu', ['mage', 1, 1], 'fire', { mana: 24 }, 6, { type: 'projectile', count: 1, spread: 0, speed: 10, range: 9, mult: 2, multPerRank: 0.28, dmgType: 'feu', aoe: 2.2, status: { id: 'brulure', chance: 0.6, duration: 3, dps: 5 } }, "Explose à l'impact. Ne pas utiliser près des granges.", 'trait_feu', '#e8563a'),
-  A('ecorce', 'Écorce de pierre', ['mage', 1, 2], 'shield', { mana: 20 }, 28, { type: 'buff', name: 'Écorce de pierre', duration: 18, mods: { armor: 9, resFeu: 10, resGivre: 10 }, modsPerRank: { armor: 3, resFeu: 3, resGivre: 3 } }, "La peau se durcit. L'humour aussi.", 'concentration'),
-  A('anneau_givre', 'Anneau de givre', ['mage', 2, 0], 'frost', { mana: 26 }, 11, { type: 'aoe', at: 'self', radius: 3.4, range: 0, mult: 1.4, multPerRank: 0.2, dmgType: 'givre', status: { id: 'gel', chance: 1, duration: 3 } }, "Tout gèle autour de toi. C'est l'heure de reculer.", 'eclats_givre', '#8fd3ea'),
-  Pa('source_vive', 'Source vive', ['mage', 2, 1], 'heart', { manaRegen: 0.7, manaMax: 6 }, "Le puits se remplit pendant que tu parles.", 'boule_feu'),
-  A('pas_brume', 'Pas de brume', ['mage', 2, 2], 'dash', { mana: 18 }, 8, { type: 'dash', distance: 6, mult: 0.7, multPerRank: 0.1, dmgType: 'givre' }, "Ici, puis plus loin, et rien de clair entre les deux.", 'ecorce'),
-  Pa('morsure', 'Morsure des éléments', ['mage', 3, 0], 'frost', { spellPct: 4, critDmgPct: 6 }, "Le froid et le feu ont trouvé un terrain d'entente : l'ennemi.", 'anneau_givre'),
-  Pa('verbe_bref', 'Verbe bref', ['mage', 3, 2], 'scroll', { cdrPct: 4, critPct: 1 }, "Tu as retiré les mots inutiles des formules.", 'pas_brume'),
-  A('pluie_braises', 'Pluie de braises', ['mage', 4, 1], 'fire', { mana: 48 }, 18, { type: 'aoe', at: 'cursor', radius: 3.6, range: 10, mult: 1, multPerRank: 0.15, dmgType: 'feu', ticks: 5, status: { id: 'brulure', chance: 0.5, duration: 3, dps: 7 } }, "Le dernier chapitre. Le livre conseille d'être loin.", 'source_vive', '#f08a2c'),
-  // ----- Clerc -----
-  Pa('foi_tenace', 'Foi tenace', ['clerc', 0, 0], 'light', { manaMax: 6, manaRegen: 0.4 }, "Une prière courte, répétée longtemps."),
-  A('eclat_sacre', 'Éclat sacré', ['clerc', 0, 1], 'light', { mana: 9 }, 2.2, { type: 'projectile', count: 1, spread: 0, speed: 13, range: 8, mult: 1.4, multPerRank: 0.17, dmgType: 'sacre' }, "Une lumière franche, lancée sans trop de douceur."),
-  Pa('bras_seculier', 'Bras séculier', ['clerc', 0, 2], 'mace', { dmgPct: 3, str: 1 }, "La patience a des limites, et un manche."),
-  A('imposition', 'Imposition des mains', ['clerc', 1, 0], 'heart', { mana: 24 }, 10, { type: 'heal', pct: 22, pctPerRank: 4 }, "Referme les plaies. Pique un peu, c'est signe que ça marche.", 'foi_tenace'),
-  A('chatiment', 'Châtiment', ['clerc', 1, 1], 'mace', { mana: 14 }, 4, { type: 'melee', range: 1.9, arc: 100, mult: 1.6, multPerRank: 0.2, dmgType: 'sacre', status: { id: 'etourdi', chance: 0.25, duration: 1 } }, "La sentence et le coup arrivent ensemble.", 'eclat_sacre'),
-  A('benediction', 'Bénédiction', ['clerc', 1, 2], 'star', { mana: 22 }, 32, { type: 'buff', name: 'Bénédiction', duration: 22, mods: { dmgPct: 8, hpRegen: 2, armor: 4 }, modsPerRank: { dmgPct: 3, hpRegen: 0.6, armor: 1 } }, "Du courage à crédit, remboursable en bonnes actions.", 'bras_seculier'),
-  Pa('sang_pur', 'Sang pur', ['clerc', 2, 0], 'heart', { resPoison: 5, resGivre: 3, resFeu: 3, hpRegen: 0.3 }, "La maladie passe, regarde, et s'en va.", 'imposition'),
-  A('cercle_sacre', 'Cercle sacré', ['clerc', 2, 1], 'light', { mana: 28 }, 12, { type: 'aoe', at: 'self', radius: 3.2, range: 0, mult: 0.7, multPerRank: 0.1, dmgType: 'sacre', ticks: 4 }, "Le sol s'éclaire autour de toi. Les morts regrettent d'être venus.", 'chatiment'),
-  Pa('robuste', 'Robuste comme un chêne', ['clerc', 2, 2], 'shield', { armor: 2, hpMax: 9 }, "L'abbaye nourrissait mal, mais elle endurcissait.", 'benediction'),
-  A('gardien', 'Gardien des seuils', ['clerc', 3, 0], 'summon', { mana: 40 }, 50, { type: 'summon', enemy: 'gardien_allie', count: 1, duration: 28 }, "Une âme en paix accepte de se battre pour toi, sans rancune.", 'sang_pur'),
-  Pa('ferveur', 'Ferveur', ['clerc', 3, 2], 'fire', { atkSpeedPct: 3, critPct: 2, spi: 1 }, "Tu pries plus vite. Tu frappes aussi plus vite.", 'robuste'),
-  A('jugement', 'Jugement', ['clerc', 4, 1], 'light', { mana: 50 }, 20, { type: 'aoe', at: 'cursor', radius: 3.4, range: 9, mult: 3, multPerRank: 0.45, dmgType: 'sacre', status: { id: 'etourdi', chance: 0.7, duration: 1.6 } }, "La lumière tombe d'un bloc. Aucun appel n'est prévu.", 'cercle_sacre'),
-]);
+export const TIERS = [1, 4, 8, 12, 17, 22], WEAPON_TIERS = [1, 4, 8, 12];
+let tree: TreeId = 'epee', out: SkillDef[] = [];
+const spec = (t: TreeId) => t in specs;
+type X = Partial<SkillDef>;
+const add = (kind: SkillKind, row: number, col: number, id: string, name: string, shape: IconShape, maxRank: number, desc: string, x: X) => {
+  const color = spec(tree) ? specs[tree as 'foi'].color : weapons[tree as 'epee'].color;
+  out.push({ id, tree, name, desc, kind, maxRank, row, col, need: (spec(tree) ? TIERS : WEAPON_TIERS)[row], icon: { shape, color }, ...x });
+};
+type C = { m?: number; e?: number }; // coût : mana, endurance
+/** Active. */ const A = (r: number, c: number, id: string, name: string, sh: IconShape, cost: C, cooldown: number, effect: ActiveEffect, desc: string, x: X = {}) => add('actif', r, c, id, name, sh, x.maxRank ?? 8, desc, { mana: cost.m, stamina: cost.e, cooldown, effect, ...x });
+/** Passive. */ const P = (r: number, c: number, id: string, name: string, sh: IconShape, mods: StatMods, desc: string, x: X = {}) => add('passif', r, c, id, name, sh, x.maxRank ?? 6, desc, { mods, ...x });
+/** Amélioration d'une active. */ const M = (r: number, c: number, of: string, id: string, name: string, sh: IconShape, mod: SkillMod, desc: string, x: X = {}) => add('modif', r, c, id, name, sh, x.maxRank ?? 6, desc, { of, mod, requires: [of], ...x });
+/** Aura. */ const U = (r: number, c: number, id: string, name: string, sh: IconShape, reserve: number, mods: StatMods, desc: string, x: X = {}) => add('aura', r, c, id, name, sh, x.maxRank ?? 6, desc, { reserve, mods, cooldown: 1, ...x });
+/** Déclenchée. */ const D = (r: number, c: number, id: string, name: string, sh: IconShape, on: 'frappe' | 'blesse', chance: number, chancePerRank: number, cooldown: number, effect: ActiveEffect, desc: string, x: X = {}) => add('declenche', r, c, id, name, sh, x.maxRank ?? 6, desc, { proc: { on, chance, chancePerRank }, cooldown, effect, ...x });
+
+const mel = (range: number, arc: number, mult: number, multPerRank: number, o: Partial<Extract<ActiveEffect, { type: 'melee' }>> = {}): ActiveEffect => ({ type: 'melee', range, arc, mult, multPerRank, dmgType: 'physique', ...o });
+const tir = (dmgType: DamageType, count: number, spread: number, speed: number, range: number, mult: number, multPerRank: number, o: Partial<Extract<ActiveEffect, { type: 'projectile' }>> = {}): ActiveEffect => ({ type: 'projectile', count, spread, speed, range, mult, multPerRank, dmgType, ...o });
+const soi = (dmgType: DamageType, radius: number, mult: number, multPerRank: number, o: Partial<Extract<ActiveEffect, { type: 'aoe' }>> = {}): ActiveEffect => ({ type: 'aoe', at: 'self', range: 0, radius, mult, multPerRank, dmgType, ...o });
+const zone = (dmgType: DamageType, radius: number, range: number, mult: number, multPerRank: number, o: Partial<Extract<ActiveEffect, { type: 'aoe' }>> = {}): ActiveEffect => ({ type: 'aoe', at: 'cursor', radius, range, mult, multPerRank, dmgType, ...o });
+const buff = (name: string, duration: number, mods: StatMods, modsPerRank: StatMods): ActiveEffect => ({ type: 'buff', name, duration, mods, modsPerRank });
+const bond = (distance: number, mult: number, multPerRank: number, dmgType: DamageType = 'physique', status?: StatusApply): ActiveEffect => ({ type: 'dash', distance, mult, multPerRank, dmgType, status });
+const st = (id: StatusApply['id'], chance: number, duration: number, dps?: number): StatusApply => ({ id, chance, duration, ...(dps ? { dps } : {}) });
+
+// ==================== ARMES DE PRÉDILECTION ====================
+tree = 'epee';
+A(0, 0, 'taille', 'Taille', 'slash', { e: 14 }, 3, mel(1.9, 110, 1.45, 0.14, { knockback: 0.5 }), "Un grand coup de biais. Le premier qu'on apprend, le dernier qu'on oublie.", { maxRank: 5 });
+P(0, 1, 'poignet_souple', 'Poignet souple', 'sword', { meleePct: 4, atkSpeedPct: 1 }, "La lame pèse moins quand on cesse de la serrer.", { maxRank: 5 });
+M(1, 0, 'taille', 'fil_vif', 'Fil vif', 'gem', { mult: 0.06, status: st('saignement', 0.6, 4, 1.4) }, "Une pierre à aiguiser et dix minutes par soir.", { maxRank: 5 });
+P(1, 1, 'garde_haute', 'Garde haute', 'shield', { blockPct: 3, armor: 4 }, "La moitié de l'escrime consiste à ne pas être coupé.", { maxRank: 5 });
+D(2, 0, 'contretemps', 'Contretemps', 'star', 'frappe', 0.08, 0.02, 2, mel(1.9, 120, 0.8, 0.1), "Le second coup part avant que l'autre ait compris le premier.", { maxRank: 5 });
+A(3, 1, 'moulinet', 'Moulinet', 'whirl', { e: 26 }, 7, mel(2.2, 360, 1.5, 0.2), "Un tour complet, lame à l'horizontale. Prévenir les amis.", { maxRank: 5 });
+tree = 'masse';
+A(0, 0, 'assommoir', 'Assommoir', 'mace', { e: 16 }, 4.5, mel(1.7, 80, 1.5, 0.15, { knockback: 0.8, status: st('etourdi', 0.7, 1) }), "Droit sur le crâne. Même les squelettes s'en souviennent.", { maxRank: 5 });
+P(0, 1, 'bras_lourd', 'Bras lourd', 'fist', { meleePct: 4, str: 0.5 }, "Ce n'est pas l'outil qui pèse, c'est l'intention.", { maxRank: 5 });
+M(1, 0, 'assommoir', 'elan', 'Élan', 'dash', { mult: 0.12, cdPct: 3 }, "Un pas de plus en arrière, un coup de plus en avant.", { maxRank: 5 });
+P(1, 1, 'fend_armure', "Fend-l'armure", 'waraxe', { critDmgPct: 7, critPct: 0.8 }, "Tu frappes là où la plaque s'attache.", { maxRank: 5 });
+D(2, 0, 'onde_de_choc', 'Onde de choc', 'wall', 'frappe', 0.07, 0.015, 3, soi('physique', 2, 0.6, 0.08, { status: st('etourdi', 0.5, 0.8) }), "Le sol prend une partie du coup, et la partage.", { maxRank: 5 });
+A(3, 1, 'fracas', 'Fracas', 'hammer', { e: 30 }, 9, soi('physique', 3, 1.7, 0.22, { status: st('etourdi', 0.6, 1.2) }), "À deux mains, au sol, avec conviction.", { maxRank: 5 });
+tree = 'lance';
+A(0, 0, 'estoc', 'Estoc', 'spear', { e: 13 }, 2.8, mel(3, 30, 1.5, 0.15), "Tout le bras, toute la hampe, une seule pointe.", { maxRank: 5 });
+P(0, 1, 'allonge', 'Allonge', 'spear', { meleePct: 3, atkSpeedPct: 2 }, "Être loin, c'est déjà être en avance.", { maxRank: 5 });
+M(1, 0, 'estoc', 'embrocher', 'Embrocher', 'arrow', { mult: 0.05, range: 0.12, status: st('saignement', 0.6, 5, 1.2) }, "Un de plus derrière ? Tant mieux.", { maxRank: 5 });
+P(1, 1, 'oeil_du_piquier', 'Œil du piquier', 'eye', { critPct: 1.6, dodgePct: 0.8 }, "Tu regardes les pieds. Les pieds ne mentent pas.", { maxRank: 5 });
+D(2, 0, 'pointe_seconde', 'Seconde pointe', 'star', 'frappe', 0.1, 0.02, 2, mel(3.2, 25, 0.75, 0.1), "On retire la lance. On la remet.", { maxRank: 5 });
+A(3, 1, 'grand_balayage', 'Grand balayage', 'whirl', { e: 25 }, 7, mel(3, 220, 1.35, 0.18, { knockback: 1.4 }), "La hampe couche tout ce qui tenait debout devant toi.", { maxRank: 5 });
+tree = 'arc';
+A(0, 0, 'tir_franc', 'Tir franc', 'arrow', { e: 12 }, 2.5, tir('physique', 1, 0, 19, 11, 1.55, 0.16), "Respirer, viser, lâcher. Dans cet ordre.", { maxRank: 5, style: 'tir' });
+P(0, 1, 'corde_tendue', 'Corde tendue', 'bow', { rangedPct: 4, atkSpeedPct: 1 }, "Cirée le matin, vérifiée à midi.", { maxRank: 5 });
+M(1, 0, 'tir_franc', 'empennage', 'Empennage', 'feather', { mult: 0.08, cdPct: 3, range: 0.3 }, "De bonnes plumes font voler droit les mauvaises idées.", { maxRank: 5 });
+P(1, 1, 'pas_de_tireur', 'Pas de tireur', 'boots', { moveSpeedPct: 1, dodgePct: 1 }, "La meilleure armure d'un archer, c'est l'autre bout du pré.", { maxRank: 5 });
+D(2, 0, 'fleche_soeur', 'Flèche sœur', 'arrow', 'frappe', 0.08, 0.02, 1.5, tir('physique', 2, 14, 18, 9, 0.55, 0.07), "Elles étaient trois sur la corde. Tu n'avais pas remarqué.", { maxRank: 5 });
+A(3, 1, 'eventail_de_fleches', 'Éventail de flèches', 'arrow', { e: 26 }, 7, tir('physique', 5, 44, 17, 9, 0.8, 0.1), "Cinq flèches, un geste, beaucoup de surprise.", { maxRank: 5, style: 'tir' });
+tree = 'baton';
+A(0, 0, 'trait_lueur', 'Trait de lueur', 'bolt', { m: 7 }, 2, tir('sacre', 1, 0, 14, 9, 1.45, 0.15), "Le bois s'éclaire, puis ce qui est devant aussi.", { maxRank: 5 });
+P(0, 1, 'bois_savant', 'Bois savant', 'staff', { spellPct: 4, manaMax: 3 }, "Il a lu plus de livres que toi, à force d'y être appuyé.", { maxRank: 5 });
+M(1, 0, 'trait_lueur', 'double_lueur', 'Double lueur', 'light', { mult: 0.03, count: 0.34, spread: 4 }, "Un trait de plus au troisième rang.", { maxRank: 5 });
+P(1, 1, 'souffle_long', 'Souffle long', 'potion', { manaRegen: 0.25, cdrPct: 1 }, "Une phrase, une respiration, un sort.", { maxRank: 5 });
+D(2, 0, 'reflux', 'Reflux', 'star', 'frappe', 0.1, 0.02, 6, buff('Reflux', 4, { manaRegen: 3 }, { manaRegen: 0.8 }), "Ce que tu as lancé te revient, un peu.", { maxRank: 5 });
+A(3, 1, 'coup_de_tonnerre', 'Coup de tonnerre', 'staff', { m: 24 }, 9, soi('physique', 3.2, 1.6, 0.2, { status: st('etourdi', 0.8, 1.2) }), "Le pied du bâton touche terre. La terre répond.", { maxRank: 5 });
+tree = 'dague';
+A(0, 0, 'entaille', 'Entaille', 'knife', { e: 10 }, 2, mel(1.5, 70, 1.35, 0.15, { status: st('saignement', 0.5, 4, 2) }), "Vite, bas, et déjà ailleurs.", { maxRank: 5 });
+P(0, 1, 'doigts_agiles', 'Doigts agiles', 'knife', { critPct: 1.5, atkSpeedPct: 1.5 }, "Ils savaient déjà couper les bourses.", { maxRank: 5 });
+M(1, 0, 'entaille', 'lame_souillee', 'Lame souillée', 'poison', { mult: 0.05, status: st('poison', 0.7, 5, 1.6) }, "Nettoyer sa lame est une forme de politesse. Tu as arrêté.", { maxRank: 5 });
+P(1, 1, 'pas_feutre', 'Pas feutré', 'boots', { dodgePct: 1.5, moveSpeedPct: 1 }, "Les planches ne grincent que pour les honnêtes gens.", { maxRank: 5 });
+D(2, 0, 'revers', 'Revers', 'star', 'frappe', 0.1, 0.02, 1.5, mel(1.6, 120, 0.7, 0.1), "L'autre main avait aussi une idée.", { maxRank: 5 });
+A(3, 1, 'jet_de_lames', 'Jet de lames', 'arrow', { e: 20 }, 6, tir('physique', 3, 22, 16, 7, 0.9, 0.12, { status: st('saignement', 0.5, 4, 3) }), "Tu en avais donc combien ?", { maxRank: 5 });
+
+tree = 'hachette';
+A(0, 0, 'fente', 'Fente', 'waraxe', { e: 14 }, 3, mel(1.7, 80, 1.5, 0.16, { status: st('saignement', 0.6, 4, 3) }), "Verticale, de préférence.", { maxRank: 5 });
+P(0, 1, 'main_calleuse', 'Main calleuse', 'fist', { meleePct: 4, critPct: 0.6 }, "Le manche a fini par prendre ta forme. Ou l'inverse.", { maxRank: 5 });
+M(1, 0, 'fente', 'fer_ebreche', 'Fer ébréché', 'waraxe', { mult: 0.05, status: st('saignement', 0.8, 5, 1.8) }, "Une lame abîmée abîme mieux.", { maxRank: 5 });
+P(1, 1, 'mauvaise_foi', 'Mauvaise foi', 'eye', { critDmgPct: 6, letalite: 1.5 }, "Tu vises ce que l'armure ne couvre pas.", { maxRank: 5 });
+D(2, 0, 'coup_en_travers', 'Coup en travers', 'star', 'frappe', 0.09, 0.02, 2, mel(1.8, 160, 0.8, 0.1), "Celui-là n'était pas prévu.", { maxRank: 5 });
+A(3, 1, 'lancer_de_hachette', 'Lancer de hachette', 'waraxe', { e: 22 }, 6, tir('physique', 1, 0, 15, 8, 2.3, 0.28, { pierce: true, status: st('saignement', 1, 5, 6) }), "Elle revient toujours. À pied, avec toi.", { maxRank: 5 });
+tree = 'bouclier';
+A(0, 0, 'heurt', 'Heurt', 'shield', { e: 13 }, 4.5, mel(1.7, 100, 1.1, 0.12, { knockback: 1.6, status: st('etourdi', 0.7, 0.9) }), "Le bois d'abord, les questions ensuite.", { maxRank: 5 });
+P(0, 1, 'garde_sure', 'Garde sûre', 'shield', { blockPct: 3, armor: 4 }, "Il se lève avant que tu y penses.", { maxRank: 5 });
+M(1, 0, 'heurt', 'umbo', 'Umbo de fer', 'ring', { mult: 0.12, cdPct: 3 }, "La bosse au milieu a une utilité.", { maxRank: 5 });
+P(1, 1, 'dos_au_mur', 'Dos au mur', 'wall', { hpMax: 8, epines: 2 }, "Acculé, tu es à ton aise.", { maxRank: 5 });
+D(2, 0, 'rebond', 'Rebond', 'star', 'blesse', 0.14, 0.03, 3, mel(1.8, 160, 0.9, 0.12, { knockback: 1.6 }), "Ce qui tape dedans repart.", { maxRank: 5 });
+A(3, 1, 'mur_mobile', 'Mur mobile', 'wall', { e: 26 }, 12, bond(5, 1.4, 0.2, 'physique', st('etourdi', 0.9, 1.2)), "Tu avances. Ce qui est devant aussi.", { maxRank: 5 });
+tree = 'espadon';
+A(0, 0, 'grand_fendant', 'Grand fendant', 'greatsword', { e: 18 }, 4, mel(2.4, 130, 1.5, 0.16, { knockback: 0.8 }), "De l'épaule à la botte, sans s'arrêter.", { maxRank: 5 });
+P(0, 1, 'poigne_double', 'Poigne double', 'fist', { meleePct: 5, staMax: 3 }, "Deux mains, une seule idée.", { maxRank: 5 });
+M(1, 0, 'grand_fendant', 'plein_elan', 'Plein élan', 'dash', { mult: 0.08, arc: 12, range: 0.05 }, "Le poids fait le reste.", { maxRank: 5 });
+P(1, 1, 'pas_de_cote', 'Pas de côté', 'boots', { dodgePct: 1.2, atkSpeedPct: 1.5 }, "Lourde, oui. Toi, non.", { maxRank: 5 });
+D(2, 0, 'retour_de_lame', 'Retour de lame', 'star', 'frappe', 0.1, 0.02, 2.5, mel(2.4, 180, 0.7, 0.09), "Elle allait bien revenir à un moment.", { maxRank: 5 });
+A(3, 1, 'tour_de_force', 'Tour de force', 'whirl', { e: 32 }, 8, mel(2.8, 360, 1.7, 0.22, { knockback: 1 }), "Tout le monde recule, volontairement ou non.", { maxRank: 5 });
+tree = 'marteau';
+A(0, 0, 'ecrasement', 'Écrasement', 'warhammer', { e: 20 }, 5, mel(2, 90, 1.7, 0.17, { knockback: 0.6, status: st('etourdi', 0.8, 1.2) }), "Vertical, inévitable, définitif.", { maxRank: 5 });
+P(0, 1, 'dos_de_carrier', 'Dos de carrier', 'chest', { meleePct: 4, carry: 4 }, "Porter le marteau est déjà un métier.", { maxRank: 5 });
+M(1, 0, 'ecrasement', 'poids_mort', 'Poids mort', 'stone', { mult: 0.14, cdPct: 2 }, "Un peu de plomb dans la tête. Celle du marteau.", { maxRank: 5 });
+P(1, 1, 'brise_plaque', 'Brise-plaque', 'helmet', { penPct: 3, letalite: 1 }, "Tu entends la soudure avant de la voir.", { maxRank: 5 });
+D(2, 0, 'secousse', 'Secousse', 'wall', 'frappe', 0.1, 0.02, 3, soi('physique', 2.4, 0.6, 0.08, { status: st('etourdi', 0.6, 0.8) }), "Le sol prend parti.", { maxRank: 5 });
+A(3, 1, 'enclume', 'Enclume du ciel', 'warhammer', { e: 36 }, 11, zone('physique', 2.4, 4, 2.6, 0.32, { status: st('etourdi', 1, 1.6) }), "Tu sautes. Le marteau arrive avant toi.", { maxRank: 5 });
+tree = 'hache';
+A(0, 0, 'fendoir', 'Fendoir', 'greataxe', { e: 19 }, 4.5, mel(2, 70, 1.9, 0.19), "On vise le milieu. On trouve toujours le milieu.", { maxRank: 5 });
+P(0, 1, 'sang_de_bucheron', 'Sang de bûcheron', 'log', { meleePct: 3, critDmgPct: 6 }, "Les arbres ne se plaignaient jamais.", { maxRank: 5 });
+M(1, 0, 'fendoir', 'entaille_beante', 'Entaille béante', 'heart', { mult: 0.06, status: st('saignement', 0.9, 6, 2.2) }, "Ça ne se recoud pas, ça se raconte.", { maxRank: 5 });
+P(1, 1, 'rancune', 'Rancune', 'fire', { atkSpeedPct: 2, lifestealPct: 0.5 }, "Tu comptes les coups. Les tiens aussi.", { maxRank: 5 });
+D(2, 0, 'ebranchage', 'Ébranchage', 'star', 'frappe', 0.1, 0.02, 2.5, mel(2.1, 200, 0.8, 0.1, { status: st('saignement', 0.6, 4, 4) }), "Les membres d'abord. C'est la méthode.", { maxRank: 5 });
+A(3, 1, 'abattage', 'Abattage', 'greataxe', { e: 34 }, 9, mel(2.3, 60, 3.4, 0.42), "Attention, ça tombe.", { maxRank: 5 });
+tree = 'faux';
+A(0, 0, 'fauchaison', 'Fauchaison', 'scythe', { e: 17 }, 4, mel(2.6, 220, 1.3, 0.14), "Un pas, un geste, une rangée.", { maxRank: 5 });
+P(0, 1, 'dos_de_faucheur', 'Dos de faucheur', 'wheat', { meleePct: 3, lifestealPct: 0.5 }, "Du lever au coucher, sans se plaindre.", { maxRank: 5 });
+M(1, 0, 'fauchaison', 'pierre_a_faux', 'Pierre à faux', 'gem', { mult: 0.06, status: st('saignement', 0.7, 5, 1.6) }, "Dans la poche, toujours mouillée.", { maxRank: 5 });
+P(1, 1, 'grand_andain', 'Grand andain', 'whirl', { critPct: 1.2, atkSpeedPct: 1.2 }, "Plus large, plus vite, plus rien debout.", { maxRank: 5 });
+D(2, 0, 'glanage', 'Glanage', 'heart', 'frappe', 0.1, 0.02, 6, { type: 'heal', pct: 3, pctPerRank: 0.7 }, "Ce qui reste au sol est à toi.", { maxRank: 5 });
+A(3, 1, 'heure_des_moissons', 'Heure des moissons', 'scythe', { e: 32 }, 9, mel(3.2, 360, 1.6, 0.22, { status: st('saignement', 1, 5, 6) }), "Elle vient pour tout le monde. Aujourd'hui, elle est en avance.", { maxRank: 5 });
+tree = 'griffes';
+A(0, 0, 'lacerer', 'Lacérer', 'claws', { e: 11 }, 2.2, mel(1.4, 90, 1.7, 0.18, { status: st('saignement', 0.7, 4, 2.5) }), "Croisé, puis recroisé.", { maxRank: 5 });
+P(0, 1, 'instinct', 'Instinct', 'eye', { atkSpeedPct: 2, critPct: 1 }, "Tu bouges avant d'avoir décidé.", { maxRank: 5 });
+M(1, 0, 'lacerer', 'crochets', 'Crochets', 'bone', { mult: 0.1, cdPct: 3 }, "Le bout est recourbé. Exprès.", { maxRank: 5 });
+P(1, 1, 'peau_de_bete', 'Peau de bête', 'hide', { dodgePct: 1.2, lifestealPct: 0.5 }, "On te sent venir, mais trop tard.", { maxRank: 5 });
+D(2, 0, 'double_griffure', 'Double griffure', 'star', 'frappe', 0.08, 0.015, 1.2, mel(1.5, 120, 1, 0.12), "Gauche, droite, gauche.", { maxRank: 5 });
+A(3, 1, 'bond_du_lynx', 'Bond du lynx', 'dash', { e: 20 }, 6, bond(5, 2, 0.25, 'physique', st('saignement', 1, 5, 5)), "Court, bas, et déjà sur eux.", { maxRank: 5 });
+tree = 'arbalete';
+A(0, 0, 'carreau_lourd', 'Carreau lourd', 'crossbow', { e: 14 }, 3.5, tir('physique', 1, 0, 24, 12, 1.55, 0.16, { status: st('etourdi', 0.4, 0.8) }), "Il part. Quelqu'un tombe.", { maxRank: 5, style: 'tir' });
+P(0, 1, 'manivelle', 'Manivelle graissée', 'gear', { atkSpeedPct: 2.5, rangedPct: 2 }, "Trois tours au lieu de cinq.", { maxRank: 5 });
+M(1, 0, 'carreau_lourd', 'pointe_carree', 'Pointe carrée', 'nail', { mult: 0.08, pierce: true }, "Elle passe la plaque, puis celui d'après.", { maxRank: 5 });
+P(1, 1, 'point_faible', 'Point faible', 'eye', { penPct: 3, critPct: 0.8 }, "Il y a toujours une couture.", { maxRank: 5 });
+D(2, 0, 'second_cran', 'Second cran', 'bolt', 'frappe', 0.12, 0.02, 3, tir('physique', 1, 0, 24, 11, 0.8, 0.1), "Tu l'avais armée deux fois.", { maxRank: 5 });
+A(3, 1, 'carreau_explosif', 'Carreau de poix', 'fire', { e: 28 }, 9, tir('feu', 1, 0, 18, 11, 2.2, 0.28, { aoe: 2, status: st('brulure', 0.9, 4, 6) }), "De la poix, une mèche, et beaucoup de confiance.", { maxRank: 5, style: 'tir' });
+tree = 'grimoire';
+A(0, 0, 'page_arrachee', 'Page arrachée', 'tome', { m: 10 }, 3, tir('feu', 1, 0, 11, 8, 1.4, 0.15, { aoe: 1.5, status: st('brulure', 0.3, 3, 3) }), "Il en reste assez.", { maxRank: 5 });
+P(0, 1, 'lecture_du_soir', 'Lecture du soir', 'book', { spellPct: 3, manaMax: 5 }, "Une chandelle, une couverture, un pacte.", { maxRank: 5 });
+M(1, 0, 'page_arrachee', 'encre_vive', 'Encre vive', 'potion', { aoe: 0.12, mult: 0.06 }, "Elle n'a jamais vraiment séché.", { maxRank: 5 });
+P(1, 1, 'notes_de_bas_de_page', 'Notes de bas de page', 'scroll', { cdrPct: 1.6, penMagPct: 2 }, "Le plus important est écrit en petit.", { maxRank: 5 });
+D(2, 0, 'relecture', 'Relecture', 'star', 'frappe', 0.09, 0.02, 3, soi('feu', 2.4, 0.7, 0.09), "Le livre a tourné la page tout seul.", { maxRank: 5 });
+A(3, 1, 'chapitre_interdit', 'Chapitre interdit', 'tome', { m: 34 }, 12, zone('feu', 2.8, 9, 0.8, 0.1, { ticks: 4, status: st('brulure', 0.6, 3, 4) }), "Quelqu'un avait collé ces pages ensemble. Pour une raison.", { maxRank: 5 });
+tree = 'baguette';
+A(0, 0, 'etincelle', 'Étincelle', 'wand', { m: 6 }, 1.4, tir('givre', 1, 0, 17, 9, 1.4, 0.15, { status: st('gel', 0.3, 1.5) }), "Petite, mais polie comme un coup de poing.", { maxRank: 5 });
+P(0, 1, 'poignet_vif', 'Poignet vif', 'wand', { spellPct: 2.5, atkSpeedPct: 2 }, "Tout est dans le poignet. Et dans l'intention.", { maxRank: 5 });
+M(1, 0, 'etincelle', 'etincelles_jumelles', 'Étincelles jumelles', 'star', { count: 0.34, spread: 4, mult: 0.03 }, "Une de plus au troisième rang.", { maxRank: 5 });
+P(1, 1, 'economie_de_gestes', 'Économie de gestes', 'potion', { manaRegen: 0.25, critPct: 0.8 }, "Moins on en fait, moins on se trompe.", { maxRank: 5 });
+D(2, 0, 'echo', 'Écho', 'bolt', 'frappe', 0.08, 0.015, 1.5, tir('givre', 2, 20, 15, 8, 0.6, 0.08), "Le sort se répète, un peu plus loin.", { maxRank: 5 });
+A(3, 1, 'arabesque', 'Arabesque', 'wand', { m: 26 }, 8, tir('givre', 8, 360, 12, 6, 0.9, 0.12, { status: st('gel', 0.7, 2) }), "Un tour sur soi-même, et tout autour gèle.", { maxRank: 5 });
+
+// ==================== GUERRE ====================
+tree = 'guerre';
+A(0, 0, 'frappe_lourde', 'Frappe lourde', 'slash', { e: 15 }, 3, mel(1.9, 90, 1.95, 0.2, { knockback: 0.8 }), "Un coup, mais un vrai. Repousse la cible.");
+P(0, 1, 'poigne', 'Poigne de laboureur', 'fist', { meleePct: 3, carry: 3 }, "Dix ans de charrue dans les avant-bras.", { maxRank: 8 });
+A(0, 2, 'cri_guerre', 'Cri de guerre', 'shout', { e: 15 }, 24, buff('Cri de guerre', 12, { dmgPct: 10, staRegen: 2 }, { dmgPct: 3 }), "Renforce les dégâts et réveille les morts, parfois au sens propre.");
+M(1, 0, 'frappe_lourde', 'lame_dentelee', 'Lame dentelée', 'gem', { mult: 0.05, status: st('saignement', 0.8, 5, 1.8) }, "Ce qui entre facilement ressort moins bien.");
+P(1, 1, 'jambes_de_route', 'Jambes de route', 'boots', { staMax: 6, staRegen: 0.6 }, "Trois nuits de marche, et encore du souffle pour se battre.");
+M(1, 2, 'cri_guerre', 'cri_qui_porte', 'Cri qui porte', 'shout', { duration: 1.5, cdPct: 3, mods: { critPct: 1.2 } }, "On l'entend jusqu'au prochain village. On le comprend très bien.");
+A(1, 3, 'charge', 'Charge', 'dash', { e: 20 }, 8, bond(5.5, 1.3, 0.16), "Traverse les rangs, tête baissée.");
+M(2, 0, 'frappe_lourde', 'large_entaille', 'Large entaille', 'greatsword', { arc: 14, range: 0.06, mult: 0.05 }, "Pourquoi un seul, quand ils se tiennent si bien côte à côte ?");
+A(2, 1, 'tourbillon', 'Tourbillon', 'whirl', { e: 24 }, 6, mel(2.2, 360, 1.25, 0.14), "Un tour complet, comme aux foins. Touche tout autour.");
+M(2, 3, 'charge', 'charge_brutale', 'Charge brutale', 'helmet', { mult: 0.12, status: st('etourdi', 0.9, 1.1) }, "Le casque en premier. C'est à ça qu'il sert.", { maxRank: 5 });
+D(3, 0, 'coup_double', 'Coup double', 'star', 'frappe', 0.12, 0.025, 1.2, mel(2, 110, 1, 0.12), "Le bras repart tout seul. Tu ne vas pas le contrarier.");
+M(3, 1, 'tourbillon', 'oeil_du_cyclone', 'Œil du cyclone', 'eye', { range: 0.12, cdPct: 4, mult: 0.05 }, "Au centre, tout est calme. C'est toi, le centre.");
+P(3, 2, 'soif_de_sang', 'Soif de sang', 'heart', { lifestealPct: 0.7, meleePct: 1.5 }, "Chaque blessure rendue te rend un peu.");
+P(3, 3, 'geste_du_bourreau', 'Geste du bourreau', 'waraxe', { critDmgPct: 7, critPct: 0.7 }, "Propre, net, professionnel.");
+A(4, 0, 'rage', 'Rage', 'fire', { e: 20 }, 34, buff('Rage', 10, { atkSpeedPct: 18, moveSpeedPct: 8, armor: -16 }, { atkSpeedPct: 4, lifestealPct: 0.4 }), "Tu ne sens plus les coups. Tu ne sens plus rien, d'ailleurs.", { maxRank: 6 });
+M(4, 1, 'tourbillon', 'moisson_rouge', 'Moisson rouge', 'sickle', { mult: 0.04, status: st('saignement', 0.8, 5, 2.4) }, "Les épis tombent, puis continuent de tomber.");
+U(4, 2, 'fureur_froide', 'Fureur froide', 'frost', 26, { dmgPct: 3.5, critPct: 0.7 }, "Aucun cri, aucune hâte. C'est bien pire.");
+M(5, 0, 'rage', 'rage_sans_fin', 'Rage sans fin', 'fire', { duration: 1.2, cdPct: 5, mods: { dmgPct: 2.5 } }, "Il faudra bien que ça s'arrête. Pas aujourd'hui.", { maxRank: 5 });
+A(5, 1, 'seisme', 'Séisme', 'hammer', { e: 42 }, 20, soi('physique', 4.4, 3, 0.4, { status: st('etourdi', 1, 1.8) }), "La colline s'en souvient encore.", { maxRank: 6 });
+M(5, 2, 'seisme', 'repliques', 'Répliques', 'wall', { ticks: 0.5, radius: 0.15 }, "Une secousse de plus tous les deux rangs.", { maxRank: 4 });
+
+// ==================== REMPART ====================
+tree = 'rempart';
+A(0, 0, 'coup_bouclier', 'Coup de bouclier', 'shield', { e: 14 }, 5, mel(1.7, 100, 1.45, 0.15, { knockback: 1.4, status: st('etourdi', 0.8, 1.1) }), "Le bouclier est une arme que l'on tient à l'envers.", { shield: true });
+P(0, 1, 'peau_dure', 'Peau dure', 'chest', { armor: 6.4, hpMax: 4 }, "Les coups s'usent sur toi avant que tu t'uses sous eux.", { maxRank: 8 });
+P(0, 2, 'bras_ferme', 'Bras ferme', 'wall', { blockPct: 2.5, staMax: 3 }, "On peut taper longtemps. On peut aussi tenir longtemps.");
+M(1, 0, 'coup_bouclier', 'choc_sourd', 'Choc sourd', 'helmet', { mult: 0.08, cdPct: 4 }, "Ça résonne dans l'os. Pas dans le tien.");
+A(1, 1, 'tenir', 'Tenir', 'wall', { e: 18 }, 28, buff('Tenir', 10, { armor: 40, blockPct: 10 }, { armor: 10, blockPct: 1.5 }), "Tu plantes les pieds. Le reste du monde s'arrange autour.");
+P(1, 2, 'sang_froid', 'Sang-froid', 'frost', { resFeu: 3, resGivre: 3, resPoison: 3 }, "Le feu, le gel, le venin : du mauvais temps, rien d'autre.");
+A(1, 3, 'ruee', 'Ruée', 'dash', { e: 20 }, 9, bond(4.5, 1.1, 0.12, 'physique', st('etourdi', 0.7, 1)), "Une porte de grange lancée à pleine course.");
+M(2, 0, 'coup_bouclier', 'bord_de_fer', 'Bord de fer', 'ring', { arc: 16, mult: 0.06, status: st('saignement', 0.6, 4, 2) }, "Le cerclage n'est pas là que pour faire joli.");
+M(2, 1, 'tenir', 'muraille', 'Muraille', 'brick', { duration: 1, mods: { armor: 6, hpRegen: 0.6 } }, "On a essayé de passer. On a fini par faire le tour.");
+P(2, 2, 'represailles', 'Représailles', 'trap', { epines: 2.2, armor: 2.4 }, "Qui frappe un hérisson apprend vite.");
+D(3, 0, 'riposte', 'Riposte', 'star', 'blesse', 0.18, 0.03, 2, mel(2, 160, 1, 0.12), "Il avait la garde ouverte. Il ne l'a plus.");
+P(3, 1, 'corps_de_ferme', 'Corps de ferme', 'heart', { hpMax: 14, hpRegen: 0.25 }, "Nourri à la soupe, bâti pour l'hiver.");
+A(3, 2, 'coup_de_talon', 'Coup de talon', 'boots', { e: 26 }, 10, soi('physique', 3, 1.2, 0.14, { status: st('etourdi', 0.8, 1.3) }), "Un pas en avant, très appuyé.");
+M(3, 3, 'ruee', 'belier', 'Bélier', 'log', { mult: 0.14, cdPct: 4 }, "Les portes ont des gonds. Les gens aussi, si on cherche.");
+U(4, 1, 'banniere', 'Sous la bannière', 'cloth', 24, { armor: 8.8, hpRegen: 0.4, resFeu: 1.5, resGivre: 1.5, resPoison: 1.5 }, "Un bout de tissu sur une perche. Et tout le monde se redresse.");
+M(4, 2, 'coup_de_talon', 'sol_fendu', 'Sol fendu', 'stone', { radius: 0.18, mult: 0.1 }, "La fissure va jusqu'à eux. Elle connaît le chemin.");
+A(4, 3, 'second_souffle', 'Second souffle', 'heart', { e: 30 }, 40, { type: 'heal', pct: 26, pctPerRank: 4 }, "À genoux, oui. Mais un seul.", { maxRank: 6 });
+A(5, 1, 'forteresse', 'Forteresse', 'brick', { e: 36 }, 60, buff('Forteresse', 9, { armor: 160, blockPct: 20, moveSpeedPct: -20 }, { armor: 32, epines: 3 }), "Il n'y a plus d'homme ici. Il y a une tour, et elle est de mauvaise humeur.", { maxRank: 6 });
+M(5, 2, 'forteresse', 'meurtrieres', 'Meurtrières', 'arrow', { duration: 0.8, mods: { epines: 4, dmgPct: 4 } }, "Une tour, ça se défend aussi vers l'extérieur.", { maxRank: 5 });
+M(5, 3, 'second_souffle', 'jamais_couche', 'Jamais couché', 'bone', { pct: 3, cdPct: 6 }, "Ils recomptent. Tu es toujours là.", { maxRank: 5 });
+
+// ==================== CHASSE ====================
+tree = 'chasse';
+A(0, 0, 'tir_ajuste', 'Tir ajusté', 'arrow', { e: 13 }, 3, tir('physique', 1, 0, 20, 12, 1.6, 0.12), "Un tir lent qui arrive vite.", { style: 'tir' });
+P(0, 1, 'oeil_vif', 'Œil vif', 'eye', { critPct: 1, rangedPct: 1.5 }, "Tu vois le lièvre avant que le lièvre se voie.", { maxRank: 8 });
+A(0, 2, 'appel_loup', 'Appel du loup', 'summon', { m: 18 }, 30, { type: 'summon', enemy: 'loup_allie', count: 1, duration: 90 }, "Un loup gris qui a choisi son camp. Personne ne lui a demandé pourquoi.");
+M(1, 0, 'tir_ajuste', 'pointe_barbelee', 'Pointe barbelée', 'nail', { mult: 0.05, status: st('saignement', 0.9, 6, 1.8) }, "Facile à recevoir, difficile à rendre.");
+P(1, 1, 'pas_leger', 'Pas léger', 'boots', { moveSpeedPct: 1.2, dodgePct: 0.8 }, "Même les feuilles mortes te laissent tranquille.");
+M(1, 2, 'appel_loup', 'crocs', 'Crocs', 'bone', { power: 12 }, "Nourris-le bien. Ça se voit au combat.");
+A(1, 3, 'piege_machoires', 'Piège à mâchoires', 'trap', { e: 18 }, 9, zone('physique', 1.6, 7, 1.3, 0.14, { status: [st('saignement', 1, 5, 3), st('gel', 1, 2.5)] }), "Il n'attend qu'un pas de travers. Mord et retient.");
+M(2, 0, 'tir_ajuste', 'tir_percant', 'Tir perçant', 'spear', { pierce: true, mult: 0.08 }, "La flèche traverse. Elle n'avait pas fini.", { maxRank: 5 });
+A(2, 1, 'volee', 'Volée', 'arrow', { e: 22 }, 6, tir('physique', 3, 24, 18, 10, 0.85, 0.09), "Trois flèches qui se sont mises d'accord.", { style: 'tir' });
+M(2, 2, 'appel_loup', 'meute', 'Meute', 'summon', { count: 0.34, duration: 5 }, "Un loup de plus tous les trois rangs. Ils ont le sens de la famille.");
+M(2, 3, 'piege_machoires', 'pieges_enfouis', 'Pièges enfouis', 'trap', { radius: 0.12, mult: 0.1, cdPct: 3 }, "Sous les feuilles, il y en avait un autre.");
+M(3, 1, 'volee', 'volee_dense', 'Volée dense', 'feather', { count: 0.5, spread: 3 }, "Une flèche de plus tous les deux rangs.");
+P(3, 0, 'chasseur_patient', 'Chasseur patient', 'bow', { rangedPct: 4, critDmgPct: 3 }, "Une heure sans bouger pour une seconde de travail.");
+D(3, 2, 'curee', 'Curée', 'meat', 'frappe', 0.08, 0.015, 9, buff('Curée', 6, { atkSpeedPct: 12, moveSpeedPct: 6 }, { atkSpeedPct: 2.5 }), "L'odeur du sang donne des ailes. Aux loups comme à toi.");
+U(4, 0, 'marque_du_gibier', 'Marque du gibier', 'eye', 24, { critPct: 1, critDmgPct: 5, rangedPct: 2 }, "Une fois que tu l'as choisi, il ne court plus vraiment.");
+A(4, 1, 'pluie_de_fleches', 'Pluie de flèches', 'arrow', { e: 34 }, 15, zone('physique', 3, 11, 0.6, 0.07, { ticks: 4 }), "Le ciel se couvre. Puis il tombe.", { style: 'tir' });
+P(4, 2, 'camouflage', 'Camouflage', 'hood', { dodgePct: 1.5, resPoison: 2 }, "Couleur de talus, odeur de talus.");
+M(5, 1, 'pluie_de_fleches', 'pluie_noire', 'Pluie noire', 'poison', { ticks: 0.5, status: st('poison', 0.8, 5, 2.2) }, "Quelqu'un a trempé les pointes. Quelqu'un de consciencieux.", { maxRank: 5 });
+A(5, 0, 'fleche_du_destin', 'Flèche du destin', 'star', { e: 40 }, 22, tir('physique', 1, 0, 26, 14, 4.4, 0.5, { pierce: true, status: st('etourdi', 1, 1.5) }), "Taillée pour quelqu'un en particulier.", { maxRank: 6, style: 'tir' });
+M(5, 2, 'appel_loup', 'chef_de_meute', 'Chef de meute', 'heart', { power: 22, duration: 10, cdPct: 5 }, "Ils te suivent. Ils ont compris qui chassait le mieux.", { maxRank: 5 });
+
+// ==================== OMBRE ====================
+tree = 'ombre';
+A(0, 0, 'coup_bas', 'Coup bas', 'knife', { e: 12 }, 3, mel(1.6, 80, 2.1, 0.2), "Personne n'a dit que c'était un duel.");
+P(0, 1, 'lame_enduite', 'Lame enduite', 'poison', { poisonPct: 2 }, "Une pellicule verdâtre. Ne pas lécher.", { maxRank: 8, hit: { dmgType: 'poison', pct: 4, status: st('poison', 0.35, 5, 1) } });
+A(0, 2, 'pas_ombre', "Pas de l'ombre", 'dash', { e: 16 }, 6, bond(5, 0.8, 0.1), "Tu étais là. Tu n'y es plus. Il manque une bourse.");
+M(1, 0, 'coup_bas', 'plaie_ouverte', 'Plaie ouverte', 'heart', { mult: 0.06, status: st('saignement', 1, 5, 2) }, "Rien de vital. Pas tout de suite.");
+P(1, 1, 'venin_tenace', 'Venin tenace', 'potion', { poisonPct: 5, resPoison: 2 }, "Recette de famille. Une famille peu nombreuse.");
+M(1, 2, 'pas_ombre', 'pas_double', 'Pas double', 'boots', { range: 0.3, cdPct: 6 }, "Ton ombre a un peu de retard sur toi.");
+P(1, 3, 'souplesse', 'Souplesse', 'hood', { dodgePct: 1.8 }, "On ne frappe que ce qui reste en place.");
+M(2, 0, 'coup_bas', 'point_vital', 'Point vital', 'eye', { mult: 0.1, status: st('etourdi', 0.6, 1) }, "Entre la troisième et la quatrième côte. À gauche.");
+A(2, 1, 'lancer_de_lames', 'Lancer de lames', 'arrow', { e: 18 }, 5, tir('poison', 3, 26, 16, 8, 0.75, 0.08, { status: st('poison', 0.7, 5, 3) }), "Des couteaux qui ont trempé là où il ne fallait pas.");
+P(2, 2, 'opportuniste', 'Opportuniste', 'coin', { critPct: 1, critDmgPct: 6, goldPct: 3 }, "Une faille, une bourse, un ourlet : tout s'ouvre.");
+M(3, 1, 'lancer_de_lames', 'eventail_mortel', 'Éventail mortel', 'feather', { count: 0.5, spread: 5 }, "Une lame de plus tous les deux rangs.");
+A(3, 0, 'nuage_acre', 'Nuage âcre', 'poison', { m: 20 }, 11, zone('poison', 2.4, 8, 0.45, 0.06, { ticks: 5, status: st('poison', 0.8, 4, 3) }), "Une fiole, un caillou, et le vent dans le bon sens.");
+D(3, 3, 'derobade', 'Dérobade', 'dash', 'blesse', 0.2, 0.03, 8, buff('Dérobade', 3, { dodgePct: 20, moveSpeedPct: 15 }, { dodgePct: 2.5 }), "Le second coup ne trouve que ta cape.");
+M(4, 0, 'nuage_acre', 'brume_epaisse', 'Brume épaisse', 'cloth', { radius: 0.15, ticks: 0.5, mult: 0.03 }, "On entend tousser, puis on n'entend plus.");
+U(4, 1, 'voile_de_nuit', 'Voile de nuit', 'hood', 24, { dodgePct: 1.6, critPct: 1, moveSpeedPct: 1 }, "La nuit, tous les chats sont gris. Toi, tu es noir.");
+P(4, 2, 'sangsue', 'Sangsue', 'heart', { lifestealPct: 0.9 }, "Rien ne se perd.");
+A(5, 1, 'danse_des_lames', 'Danse des lames', 'whirl', { e: 38 }, 18, mel(2.6, 360, 3.2, 0.42, { status: [st('saignement', 1, 5, 5), st('poison', 1, 5, 5)] }), "Trois pas, douze coupures, une révérence.", { maxRank: 6 });
+A(5, 2, 'double_obscur', 'Double obscur', 'summon', { m: 34 }, 45, { type: 'summon', enemy: 'double_allie', count: 1, duration: 35 }, "Ton ombre en a eu assez d'être derrière.", { maxRank: 6 });
+M(5, 3, 'double_obscur', 'ombre_portee', 'Ombre portée', 'eye', { power: 18, duration: 4, cdPct: 4 }, "Plus la lumière baisse, plus elle est grande.", { maxRank: 5 });
+
+// ==================== BRAISE ====================
+tree = 'braise';
+A(0, 0, 'trait_feu', 'Trait de feu', 'fire', { m: 8 }, 1.6, tir('feu', 1, 0, 13, 9, 1.5, 0.13, { status: st('brulure', 0.4, 3, 3) }), "Court, chaud, sans malentendu.");
+P(0, 1, 'sang_chaud', 'Sang chaud', 'heart', { feuPct: 4 }, "Il te suffit de penser à ton ancien maître.", { maxRank: 8 });
+A(0, 2, 'cercle_de_braises', 'Cercle de braises', 'ring', { m: 18 }, 8, soi('feu', 2.6, 0.8, 0.08, { ticks: 3, status: st('brulure', 0.4, 3, 3) }), "Trois pas de large, et personne pour les franchir.");
+M(1, 0, 'trait_feu', 'trait_ardent', 'Trait ardent', 'coal', { mult: 0.05, status: st('brulure', 0.8, 4, 2) }, "Il continue de parler après avoir touché.");
+P(1, 1, 'tison', 'Tison', 'torch', { feuPct: 1 }, "L'arme sort du feu, et le feu vient avec.", { hit: { dmgType: 'feu', pct: 5 } });
+M(1, 2, 'cercle_de_braises', 'cercle_large', 'Cercle large', 'ring', { radius: 0.16, mult: 0.03 }, "Un peu plus de terrain. Un peu moins d'herbe.");
+P(1, 3, 'coeur_fourneau', 'Cœur de fourneau', 'brick', { manaMax: 6, resFeu: 3, warmth: 1 }, "Tu n'as plus jamais vraiment froid.");
+M(2, 0, 'trait_feu', 'trait_explosif', 'Trait explosif', 'star', { aoe: 0.28, mult: 0.04 }, "Il touche, puis il touche les voisins.");
+A(2, 1, 'gerbe', "Gerbe d'étincelles", 'fire', { m: 18 }, 5, tir('feu', 4, 40, 12, 7, 0.65, 0.07, { status: st('brulure', 0.3, 3, 3) }), "Comme à la forge, en moins sage.");
+M(2, 2, 'cercle_de_braises', 'braises_tenaces', 'Braises tenaces', 'coal', { ticks: 0.5, costPct: -4 }, "Un souffle de plus tous les deux rangs.");
+A(3, 3, 'flammeche', 'Flammèche', 'summon', { m: 26 }, 32, { type: 'summon', enemy: 'flammeche_allie', count: 1, duration: 60 }, "Un petit feu qui a décidé de te suivre. Il crache.");
+M(3, 1, 'gerbe', 'grande_gerbe', 'Grande gerbe', 'fire', { count: 0.67, spread: 5 }, "Deux étincelles de plus tous les trois rangs.");
+D(3, 0, 'retour_de_flamme', 'Retour de flamme', 'star', 'frappe', 0.08, 0.015, 3, soi('feu', 2.4, 0.9, 0.1, { status: st('brulure', 0.5, 3, 4) }), "Tu souffles dessus, ça te répond.");
+U(3, 2, 'manteau_de_flammes', 'Manteau de flammes', 'robe', 26, { resGivre: 2, feuPct: 1.5 }, "S'approcher est possible. Rester l'est moins.", { pulse: { radius: 2, mult: 0.22, multPerRank: 0.05, dmgType: 'feu' } });
+P(4, 0, 'souffleur', 'Souffleur', 'book', { spellPct: 4, critPct: 0.8 }, "Tout l'art tient dans l'air qu'on donne.");
+A(4, 1, 'pluie_braises', 'Pluie de braises', 'fire', { m: 40 }, 16, zone('feu', 3.2, 10, 0.75, 0.09, { ticks: 4, status: st('brulure', 0.4, 4, 4) }), "Le ciel s'est souvenu qu'il avait des comptes à régler.");
+M(4, 3, 'flammeche', 'flammes_soeurs', 'Flammes sœurs', 'torch', { count: 0.34, power: 8 }, "Une flammèche de plus tous les trois rangs.");
+M(5, 1, 'pluie_braises', 'brasier', 'Brasier', 'coal', { ticks: 0.5, radius: 0.2, mult: 0.05 }, "On voit la lueur depuis la vallée.", { maxRank: 5 });
+A(5, 0, 'embrasement', 'Embrasement', 'light', { m: 36 }, 45, buff('Embrasement', 12, { spellPct: 25, feuPct: 15, cdrPct: 10 }, { spellPct: 5, manaRegen: 0.6 }), "Un instant, tu ne tiens plus le feu. C'est lui qui te tient.", { maxRank: 6 });
+M(5, 2, 'embrasement', 'cendres_fertiles', 'Cendres fertiles', 'seed', { duration: 1.5, cdPct: 4, mods: { manaRegen: 0.8 } }, "Après l'incendie, la terre est meilleure.", { maxRank: 5 });
+
+// ==================== GIVRE ====================
+tree = 'givre';
+A(0, 0, 'eclat_de_givre', 'Éclat de givre', 'frost', { m: 8 }, 1.8, tir('givre', 1, 0, 14, 9, 1.4, 0.13, { status: st('gel', 0.6, 2) }), "Un glaçon bien lancé vaut un long discours.");
+P(0, 1, 'calme_hiver', "Calme d'hiver", 'frost', { givrePct: 4 }, "Rien ne presse. Tout ralentit.", { maxRank: 8 });
+A(0, 2, 'anneau_givre', 'Anneau de givre', 'ring', { m: 20 }, 9, soi('givre', 2.8, 1.3, 0.12, { status: st('gel', 1, 3) }), "Le sol blanchit, les bottes collent.");
+M(1, 0, 'eclat_de_givre', 'eclats_multiples', 'Éclats multiples', 'gem', { count: 0.5, spread: 5 }, "Un éclat de plus tous les deux rangs.");
+A(1, 1, 'armure_de_glace', 'Armure de glace', 'chest', { m: 20 }, 32, buff('Armure de glace', 20, { armor: 32, resGivre: 12 }, { armor: 8 }), "Lourde, froide, et transparente à la bonne lumière.");
+M(1, 2, 'anneau_givre', 'anneau_large', 'Anneau large', 'ring', { radius: 0.18, mult: 0.05 }, "Le froid a pris la place qu'on lui laissait.");
+P(1, 3, 'source_vive', 'Source vive', 'potion', { manaRegen: 0.3, manaMax: 4 }, "Elle coule sous la glace, même en janvier.");
+M(2, 0, 'eclat_de_givre', 'morsure', 'Morsure', 'bone', { mult: 0.08, status: st('gel', 0.8, 2.5) }, "On sent d'abord le froid, puis plus rien.");
+M(2, 1, 'armure_de_glace', 'peau_de_verglas', 'Peau de verglas', 'shield', { duration: 2, mods: { epines: 2.5, blockPct: 1 } }, "Celui qui te frappe y laisse un peu de peau.");
+P(2, 2, 'lame_froide', 'Lame froide', 'sword', { givrePct: 1 }, "Elle fume au soleil.", { hit: { dmgType: 'givre', pct: 4, status: st('gel', 0.2, 1.5) } });
+A(3, 0, 'pic_de_glace', 'Pic de glace', 'spear', { m: 22 }, 6, zone('givre', 1.5, 9, 2.4, 0.24, { status: st('gel', 1, 2) }), "Il pousse d'un coup, comme une mauvaise idée.");
+D(3, 1, 'souffle_blanc', 'Souffle blanc', 'cloth', 'blesse', 0.16, 0.03, 5, soi('givre', 2.6, 0.7, 0.08, { status: st('gel', 1, 2.5) }), "Tu expires. Autour, tout se fige.");
+P(3, 2, 'vieux_glacier', 'Vieux glacier', 'stone', { hpMax: 10, resGivre: 3, armor: 3.2 }, "Il avance d'un pas par an. Personne ne l'arrête.");
+U(3, 3, 'bise', 'Bise', 'feather', 26, { givrePct: 2, resGivre: 1.5 }, "Elle vient du nord et elle connaît ton nom.", { pulse: { radius: 2.6, mult: 0.14, multPerRank: 0.035, dmgType: 'givre', status: st('gel', 0.5, 1.5) } });
+M(4, 0, 'pic_de_glace', 'pic_fendu', 'Pic fendu', 'gem', { mult: 0.12, radius: 0.08, status: st('etourdi', 0.8, 1) }, "Un craquement, et tout part en morceaux.");
+A(4, 1, 'blizzard', 'Blizzard', 'frost', { m: 40 }, 17, zone('givre', 3.6, 10, 0.55, 0.07, { ticks: 5, status: st('gel', 0.7, 2) }), "On n'y voit plus à trois pas. Eux non plus.");
+P(4, 2, 'patience', 'Patience', 'book', { cdrPct: 2.2, spellPct: 1.5 }, "Tu as attendu le dégel plus de fois que tu ne peux compter.");
+M(5, 1, 'blizzard', 'nuit_blanche', 'Nuit blanche', 'eye', { ticks: 0.6, radius: 0.2, mult: 0.04 }, "Ceux qui dorment dehors ne se réveillent pas.", { maxRank: 5 });
+M(5, 2, 'anneau_givre', 'tombeau', 'Tombeau', 'brick', { mult: 0.15, status: st('etourdi', 0.8, 1.6) }, "La glace se referme. Elle prend son temps pour rouvrir.", { maxRank: 5 });
+A(5, 3, 'gardien_de_glace', 'Gardien de glace', 'summon', { m: 40 }, 55, { type: 'summon', enemy: 'golem_allie', count: 1, duration: 60 }, "Un homme de neige, mais que les enfants évitent.", { maxRank: 6 });
+
+// ==================== FOI ====================
+tree = 'foi';
+A(0, 0, 'eclat_sacre', 'Éclat sacré', 'light', { m: 9 }, 2.2, tir('sacre', 1, 0, 13, 8, 1.7, 0.17), "Une lueur franche. Les morts la détestent.");
+P(0, 1, 'ferveur', 'Ferveur', 'fire', { sacrePct: 4 }, "Tu pries plus fort que tu ne parles.", { maxRank: 8 });
+A(0, 2, 'imposition', 'Imposition des mains', 'heart', { m: 22 }, 11, { type: 'heal', pct: 18, pctPerRank: 2.2 }, "Referme les plaies. Pique un peu, c'est signe que ça marche.");
+M(1, 0, 'eclat_sacre', 'eclat_large', 'Éclat large', 'star', { aoe: 0.26, mult: 0.05 }, "La lumière ne choisit pas. Elle remplit.");
+P(1, 1, 'vigile', 'Vigile', 'torch', { hpRegen: 0.25, soinPct: 4 }, "Une prière courte, répétée longtemps.");
+M(1, 2, 'imposition', 'mains_sures', 'Mains sûres', 'bandage', { pct: 1.5, cdPct: 4 }, "Elles ne tremblent plus.");
+A(1, 3, 'benediction', 'Bénédiction', 'star', { m: 20 }, 34, buff('Bénédiction', 22, { dmgPct: 8, hpRegen: 1.5, armor: 16 }, { dmgPct: 1.5, armor: 3.2 }), "Quelqu'un, quelque part, a dit oui.");
+A(2, 0, 'marteau_de_lumiere', 'Marteau de lumière', 'hammer', { m: 18 }, 5, tir('sacre', 1, 0, 12, 9, 2, 0.2, { pierce: true, status: st('etourdi', 0.4, 0.9) }), "Il traverse les rangs et continue sa route.");
+P(2, 1, 'arme_benie', 'Arme bénie', 'mace', { sacrePct: 1 }, "Trois gouttes d'eau, deux mots, beaucoup d'effet.", { hit: { dmgType: 'sacre', pct: 5 } });
+M(2, 3, 'benediction', 'benediction_ample', 'Bénédiction ample', 'scroll', { duration: 3, mods: { dmgPct: 1.2, resFeu: 2, resGivre: 2, resPoison: 2 } }, "Version longue. Personne n'a osé interrompre.");
+M(3, 0, 'marteau_de_lumiere', 'marteau_eclatant', 'Marteau éclatant', 'light', { mult: 0.14, count: 0.34, spread: 6 }, "Un marteau de plus tous les trois rangs.");
+A(3, 1, 'sol_consacre', 'Sol consacré', 'ring', { m: 28 }, 13, soi('sacre', 3, 0.55, 0.06, { ticks: 5 }), "Ici, et nulle part ailleurs.");
+D(3, 2, 'jugement', 'Jugement', 'bolt', 'frappe', 0.08, 0.015, 3, soi('sacre', 2.2, 0.9, 0.1, { status: st('etourdi', 0.3, 0.8) }), "La sentence tombe avant le procès.");
+P(3, 3, 'abnegation', 'Abnégation', 'chest', { armor: 4.8, hpMax: 6, resPoison: 2 }, "L'abbaye nourrissait mal, mais elle endurcissait.");
+M(4, 1, 'sol_consacre', 'sol_profond', 'Sol profond', 'brick', { radius: 0.15, ticks: 0.5, mult: 0.03 }, "Les anciens sont enterrés dessous. Ils aident.");
+U(4, 2, 'aura_de_grace', 'Aura de grâce', 'light', 26, { hpRegen: 0.7, soinPct: 2, sacrePct: 1.5 }, "On se tient mieux près de toi. Même toi.");
+P(4, 0, 'psalmodie', 'Psalmodie', 'book', { manaMax: 6, manaRegen: 0.25, cdrPct: 1 }, "Toujours les mêmes mots. C'est ce qui les rend forts.");
+A(5, 1, 'colonne_de_lumiere', 'Colonne de lumière', 'light', { m: 44 }, 20, zone('sacre', 2.8, 10, 4, 0.5), "Elle descend droit. Elle ne rate pas.", { maxRank: 6 });
+M(5, 0, 'colonne_de_lumiere', 'eblouissement', 'Éblouissement', 'eye', { radius: 0.2, status: st('etourdi', 1, 1.8) }, "Ils ont levé les yeux. Mauvaise idée.", { maxRank: 5 });
+A(5, 2, 'asile', 'Asile', 'wall', { m: 40 }, 60, buff('Asile', 8, { armor: 120, hpRegen: 8, resFeu: 20, resGivre: 20, resPoison: 20 }, { armor: 20, hpRegen: 1.5 }), "Nul n'a le droit de te toucher ici. Certains essaieront.", { maxRank: 6 });
+
+// ==================== SYLVE ====================
+tree = 'sylve';
+A(0, 0, 'ronces', 'Ronces', 'trap', { m: 14 }, 7, zone('poison', 2, 8, 0.5, 0.06, { ticks: 4, status: st('gel', 0.8, 1.5) }), "Elles sortent du sol et s'accrochent à tout ce qui bouge.");
+P(0, 1, 'seve', 'Sève', 'herb', { hpRegen: 0.3, hpMax: 4 }, "Elle monte au printemps. Chez toi aussi.", { maxRank: 8 });
+A(0, 2, 'gardien', 'Gardien moussu', 'summon', { m: 24 }, 32, { type: 'summon', enemy: 'moussu_allie', count: 1, duration: 90 }, "Un tas de pierres et de mousse, qui s'est levé quand tu l'as demandé poliment.");
+M(1, 0, 'ronces', 'ronces_profondes', 'Ronces profondes', 'fiber', { ticks: 0.5, radius: 0.12 }, "Les racines vont loin. Plus loin qu'on ne creuse.");
+A(1, 1, 'ecorce', 'Écorce', 'log', { m: 18 }, 30, buff('Écorce', 20, { armor: 28, resPoison: 12 }, { armor: 7.2 }), "Rugueuse, épaisse, et pleine de fourmis.");
+M(1, 2, 'gardien', 'pierres_vives', 'Pierres vives', 'stone', { power: 12 }, "La mousse, c'est l'âge. Et l'âge, c'est la force.");
+P(1, 3, 'simples', 'Connaissance des simples', 'flower', { poisonPct: 4, harvestPct: 3 }, "Celle-ci soigne. Celle-là aussi, mais une seule fois.");
+A(2, 0, 'essaim', 'Essaim', 'bolt', { m: 15 }, 4, tir('poison', 2, 18, 10, 9, 0.9, 0.09, { status: st('poison', 0.9, 5, 4) }), "Des guêpes. Beaucoup. Elles ont pris ton parti.");
+M(2, 1, 'ecorce', 'ecorce_epineuse', 'Écorce épineuse', 'trap', { duration: 2, mods: { epines: 3 } }, "L'églantier t'a donné quelques conseils.");
+P(2, 2, 'lien_vivant', 'Lien vivant', 'rope', { invocPct: 6 }, "Ce qui marche avec toi marche mieux.");
+M(3, 0, 'essaim', 'nid_furieux', 'Nid furieux', 'mushroom', { count: 0.5, spread: 6, mult: 0.03 }, "Un essaim de plus tous les deux rangs.");
+A(3, 1, 'renouveau', 'Renouveau', 'flower', { m: 26 }, 16, { type: 'heal', pct: 16, pctPerRank: 2 }, "Quelque chose repousse là où ça faisait mal.");
+M(3, 2, 'gardien', 'second_gardien', 'Second gardien', 'summon', { count: 0.34, duration: 5 }, "Un gardien de plus tous les trois rangs.");
+D(3, 3, 'spores', 'Spores', 'mushroom', 'frappe', 0.08, 0.015, 3, soi('poison', 2.6, 0.5, 0.06, { ticks: 2, status: st('poison', 0.7, 4, 4) }), "Le coup soulève une poussière verte. Ne respire pas.");
+U(4, 1, 'bosquet', 'Bosquet', 'log', 26, { hpRegen: 0.5, invocPct: 4, poisonPct: 2 }, "Là où tu t'arrêtes, l'herbe se redresse.");
+M(4, 0, 'renouveau', 'printemps', 'Printemps', 'seed', { pct: 2, cdPct: 5 }, "Il revient toujours. C'est même son seul talent.");
+P(4, 2, 'sang_vert', 'Sang vert', 'potion', { resPoison: 4, lifestealPct: 0.5, spellPct: 1.5 }, "Tu as arrêté de t'inquiéter le jour où tu as cessé de saigner rouge.");
+A(5, 0, 'colere_de_la_foret', 'Colère de la forêt', 'log', { m: 44 }, 20, zone('poison', 3.8, 10, 0.95, 0.12, { ticks: 5, status: [st('gel', 1, 2), st('poison', 1, 5, 6)] }), "Elle avait prévenu.", { maxRank: 6 });
+M(5, 1, 'colere_de_la_foret', 'racines_mortes', 'Racines mortes', 'bone', { mult: 0.08, status: st('etourdi', 0.4, 0.9) }, "Certaines serrent plus fort que d'autres.", { maxRank: 5 });
+M(5, 2, 'gardien', 'vieux_moussu', 'Vieux moussu', 'heart', { power: 22, duration: 10, cdPct: 5 }, "Il se souvient d'avant les villages.", { maxRank: 5 });
+
+export const skills = byId<SkillDef>(out); out = [];
