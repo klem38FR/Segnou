@@ -459,6 +459,8 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 
 ### Pratiques
 
+Coût d'un niveau : `U(1) = 20`, puis `U(n+1) = U(n) + 12 n`, plafond 30. Mêlée, tir et magie : gain de base x `1,05 ^ (niveau de l'adversaire - niveau du joueur)`, en plus comme en moins ; une compétence prend l'adversaire le plus proche du curseur, ou le gain de base s'il n'y en a pas.
+
 | Pratique | Effet par niveau |
 |---|---|
 | Bûcheronnage | harvestPct +1, staMax +0.5 |

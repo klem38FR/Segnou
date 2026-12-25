@@ -21,3 +21,5 @@ export const activityXp = (base: number, own: number, level: number) => Math.max
 /** Pratiques (forge, minage, mêlée...) : même formule que le niveau général, plus faible. U(1) = 20, puis U(n+1) = U(n) + 12 n. */
 export const PROF_BASE = 20, PROF_STEP = 12;
 export const profXpFor = (n: number) => { const l = Math.max(1, n); return PROF_BASE + (PROF_STEP * l * (l - 1)) / 2; };
+/** Pratiques de combat (mêlée, tir, magie) : +5 % composés par niveau d'écart avec l'adversaire, en plus comme en moins. */
+export const rivalFactor = (foe: number, player: number) => Math.pow(1.05, foe - player);

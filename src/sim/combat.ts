@@ -7,7 +7,7 @@ import { itemPowers, activeWeapon, gainActivity, gainProf, gainXp, profLevel, we
 import { countIn, dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { assaultKill, questEvent } from './quests';
 import { tierFor } from '../core/types';
-import { scaledFoeXp } from '../core/xp';
+import { rivalFactor, scaledFoeXp } from '../core/xp';
 import { statusList } from '../core/skills';
 import { effective, multiplier } from '../core/damage';
 import { armActive, heldFam, resolved, toggleAura, treeActive } from './progress';
@@ -150,6 +150,10 @@ export function rollHit(g: Sim, mult = 1, type: DamageType = 'physique', skill =
   n *= 1 + elem(g, type) / 100; const crit = g.rng.chance(d.critPct / 100); return { dmg: n * mult * (crit ? 1 + d.critDmgPct / 100 : 1), crit };
 }
 const steal = (g: Sim, n: number) => { const l = g.state.player.derived.lifestealPct; if (l > 0) g.healPlayer((n * l) / 100, true); };
+/** Part de pratique selon l'écart de niveau ; sans adversaire, gain de base. */
+const rival = (g: Sim, c: Cr | null | undefined) => (c ? rivalFactor(c.level, g.state.player.level) : 1);
+/** Adversaire visé par une compétence : le plus proche du curseur, à 12 m au plus du joueur. */
+const aimedFoe = (g: Sim): Cr | null => { let b: Cr | null = null, bd = 1e9; const p = g.state.player; for (const c of foes(g)) { if (Math.hypot(c.x - p.x, c.y - p.y) > 12) continue; const d = Math.hypot(c.x - g.aim.x, c.y - g.aim.y); if (d < bd) { bd = d; b = c; } } return b; };
 const foes = (g: Sim) => g.state.map.creatures.filter(c => !c.ally && c.hp > 0) as Cr[];
 export function playerAttack(g: Sim, aimX: number, aimY: number) {
   const p = g.state.player; if (p.atkCd > 0 || p.blocking || p.dodgeT > 0 || has(p, 'etourdi')) return;
@@ -165,7 +169,7 @@ export function playerAttack(g: Sim, aimX: number, aimY: number) {
   } else {
     let any = false, first: { c: Cr; dmg: number } | null = null as { c: Cr; dmg: number } | null; const arc = ((w.arc ?? 90) * Math.PI) / 360; g.sfx('swing'); g.emit({ type: 'fx', kind: 'slash', x: p.x, y: p.y, r: w.range, dir: aim });
     for (const c of list) { const e = g.content.enemies[c.def], d = Math.hypot(c.x - p.x, c.y - p.y); if (d > w.range + hitR(e) || (d > 0.7 && angDiff(Math.atan2(c.y - p.y, c.x - p.x), aim) > arc + 0.2) || !g.ix.clear(p.x, p.y, c.x, c.y, false)) continue; if (w.shred) c.shred = { pct: Math.max(w.shred, c.shred && c.shred.t > g.clock ? c.shred.pct : 0), t: g.clock + 6 }; for (let k = 1; k < (w.hits ?? 1); k++) { const r2 = rollHit(g, 1, w.dmgType ?? 'physique'); steal(g, hurtCreature(g, c, { dmg: r2.dmg * weak, crit: r2.crit, type: w.dmgType ?? 'physique', player: true })); } const r = rollHit(g, 1, w.dmgType ?? 'physique'); steal(g, hurtCreature(g, c, { dmg: r.dmg * weak, crit: r.crit, type: w.dmgType ?? 'physique', status: w.status, knock: 0.18, player: true })); if (!any) first = { c, dmg: r.dmg * weak }; any = true; }
-    if (any) { g.sfx('hit'); wear(g, stack); gainProf(g, 'melee', 2.5); if (first) { onWeaponHit(g, first.c, first.dmg); countCombo(g, first.c.x, first.c.y); } }
+    if (any) { g.sfx('hit'); wear(g, stack); gainProf(g, 'melee', 2.5 * rival(g, first?.c)); if (first) { onWeaponHit(g, first.c, first.dmg); countCombo(g, first.c.x, first.c.y); } }
   }
   if (w.style !== 'melee') wear(g, stack, 0.5); p.stamina = Math.max(0, p.stamina - st); p.atkCd = p.derived.atkInterval; p.anim = 'attack'; p.animT = 0;
 }
@@ -183,7 +187,7 @@ export function updateProjectiles(g: Sim, dt: number) {
     for (let k = 0; k < n && q.life > 0; k++) {
       q.x += (q.vx * dt) / n; q.y += (q.vy * dt) / n; q.life -= dt / n; const tx = Math.floor(q.x), ty = Math.floor(q.y);
       if (!g.ix.inside(tx, ty) || (g.ix.box(tx, ty, 'creature') && m.tiles[ty * m.w + tx] !== 1 && m.tiles[ty * m.w + tx] !== 18)) { boom(q); q.life = 0; const s = g.ix.inside(tx, ty) && q.from === 'ennemi' ? g.ix.structAt(tx, ty) : null; if (s) g.damageStruct(s, q.dmg * 0.4); break; }
-      if (q.from === 'joueur') { for (const c of list) { if (c.hp <= 0 || q.hit?.includes(c.eid)) continue; const e = g.content.enemies[c.def]; if (Math.hypot(c.x - q.x, c.y - q.y) > hitR(e) + q.r + 0.08) continue; if (q.aoe) { boom(q); if (q.basic && !q.ally) onWeaponHit(g, c, q.dmg); } else { const v = hurtCreature(g, c, { dmg: q.dmg, crit: q.crit, type: q.type, status: q.status, knock: 0.1, from: q, player: !q.ally }); if (!q.ally) { steal(g, v); if (q.basic) onWeaponHit(g, c, q.dmg); } g.sfx('hit'); } if (!q.ally) gainProf(g, q.type === 'physique' || q.kind === 'arrow' ? 'tir' : 'magie', 3); if (q.pierce) (q.hit ??= []).push(c.eid); else { q.life = 0; break; } } }
+      if (q.from === 'joueur') { for (const c of list) { if (c.hp <= 0 || q.hit?.includes(c.eid)) continue; const e = g.content.enemies[c.def]; if (Math.hypot(c.x - q.x, c.y - q.y) > hitR(e) + q.r + 0.08) continue; if (q.aoe) { boom(q); if (q.basic && !q.ally) onWeaponHit(g, c, q.dmg); } else { const v = hurtCreature(g, c, { dmg: q.dmg, crit: q.crit, type: q.type, status: q.status, knock: 0.1, from: q, player: !q.ally }); if (!q.ally) { steal(g, v); if (q.basic) onWeaponHit(g, c, q.dmg); } g.sfx('hit'); } if (!q.ally) gainProf(g, q.type === 'physique' || q.kind === 'arrow' ? 'tir' : 'magie', 3 * rival(g, c)); if (q.pierce) (q.hit ??= []).push(c.eid); else { q.life = 0; break; } } }
       else { if (Math.hypot(p.x - q.x, p.y - q.y) < 0.36 + q.r) { if (p.dodgeT <= 0) { hurtPlayer(g, q.dmg, q.type, { x: q.x - q.vx * 0.1, y: q.y - q.vy * 0.1 }, statusList(q.status)[0]); q.life = 0; } } else for (const c of allies) if (Math.hypot(c.x - q.x, c.y - q.y) < 0.6) { hurtCreature(g, c, { dmg: q.dmg, type: q.type, from: q }); q.life = 0; break; } }
     }
     if (q.life <= 0 && q.life > -1 && q.aoe && q.from === 'joueur' && !q.hit) q.hit = [];
@@ -199,7 +203,7 @@ export function castSkill(g: Sim, slot: number): Result {
   if (s.kind === 'aura') { p.cooldowns[s.id] = 0.5; return toggleAura(g, s); }
   const q = resolved(g, s), e = q.effect!, { w } = activeWeapon(g), a = Math.atan2(g.aim.y - p.y, g.aim.x - p.x);
   if (e.type === 'projectile' && w.style === 'tir' && w.ammo && (e.dmgType === 'physique' || s.style === 'tir')) { if (countIn(p.inv, w.ammo) < 1) return g.fail('Plus de munitions.'); takeFrom(p.inv, w.ammo, 1); }
-  p.mana -= q.mana; p.stamina -= q.stamina; p.cooldowns[s.id] = q.cooldown * (1 - p.derived.cdrPct / 100); p.dir = a; p.anim = 'attack'; p.animT = 0; p.atkCd = Math.max(p.atkCd, 0.3); gainProf(g, q.mana ? 'magie' : w.style === 'tir' ? 'tir' : 'melee', 4);
+  p.mana -= q.mana; p.stamina -= q.stamina; p.cooldowns[s.id] = q.cooldown * (1 - p.derived.cdrPct / 100); p.dir = a; p.anim = 'attack'; p.animT = 0; p.atkCd = Math.max(p.atkCd, 0.3); gainProf(g, q.mana ? 'magie' : w.style === 'tir' ? 'tir' : 'melee', 4 * rival(g, aimedFoe(g)));
   runEffect(g, s, e, r, g.aim.x, g.aim.y); g.changed(); return { ok: true };
 }
 /** Exécute l'effet d'une compétence, lancée ou déclenchée, vers le point visé. */

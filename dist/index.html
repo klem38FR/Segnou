@@ -108,6 +108,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const l = Math.max(1, n3);
     return PROF_BASE + PROF_STEP * l * (l - 1) / 2;
   };
+  var rivalFactor = (foe, player) => Math.pow(1.05, foe - player);
 
   // src/data/util.ts
   function costs(s) {
@@ -5277,6 +5278,20 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const l = g2.state.player.derived.lifestealPct;
     if (l > 0) g2.healPlayer(n3 * l / 100, true);
   };
+  var rival = (g2, c) => c ? rivalFactor(c.level, g2.state.player.level) : 1;
+  var aimedFoe = (g2) => {
+    let b2 = null, bd = 1e9;
+    const p = g2.state.player;
+    for (const c of foes(g2)) {
+      if (Math.hypot(c.x - p.x, c.y - p.y) > 12) continue;
+      const d = Math.hypot(c.x - g2.aim.x, c.y - g2.aim.y);
+      if (d < bd) {
+        bd = d;
+        b2 = c;
+      }
+    }
+    return b2;
+  };
   var foes = (g2) => g2.state.map.creatures.filter((c) => !c.ally && c.hp > 0);
   function playerAttack(g2, aimX, aimY) {
     const p = g2.state.player;
@@ -5334,7 +5349,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (any) {
         g2.sfx("hit");
         wear(g2, stack);
-        gainProf(g2, "melee", 2.5);
+        gainProf(g2, "melee", 2.5 * rival(g2, first?.c));
         if (first) {
           onWeaponHit(g2, first.c, first.dmg);
           countCombo(g2, first.c.x, first.c.y);
@@ -5392,7 +5407,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
               }
               g2.sfx("hit");
             }
-            if (!q.ally) gainProf(g2, q.type === "physique" || q.kind === "arrow" ? "tir" : "magie", 3);
+            if (!q.ally) gainProf(g2, q.type === "physique" || q.kind === "arrow" ? "tir" : "magie", 3 * rival(g2, c));
             if (q.pierce) (q.hit ??= []).push(c.eid);
             else {
               q.life = 0;
@@ -5447,7 +5462,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     p.anim = "attack";
     p.animT = 0;
     p.atkCd = Math.max(p.atkCd, 0.3);
-    gainProf(g2, q.mana ? "magie" : w3.style === "tir" ? "tir" : "melee", 4);
+    gainProf(g2, q.mana ? "magie" : w3.style === "tir" ? "tir" : "melee", 4 * rival(g2, aimedFoe(g2)));
     runEffect(g2, s, e, r, g2.aim.x, g2.aim.y);
     g2.changed();
     return { ok: true };
