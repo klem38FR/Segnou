@@ -242,7 +242,7 @@ export interface PlayerState extends Actor {
   gold: number; inv: (ItemStack | null)[]; equip: Partial<Record<EquipSlot, ItemStack>>; tools: Partial<Record<ToolKind, ItemStack>> /* outils portés, hors du sac */; bar: (BarSlot | null)[] /* BAR cases */; held: string | null /* outil porté ou torche du sac en main ; null : l'arme */;
   skills: Record<string, number>; cooldowns: Record<string, number>; buffs: Buff[];
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
-  respawn: { x: number; y: number }; kills: number; deaths: number;
+  respawn: { x: number; y: number }; bed: { x: number; y: number } | null /* dernière couche où l'on a dormi : repère « Ton domaine » des cartes */; kills: number; deaths: number;
 }
 export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: { x: number; y: number; r: number; t: number; max: number } }
 export interface NpcState extends Actor { def: string; settlement: string }
