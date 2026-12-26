@@ -783,7 +783,7 @@ Ctrl et W ensemble ferment l'onglet, et une page ne peut pas l'empêcher dans un
 | Attendre une heure | T |
 | Panneaux | I inventaire, P personnage, K compétences, B construction, O artisanat, J quêtes, L domaine, M carte |
 
-Échanges avec un coffre : clic pour la pile, clic droit pour une unité, Maj et glisser pour choisir la quantité, boutons pour tout prendre ou tout déposer.
+Échanges avec un coffre : clic pour la pile, clic droit pour une unité, Maj et glisser pour choisir la quantité, boutons pour tout prendre ou tout déposer. Double clic sur le nom d'un coffre ou d'un grand coffre pour le renommer (24 caractères au plus) : le nom paraît dans sa fenêtre et sur la ligne « Ouvrir : ». Entrée ou un clic ailleurs valide, Échap annule, un nom vide rend celui d'origine.
 
 Ateliers : un atelier travaille tant que le joueur est à 10 tuiles ou moins, sinon sa file se met en pause. Il puise dans le sac et dans tous les rangements à 10 tuiles ou moins de lui. Souris posée deux secondes dessus : la zone et ces rangements passent en vert.
 

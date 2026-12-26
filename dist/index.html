@@ -103,6 +103,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 @media(max-width:640px){.duel{font-size:13px}.duel .tetes,.duel li,.duel .contre{column-gap:5px;grid-template-columns:minmax(0,1.1fr) calc(var(--e)*42px) repeat(var(--n),minmax(0,1fr))}.duel h3{font-size:15px}.ecarts b{font-size:13px}}
 /* Verdict de puissance : plus fort, plus faible, équivalent */
 .verdict{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}.verdict .bord{stroke:#14110e;stroke-width:4.6}.slot>.verdict{position:absolute;left:1px;top:1px;pointer-events:none}.verdict.v-haut{color:#8fe05a}.verdict.v-bas{color:#ff6b57}.verdict.v-egal{color:#ffd23f}.verdict.pas-encore{opacity:.5}.puissance{color:var(--ocre)}
+.nom{font-weight:inherit;cursor:text;min-width:0;overflow-wrap:anywhere}.nom:hover{text-decoration:underline dotted 1px;text-underline-offset:4px}#nom-coffre{font:inherit;width:100%;min-width:0;min-height:0;padding:1px 6px}.fenetre h2:has(#nom-coffre){flex:0 1 340px;min-width:0}.fenetre h2:has(.nom){min-width:0}.p-coffre>header>:not(h2),.espace h3:is(:has(.nom),:has(#nom-coffre))>:is(span,button){flex:none;white-space:nowrap}@media(max-width:640px){.p-coffre>header{flex-wrap:wrap;row-gap:4px}.p-coffre .fermer{margin-left:auto}}
 
 </style>
 </head>
@@ -186,6 +187,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var INV_SIZE = 40;
   var ROLL = { cost: 16, time: 0.4, speed: 10.5, rest: 0.45 };
   var HAND2 = 0.5;
+  var CHEST_NAME = 24;
   var WORK_RADIUS = 10;
 
   // src/data/items.ts
@@ -6761,6 +6763,19 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       g2.changed();
     }
   }
+  var canRename = (g2, st4) => ["chest", "bigchest"].includes(g2.content.builds[st4.def]?.sprite);
+  function setChestName(g2, st4, name) {
+    const n3 = typeof name === "string" && canRename(g2, st4) ? [...name.replace(/[\s\p{C}]+/gu, " ").trim()].slice(0, CHEST_NAME).join("").trim() : "";
+    if (n3 && n3 !== g2.content.builds[st4.def].name) st4.name = n3;
+    else delete st4.name;
+  }
+  function renameChest(g2, sid, name) {
+    const st4 = g2.state.world.structs.find((s) => s.sid === sid);
+    if (!st4 || !canRename(g2, st4)) return g2.fail("Ce n'est pas un coffre.");
+    setChestName(g2, st4, name);
+    g2.changed();
+    return { ok: true };
+  }
   function transfer(g2, sid, dir, index, qty) {
     const st4 = g2.state.world.structs.find((s2) => s2.sid === sid), p = g2.state.player;
     if (!st4?.items) return g2.fail("Ce n'est pas un coffre.");
@@ -9185,7 +9200,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         return !s.crop || !c ? "Semer" : s.crop.growth >= 1 ? `Récolter : ${c.name}` : s.crop.watered ? `${c.name} : ${Math.floor(s.crop.growth * 100)} %` : `Arroser : ${c.name}`;
       }
       if (d.station) return `Utiliser : ${d.name}`;
-      if (s.items) return `Ouvrir : ${d.name}`;
+      if (s.items) return `Ouvrir : ${this.structName(s)}`;
       if (d.beds) return `Dormir : ${d.name}`;
       if (d.water) return `Boire : ${d.name}`;
       if (d.job || d.sprite === "banner") return `Domaine : ${d.name}`;
@@ -9348,6 +9363,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     transferAll(sid, dir) {
       return transferAll(this, sid, dir);
+    }
+    canRename(st4) {
+      return canRename(this, st4);
+    }
+    structName(st4) {
+      return st4.name ?? this.content.builds[st4.def]?.name ?? "";
+    }
+    renameChest(sid, name) {
+      return renameChest(this, sid, name);
     }
     nearbyStations() {
       return nearbyStations(this);
@@ -9589,6 +9613,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       map.structs = d.world.structs.filter((s) => content.builds[s.def]);
       const rendu = freeGround(content, map, d.world);
       for (const s of map.structs) {
+        if (s.name !== void 0) setChestName(g2, s, s.name);
         const n3 = content.builds[s.def].storage;
         if (n3 && !s.items) s.items = new Array(n3).fill(null);
         if (s.items) {
@@ -17284,6 +17309,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     constructor(app2) {
       this.app = app2;
       const r = this.root;
+      this.renaming();
       for (const t2 of ["wheel", "touchmove"]) r.addEventListener(t2, () => {
         this.hold = performance.now() + 300;
       }, { passive: true });
@@ -17373,7 +17399,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     map = { x: 0, y: 0, z: 120 };
     mtab = "partie";
     bind = null;
+    naming = null;
+    tap = { at: "", t: 0 };
     open(p, id = -1, station2) {
+      this.endName(true);
       this.cur = p;
       this.id = id;
       this.sel = null;
@@ -17462,6 +17491,45 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         }
       }, { capture: true, passive: false });
     }
+    /** Double clic sur le nom d'un coffre : il devient un champ. Entrée ou un clic ailleurs valide, Échap annule. */
+    renaming() {
+      const r = this.root, champ = (e) => e.target.id === "nom-coffre";
+      r.addEventListener("click", (e) => {
+        const at2 = e.target.closest("[data-nom]")?.dataset.nom ?? "", two = !!at2 && at2 === this.tap.at && e.timeStamp - this.tap.t < 450;
+        this.tap = { at: two ? "" : at2, t: e.timeStamp };
+        if (!two) return;
+        this.naming = { sid: this.id, at: at2 };
+        this.render();
+        const f = $("#nom-coffre", r);
+        f?.focus({ preventScroll: true });
+        f?.select();
+      });
+      r.addEventListener("keydown", (e) => {
+        if (!champ(e)) return;
+        e.stopPropagation();
+        if (e.isComposing || e.key !== "Enter" && e.key !== "Escape") return;
+        e.preventDefault();
+        this.endName(e.key === "Enter");
+        this.render();
+        $(".fenetre", r).focus({ preventScroll: true });
+      });
+      r.addEventListener("focusout", (e) => {
+        if (champ(e)) this.endName(true);
+      });
+    }
+    endName(keep) {
+      const n3 = this.naming, f = $("#nom-coffre", this.root);
+      if (!n3) return;
+      this.naming = null;
+      if (keep && f) this.app.act(this.app.game.renameChest(n3.sid, f.value));
+      this.dirty = true;
+    }
+    /** Nom d'un rangement, en titre de la fenêtre ou de son cadre. */
+    chestName(st4, at2) {
+      const g2 = this.app.game, n3 = esc(g2.structName(st4));
+      if (!g2.canRename(st4)) return n3;
+      return this.naming?.at === at2 ? `<input id="nom-coffre" maxlength="${CHEST_NAME}" autocomplete="off" spellcheck="false" aria-label="Nom du coffre" placeholder="${esc(g2.content.builds[st4.def].name)}" value="${n3}">` : `<b class="nom" data-nom="${at2}" title="Double clic pour renommer">${n3}</b>`;
+    }
     actLabel(id) {
       return slotOfAction(id) ? slotName(slotOfAction(id)) : actionLabel(id);
     }
@@ -17480,7 +17548,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         this.tick = 0;
         this.drawBig();
       }
-      if (this.dirty && !this.pressed && performance.now() > this.hold && document.activeElement?.tagName !== "SELECT") this.render();
+      if (this.dirty && !this.naming && !this.pressed && performance.now() > this.hold && document.activeElement?.tagName !== "SELECT") this.render();
     }
     select(k, i) {
       this.sel = { k, i };
@@ -17493,8 +17561,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (!this.cur) return;
       const sc = fresh2 ? [] : [...this.root.querySelectorAll(".def")].map((e) => e.scrollTop), foc = document.activeElement?.dataset?.a ? document.activeElement : null, onWin = !!document.activeElement?.classList.contains("fenetre"), typed = document.activeElement?.id === "filtre" ? document.activeElement.selectionStart ?? 0 : -1, fk = foc && this.root.contains(foc) ? JSON.stringify(foc.dataset) : "";
       const g2 = this.app.game, npc = this.cur === "pnj" ? g2.state.map.npcs[this.id] : null, body = this[this.cur]();
-      const title2 = npc ? esc(g2.content.npcs[npc.def].name) : this.cur === "coffre" ? esc(g2.content.builds[g2.state.map.structs.find((s) => s.sid === this.id)?.def ?? ""]?.name ?? "Coffre") : this.cur === "choix" ? g2.pendingChoice() === "arme" ? "Le coffre de Mahaut" : g2.state.player.specs.length ? "Seconde spécialisation" : "Première spécialisation" : TITRE[this.cur];
-      this.root.innerHTML = `<div class="fenetre p-${this.cur}" role="dialog" tabindex="-1" aria-label="${title2}"><header><h2>${title2}</h2>${this.cur === "inventaire" || this.cur === "coffre" ? this.gauge() : ""}${npc ? `<p>${esc(g2.content.npcs[npc.def].title)}</p>` : ""}<span class="or">${n0(g2.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
+      const box2 = this.cur === "coffre" ? g2.state.map.structs.find((s) => s.sid === this.id) : void 0;
+      const title2 = npc ? esc(g2.content.npcs[npc.def].name) : this.cur === "coffre" ? esc(box2 ? g2.structName(box2) : "Coffre") : this.cur === "choix" ? g2.pendingChoice() === "arme" ? "Le coffre de Mahaut" : g2.state.player.specs.length ? "Seconde spécialisation" : "Première spécialisation" : TITRE[this.cur];
+      this.root.innerHTML = `<div class="fenetre p-${this.cur}" role="dialog" tabindex="-1" aria-label="${title2}"><header><h2>${box2 ? this.chestName(box2, "titre") : title2}</h2>${this.cur === "inventaire" || this.cur === "coffre" ? this.gauge() : ""}${npc ? `<p>${esc(g2.content.npcs[npc.def].title)}</p>` : ""}<span class="or">${n0(g2.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
       this.root.querySelectorAll(".def").forEach((e, i) => {
         e.scrollTop = sc[i] ?? 0;
       });
@@ -17638,8 +17707,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     coffre() {
       const g2 = this.app.game, st4 = g2.state.map.structs.find((s) => s.sid === this.id);
       if (!st4?.items) return "<p>Ce coffre a disparu.</p>";
-      const d = g2.content.builds[st4.def];
-      return `<div class="col def"><section class="espace"><h3>${esc(d.name)} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.</p></div>`;
+      return `<div class="col def"><section class="espace"><h3>${this.chestName(st4, "cadre")} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.${g2.canRename(st4) ? " Double clic sur le nom du coffre : le renommer." : ""}</p></div>`;
     }
     perso() {
       const g2 = this.app.game, p = g2.state.player, d = p.derived, A4 = [["str", "Mêlée et charge portée"], ["dex", "Tir, critique et vitesse"], ["int", "Sorts et mana"], ["vit", "Vie et endurance"], ["spi", "Régénération et résistances"]];

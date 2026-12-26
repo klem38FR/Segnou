@@ -1,11 +1,11 @@
 import { BAR_SLOTS, GROUPS, KEYBOARD, actionLabel, actionOfCode, bindOf, codeName, keyName, rebind, resetBinds, slotKey, slotName, slotOfAction, tokensOf, unbind, withKeys } from './touches';
 import { RARITY } from '../core/rarity';
 import { ACTS } from '../data/story';
-import type { AttrKey, BarSlot, BuildCat, BuildDef, EquipSlot, ItemStack, ModKey, PanelId, ProfId, QuestDef, SkillDef, SpecId, StationId, ToolKind, TreeId, WeaponFam, WornSlot } from '../core/types';
+import type { AttrKey, BarSlot, BuildCat, BuildDef, EquipSlot, ItemStack, ModKey, PanelId, ProfId, QuestDef, SkillDef, SpecId, StationId, StructState, ToolKind, TreeId, WeaponFam, WornSlot } from '../core/types';
 import { App, TOOL_SLOT, slotLook, $, avail, download, esc, img, itemHtml, slotHtml, skillHtml, modsHtml, effectText, reduction, modText, bar, n0, n1, STATION, MOD, isPct, SLOT, CAT } from './dom';
 import { GRADES } from '../core/grades';
 import { COMMON } from '../core/skills';
-import { TOOL_KINDS, ARM_COST, HAND2, INV_SIZE, MASTERY_MAX, SKILL_POINTS, SPEC_LEVELS, WORK_RADIUS } from '../core/types';
+import { TOOL_KINDS, ARM_COST, CHEST_NAME, HAND2, INV_SIZE, MASTERY_MAX, SKILL_POINTS, SPEC_LEVELS, WORK_RADIUS } from '../core/types';
 import { drawMap, drawCharacter } from '../render';
 
 const TITRE: Record<PanelId, string> = { inventaire: 'Sac', perso: 'Personnage', competences: 'Compétences', artisanat: 'Artisanat', construction: 'Construction', quetes: 'Quêtes', carte: 'Carte', coffre: 'Coffre', pnj: '', domaine: 'Domaine', menu: 'Menu', choix: '' };
@@ -20,8 +20,9 @@ export class Panels {
   root = $('#panneau'); cur: PanelId | null = null; id = -1; private dirty = false; private hold = 0 /* défilement en cours : on ne reconstruit pas */; private pressed = false; private tick = 0;
   private sel: { k: string; i: number | string } | null = null; private bcat: BuildCat = 'survie'; private bsel = ''; private station: StationId | 'tout' = 'tout'; private rsel = ''; private rq = ''; private bq = ''; private qty = 1;
   private pose: BarSlot | null = null /* saisi pour la barre */; private skill = ''; private tree: TreeId | 'seconde' | '' = ''; private pick = ''; private grade = 0; private tab = 'parler'; private topic = -1; private line = 0; private qsel = ''; private map = { x: 0, y: 0, z: 120 }; private mtab: 'partie' | 'parametres' | 'touches' = 'partie'; private bind: { id: string; i: number } | null = null /* touche en cours de saisie */;
+  private naming: { sid: number; at: string /* titre ou cadre */ } | null = null /* coffre en cours de renommage */; private tap = { at: '', t: 0 };
   constructor(private app: App) {
-    const r = this.root;
+    const r = this.root; this.renaming();
     for (const t of ['wheel', 'touchmove']) r.addEventListener(t, () => { this.hold = performance.now() + 300; }, { passive: true });
     let from: EventTarget | null = null; r.addEventListener('pointerdown', e => { this.pressed = true; from = e.target; }); addEventListener('pointerup', () => setTimeout(() => { this.pressed = false; if (this.dirty) this.render(); }, 0)); addEventListener('pointercancel', () => { this.pressed = false; });
     r.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && !(b as HTMLButtonElement).disabled && b.dataset.a !== 'panel') { this.action(b.dataset.a!, b.dataset); } else if (e.target === r && from === r) app.open(null); });
@@ -35,6 +36,7 @@ export class Panels {
     r.addEventListener('wheel', e => { if ((e.target as HTMLElement).id === 'grandecarte') { e.preventDefault(); this.zoomMap(e.deltaY > 0 ? 1.15 : 1 / 1.15); } }, { passive: false });
   }
   open(p: PanelId | null, id = -1, station?: StationId) {
+    this.endName(true);
     this.cur = p; this.id = id; this.sel = null; this.pose = null; this.bind = null; this.topic = -1; this.tab = 'parler'; this.qty = 1; this.root.hidden = !p;
     if (p === 'artisanat') { this.station = station ?? 'tout'; this.rsel = ''; }
     if (p === 'carte') { const q = this.app.game.state.player; this.map = { x: q.x, y: q.y, z: this.app.game.state.map.kind === 'grotte' ? 70 : 130 }; }
@@ -52,12 +54,26 @@ export class Panels {
     addEventListener('pointerup', e => { if (mute) { eat(e); setTimeout(() => { mute = false; }, 60); } }, true); for (const t of ['mousedown', 'mouseup', 'click', 'auxclick', 'contextmenu']) addEventListener(t, e => { if (mute) eat(e); }, true);
     addEventListener('wheel', e => { if (this.bind && e.deltaY) { eat(e); end([e.deltaY > 0 ? 'WheelDown' : 'WheelUp']); } }, { capture: true, passive: false });
   }
+  /** Double clic sur le nom d'un coffre : il devient un champ. Entrée ou un clic ailleurs valide, Échap annule. */
+  private renaming() {
+    const r = this.root, champ = (e: Event) => (e.target as HTMLElement).id === 'nom-coffre';
+    // compté ici plutôt qu'avec dblclick : la fenêtre peut être redessinée entre les deux clics
+    r.addEventListener('click', e => { const at = (e.target as HTMLElement).closest<HTMLElement>('[data-nom]')?.dataset.nom ?? '', two = !!at && at === this.tap.at && e.timeStamp - this.tap.t < 450; this.tap = { at: two ? '' : at, t: e.timeStamp }; if (!two) return; this.naming = { sid: this.id, at }; this.render(); const f = $<HTMLInputElement>('#nom-coffre', r); f?.focus({ preventScroll: true }); f?.select(); });
+    r.addEventListener('keydown', e => { if (!champ(e)) return; e.stopPropagation(); if (e.isComposing || e.key !== 'Enter' && e.key !== 'Escape') return; e.preventDefault(); this.endName(e.key === 'Enter'); this.render(); $('.fenetre', r).focus({ preventScroll: true }); });
+    r.addEventListener('focusout', e => { if (champ(e)) this.endName(true); });
+  }
+  private endName(keep: boolean) { const n = this.naming, f = $<HTMLInputElement>('#nom-coffre', this.root); if (!n) return; this.naming = null; if (keep && f) this.app.act(this.app.game.renameChest(n.sid, f.value)); this.dirty = true; }
+  /** Nom d'un rangement, en titre de la fenêtre ou de son cadre. */
+  private chestName(st: StructState, at: string) {
+    const g = this.app.game, n = esc(g.structName(st)); if (!g.canRename(st)) return n;
+    return this.naming?.at === at ? `<input id="nom-coffre" maxlength="${CHEST_NAME}" autocomplete="off" spellcheck="false" aria-label="Nom du coffre" placeholder="${esc(g.content.builds[st.def].name)}" value="${n}">` : `<b class="nom" data-nom="${at}" title="Double clic pour renommer">${n}</b>`;
+  }
   private actLabel(id: string) { return slotOfAction(id) ? slotName(slotOfAction(id)) : actionLabel(id); }
   update(dt: number) {
     if (!this.cur) return; this.tick += dt;
     if (this.cur === 'artisanat' && this.tick > .25) { this.tick = 0; const q = $('#file', this.root); if (q && !this.pressed) { const h = this.queue(); if (q.innerHTML !== h) q.innerHTML = h; } }
     if (this.cur === 'carte' && this.tick > .2) { this.tick = 0; this.drawBig(); }
-    if (this.dirty && !this.pressed && performance.now() > this.hold && document.activeElement?.tagName !== 'SELECT') this.render();
+    if (this.dirty && !this.naming && !this.pressed && performance.now() > this.hold && document.activeElement?.tagName !== 'SELECT') this.render();
   }
   select(k: string, i: number | string) { this.sel = { k, i }; this.pose = null; this.qty = 1; this.render(); }
 
@@ -65,8 +81,9 @@ export class Panels {
     this.dirty = false; if (!this.cur) return;
     const sc = fresh ? [] : [...this.root.querySelectorAll<HTMLElement>('.def')].map(e => e.scrollTop), foc = (document.activeElement as HTMLElement | null)?.dataset?.a ? document.activeElement as HTMLElement : null, onWin = !!(document.activeElement as HTMLElement | null)?.classList.contains('fenetre'), typed = (document.activeElement as HTMLInputElement | null)?.id === 'filtre' ? (document.activeElement as HTMLInputElement).selectionStart ?? 0 : -1, fk = foc && this.root.contains(foc) ? JSON.stringify(foc.dataset) : '';
     const g = this.app.game, npc = this.cur === 'pnj' ? g.state.map.npcs[this.id] : null, body = this[this.cur]();
-    const title = npc ? esc(g.content.npcs[npc.def].name) : this.cur === 'coffre' ? esc(g.content.builds[g.state.map.structs.find(s => s.sid === this.id)?.def ?? '']?.name ?? 'Coffre') : this.cur === 'choix' ? (g.pendingChoice() === 'arme' ? 'Le coffre de Mahaut' : g.state.player.specs.length ? 'Seconde spécialisation' : 'Première spécialisation') : TITRE[this.cur];
-    this.root.innerHTML = `<div class="fenetre p-${this.cur}" role="dialog" tabindex="-1" aria-label="${title}"><header><h2>${title}</h2>${this.cur === 'inventaire' || this.cur === 'coffre' ? this.gauge() : ''}${npc ? `<p>${esc(g.content.npcs[npc.def].title)}</p>` : ''}<span class="or">${n0(g.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
+    const box = this.cur === 'coffre' ? g.state.map.structs.find(s => s.sid === this.id) : undefined;
+    const title = npc ? esc(g.content.npcs[npc.def].name) : this.cur === 'coffre' ? esc(box ? g.structName(box) : 'Coffre') : this.cur === 'choix' ? (g.pendingChoice() === 'arme' ? 'Le coffre de Mahaut' : g.state.player.specs.length ? 'Seconde spécialisation' : 'Première spécialisation') : TITRE[this.cur];
+    this.root.innerHTML = `<div class="fenetre p-${this.cur}" role="dialog" tabindex="-1" aria-label="${title}"><header><h2>${box ? this.chestName(box, 'titre') : title}</h2>${this.cur === 'inventaire' || this.cur === 'coffre' ? this.gauge() : ''}${npc ? `<p>${esc(g.content.npcs[npc.def].title)}</p>` : ''}<span class="or">${n0(g.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
     this.root.querySelectorAll<HTMLElement>('.def').forEach((e, i) => { e.scrollTop = sc[i] ?? 0; });
     if (fk) for (const b of this.root.querySelectorAll<HTMLElement>('[data-a]')) if (JSON.stringify(b.dataset) === fk) { b.focus({ preventScroll: true }); break; }
     if (onWin) $('.fenetre', this.root).focus({ preventScroll: true });
@@ -140,8 +157,7 @@ export class Panels {
   }
   private coffre(): string {
     const g = this.app.game, st = g.state.map.structs.find(s => s.sid === this.id); if (!st?.items) return '<p>Ce coffre a disparu.</p>';
-    const d = g.content.builds[st.def];
-    return `<div class="col def"><section class="espace"><h3>${esc(d.name)} <span>${st.items.filter(Boolean).length}/${st.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st.items, 'box')}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.</p></div>`;
+    return `<div class="col def"><section class="espace"><h3>${this.chestName(st, 'cadre')} <span>${st.items.filter(Boolean).length}/${st.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st.items, 'box')}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.${g.canRename(st) ? ' Double clic sur le nom du coffre : le renommer.' : ''}</p></div>`;
   }
   private perso(): string {
     const g = this.app.game, p = g.state.player, d = p.derived, A: [AttrKey, string][] = [['str', 'Mêlée et charge portée'], ['dex', 'Tir, critique et vitesse'], ['int', 'Sorts et mana'], ['vit', 'Vie et endurance'], ['spi', 'Régénération et résistances']];
