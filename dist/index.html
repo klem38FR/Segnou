@@ -109,6 +109,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 .lot .r-magique,.issues .r-magique{color:var(--magique)}.lot .r-rare,.issues .r-rare{color:var(--rare)}.lot .r-epique,.issues .r-epique{color:var(--epique)}.lot .r-unique{color:var(--unique)}.issues li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.issues .puissance{margin-left:auto}.demonte{margin-left:auto}
 .lot button:disabled{opacity:.62}.lot .non span,.lot .non .ic{opacity:1}
 @media(max-width:640px){.issues~.agir{position:static}}
+/* Personnage : Statistiques et Pratiques, chacune sur une page */
+.p-perso{width:min(1200px,100%)}.p-perso .corps{display:grid;grid-template:auto minmax(0,1fr)/clamp(300px,23vw,330px) minmax(0,1fr)}.p-perso .onglets,.p-perso .large{grid-column:1/-1}.p-perso .col{height:auto;padding:12px 16px;gap:8px}.p-perso .onglets{align-items:center;padding:8px 14px}.identite{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}.identite b{font-size:18px;margin-right:6px}.identite .barre{width:230px}
+.blocs{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px 26px;align-items:start}.blocs>div{display:grid;gap:8px}.blocs h3{color:var(--ocre);border-bottom:1px solid var(--cadre);padding-bottom:3px;margin-bottom:4px}.blocs dl{gap:0 10px;line-height:22px}.blocs dd{white-space:nowrap}
+.p-perso .attributs li{padding:5px 0}.p-perso .pratiques li{grid-template-columns:36px 1fr auto;gap:0 10px;margin:0;padding:3px 0}.p-perso .pratiques .ic{width:36px;height:36px;grid-row:1/4}.pratiques small{grid-column:2/4;color:var(--gris);font-size:14px;line-height:18px}
+@media(max-width:820px){.p-perso .corps{grid-template-columns:240px minmax(0,1fr)}.identite{margin-left:0}}
+@media(max-height:719px) and (min-width:821px){.p-perso .onglets{padding:5px 14px}.p-perso .col{padding:8px 16px;gap:6px}.p-perso .attributs li{padding:3px 0}.p-perso .attributs button{min-height:36px}.p-perso .attributs span{line-height:18px}.p-perso .pratiques li{padding:1px 0}.blocs dl{line-height:20px}.blocs>div{gap:6px}.blocs h3{padding-bottom:1px;margin-bottom:2px}}
 
 </style>
 </head>
@@ -17737,6 +17743,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   // src/ui/panels.ts
   var TITRE = { inventaire: "Sac", perso: "Personnage", competences: "Compétences", artisanat: "Artisanat", construction: "Construction", quetes: "Quêtes", carte: "Carte", coffre: "Coffre", pnj: "", domaine: "Domaine", menu: "Menu", choix: "" };
   var BCAT = { survie: "Survie", atelier: "Ateliers", habitat: "Habitat", production: "Production", defense: "Défense", decor: "Décor" };
+  var STATS = [
+    [["Corps", ["hpMax", "staMax", "manaMax", "hpRegen", "staRegen", "manaRegen", "moveSpeedPct"]], ["Défense", ["armor", "resFeu", "resGivre", "resPoison", "dodgePct", "blockPct", "epines", "lifestealPct", "soinPct"]]],
+    [["Armes", ["atkSpeedPct", "dmgPct", "meleePct", "rangedPct", "critPct", "critDmgPct", "letalite", "penPct"]], ["Charge", ["carry", "sac", "allegePct"]]],
+    [["Magie et éléments", ["spellPct", "cdrPct", "penMagPct", "feuPct", "givrePct", "poisonPct", "sacrePct", "invocPct"]], ["Vie courante", []]]
+  ];
+  var PRATIQUES = [["Récolte", ["bucheronnage", "minage", "cueillette", "chasse", "peche", "agriculture"]], ["Artisanat", ["construction", "forge", "menuiserie", "couture", "cuisine", "alchimie"]], ["Combat et négoce", ["melee", "tir", "magie", "commerce"]]];
   var SKIP = ["main2Pct", "dmgFlat", "str", "dex", "int", "vit", "spi"];
   var fiche = (h, actions = "", note = "") => {
     const i = h.startsWith("<h3") && actions ? h.indexOf("</p>") + 4 : 0;
@@ -17837,6 +17849,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     qsel = "";
     map = { x: 0, y: 0, z: 120 };
     mtab = "partie";
+    ptab = "stats";
     bind = null;
     open(p, id = -1, station2) {
       this.cur = p;
@@ -17849,6 +17862,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       this.qty = 1;
       this.rec.reset();
       this.root.hidden = !p;
+      if (p === "perso") this.ptab = "stats";
       if (p === "artisanat") {
         this.station = station2 ?? "tout";
         this.rsel = "";
@@ -18113,14 +18127,20 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const s = Math.round(stuff[k] ?? 0), t2 = Math.round(d[k]);
         return s ? `<strong><small>${n0(t2 - s)} <i class="${s < 0 ? "neg" : ""}">${s > 0 ? "+" : "-"} ${n0(Math.abs(s))}</i> =</small> ${n0(t2)}</strong>` : `<strong>${n0(t2)}</strong>`;
       };
-      const keys = Object.keys(MOD).filter((k) => !SKIP.includes(k) && d[k]);
-      return `<div class="col def"><h3>${esc(p.name)}</h3><p>${esc(g2.className())}, niveau ${p.level}, ${esc(g2.content.ranks[p.rank]?.title ?? "")}</p><p class="sous">${p.arms.length ? `Armes : ${p.arms.map((a) => g2.content.weapons[a].name.toLowerCase()).join(", ")}. ` : ""}${p.specs.map((x) => `${g2.content.specs[x].name} ${p.mastery[x] ?? 0}`).join(", ")}</p>${bar(p.xp, p.xpNext, "xpb", `${n0(p.xp)} / ${n0(p.xpNext)} expérience`)}
-      <h3>Attributs ${p.attrPoints ? `<em class="pts">${p.attrPoints} à répartir</em>` : ""}</h3><ul class="attributs">${A4.map(([k, t2]) => `<li><div><b>${MOD[k]}</b><span>${t2}</span></div>${part(k)}<button data-a="attr" data-k="${k}" ${p.attrPoints ? "" : "disabled"} aria-label="Augmenter ${MOD[k]}">+</button></li>`).join("")}</ul></div>
-    <div class="col def"><h3>Combat et corps</h3><dl><dt>Main 1, dégâts</dt><dd>${n0(d.minDmg)} à ${n0(d.maxDmg)}</dd><dt>Main 1, coups par seconde</dt><dd>${n1(1 / d.atkInterval)}</dd>${d.off ? `<dt>Main 2, dégâts</dt><dd>${n0(d.off.minDmg)} à ${n0(d.off.maxDmg)}</dd><dt>Main 2, coups par seconde</dt><dd>${n1(1 / d.off.atkInterval)}</dd><dt>Main 2, part des dégâts</dt><dd>${n0(Math.min(100, HAND2 * 100 + d.main2Pct))} %</dd>` : ""}<dt>Vitesse</dt><dd>${n1(d.moveSpeed)} m/s</dd>${keys.map((k) => `<dt>${MOD[k]}</dt><dd>${n1(d[k])}${isPct(k) ? " %" : ""}${k === "armor" || k.startsWith("res") ? ` (-${n0(reduction(d[k]))} %)` : ""}</dd>`).join("")}</dl><p class="sous">${n0(p.kills)} ennemi${p.kills > 1 ? "s" : ""} vaincu${p.kills > 1 ? "s" : ""}, ${p.deaths} mort${p.deaths > 1 ? "s" : ""}</p></div>
-    <div class="col def"><h3>Pratiques</h3><p class="sous">Elles montent à l'usage, ou contre paiement chez un maître.</p><ul class="pratiques">${Object.values(g2.content.profs).map((f) => {
-        const v = p.profs[f.id];
-        return `<li title="${esc(f.desc)} Par niveau : ${Object.entries(f.perLevel).map(([k, x]) => modText(k, x)).join(", ")}">${img(f.icon)}<span>${esc(f.name)}</span><b>${v.level}</b>${bar(v.xp, v.next, "fine")}</li>`;
-      }).join("")}</ul></div>`;
+      const tabs = `<div class="onglets">${[["stats", "Statistiques"], ["pratiques", "Pratiques"]].map(([t2, l]) => `<button class="puce ${this.ptab === t2 ? "sel" : ""}" data-a="ptab" data-id="${t2}" aria-pressed="${this.ptab === t2}">${l}</button>`).join("")}<div class="identite"><p><b>${esc(p.name)}</b> ${esc(g2.className())}, niveau ${p.level}, ${esc(g2.content.ranks[p.rank]?.title ?? "")}</p>${bar(p.xp, p.xpNext, "xpb", `${n0(p.xp)} / ${n0(p.xpNext)} expérience`)}</div></div>`;
+      if (this.ptab === "pratiques") return `${tabs}<div class="col def large"><p class="sous">Elles montent à l'usage, ou contre paiement chez un maître. Sous chacune, ce que rapporte un niveau.</p><div class="blocs">${PRATIQUES.map(([h, l]) => `<section><h3>${h}</h3><ul class="pratiques">${l.map((id) => {
+        const f = g2.content.profs[id], v = p.profs[id];
+        return `<li title="${esc(f.desc)}">${img(f.icon)}<span>${esc(f.name)}</span><b>${v.level}</b>${bar(v.xp, v.next, "fine")}<small>${Object.entries(f.perLevel).map(([k, x]) => modText(k, x)).join(", ")}</small></li>`;
+      }).join("")}</ul></section>`).join("")}</div></div>`;
+      const row2 = (t2, v) => `<dt>${t2}</dt><dd>${v}</dd>`, sorted = new Set(STATS.flat().flatMap((x) => x[1])), rest2 = Object.keys(MOD).filter((k) => !SKIP.includes(k) && !sorted.has(k));
+      const mains = row2("Main 1, dégâts", `${n0(d.minDmg)} à ${n0(d.maxDmg)}`) + row2("Main 1, coups par seconde", n1(1 / d.atkInterval)) + (d.off ? row2("Main 2, dégâts", `${n0(d.off.minDmg)} à ${n0(d.off.maxDmg)}`) + row2("Main 2, coups par seconde", n1(1 / d.off.atkInterval)) + row2("Main 2, part des dégâts", `${n0(Math.min(100, HAND2 * 100 + d.main2Pct))} %`) : "");
+      const bloc = ([h, l]) => {
+        const t2 = (h === "Armes" ? mains : h === "Corps" ? row2("Vitesse", `${n1(d.moveSpeed)} m/s`) : "") + (l.length ? l : rest2).filter((k) => d[k]).map((k) => row2(MOD[k], `${n1(d[k])}${isPct(k) ? " %" : ""}${k === "armor" || k.startsWith("res") ? ` (-${n0(reduction(d[k]))} %)` : ""}`)).join("");
+        return t2 && `<section><h3>${h}</h3><dl>${t2}</dl></section>`;
+      };
+      return `${tabs}<div class="col def"><h3>Attributs ${p.attrPoints ? `<em class="pts">${p.attrPoints} à répartir</em>` : ""}</h3><ul class="attributs">${A4.map(([k, t2]) => `<li><div><b>${MOD[k]}</b><span>${t2}</span></div>${part(k)}<button data-a="attr" data-k="${k}" ${p.attrPoints ? "" : "disabled"} aria-label="Augmenter ${MOD[k]}">+</button></li>`).join("")}</ul>
+      <p class="sous">${p.arms.length ? `Armes : ${p.arms.map((a) => g2.content.weapons[a].name.toLowerCase()).join(", ")}. ` : ""}${p.specs.map((x) => `${g2.content.specs[x].name} ${p.mastery[x] ?? 0}`).join(", ")}</p><p class="sous">${n0(p.kills)} ennemi${p.kills > 1 ? "s" : ""} vaincu${p.kills > 1 ? "s" : ""}, ${p.deaths} mort${p.deaths > 1 ? "s" : ""}</p></div>
+    <div class="col def"><div class="blocs">${STATS.map((c) => `<div>${c.map(bloc).join("")}</div>`).join("")}</div></div>`;
     }
     competences() {
       const g2 = this.app.game, p = g2.state.player, c = g2.content, mine = [...p.arms, ...p.specs, ...p.weapon ? ["mains"] : []];
@@ -18475,6 +18495,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           break;
         case "placer":
           this.toKey(+d.i);
+          break;
+        case "ptab":
+          this.ptab = id;
           break;
         case "mtab":
           this.mtab = id;
