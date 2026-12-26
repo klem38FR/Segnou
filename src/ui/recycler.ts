@@ -1,5 +1,6 @@
 /** Écrans des pièces trop faibles : vente groupée (Commerce), démantèlement (Artisanat), fusion (artisan). Seuls appels au jeu : les méthodes d'IGame. */
 import { RARITY } from '../core/rarity';
+import { powersOf } from '../core/skills';
 import type { FuseKeep, ItemStack, ModKey } from '../core/types';
 import { App, SLOT, STATION, esc, img, itemHtml, modText, n0 } from './dom';
 
@@ -15,7 +16,7 @@ export class Recycler {
   private chosen(): number[] { const inv = this.app.game.state.player.inv; return [...this.pick ?? []].map(s => inv.indexOf(s)).filter(i => i >= 0); }
   private about(s: ItemStack): string {
     const g = this.app.game, u = g.upgrade(s), m = Object.entries(s.mods ?? {}) as [ModKey, number][];
-    return [`Puissance ${g.itemScore(s)}${u && !u.empty ? `, portée ${u.worn}` : ''}`, ...m.map(([k, v]) => modText(k, v)), ...(s.powers ?? []).map(id => esc(g.content.powers[id]?.name ?? ''))].join(' · ');
+    return [`Puissance ${g.itemScore(s)}${u && !u.empty ? `, portée ${u.worn}` : ''}`, ...m.map(([k, v]) => modText(k, v)), ...powersOf(g.content, s).map(id => esc(g.content.powers[id]?.name ?? ''))].join(' · ');
   }
   private row(r: Row): string {
     const g = this.app.game, on = !r.off && !!this.pick?.has(r.s);
@@ -52,10 +53,10 @@ export class Recycler {
   }
   private preview(npc: number, l: number[]): string {
     const g = this.app.game, p = g.state.player, d = g.content.npcs[g.state.map.npcs[npc].def]; if (this.made && !l.length) return `<p class="sous">Obtenu</p>${itemHtml(g, this.made)}<div class="rang agir"><button data-a="fondre-autre">Fondre d'autres pièces</button></div>`;
-    const f = l.length === N ? g.fusePlan(npc, l, this.keep) : null; if (!f) return `<h3>${l.length} pièce${l.length > 1 ? 's' : ''} sur ${N}</h3><p>Choisis trois pièces du même genre : elles sont fondues en une seule, adaptée à ton niveau. La première choisie donne la forme.</p><p class="sous">${d.fuses === 'forge' ? 'Il travaille les armes, boucliers, bijoux et armures de plaque.' : 'Il travaille le tissu, le cuir et les sacs.'}</p>`;
+    const f = l.length === N ? g.fusePlan(npc, l, this.keep) : null; if (!f) return `<h3>${l.length} pièce${l.length > 1 ? 's' : ''} sur ${N}</h3><p>Choisis trois pièces du même genre : elles sont fondues en une seule, adaptée à ton niveau. La première choisie donne la forme, et avec elle la compétence de l'arme.</p><p class="sous">${d.fuses === 'forge' ? 'Il travaille les armes, boucliers, bijoux et armures de plaque.' : 'Il travaille le tissu, le cuir et les sacs.'}</p>`;
     const it = g.content.items[f.id], u = g.upgrade({ id: f.id, qty: 1, quality: f.quality }), low = f.rarities[0].min, rq = Object.entries(it.equip?.reqAttr ?? {}) as [ModKey, number][], miss = rq.filter(([k, n]) => p.derived[k as 'str'] < n);
-    const pct = f.rarities.map(r => Math.round(r.chance * 100)), chip = (label: string, k: FuseKeep) => `<button class="puce ${f.keep.mod === k.mod && f.keep.power === k.power ? 'sel' : ''}" data-a="garder" ${k.mod ? `data-k="${k.mod}"` : ''} ${k.power ? `data-id="${k.power}"` : ''}>${label}</button>`;
-    return `<div class="rang">${img(it.icon)}<div><h3>${esc(it.name)}</h3><p class="sous">Qualité ${Math.round(f.quality * 100)} %, solidité neuve</p></div></div>
+    const own = powersOf(g.content, { id: f.id, qty: 1 }).map(id => esc(g.content.powers[id]?.name ?? '')), pct = f.rarities.map(r => Math.round(r.chance * 100)), chip = (label: string, k: FuseKeep) => `<button class="puce ${f.keep.mod === k.mod && f.keep.power === k.power ? 'sel' : ''}" data-a="garder" ${k.mod ? `data-k="${k.mod}"` : ''} ${k.power ? `data-id="${k.power}"` : ''}>${label}</button>`;
+    return `<div class="rang">${img(it.icon)}<div><h3>${esc(it.name)}</h3><p class="sous">Qualité ${Math.round(f.quality * 100)} %, solidité neuve${own.length ? `. Compétence : ${own.join(', ')}` : ''}</p></div></div>
     <ul class="faits issues">${f.rarities.map((r, i) => `<li><b class="r-${r.rarity}">${RARITY[r.rarity].label}</b>${f.rarities.length > 1 ? ` <span class="sous">${pct[i]} % de chances</span>` : ''}<b class="puissance">Puissance ${r.min === r.max ? r.min : `${r.min} à ${r.max}`}</b></li>`).join('')}</ul>
     <p class="sous">Ta meilleure pièce donnée : ${f.best}.${u && !u.empty ? ` Portée à cette place : ${u.worn}.` : ''}</p>${low < f.best ? '<p class="neg">Le résultat peut être plus faible que ta meilleure pièce donnée.</p>' : ''}${miss.length ? `<p class="neg">Pour la porter : ${miss.map(([k, n]) => `${n} ${modText(k, 1).replace(/^\+1 /, '')}`).join(', ')}.</p>` : ''}
     ${f.mods.length || f.powers.length ? `<h3>Garder un bonus</h3><div class="rang">${chip('Au hasard', {})}${f.mods.map(m => chip(modText(m.mod, m.min) + (m.max !== m.min ? ` (${modText(m.mod, m.max).split(' ')[0]} en épique)` : ''), { mod: m.mod })).join('')}${f.powers.map(id => chip(esc(g.content.powers[id].name), { power: id })).join('')}</div>` : '<p class="sous">Ces pièces n\'ont pas de bonus à garder.</p>'}

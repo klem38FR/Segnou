@@ -82,7 +82,7 @@ export const tierFor = (level: number) => { let t = 0; GEAR_LEVEL.forEach((l, i)
 export interface AffixDef { id: string; name: string; kind: 'prefixe' | 'suffixe'; mod: ModKey; min: number; max: number; tier: number; slots: EquipSlot[] }
 export interface UniqueDef { id: string; base: string; name: string; lore: string; mods: StatMods; powers?: string[] }
 /** Capacité portée par un objet. Rang = palier de l'objet (1 à 9). */
-export interface PowerDef { id: string; name: string; kind: 'passif' | 'declenche' | 'actif'; slots: (EquipSlot | 'outil')[]; line?: ('str' | 'dex' | 'int')[] /* lignées admises, absent = toutes */; mods?: StatMods; perRank?: StatMods; proc?: { on: 'frappe' | 'blesse'; chance: number }; effect?: ActiveEffect; cooldown?: number; mana?: number; stamina?: number; tool?: { doublePct?: number; doublePerRank?: number; free?: boolean; wearPct?: number } }
+export interface PowerDef { id: string; name: string; kind: 'passif' | 'declenche' | 'actif'; slots: (EquipSlot | 'outil')[]; icon?: IconSpec /* absent = celle de l'objet */; grip?: WeaponFam /* compétence portée par toutes les armes de cette famille */; was?: string[] /* compétences d'arbre qu'elle remplace */; likes?: ModKey[] /* bonus qui l'attirent sur une arme */; line?: ('str' | 'dex' | 'int')[] /* lignées admises, absent = toutes */; mods?: StatMods; perRank?: StatMods; proc?: { on: 'frappe' | 'blesse'; chance: number }; effect?: ActiveEffect; cooldown?: number; mana?: number; stamina?: number; tool?: { doublePct?: number; doublePerRank?: number; free?: boolean; wearPct?: number } }
 /** Instance réelle dans un inventaire. */
 export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; powers?: string[] /* capacités : ids de PowerDef */; grade?: number /* facture 0..4, voir core/grades.ts */; lvl?: number /* niveau requis quand ses bonus le relèvent, voir sim/itemlevel.ts */; lock?: true /* protégé par le joueur */; bought?: true /* acheté à un marchand : ne se démantèle pas */ }
 /** Pièce du sac moins puissante que celle portée ; `why` : raison de ne pas la proposer d'office. */
@@ -130,10 +130,11 @@ export type SeasonId = 'printemps' | 'ete' | 'automne' | 'hiver';
 // ---------- Armes de prédilection, spécialisations, classes et compétences ----------
 /** Arme de prédilection : choisie à la fin de la première quête. Son petit arbre n'agit qu'avec une arme de la famille en main. */
 export type WeaponFam = 'dague' | 'epee' | 'hachette' | 'masse' | 'lance' | 'bouclier' | 'espadon' | 'marteau' | 'hache' | 'faux' | 'griffes' | 'arc' | 'arbalete' | 'pistolet' | 'baton' | 'grimoire' | 'baguette';
-export const ARM_COST = 3; // points de compétence pour apprendre une nouvelle arme
+/** Type d'arme : corps à corps à une ou deux mains, distance, magie. */
+export type WeaponType = 'cac1' | 'cac2' | 'distance' | 'magie';
 /** Spécialisation : la première au niveau 3, la seconde au niveau 10. Deux spécialisations forment une classe. */
 export type SpecId = 'guerre' | 'rempart' | 'chasse' | 'ombre' | 'braise' | 'givre' | 'foi' | 'sylve';
-export type TreeId = WeaponFam | SpecId | 'mains' /* commun à tous, voir COMMON dans core/skills.ts */;
+export type TreeId = WeaponFam | SpecId | 'armes' /* page commune : types, natures et double arme, voir ARMES dans core/skills.ts */;
 export const SPEC_LEVELS = [3, 10] as const;
 export const SKILL_POINTS = 3;        // par niveau
 export const MASTERY_MAX = 24;        // rang maximal de la barre de maîtrise
@@ -148,7 +149,7 @@ export const ROLL = { cost: 16, time: 0.4, speed: 10.5, rest: 0.45 } as const; /
 export const HAND2 = 0.5;             // part des dégâts d'un coup de base de la main 2
 export const CHEST_NAME = 24;         // longueur du nom donné à un coffre
 export const WORK_RADIUS = 10;        // tuiles : coffres rattachés à un atelier, et présence nécessaire du joueur
-export interface WeaponFamDef { id: WeaponFam; name: string; desc: string; icon: IconSpec; color: string; shapes: IconShape[] /* armes concernées */; start: Cost[] /* arme de base d'abord */; starter: string /* compétence offerte */; secondary?: boolean /* main secondaire : pas proposée comme première arme */; stat: AttrKey /* attribut favorisé par la facture */; traits: string /* façon de frapper, en une ligne */;
+export interface WeaponFamDef { id: WeaponFam; name: string; desc: string; icon: IconSpec; color: string; shapes: IconShape[] /* armes concernées */; start: Cost[] /* arme de base d'abord */; secondary?: boolean /* main secondaire : pas proposée comme première arme */; stat: AttrKey /* attribut favorisé par la facture */; traits: string /* façon de frapper, en une ligne */;
   special: { every: number /* tous les n coups d'arme ; 0 = après une parade */; name: string; effect: ActiveEffect } }
 export interface SpecDef { id: SpecId; name: string; title: string /* titre tant qu'on n'a qu'une spécialisation */; desc: string; style: string /* façon de jouer, en une ligne */; icon: IconSpec; color: string; bar: StatMods /* par rang de maîtrise */ }
 export interface ClassDef { a: SpecId; b: SpecId; name: string; desc: string; mods: StatMods }
@@ -168,12 +169,14 @@ export type SkillKind = 'actif' | 'passif' | 'modif' /* améliore une active */ 
 export interface SkillDef {
   id: string; tree: TreeId; name: string; desc: string; icon: IconSpec; kind: SkillKind; maxRank: number;
   row: number; col: number; // position : row 0..5 (haut vers bas), col 0..3
-  need: number; // spécialisation : rang de maîtrise requis ; arme : niveau du personnage requis
+  need: number; // spécialisation : rang de maîtrise requis ; arme : niveau du personnage
   requires?: string[]; // ids, rang 1 minimum
   mana?: number; stamina?: number; cooldown?: number; effect?: ActiveEffect; style?: WeaponStyle /* type d'arme exigé */; shield?: boolean /* bouclier exigé */;
   mods?: StatMods /* passif et aura : par rang */;
   of?: string; mod?: SkillMod; // modif
   reserve?: number; pulse?: { radius: number; mult: number; multPerRank: number; dmgType: DamageType; status?: StatusApply }; // aura : mana réservé, dégâts chaque seconde
+  type?: WeaponType; pct?: number; // page Armes, par type : % de dégâts par rang avec une arme de ce type
+  nature?: WeaponFam; // page Armes, par nature : son rang fixe celui des compétences de cette arme (natureRank)
   hit?: { dmgType: DamageType; pct: number /* par rang, % du coup d'arme ajouté */; status?: StatusApply }; // passif et aura
   proc?: { on: 'frappe' | 'blesse'; chance: number /* 0..1 */; chancePerRank: number }; // declenche : cooldown = délai minimal entre deux
 }
@@ -311,7 +314,7 @@ export interface IGame {
   canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; prestige(): number;
   // personnage
   spendAttr(a: AttrKey): Result; learnSkill(id: string): Result; canLearn(id: string): Result; castSkill(id: string): Result; itemPowers(): { def: PowerDef; rank: number; slot: EquipSlot }[] /* capacités de l'équipement porté */; usePower(id?: string): Result /* sans id : la première prête, d'abord parmi celles qui ne sont pas dans la barre */; wait(hours: number): Result;
-  pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; learnArm(f: WeaponFam): Result; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
+  pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; respecSkills(): Result /* rend tous les points de compétence */; skillsPlaced(): number; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
   questTargets(): QuestTarget[]; unitAt(x: number, y: number): UnitInfo | null; chooseSpec(s: SpecId): Result; raiseMastery(s: SpecId): Result; toggleAura(id: string): Result; className(): string; weaponFam(): WeaponFam | null /* famille de l'arme en main */;
   // PNJ (npc = index dans state.map.npcs)
   shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result; sellMany(npc: number, list: number[]): Result /* piles entières */;

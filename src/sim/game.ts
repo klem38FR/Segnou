@@ -37,7 +37,7 @@ type Stroller = Parameters<typeof Vi.stroll>[2];
 export class Sim implements IGame {
   state!: GameState; rng: Rng; ix!: MapIndex; wix!: MapIndex; biomes!: Uint8Array;
   priv: Priv = { next: 1, removed: [], boards: {}, caves: {}, cave: null };
-  aim = { x: 0, y: 0 }; clock = 0; /** Main qui agit en ce moment. */ hand: 1 | 2 = 1; dirtyStats = false; flowDirty = true; zones: Cb.Zone[] = []; towerCd = new Map<number, number>(); warned: Partial<Record<string, number>> = {}; hitNodes = new Set<NodeState>();
+  aim = { x: 0, y: 0 }; clock = 0; /** Main qui agit en ce moment. */ hand: 1 | 2 = 1; /** Compétences des armes portées au dernier calcul, voir syncGrip. */ grip?: string; dirtyStats = false; flowDirty = true; zones: Cb.Zone[] = []; towerCd = new Map<number, number>(); warned: Partial<Record<string, number>> = {}; hitNodes = new Set<NodeState>();
   private subs = new Set<(e: GameEvent) => void>(); private inside = false; private pending = false; private lastToast = new Map<string, number>(); private rec = new Map<string, RecipeDef>();
   private fPlayer = new Flow(false); private fRaid = new Flow(true); private fBase = new Flow(true); private slow = 0; private sec = 0; private spawnT = 0; private tileKey = -1; private dodgeA = 99; private real = 0; private caveSpawns = 0;
   constructor(readonly content: Content, seed: number) { this.rng = new Rng(seed ^ 0x5e9e0); for (const r of content.recipes) this.rec.set(r.id, r); }
@@ -299,7 +299,6 @@ export class Sim implements IGame {
   canLearn(id: string) { return Pg.canLearn(this, id); }
   pendingChoice() { return Pg.pendingChoice(this); }
   chooseWeapon(f: WeaponFam) { return Pg.chooseWeapon(this, f); }
-  learnArm(f: WeaponFam) { return Pg.learnArm(this, f); }
   armActive(f: WeaponFam) { return Pg.armActive(this, f); }
   hitRange(m: number, t: DamageType) { return Cb.hitRange(this, m, t); }
   questTargets() { return Gd.questTargets(this); }
@@ -335,6 +334,7 @@ export class Sim implements IGame {
   train(n: number, p: ProfId) { return Np.train(this, n, p); }
   trainPrice(n: number, p: ProfId) { return Np.trainPrice(this, n, p); }
   sleepInn(n: number) { return Np.sleepInn(this, n); }
+  respecSkills() { return Pg.respecSkills(this); } skillsPlaced() { return Pg.placed(this); }
   respec(n: number) { return Np.respec(this, n); }
   recruit(n: number) { return Vi.recruit(this, n); }
   recruitPrice() { return Vi.recruitPrice(this); }
@@ -364,7 +364,7 @@ export function newGame(content: Content, o: NewGameOpts): IGame {
   map.npcs.forEach(n => (n.eid = g.nextId())); g.ix = g.wix = new MapIndex(map, content);
   for (const id of st0.equip) { const s = Inv.makeStack(g, id), sl = Inv.slotOf(content.items[id]); if (sl && !p.equip[sl]) p.equip[sl] = s; else Inv.addTo(g, p.inv, s); } for (const q of st0.items) if (content.items[q.id]) Inv.addTo(g, p.inv, Inv.makeStack(g, q.id, q.qty));
   for (const q of st0.items) { const d = content.items[q.id]; if (d && (d.use || d.light)) Br.toBar(p, 'objet', q.id); }
-  g.recalc(); p.hp = p.hpMax; p.stamina = p.derived.staMax; p.mana = p.derived.manaMax; for (let k = 0; k < 8; k++) Ai.spawnWild(g, 12, 26, true);
+  g.grip = ''; g.recalc(); p.hp = p.hpMax; p.stamina = p.derived.staMax; p.mana = p.derived.manaMax; for (let k = 0; k < 8; k++) Ai.spawnWild(g, 12, 26, true);
   if (content.quests.q01) Qu.startQuest(g, content.quests.q01, true); g.arrive(); return g;
 }
 /** Un lieu ajouté par une mise à jour peut occuper un terrain bâti : constructions, chantiers et contenu sont rendus au sol, au point de départ. */
@@ -397,8 +397,9 @@ export function loadGame(content: Content, json: string): IGame {
     Br.adoptBar(content, p); const old = !Array.isArray((p as Partial<PlayerState>).specs); if (old) { delete (p as { cls?: unknown }).cls; p.weapon = null; p.arms = []; p.specs = []; p.mastery = {}; p.auras = []; } // avant la v0.2 : les classes de départ n'existent plus
     for (const q of Object.values(p.profs)) { const n = St.profXpFor(q.level); if (q.next !== n) { q.xp = Math.floor((q.xp / Math.max(1, q.next)) * n); q.next = n; } }
     if (p.xpNext !== St.xpFor(p.level)) { p.xp = Math.floor((p.xp / Math.max(1, p.xpNext)) * St.xpFor(p.level)); p.xpNext = St.xpFor(p.level); } // la courbe a changé : même niveau, même part du niveau en cours
-    const { hp, stamina, mana } = p; if (old) Pg.resetPoints(g); g.recalc(); p.hp = Math.min(hp, p.hpMax); p.stamina = Math.min(stamina, p.derived.staMax); p.mana = Math.min(mana, p.derived.manaMax); if (p.equip.arme && p.equip.bouclier && content.items[p.equip.arme.id]?.weapon?.twoHanded) { const s = p.equip.bouclier; delete p.equip.bouclier; Inv.give(g, s, true); g.recalc(); } // arcs et arbalètes prennent désormais les deux mains
+    const { hp, stamina, mana } = p; const arms = !old && d.version < 6 && p.weapon ? Pg.adoptArms(g, d.version) : null; if (d.version < 6) g.grip = ''; if (old) Pg.resetPoints(g); g.recalc(); p.hp = Math.min(hp, p.hpMax); p.stamina = Math.min(stamina, p.derived.staMax); p.mana = Math.min(mana, p.derived.manaMax); if (p.equip.arme && p.equip.bouclier && content.items[p.equip.arme.id]?.weapon?.twoHanded) { const s = p.equip.bouclier; delete p.equip.bouclier; Inv.give(g, s, true); g.recalc(); } // arcs et arbalètes prennent désormais les deux mains
     if (d.version < 4) { const r = Br.adoptTools(g), c = r && (r.k === 'objet' ? content.items : r.k === 'don' ? content.skills : content.powers)[r.id]; if (c) g.note = [g.note, `La touche R change maintenant l'équipement en main, et ta barre est pleine : ${c.name} n'a plus de case. À replacer depuis le Sac ou les Compétences.`].filter(Boolean).join(' '); g.recalc(); }
+    if (arms) { arms.open.forEach(s => Br.toBar(p, 'don', s.id)); p.bar = p.bar.map(b => (b?.k === 'don' && !p.skills[b.id] ? null : b)); g.note = [g.note, `Chaque arme porte maintenant sa propre compétence, et la page « Armes » renforce celles que tu manies. Tes points y sont repris${arms.back ? `, et ${arms.back} te ${arms.back > 1 ? 'sont rendus' : 'est rendu'}` : ''}.`].filter(Boolean).join(' '); }
     Gt.giftGates(g); g.state.flags.niveaux60 = true; g.arrive(); g.state.version = SAVE_VERSION; for (const k of Object.keys(g.state.flags)) if (k.startsWith('choix:')) delete g.state.flags[k]; return g;
   } catch (e) { throw new Error('Sauvegarde illisible : ' + (e instanceof Error ? e.message : String(e))); }
 }

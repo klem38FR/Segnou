@@ -281,15 +281,15 @@ Aucune classe à la création. Tous les personnages commencent avec 6 dans chaqu
 
 | Moment | Choix | Effet |
 |---|---|---|
-| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base, une compétence offerte, petit arbre de 6 compétences. Toutes les armes restent utilisables, mais cet arbre n'agit qu'avec une arme de la famille en main |
+| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base, qui porte sa propre compétence, et premier rang de sa nature. Toutes les armes restent utilisables ; ce qu'une nature apporte n'agit qu'avec cette arme en main |
 | Niveau 3 | Première spécialisation, parmi 8 | Barre de maîtrise et arbre complet |
 | Niveau 10 | Seconde spécialisation, parmi les 7 autres | Second arbre, et la paire donne la classe avec son bonus |
 
-Les trois choix sont définitifs. Un maître (Sœur Clémence) rend tous les points de compétence et d'attribut contre des deniers.
+Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-tête des Compétences, rend gratuitement et après confirmation tous les points d'armes, de compétences et de maîtrise ; spécialisations et attributs ne bougent pas. Un maître (Sœur Clémence) rend en plus les points d'attribut, contre des deniers.
 
 ### Fonctionnement des arbres
 
-- 3 points par niveau, à répartir entre maîtrise et compétences.
+- 3 points par niveau, à répartir entre la page Armes, la maîtrise et les compétences. Une page par spécialisation, une seule pour les armes.
 - **Maîtrise** (24 rangs) : chaque rang renforce les attributs ; les rangs 1, 4, 8, 12, 17 et 22 ouvrent les paliers.
 - **Active** : se place dans n'importe quelle case de la barre, au milieu des objets.
 - **Amélioration** : reliée à une active, elle en change la puissance, la portée, le nombre, la durée ou les effets.
@@ -301,7 +301,28 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 
 ### Armes
 
-17 familles, dix paliers chacune (rudimentaire, cuivre, fer, acier, argent, runique, des anciens, lunaire, solaire, des rois), en trois modèles : courant (fabriqué), léger et lourd (butin seulement). La première est donnée par Mahaut à la fin de la deuxième quête ; les autres s'apprennent ensuite contre 3 points de compétence. Une arme non apprise reste utilisable, avec son coup spécial, mais sans son arbre.
+17 familles, dix paliers chacune (rudimentaire, cuivre, fer, acier, argent, runique, des anciens, lunaire, solaire, des rois), en trois modèles : courant (fabriqué), léger et lourd (butin seulement). La première est donnée par Mahaut à la fin de la deuxième quête ; les autres se montent ensuite dans la page Armes, un point par rang. Une arme sans rang reste utilisable, avec son coup spécial et la compétence qu'elle porte.
+
+**Page Armes**, ouverte dès la première arme :
+
+| Amélioration | Rangs | Effet par rang |
+|---|---|---|
+| Corps à corps à une main | 10 | +2 % de dégâts avec ces armes, dans la main qui les tient |
+| Corps à corps à deux mains | 10 | +4 % |
+| Armes à distance (arc, arbalète, pistolet-arbalète) | 10 | +2 % |
+| Armes de magie (bâton, grimoire, baguette) | 10 | +2 % |
+| Nature d'arme, une pour chacune des 17 familles | 20 | Un gain de performance propre à l'arme (dégâts, vitesse, critique, blocage...), puis ses deux compétences |
+| Double arme | 5 | +10 points de dégâts pour la main 2, de 50 à 100 % |
+
+Chaque rang de nature améliore d'abord l'usage de l'arme : deux passives montent tour à tour, dix rangs chacune. Les compétences viennent ensuite : une déclenchée au rang 12, une active au rang 16, toutes deux au maximum au rang 20. Un rang de nature demande un niveau égal jusqu'à 10, puis trois niveaux par rang : rang 12 au niveau 16, 16 au niveau 28, 20 au niveau 40. Un rang de type ne dépasse pas le niveau. Les deux mains gagnent plus par rang, car elles se privent d'une seconde arme ou d'un bouclier.
+
+**Compétences portées par les armes** (`src/data/armskills.ts`), sans point à placer, pour qui tient l'arme :
+
+- Toute arme et tout bouclier porte la compétence de sa famille. Le modèle la change : léger, un coup de 72 % de la force, avec 60 % de la recharge et 65 % du coût ; lourd, 150 % de la force, 160 % de la recharge, 140 % du coût, et une chance d'étourdir.
+- Rare, épique ou unique, elle en porte une seconde. Elle est tirée au sort dans la lignée de l'arme, attirée par les bonus de l'objet (poids 1, plus 5 par bonus qui lui correspond) : feu et Braise vive, vol de vie et Soif de sang, critique et Pas de l'ombre. Celle d'un objet unique est fixe.
+- Leur rang suit la puissance : palier de l'arme, +1 si elle est rare, +2 si elle est épique ou unique.
+- Changer d'arme remplace sa compétence dans la même case de la barre. Deux armes en main apportent chacune la leur.
+- Une arme épique trouvée avant cette règle garde ses deux capacités, en plus de la compétence de famille.
 
 | Arme | Façon de frapper | Fer : fourchette | Attaques/s | Portée | Mains | Coup spécial |
 |---|---|---|---|---|---|---|
@@ -323,25 +344,25 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 | Grimoire | Lent, chaque trait explose sur une petite zone. | 11 à 17 | 1,05 | 6,5 m | 1 | Chapitre final, tous les 4 coups |
 | Baguette | Très rapide, traits légers, à une main. | 6 à 11 | 2,08 | 7,5 m | 1 | Rafale, tous les 5 coups |
 
-| Arme | Reçue en premier choix | Compétences |
-|---|---|---|
-| Dague | Dague rouillée | Entaille, Doigts agiles, Lame souillée, Pas feutré, Revers, Jet de lames |
-| Épée courte | Épée courte ébréchée | Taille, Poignet souple, Fil vif, Garde haute, Contretemps, Moulinet |
-| Hachette de combat | Hachette de silex | Fente, Main calleuse, Fer ébréché, Mauvaise foi, Coup en travers, Lancer de hachette |
-| Masse | Gourdin | Assommoir, Bras lourd, Élan, Fend-l'armure, Onde de choc, Fracas |
-| Lance | Épieu | Estoc, Allonge, Embrocher, Œil du piquier, Seconde pointe, Grand balayage |
-| Bouclier | non proposée en premier | Heurt, Garde sûre, Umbo de fer, Dos au mur, Rebond, Mur mobile |
-| Épée à deux mains | Grande épée émoussée | Grand fendant, Poigne double, Plein élan, Pas de côté, Retour de lame, Tour de force |
-| Marteau à deux mains | Maillet de carrier | Écrasement, Dos de carrier, Poids mort, Brise-plaque, Secousse, Enclume du ciel |
-| Hache à deux mains | Cognée | Fendoir, Sang de bûcheron, Entaille béante, Rancune, Ébranchage, Abattage |
-| Faux | Faux de paysan | Fauchaison, Dos de faucheur, Pierre à faux, Grand andain, Glanage, Heure des moissons |
-| Griffes doubles | Griffes d'os | Lacérer, Instinct, Crochets, Peau de bête, Double griffure, Bond du lynx |
-| Arc | Arc court, Flèche x40 | Tir franc, Corde tendue, Empennage, Pas de tireur, Flèche sœur, Éventail de flèches |
-| Arbalète | Arbalète de chasse, Carreau d'arbalète x30 | Carreau lourd, Manivelle graissée, Pointe carrée, Point faible, Second cran, Carreau de poix |
-| Pistolet-arbalète | Pistolet-arbalète bricolé, Carreau d'arbalète x60 | Double détente, Ressort huilé, Troisième cran, Pas chassé, Carreau perdu, Salve tournante |
-| Bâton de sorcier | Bâton noueux, Potion d'esprit | Trait de lueur, Bois savant, Double lueur, Souffle long, Reflux, Coup de tonnerre |
-| Grimoire | Carnet taché, Potion d'esprit | Page arrachée, Lecture du soir, Encre vive, Notes de bas de page, Relecture, Chapitre interdit |
-| Baguette | Baguette de noisetier, Potion d'esprit | Étincelle, Poignet vif, Étincelles jumelles, Économie de gestes, Écho, Arabesque |
+| Arme | Reçue en premier choix | Compétence portée : courant, léger, lourd | Gains à chaque rang | Rang 12 | Rang 16 |
+|---|---|---|---|---|---|
+| Dague | Dague rouillée | Entaille, Piqûre, Éventration | Doigts agiles, Pas feutré | Revers | Jet de lames |
+| Épée courte | Épée courte ébréchée | Taille, Botte secrète, Coup de glaive | Poignet souple, Garde haute | Contretemps | Moulinet |
+| Hachette de combat | Hachette de silex | Fente, Coup sec, Équarrissage | Main calleuse, Mauvaise foi | Coup en travers | Lancer de hachette |
+| Masse | Gourdin | Assommoir, Revers de plomb, Chute de l'étoile | Bras lourd, Fend-l'armure | Onde de choc | Fracas |
+| Lance | Épieu | Estoc, Pique vive, Embrochement | Allonge, Œil du piquier | Seconde pointe | Grand balayage |
+| Bouclier | non proposée en premier | Heurt, Coup de rondelle, Coup de pavois | Garde sûre, Dos au mur | Rebond | Mur mobile |
+| Épée à deux mains | Grande épée émoussée | Grand fendant, Demi-volte, Fendant de flamberge | Poigne double, Pas de côté | Retour de lame | Tour de force |
+| Marteau à deux mains | Maillet de carrier | Écrasement, Coup de bec, Coup de siège | Dos de carrier, Brise-plaque | Secousse | Enclume du ciel |
+| Hache à deux mains | Cognée | Fendoir, Taillade, Coup de doloire | Sang de bûcheron, Rancune | Ébranchage | Abattage |
+| Faux | Faux de paysan | Fauchaison, Coup de regain, Coupe rase | Dos de faucheur, Grand andain | Glanage | Heure des moissons |
+| Griffes doubles | Griffes d'os | Lacérer, Coup de serres, Coup de crocs | Instinct, Peau de bête | Double griffure | Bond du lynx |
+| Arc | Arc court, Flèche x40 | Tir franc, Tir à la volée, Tir de guerre | Corde tendue, Pas de tireur | Flèche sœur | Éventail de flèches |
+| Arbalète | Arbalète de chasse, Carreau d'arbalète x30 | Carreau lourd, Carreau vif, Carreau de siège | Manivelle graissée, Point faible | Second cran | Carreau de poix |
+| Pistolet-arbalète | Pistolet-arbalète bricolé, Carreau d'arbalète x60 | Double détente, Détente rapide, Grosse détente | Ressort huilé, Pas chassé | Carreau perdu | Salve tournante |
+| Bâton de sorcier | Bâton noueux, Potion d'esprit | Trait de lueur, Lueur vive, Grande lueur | Bois savant, Souffle long | Reflux | Coup de tonnerre |
+| Grimoire | Carnet taché, Potion d'esprit | Page arrachée, Page volante, Page ferrée | Lecture du soir, Notes de bas de page | Relecture | Chapitre interdit |
+| Baguette | Baguette de noisetier, Potion d'esprit | Étincelle, Pichenette, Grande étincelle | Poignet vif, Économie de gestes | Écho | Arabesque |
 
 ### Facture
 
@@ -592,11 +613,11 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 
 - Main 1 : clic gauche. Main 2 : clic droit. Un bouclier se tient en main 2, et le clic droit lève la garde.
 - Avec une arme à deux mains, le clic droit devient une case de combat : il lance la compétence qu'on y a glissée. Vide, il lève la garde. Cette case est gardée quand on change d'arme, et sa compétence peut aussi occuper une autre case.
-- Une arme à une main va dans l'une ou l'autre : double épée, épée et grimoire, dague et baguette. La main 2 frappe à sa propre cadence, à 50 % des dégâts (jusqu'à 100 % avec Ambidextrie), sans récolter. L'arbre d'une arme agit quelle que soit la main qui la tient.
+- Une arme à une main va dans l'une ou l'autre : double épée, épée et grimoire, dague et baguette. La main 2 frappe à sa propre cadence, à 50 % des dégâts (jusqu'à 100 % avec Double arme), sans récolter. Les compétences d'une arme agissent quelle que soit la main qui la tient.
 - Une arme à deux mains (épée, marteau, hache à deux mains, faux, griffes, arc, arbalète) occupe les deux : la main 2 n'est plus disponible.
 
 - Pistolet-arbalète : tir rapide à une main (0,6 s, 8 cases), carreaux, moins de dégâts qu'un arc ou qu'une arbalète. Il se porte seul, avec un bouclier, un grimoire, une lame, ou par paire. Bâton, grimoire et baguette sont aussi à une main.
-- **Ambidextrie**, onglet « Deux mains » des compétences : passive ouverte à tous dès la première arme, un point par rang. La main 2 passe de 50 % à 60, 70, 80, 90 puis 100 % au rang 5. Elle vaut pour les coups et les compétences lancées de la main 2.
+- **Double arme**, dans la page Armes des compétences (l'ancienne Ambidextrie) : passive ouverte à tous dès la première arme, un point par rang. La main 2 passe de 50 % à 60, 70, 80, 90 puis 100 % au rang 5. Elle vaut pour les coups et les compétences lancées de la main 2.
 
 ### Sacs
 
@@ -645,13 +666,14 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 | Commun | x1 | 0 | - | 0 | x1 |
 | Magique | x1,05 | 1 à 2 | x1 | 0 | x2,2 |
 | Rare | x1,10 | 3 à 4 | x1,1 | 1 | x4,5 |
-| Épique | x1,16 | 4 à 5 | x1,25 | 2, dont une active sur arme, torse, bouclier ou amulette | x7,5 |
+| Épique | x1,16 | 4 à 5 | x1,25 | 2, dont une active sur torse ou amulette ; 1 sur arme et bouclier | x7,5 |
 | Unique | x1,20 | fixes, écrits à la main | - | 1, la sienne | x10 |
 
 - Un bonus est tiré dans la lignée de l'objet : pas de Force sur un bâton, pas de sorts sur une cuirasse. Sa force suit le palier.
 - Certaines pièces n'ont pas assez de bonus possibles à bas palier pour atteindre le maximum.
 - Outils : le bonus est la récolte ; les capacités sont Abondance, Inlassable et Trempe parfaite.
-- Capacités (`src/data/powers.ts`, 40) : passive, déclenchée (coup porté ou reçu) ou active (à placer dans n'importe quelle case de la barre, clic droit à deux mains compris ; celles qui n'ont pas de case restent à droite de la barre, et la touche Y lance la première prête). Rang = palier de l'objet. La même capacité sur deux pièces ne se cumule pas, le meilleur rang compte.
+- Armes et boucliers portent en plus, à toute rareté, la compétence de leur famille (voir Armes).
+- Capacités (`src/data/powers.ts`, 40) : passive, déclenchée (coup porté ou reçu) ou active (à placer dans n'importe quelle case de la barre, clic droit à deux mains compris ; celles qui n'ont pas de case restent à droite de la barre, et la touche Y lance la première prête). Rang = palier de l'objet (plus sur une arme rare ou mieux). La même capacité sur deux pièces ne se cumule pas, le meilleur rang compte.
 - Artisanat : une bonne qualité peut donner magique ou rare ; la main de maître peut donner épique.
 
 ### Pièces trop faibles
@@ -668,6 +690,7 @@ Règles dans `src/sim/recycle.ts`, écrans dans `src/ui/recycler.ts`.
 | Palier | un au-dessus de la moyenne des trois, sans dépasser le niveau du joueur |
 | Rareté | un cran au-dessus de la plus faible, rare au plus ; avec trois rares, 1 chance sur 3 d'épique, puis 5 sur 9, 7 sur 9 et 9 sur 9 selon le nombre d'épiques données ; jamais unique |
 | Qualité | moyenne des trois + 0,05, au plus celle du meilleur butin |
+| Compétence d'arme | celle du modèle obtenu (courant, léger ou lourd) : la première pièce choisie donne la forme |
 | Bonus | un bonus ou une capacité au choix, à la même force relative ; le reste est tiré trois fois, le meilleur tirage est gardé |
 | Prix | 10 % de la valeur obtenue, plus 65 % de la valeur gagnée : revendre ne rapporte rien |
 

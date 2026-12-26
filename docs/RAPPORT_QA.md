@@ -198,3 +198,42 @@ Navigateur : Chromium sans affichage, étiquettes AZERTY simulées.
 | `npm run test:ui` | vert, 27 parcours, lancés par groupes |
 
 Vérifié : ordre des cases, objets et compétences mêlés, clic droit de combat, reprise d'une sauvegarde de version 2, roulade, touches changées puis gardées après rechargement, demande de confirmation quand Ctrl est tenu. Non vérifié : Ctrl+W réel et verrou du clavier en plein écran, clavier AZERTY physique, Firefox et Safari.
+
+## Page Armes, compétences portées et réinitialisation
+
+Reprises vérifiées par `npm test` : une partie de version 4 ou 5 ne perd aucun point (nature de l'arme jusqu'au rang permis par le niveau, le reste rendu), la compétence de départ garde sa case, et la reprise n'a lieu qu'une fois. Une compétence de rang 12 ou 16 apprise trop tôt pour les nouveaux niveaux se referme, ses points restent. La réinitialisation rend tous les points sans toucher aux spécialisations, aux attributs ni aux recharges en cours.
+
+Page Armes au plus haut permis au niveau 20 (nature 13, type 10), fer, coups simples et effets déclenchés (`npm run equilibrage`), dégâts par seconde :
+
+| Arme | Points | 1 cible | 4 cibles |
+|---|---|---|---|
+| Épée courte x2 | 27 | 88 | 221 |
+| Dague x2 | 27 | 96 | 195 |
+| Épée courte | 22 | 45 | 113 |
+| Épée à deux mains | 22 | 64 | 205 |
+| Marteau à deux mains | 22 | 63 | 200 |
+| Hache à deux mains | 22 | 84 | 220 |
+| Faux | 22 | 50 | 200 |
+
+Compétence portée, 1 cible, sans page Armes : coups simples seuls, puis avec la compétence du modèle courant, léger, lourd.
+
+| Arme | Fer, niveau 8 | Royal, niveau 60 |
+|---|---|---|
+| Dague | 34 / 46 / 48 / 51 | 412 / 507 / 527 / 653 |
+| Épée courte | 27 / 39 / 41 / 41 | 518 / 730 / 806 / 941 |
+| Hachette de combat | 34 / 45 / 45 / 50 | 463 / 721 / 770 / 893 |
+| Masse | 24 / 29 / 21 / 35 | 419 / 456 / 465 / 884 |
+| Lance | 23 / 36 / 35 / 37 | 284 / 394 / 436 / 513 |
+| Épée à deux mains | 32 / 42 / 45 / 48 | 557 / 839 / 945 / 1124 |
+| Marteau à deux mains | 31 / 47 / 45 / 52 | 558 / 927 / 893 / 1178 |
+| Hache à deux mains | 41 / 60 / 61 / 61 | 657 / 1070 / 1001 / 1252 |
+| Faux | 27 / 37 / 40 / 44 | 463 / 601 / 681 / 874 |
+| Griffes doubles | 30 / 39 / 38 / 40 | 388 / 477 / 463 / 593 |
+| Arc | 29 / 40 / 40 / 48 | 683 / 954 / 991 / 1318 |
+| Arbalète | 27 / 42 / 41 / 48 | 741 / 1074 / 1085 / 1247 |
+| Pistolet-arbalète | 22 / 31 / 31 / 35 | 558 / 751 / 759 / 933 |
+| Bâton de sorcier | 31 / 40 / 45 / 49 | 619 / 982 / 1095 / 1118 |
+| Grimoire | 27 / 34 / 38 / 39 | 504 / 739 / 744 / 825 |
+| Baguette | 30 / 37 / 38 / 43 | 552 / 802 / 839 / 955 |
+
+Par rapport à la version précédente de la page, les spécialisations gagnent de 1 à 7 dégâts par seconde au niveau 6 et bougent de 6 au plus aux niveaux 12 et 18, sur une cible. Joué par le banc, pas par une personne ; Firefox, Safari et téléphone réel non testés.

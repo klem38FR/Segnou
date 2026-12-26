@@ -3,6 +3,7 @@ import type { BarSlot, Content, PlayerState, Result } from '../core/types';
 import { BAR, BAR_GONE, TOOL_KINDS } from '../core/types';
 import type { Sim } from './game';
 import { bestIndex, equipItem, slotOf, useItem } from './inventory';
+import { itemPowers } from './stats';
 import { castSkill, toolLock, usePower } from './combat';
 
 const ROW = Array.from({ length: 12 }, (_, i) => i + 1), LETTERS = [13, 15, 16, 17];
@@ -11,6 +12,11 @@ const free = (p: PlayerState, k: BarSlot['k']) => (k !== 'objet' ? [...LETTERS, 
 export const onBar = (p: PlayerState, k: BarSlot['k'], id: string) => p.bar.some(b => b?.k === k && b.id === id);
 /** Range dans une case libre ce qui n'est pas encore dans la barre. Barre pleine : rien ne bouge. */
 export function toBar(p: PlayerState, k: BarSlot['k'], id: string) { if (onBar(p, k, id)) return; const i = free(p, k); if (i >= 0) p.bar[i] = { k, id }; }
+/** Quand une arme change de main, sa compétence prend dans la barre la case de celle qu'on vient de ranger, sinon une case libre. Au chargement, rien ne bouge. */
+export function syncGrip(g: Sim) {
+  const p = g.state.player, worn = itemPowers(g).filter(q => q.def.grip).map(q => q.def.id), key = worn.join(), old = g.grip; if (key === old) return; g.grip = key; if (old === undefined) return;
+  for (const id of worn) { if (onBar(p, 'pouvoir', id)) continue; const gone = p.bar.find(b => b?.k === 'pouvoir' && !!g.content.powers[b.id]?.grip && !worn.includes(b.id))?.id; if (gone) p.bar = p.bar.map(b => (b?.k === 'pouvoir' && b.id === gone ? { k: 'pouvoir', id } : b)); else toBar(p, 'pouvoir', id); }
+}
 /** L'arme en main 1 se tient à deux mains : le clic droit devient une case de combat. */
 export const twoHanded = (g: Sim) => { const s = g.state.player.equip.arme; return !!s && !!g.content.items[s.id]?.weapon?.twoHanded; };
 
@@ -63,6 +69,7 @@ export function adoptBar(c: Content, p: PlayerState) {
     o.bar = new Array(BAR).fill(null); (o.skillbar ?? []).slice(0, 10).forEach((id, i) => { if (id) o.bar[i < 5 ? 13 + i : i - 4] = { k: 'don', id }; }); (o.hotbar ?? []).slice(0, 7).forEach((id, i) => { if (id) o.bar[6 + i] = { k: 'objet', id }; });
     const h = o.hotbar?.[o.activeHot ?? -1], d = h ? c.items[h] : undefined; o.held = h && d && (d.tool || (d.light && !d.use && !slotOf(d))) ? h : null;
   }
+  for (const b of o.bar) if (b?.k === 'don' && !c.skills[b.id]) { const q = Object.values(c.powers).find(q => q.was?.[0] === b.id); if (q) { b.k = 'pouvoir'; b.id = q.id; } } // la compétence de départ est passée sur l'arme
   delete o.skillbar; delete o.hotbar; delete o.activeHot; o.held ??= null;
   o.bar = Array.from({ length: BAR }, (_, i) => { const b = o.bar[i]; return b && (b.k === 'don' ? c.skills[b.id] : b.k === 'pouvoir' ? c.powers[b.id]?.kind === 'actif' : c.items[b.id]) ? b : null; });
 }
