@@ -63,6 +63,7 @@ export function hourlyVillagers(g: Sim, hour: number) {
 }
 
 type Walker = { x: number; y: number; vx: number; vy: number; dir: number; anim: string; animT: number; wx?: number; wy?: number; wt?: number };
+const RAYON = 0.26, PAS = 1.7, LOIN = 6; // LOIN dépasse la plus longue flânerie (4 tuiles en x et en y, soit 5,7) : sinon les deux marches se contredisent
 /** Flânerie commune aux PNJ et villageois : petites marches entre des pauses. */
 export function stroll(g: Sim, ix: MapIndex, a: Walker, home: { x: number; y: number }, radius: number, dt: number) {
   a.wt = (a.wt ?? 0) - dt; a.animT += dt;
@@ -71,18 +72,34 @@ export function stroll(g: Sim, ix: MapIndex, a: Walker, home: { x: number; y: nu
     if (g.rng.chance(0.6)) for (let k = 0; k < 4; k++) { const x = home.x + g.rng.range(-radius, radius), y = home.y + g.rng.range(-radius, radius); if (!ix.blocked(Math.floor(x), Math.floor(y), 'villageois') && ix.clear(a.x, a.y, x, y, true, 'villageois')) { a.wx = x; a.wy = y; break; } }
   }
   const dx = (a.wx ?? a.x) - a.x, dy = (a.wy ?? a.y) - a.y, d = Math.hypot(dx, dy); let moved = 0;
-  if (d > 0.12) { const v = Math.min(1.1 * dt, d); moved = ix.move(a, (dx / d) * v, (dy / d) * v, 0.26, 'villageois'); a.dir = Math.atan2(dy, dx); if (moved < v * 0.3) { a.wx = a.x; a.wy = a.y; } }
+  if (d > 0.12) { const v = Math.min(1.1 * dt, d); moved = ix.move(a, (dx / d) * v, (dy / d) * v, RAYON, 'villageois'); a.dir = Math.atan2(dy, dx); if (d - Math.hypot(a.wx! - a.x, a.wy! - a.y) < v * 0.3) { a.wx = a.x; a.wy = a.y; } /* il glisse sans approcher : il renonce */ }
   const st = moved > 1e-4 ? 'walk' : 'idle'; a.vx = st === 'walk' ? (dx / d) * 1.1 : 0; a.vy = st === 'walk' ? (dy / d) * 1.1 : 0; if (a.anim !== st) { a.anim = st; a.animT = 0; }
+}
+/** Trajet en cours vers un poste ou vers la maison. Hors de la sauvegarde : il se recalcule. */
+type Route = { gx: number; gy: number; pts: { x: number; y: number }[]; slow: number; tries: number };
+const routes = new WeakMap<Vg, Route>();
+/** Il contourne ce qui le gêne jusqu'à être en vue du but. Sans chemin, ou après deux trajets sans avancer, il y est replacé. */
+function walkTo(g: Sim, v: Vg, c: { x: number; y: number }, dt: number) {
+  const ix = g.wix, gx = Math.floor(c.x), gy = Math.floor(c.y), near = 1.5 + (v.id % 3) * 0.7; let r = routes.get(v);
+  const stop = () => { routes.delete(v); v.wx = v.x; v.wy = v.y; v.wt = 0; }, jump = () => { const f = ix.nearestFree(c.x, c.y, 'villageois'); v.x = f.x; v.y = f.y; stop(); };
+  if (!r || r.gx !== gx || r.gy !== gy || r.slow > 1) {
+    const tries = r && r.slow > 1 ? r.tries + 1 : 0; if (tries > 1) return jump();
+    if (ix.blocked(Math.floor(v.x), Math.floor(v.y), 'villageois')) { const f = ix.nearestFree(v.x, v.y, 'villageois'); v.x = f.x; v.y = f.y; } // on a bâti sur lui
+    const f = ix.nearestFree(c.x, c.y, 'villageois'), pts = ix.route(v.x, v.y, f.x, f.y, RAYON, 'villageois'); if (!pts) return jump();
+    routes.set(v, r = { gx, gy, pts, slow: 0, tries });
+  }
+  while (r.pts.length && Math.hypot(r.pts[0].x - v.x, r.pts[0].y - v.y) < 0.1) r.pts.shift();
+  const far = Math.hypot(c.x - v.x, c.y - v.y), q = r.pts[0]; if (!q || (far < near && ix.wide(v.x, v.y, c.x, c.y, RAYON, 'villageois'))) return stop();
+  const dx = q.x - v.x, dy = q.y - v.y, d = Math.hypot(dx, dy), s = Math.min(PAS * dt, d); ix.move(v, (dx / d) * s, (dy / d) * s, RAYON, 'villageois');
+  r.slow = d - Math.hypot(q.x - v.x, q.y - v.y) < s * 0.3 ? r.slow + dt : 0;
+  v.dir = Math.atan2(dy, dx); v.vx = (dx / d) * PAS; v.vy = (dy / d) * PAS; v.animT += dt; if (v.anim !== 'walk') { v.anim = 'walk'; v.animT = 0; }
 }
 export function updateVillagers(g: Sim, dt: number) {
   const w = g.state.world, p = g.state.player; if (!w.villagers.length) return; const night = g.daylight() < 0.3; let home: { x: number; y: number } | null = null, land: ReturnType<typeof fields> | null = null;
   for (const v of w.villagers as Vg[]) {
     if (Math.hypot(v.x - p.x, v.y - p.y) > 45) continue; const st = !night && v.job !== null ? g.wix.byId.get(v.job) : undefined; let c: { x: number; y: number };
     if (st) { const d = g.content.builds[st.def]; c = { x: st.x + d.w / 2, y: st.y + d.h + 0.8 }; if (d.farm) { const l = (land ??= fields(g)).find(f => f.worker === v)?.plots; if (l) { const q = l[(Math.floor(g.state.time * 2) + v.id) % l.length]; c = { x: q.x + d.w / 2, y: q.y + d.h / 2 }; } } /* il passe d'une parcelle à l'autre */ } else c = home ??= homeOf(g);
-    // trop loin de son poste : il y retourne sans traverser les murs
-    const far = Math.hypot(v.x - c.x, v.y - c.y);
-    if (far > 5 && far < 40) { const m = g.wix.move(v, ((c.x - v.x) / far) * 1.7 * dt, ((c.y - v.y) / far) * 1.7 * dt, 0.26, 'villageois'); v.dir = Math.atan2(c.y - v.y, c.x - v.x); v.animT += dt; if (v.anim !== 'walk') { v.anim = 'walk'; v.animT = 0; } v.wt = m < dt * 0.6 ? (v.wt ?? 0) - dt : 6; if (v.wt > -4) continue; }
-    if (far > 5) { const f = g.wix.nearestFree(c.x, c.y, 'villageois'); v.x = f.x; v.y = f.y; v.wt = 0; }
+    if (Math.hypot(v.x - c.x, v.y - c.y) > LOIN || routes.has(v) || g.wix.blocked(Math.floor(v.x), Math.floor(v.y), 'villageois')) { walkTo(g, v, c, dt); continue; }
     stroll(g, g.wix, v, c, st ? g.content.builds[st.def].farm ? 1.2 : 2.2 : 4, dt);
   }
 }

@@ -27,7 +27,7 @@ import { effective, multiplier } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
 import { wind } from '../src/sim/words';
 import { readFileSync } from 'node:fs';
-import { domaine, passe, satiete, total } from './domaine';
+import { domaine, observe, passe, satiete, total } from './domaine';
 import { bestTool, hurtCreature, rollHit } from '../src/sim/combat';
 
 declare const process: { argv: string[]; exit(n: number): void };
@@ -642,6 +642,28 @@ test('reprise de la version en ligne : rien ne se perd, aucun Logis offert', () 
   ok(!s.flags.logisOffert && !/Logis/.test(g.note), 'aucun logis offert'); { const v = g.save(), e = JSON.parse(v); e.state.flags.logisOffert = true; const r = loadGame(C, JSON.stringify(e)) as Sim; ok(!r.state.flags.logisOffert, 'droit déjà enregistré : retiré'); } ok(!s.logis.structs.length && !s.logis.decor.length, 'logis vierge');
   const avant = biens(g), { perso, monde } = splitSave(g.save()), h = va(perso, monde); ok(biens(h) === avant, 'biens'); ok(pareil(h, g), 'coupé puis recousu : identique'); run(h, 2); sane(h);
   const c = loadGame(C, vieux('v6-grotte.json')) as Sim; ok(c.state.map.kind === 'grotte', 'reprise sous terre'); const k = splitSave(c.save()), c2 = va(k.perso, k.monde); ok(c2.state.map.kind === 'grotte' && c2.state.map.creatures.length === c.state.map.creatures.length && c2.state.player.x === c.state.player.x, 'même étage après coupure'); sane(c2);
+});
+/** Le hameau du signalement : chaumière, ateliers dessous, poste derrière elle, sur un pré nu. */
+function hameau(seed: number, hour: number) {
+  const g = neuf(seed), w = g.state.world; w.creatures = []; for (let y = 120; y < 170; y++) for (let x = 115; x < 170; x++) { const i = y * w.w + x; g.wix.removeNode(i); w.tiles[i] = T.GRASS; g.wix.tile[i] = 0; }
+  const put = (def: string, x: number, y: number) => { const s = { sid: g.nextId(), def, x, y, hp: 99, hitT: 9 }; w.structs.push(s); return s.sid; };
+  put('chaumiere', 140, 140); put('tannerie', 138, 146); put('cuisine', 142, 146); put('fourneau', 144, 146); const nord = put('cabane_bucheron', 141, 131), champs = [0, 2, 4].map(k => put('champ', 125 + k, 150)); g.wix.syncStructs(); g.state.player.x = 150; g.state.player.y = 150; g.state.time = hour - 8;
+  const look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' }, V = w.villagers = [nord, champs[0], null].map((job, i) => ({ eid: 900 + i, id: 900 + i, x: 141.5 + i, y: 144.5, vx: 0, vy: 0, dir: 0, hp: 60, hpMax: 60, statuses: [], anim: 'idle' as const, animT: 0, flash: 0, name: 'V' + i, look, job, mood: 70 }));
+  return { g, put, V: V as (typeof V[0] & { wx?: number; wy?: number; wt?: number })[] };
+}
+const marche = (o: ReturnType<typeof observe>, nom: string, sauts = 0) => { ok(o.bloque < 2, `${nom} : jamais plus de 2 s à marcher sur place (${o.bloque.toFixed(1)})`); ok(o.vire < 3, `${nom} : pas de demi-tours à répétition (${o.vire}/s)`); ok(o.sauts <= sauts, `${nom} : ${o.sauts} sauts`); };
+test('villageois : ils contournent les bâtiments et ne tournent plus sur place', () => {
+  for (let seed = 1; seed <= 4; seed++) { const { g, V } = hameau(seed, 8); marche(observe(g, 35 * 5), `matin, graine ${seed}`); ok(V[0].y < 136 && V[1].x < 133, 'chacun à son poste'); marche(observe(g, 35 * 48), `deux jours et deux nuits, graine ${seed}`); }
+  for (const dt of [1 / 144, 1 / 60, 1 / 10]) marche(observe(hameau(2, 5).g, 35 * 20, dt), `pas de temps ${dt.toFixed(3)}`);
+});
+test('villageois : bloqué dans une sauvegarde, il repart', () => {
+  const { g, V } = hameau(1, 10); V[0].job = V[1].job = null; Object.assign(V[0], { x: 138.93, y: 140.03, wx: 138.83, wy: 139.68, wt: 5.97 }); Object.assign(V[1], { x: 143.8, y: 143.3, wx: 143.8, wy: 141, wt: 6 }); Object.assign(V[2], { x: 142, y: 141.5 });
+  const h = loadGame(C, g.save()) as Sim, L = h.state.world.villagers; h.state.player.x = 150; observe(h, 1); ok(!h.wix.blocked(Math.floor(L[2].x), Math.floor(L[2].y), 'villageois'), 'enfermé dans un mur : ressorti'); marche(observe(h, 120), 'rechargé', 1);
+});
+test('villageois : portes, enclos et poste hors d\'atteinte', () => {
+  const clos = (porte: boolean) => { const { g, put, V } = hameau(3, 9); for (let k = 0; k <= 10; k++) for (const [x, y] of [[136 + k, 127], [136 + k, 137], [136, 127 + k], [146, 127 + k]]) if (!g.wix.sid[y * g.state.world.w + x]) { put(porte && x === 140 && y === 127 ? 'porte_bois' : 'mur_bois', x, y); g.wix.syncStructs(); } return { g, V }; };
+  const a = clos(true); marche(observe(a.g, 60), 'par la porte du fond'); ok(a.V[0].y > 127 && a.V[0].y < 137, 'entré par la porte fermée');
+  const b = clos(false); marche(observe(b.g, 60), 'enclos sans porte', 1); ok(b.V[0].y > 127 && b.V[0].y < 137, 'replacé une fois à son poste');
 });
 test('villageois : une partie de la version en ligne garde ses postes, ses cultures et ses productions', () => {
   const d = JSON.parse(vieux('v7-villageois.json')), g = loadGame(C, vieux('v7-villageois.json')) as Sim, s = g.state, V = s.world.villagers; ok(V.length === 3 && V.every((v, i) => v.job === d.world.villagers[i].job && v.mood === d.world.villagers[i].mood), 'postes'); const champs = s.world.structs.filter(q => q.def === 'champ'); ok(champs[0].crop?.id === 'ble' && champs[1].crop?.growth === 1 && !champs[2].crop, 'cultures'); const met = g.postInfo(V[1].job!)!; ok(met.task === 'toile:lin' && met.perDay[0].qty === 3, 'production d\'origine');

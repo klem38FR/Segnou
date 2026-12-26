@@ -135,6 +135,33 @@ export class MapIndex {
     }
     return true;
   }
+  /** Passage libre en ligne droite pour un cercle de rayon r, nœuds compris : ce que `move` parcourt sans rien toucher. */
+  wide(x0: number, y0: number, x1: number, y1: number, r: number, who: Who): boolean {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 5)), a = { x: 0, y: 0 };
+    for (let k = 1; k <= n; k++) {
+      a.x = x0 + ((x1 - x0) * k) / n; a.y = y0 + ((y1 - y0) * k) / n; if (this.overlapBox(a, r, who)) return false;
+      const cx = Math.floor(a.x), cy = Math.floor(a.y); for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) if (this.inside(x, y) && this.node[y * this.map.w + x] && Math.hypot(a.x - x - 0.5, a.y - y - 0.5) < r + 0.32) return false;
+    }
+    return true;
+  }
+  /** Chemin le plus court de case en case (quatre directions), puis coins inutiles retirés. Null si le but est hors d'atteinte dans un rayon de R tuiles. */
+  route(x0: number, y0: number, x1: number, y1: number, r: number, who: Who, R = 44): { x: number; y: number }[] | null {
+    const N = 2 * R + 1, sx = Math.floor(x0), sy = Math.floor(y0), ox = sx - R, oy = sy - R, gx = Math.floor(x1) - ox, gy = Math.floor(y1) - oy;
+    if (gx < 0 || gy < 0 || gx >= N || gy >= N) return null;
+    const from = new Int32Array(N * N).fill(-1), start = R * N + R, goal = gy * N + gx, q = [start]; from[start] = start;
+    for (let k = 0; k < q.length && from[goal] < 0; k++) {
+      const i = q[k], x = i % N, y = (i / N) | 0;
+      for (let e = 0; e < 4; e++) {
+        const nx = x + (e === 0 ? 1 : e === 1 ? -1 : 0), ny = y + (e === 2 ? 1 : e === 3 ? -1 : 0); if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const j = ny * N + nx; if (from[j] >= 0 || this.blocked(nx + ox, ny + oy, who)) continue; from[j] = i; q.push(j);
+      }
+    }
+    if (from[goal] < 0) return null;
+    const cells: { x: number; y: number }[] = []; for (let i = goal; i !== start; i = from[i]) cells.unshift({ x: (i % N) + ox + 0.5, y: ((i / N) | 0) + oy + 0.5 });
+    const out: { x: number; y: number }[] = []; let a = { x: x0, y: y0 };
+    for (let i = 0; i < cells.length;) { let j = i; while (j + 1 < cells.length && this.wide(a.x, a.y, cells[j + 1].x, cells[j + 1].y, r, who)) j++; a = cells[j]; out.push(a); i = j + 1; }
+    return out;
+  }
 }
 
 /** Champ de distances local autour d'un but, partagé par tous les poursuivants. */

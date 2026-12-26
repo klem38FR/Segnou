@@ -108,6 +108,8 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-09 | Laisser tourner un domaine 32 jours | Un cultivateur nourrit trois bouches, pas quatre | A | P2 |
 | VIL-10 | Reprendre une partie d'avant avec villageois et cultures | Postes, humeurs, cultures et productions identiques | A | P1 |
 | VIL-11 | Touche G près d'un poste, puis choisir villageois et production | Fiche ouverte, affectation visible en jeu | A | P1 |
+| VIL-12 | Chaumière entourée d'ateliers, postes derrière elle et au champ, deux jours et deux nuits | Bâtiments contournés, portes franchies, jamais 2 s à marcher sur place | A | P1 |
+| VIL-13 | Recharger une partie où un villageois est bloqué ou pris dans un mur | Il repart | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |
