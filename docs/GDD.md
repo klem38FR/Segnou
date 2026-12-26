@@ -731,7 +731,7 @@ Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion 
 Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers la prochaine étape (y compris le matériau manquant le plus proche pendant la première quête). Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie.
 
 
-Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis dix-sept cases. Les deux clics montrent les armes équipées. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range.
+Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis dix-sept cases. Les deux clics montrent les armes équipées. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Dans la fiche d'un objet ou d'une compétence, les cases sont montrées sur un clavier dessiné, qui suit les réglages de Menu, Touches : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
 
 Roulade : 0,4 s, environ 4 m, 16 d'endurance, aucun dégât reçu pendant la roulade, 0,45 s de repos ensuite. Elle suit le déplacement, ou le curseur à l'arrêt.
 

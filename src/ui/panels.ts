@@ -1,4 +1,4 @@
-import { BAR_SLOTS, GROUPS, actionLabel, bindOf, codeName, keyName, rebind, resetBinds, slotKey, slotOfAction, tokensOf, unbind, withKeys } from './touches';
+import { BAR_SLOTS, GROUPS, KEYBOARD, actionLabel, actionOfCode, bindOf, codeName, keyName, rebind, resetBinds, slotKey, slotOfAction, tokensOf, unbind, withKeys } from './touches';
 import { RARITY } from '../core/rarity';
 import { ACTS } from '../data/story';
 import type { AttrKey, BuildCat, BuildDef, EquipSlot, ItemStack, ModKey, PanelId, ProfId, QuestDef, SkillDef, SpecId, StationId, TreeId, WeaponFam } from '../core/types';
@@ -81,8 +81,21 @@ export class Panels {
     if (k === 'inv') return p.inv[+i] ?? null; if (k === 'eq') return p.equip[i as EquipSlot] ?? null; if (k === 'shop') return g.shopStock(this.id)[+i] ?? null;
     if (k === 'box') return g.state.map.structs.find(s => s.sid === this.id)?.items?.[+i] ?? null; if (k === 'bar') { const b = p.bar[+i]; return b?.k === 'objet' ? p.inv.find(s => s?.id === b.id) ?? Object.values(p.equip).find(s => s?.id === b.id) ?? { id: b.id, qty: 0 } : null; } return null;
   }
-  /** Une puce par case de la barre ; celle déjà occupée par autre chose est marquée. */
-  private places(k: 'objet' | 'don', id: string) { const B = this.app.game.state.player.bar, C = this.app.game.content; return `<div class="rang places">${BAR_SLOTS.filter(i => i || k === 'don').map(i => { const b = B[i], me = b?.k === k && b.id === id, n = b && (b.k === 'objet' ? C.items[b.id] : C.skills[b.id])?.name; return `<button class="puce ${me ? 'sel' : b ? 'pris' : ''}" data-a="placer" data-k="${k}" data-id="${esc(id)}" data-i="${i}" title="${n ? esc(n) : 'Case libre'}">${esc(slotKey(i))}</button>`; }).join('')}</div>`; }
+  /** Les cases de la barre sur un clavier dessiné ; les touches des autres commandes sont grisées. Les cases réglées ailleurs (souris, pavé, sans touche) suivent dessous. */
+  private places(k: 'objet' | 'don', id: string) {
+    const { bar: B } = this.app.game.state.player, C = this.app.game.content, shown = new Set<number>();
+    const place = (i: number, label: string, cls: string, style = '') => {
+      const b = B[i], me = b?.k === k && b.id === id, o = b && (b.k === 'objet' ? C.items[b.id] : C.skills[b.id]), t = `${label} : ${me ? 'placé ici, cliquer pour retirer' : o ? o.name : 'case libre'}`;
+      return `<button class="${cls} ${me ? 'sel' : b ? 'pris' : ''}" ${style} data-a="placer" data-k="${k}" data-id="${esc(id)}" data-i="${i}" aria-pressed="${me}" aria-label="${esc(t)}" title="${esc(t)}"><kbd>${esc(label)}</kbd>${o ? img(o.icon) : ''}</button>`;
+    };
+    const keys = KEYBOARD.map(r => `<div>${r.map(([c, w]) => {
+      const a = actionOfCode(c), i = a === 'main2' && k === 'don' ? 0 : a ? slotOfAction(a) || -1 : -1, label = codeName(c, true), style = `style="--l:${w}"`;
+      if (i >= 0) { shown.add(i); return place(i, label, 'touche', style); }
+      return `<span class="touche ${a ? 'grise' : 'nue'}" ${style} title="${esc(a ? `${label} : ${actionLabel(a)}` : `${label} : aucune commande`)}"><kbd>${esc(label)}</kbd></span>`;
+    }).join('')}</div>`).join('');
+    const rest = BAR_SLOTS.filter(i => (i || k === 'don') && !shown.has(i));
+    return `<div class="clavier">${keys}</div>${rest.length ? `<div class="rang places">${rest.map(i => place(i, slotKey(i), 'puce')).join('')}</div>` : ''}<p class="sous">En gris : touches déjà prises par une autre commande.</p>`;
+  }
   private gauge() { const p = this.app.game.state.player; return bar(p.weight, p.derived.carry, p.weight > p.derived.carry ? 'charge trop' : 'charge', `Charge ${n1(p.weight)} / ${n0(p.derived.carry)}`); }
 
   private inventaire(): string {
