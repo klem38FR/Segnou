@@ -13,8 +13,7 @@ import type { ItemStack } from '../core/types';
 export const stationRange = (tier = 1) => Math.min(WORK_RADIUS, 4 + 2 * tier); // un meilleur atelier rayonne plus loin
 const serves = (g: Sim, s: StructState, st: StationId) => { const d = g.content.builds[s.def]; return d?.station === st || (st === 'feu' && d?.station === 'cuisine'); };
 function stationsOf(g: Sim): StructState[] {
-  if (g.state.map !== g.state.world) return [];
-  return g.state.world.structs.filter(s => { const d = g.content.builds[s.def]; return d?.station && g.distStruct(s) <= stationRange(d.stationTier); });
+  return g.state.map.structs.filter(s => { const d = g.content.builds[s.def]; return d?.station && g.distStruct(s) <= stationRange(d.stationTier); });
 }
 /** Ateliers à portée qui servent ce type de recette. */
 export const stationsFor = (g: Sim, st: StationId) => stationsOf(g).filter(s => serves(g, s, st));
@@ -74,12 +73,12 @@ function tickQueue(g: Sim, q: CraftJob[], dt: number, st: StructState | null) {
     dt -= need; j.t = 0; j.qty--; if (j.qty <= 0) q.shift(); finish(g, r, st, j.grade);
   }
 }
-/** Un atelier ne travaille que si le joueur est à 10 tuiles ou moins ; sinon sa file attend, telle quelle. */
-export const stationActive = (g: Sim, s: StructState) => g.state.map === g.state.world && g.distStruct(s) <= WORK_RADIUS;
-export function updateCraft(g: Sim, dt: number) { tickQueue(g, g.state.handCraft, dt, null); for (const s of g.state.world.structs) if (s.queue?.length && stationActive(g, s)) tickQueue(g, s.queue, dt, s); }
+/** Atelier de la carte où l'on se trouve. Il ne travaille que si le joueur est à 10 tuiles ou moins ; sinon sa file attend, telle quelle. */
+export const stationActive = (g: Sim, s: StructState) => g.distStruct(s) <= WORK_RADIUS;
+export function updateCraft(g: Sim, dt: number) { tickQueue(g, g.state.handCraft, dt, null); for (const s of g.state.map.structs) if (s.queue?.length && stationActive(g, s)) tickQueue(g, s.queue, dt, s); }
 /** Zone d'un atelier : les tuiles à portée et les rangements qui comptent comme le sac. */
 export function workArea(g: Sim, sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null {
-  const s = g.state.world.structs.find(s => s.sid === sid), d = s && g.content.builds[s.def]; if (!s || !d?.station) return null; const R = WORK_RADIUS, tiles: { x: number; y: number }[] = [];
+  const s = g.state.map.structs.find(s => s.sid === sid), d = s && g.content.builds[s.def]; if (!s || !d?.station) return null; const R = WORK_RADIUS, tiles: { x: number; y: number }[] = [];
   for (let y = s.y - R - 1; y <= s.y + d.h + R; y++) for (let x = s.x - R - 1; x <= s.x + d.w + R; x++) if (rectGap(s.x, s.y, d.w, d.h, x, y, 1, 1) <= R) tiles.push({ x, y });
   return { tiles, chests: chestsOf(g, s).map(c => c.sid) };
 }

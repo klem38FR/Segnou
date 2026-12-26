@@ -4,7 +4,7 @@ import { wellSprite } from './props';
 import { Ctx, DYE, INK, TAU, blob, box, clipped, ell, flame, hash, ink, limb, ln, mix, poly, shade } from './util';
 
 /** Hauteur au-dessus de l'emprise (tuiles) à réserver au cache. */
-export const STRUCT_UP: Partial<Record<StructSprite, number>> = { house: 1.6, longhouse: 1.7, manor: 2.6, tower: 3, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, hunterlodge: 1.3, market: 1.3, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 0.9, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
+export const STRUCT_UP: Partial<Record<StructSprite, number>> = { house: 1.6, longhouse: 1.7, logis: 2.1, manor: 2.6, tower: 3, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, hunterlodge: 1.3, market: 1.3, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 0.9, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
 export const FLAT = new Set<StructSprite>(['floor_wood', 'floor_stone', 'farmplot', 'spikes', 'bedroll']);
 export const WALLISH = new Set<StructSprite>(['wall_wood', 'wall_stone', 'door_wood', 'door_stone', 'palisade', 'gate']);
 export interface StructOpts { open?: boolean; mask?: number /* voisins N1 E2 S4 W8 */; season?: SeasonId; seed?: number; watered?: boolean }
@@ -73,6 +73,10 @@ export function drawStruct(c: Ctx, s: StructSprite, w: number, h: number, o: Str
     case 'well': c.save(); c.translate(w / 2, h - 0.12); const k = Math.min(1.6, Math.max(1, w * 0.92)); c.scale(k, k); wellSprite(c); c.restore(); return;
     case 'house': building(c, w, h, { wallH: 0.95, roof: DYE.chaume, kind: 'chaume', snow, sd, chim: true }); return;
     case 'longhouse': building(c, w, h, { wallH: 1.0, roof: '#a7803f', kind: 'chaume', snow, sd, chim: true, horns: true }); return;
+    case 'logis': { // pierre et tuile, lanterne et clé peinte : la porte d'une seule personne
+      building(c, w, h, { wallH: 1.2, roof: DYE.tuile, kind: 'tuile', stone: true, snow, sd, chim: true, rise: 0.5 }); const x = w / 2, y = h - 1.02; poly(c, [x - 0.62, y, x, y - 0.5, x + 0.62, y, x + 0.5, y + 0.07, x, y - 0.3, x - 0.5, y + 0.07], snow ? '#e2e8ea' : shade(DYE.tuile, -0.12), 1);
+      for (const s of [-1, 1]) limb(c, [x + s * 0.5, h - 0.04, x + s * 0.5, y + 0.02], 0.08, OAK); box(c, x + 0.68, h - 0.86, 0.17, 0.24, '#ffd98a', 0.9, 0.04); box(c, x + 0.66, h - 0.92, 0.21, 0.07, '#4a4a50', 0.7, 0.02);
+      box(c, x - 1.02, h - 0.92, 0.32, 0.4, '#355f73', 0.9, 0.04); ell(c, x - 0.86, h - 0.8, 0.06, 0.06, DYE.laiton, 0.6); ln(c, [x - 0.86, h - 0.75, x - 0.86, h - 0.58], 0.035, DYE.laiton); return; }
     case 'manor': { building(c, w, h, { wallH: 1.45, roof: DYE.ardoise, kind: 'ardoise', stone: true, snow, sd, chim: true, rise: 0.75 }); const tw = Math.min(1.25, w * 0.3); masonry(c, w - tw, h - 2.55, tw, 2.52, shade(STONE, 0.08), 21, 0.22); windowAt(c, w - tw / 2, h - 1.85, 0.26); windowAt(c, w - tw / 2, h - 0.95, 0.26); poly(c, [w - tw - 0.12, h - 2.5, w + 0.12, h - 2.5, w - tw / 2, h - 3.7], snow ? '#e2e8ea' : DYE.ardoise); for (let i = 1; i < 5; i++) ln(c, [w - tw - 0.12 + i * tw * 0.11, h - 2.5 - i * 0.22, w + 0.12 - i * tw * 0.11, h - 2.5 - i * 0.22], 0.025, shade(DYE.ardoise, -0.35)); poly(c, [w * 0.24, h - 1.33, w * 0.24 + 0.34, h - 1.33, w * 0.24 + 0.34, h - 0.72, w * 0.24 + 0.17, h - 0.86, w * 0.24, h - 0.72], DYE.garance); ell(c, w * 0.24 + 0.17, h - 1.1, 0.08, 0.08, DYE.laiton, 0.7); return; }
     case 'barn': building(c, w, h, { wallH: 0.95, roof: '#8f6a48', kind: 'planche', plank: '#8d4a34', snow, sd, big: true }); return;
     case 'henhouse': shadowBox(c, w, h); building(c, w, h, { wallH: 0.6, roof: DYE.chaume, kind: 'chaume', plank: '#a37a50', snow, sd, tiny: true }); return;
@@ -125,7 +129,7 @@ export function drawStructAnim(c: Ctx, s: StructSprite, w: number, h: number, t:
 function glow(c: Ctx, x: number, y: number, t: number, h: number) { flame(c, x, y, h, t, ['#d9532b', '#f0a03a', '#ffe9a0']); flame(c, x - 0.1, y, h * 0.7, t + 2); flame(c, x + 0.11, y, h * 0.65, t + 4); }
 /** Source de fumée (sommet de cheminée), en coordonnées locales. */
 export function smokeAt(s: StructSprite, w: number, h: number): [number, number] | null {
-  if (s === 'house' || s === 'longhouse') { const top = Math.min(-0.45, h - 0.95 - 1.15); return [w * 0.72 + 0.16, top - 0.35]; }
+  if (s === 'logis') return [w * 0.72 + 0.16, Math.min(-0.45, h - 2.35) - 0.55]; if (s === 'house' || s === 'longhouse') { const top = Math.min(-0.45, h - 0.95 - 1.15); return [w * 0.72 + 0.16, top - 0.35]; }
   if (s === 'forge') return [w * 0.36, h - 2.1]; if (s === 'furnace') return [w / 2, h - 1.55]; if (s === 'campfire') return [w / 2, h - 0.9]; if (s === 'manor') return [w * 0.72 + 0.16, Math.min(-0.45, h - 2.6) - 0.6]; return null;
 }
 /** Culture : plants répartis sur la parcelle. */
@@ -138,4 +142,4 @@ export function drawCrop(c: Ctx, w: number, h: number, g: number, col: string, t
     if (g > 0.6) { const r = 0.045 + (g - 0.6) * 0.11; ell(c, x + s, y - k, r, r * 1.25, col, 0.75); if (g > 0.95) ell(c, x + s - r * 0.3, y - k - r * 0.4, r * 0.35, r * 0.4, shade(col, 0.5), 0); }
   }
 }
-export const ALL_STRUCTS: StructSprite[] = ['campfire', 'workbench', 'furnace', 'forge', 'tannery', 'loom', 'kitchen', 'alembic', 'mill', 'floor_wood', 'floor_stone', 'wall_wood', 'wall_stone', 'door_wood', 'door_stone', 'palisade', 'gate', 'chest', 'bigchest', 'bed', 'bedroll', 'torchpost', 'farmplot', 'well', 'house', 'longhouse', 'manor', 'woodcutter', 'quarry', 'hunterlodge', 'barn', 'tower', 'spikes', 'banner', 'market', 'table', 'chair', 'henhouse', 'raincollector'];
+export const ALL_STRUCTS: StructSprite[] = ['campfire', 'workbench', 'furnace', 'forge', 'tannery', 'loom', 'kitchen', 'alembic', 'mill', 'floor_wood', 'floor_stone', 'wall_wood', 'wall_stone', 'door_wood', 'door_stone', 'palisade', 'gate', 'chest', 'bigchest', 'bed', 'bedroll', 'torchpost', 'farmplot', 'well', 'house', 'longhouse', 'logis', 'manor', 'woodcutter', 'quarry', 'hunterlodge', 'barn', 'tower', 'spikes', 'banner', 'market', 'table', 'chair', 'henhouse', 'raincollector'];

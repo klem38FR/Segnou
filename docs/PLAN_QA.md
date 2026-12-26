@@ -156,6 +156,8 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 |---|---|---|---|---|
 | MON-01 | Créer deux mondes de même graine, puis de graines différentes | Tuiles identiques, puis différentes | A | P1 |
 | MON-02 | Sur au moins 50 graines, chercher un chemin du départ vers chaque lieu | Tous accessibles, départ praticable et ressources de base proches | A | P1 |
+| MON-05 | Régénérer un monde d'avant la version 2 du placement | Terrain et lieux identiques | A | P1 |
+| MON-06 | Comparer les villages sur 14 graines, lire les directions des quêtes | Direction variable, ordre des distances gardé, textes justes | A | P1 |
 | MON-03 | Explorer et ouvrir la carte | Zones et lieux découverts, conservés après rechargement | A+M | P2 |
 | MON-04 | Voyager par un PNJ `travel` | Destination correcte, or débité, refus sans fonds | A | P2 |
 
@@ -207,6 +209,11 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | SAV-03 | Sauvegarder en plein combat, file d'artisanat, quête, amélioration et culture en cours | Reprise sans perte ni doublon ; nouveaux identifiants sans collision | A | P1 |
 | SAV-04 | JSON vide, tronqué ou de version inconnue | Erreur maîtrisée, sauvegarde existante non écrasée | A+M | P1 |
 | SAV-05 | Fermer et rouvrir le navigateur, depuis `file://`, dans deux navigateurs | Partie retrouvée, ou échec clairement annoncé | M | P1 |
+| SAV-07 | Reprendre une partie de la version 6, dehors puis sous terre | Rien de perdu, Logis offert, anciennes clés intactes | A | P1 |
+| SAV-08 | Emmener un personnage dans un autre monde, puis revenir | Sac et niveaux suivent, chaque monde retrouve son état, histoire jamais bloquée | A | P1 |
+| SAV-09 | Deux personnages dans un même monde | Quêtes, position et Logis séparés, constructions communes | A | P1 |
+| LOG-01 | Bâtir, ranger, cultiver, dormir dans le Logis, puis changer de monde | Même contenu partout, cultures sans recul ni bond | A | P1 |
+| LOG-02 | Perdre le Logis, le rebâtir | Contenu gardé, inaccessible entre-temps | A | P1 |
 | SAV-06 | Partie longue, stockage plein ou interdit | Message, la partie continue | M | P2 |
 
 ### Interface, rendu et son

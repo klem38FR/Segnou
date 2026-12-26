@@ -57,6 +57,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 #ecran{position:fixed;inset:0;z-index:8;overflow:auto}#decor{position:fixed;inset:0;width:100%;height:100%}.titre{position:relative;padding:9vh 6vw;max-width:640px;color:#fff6e2}.titre h1{font-size:clamp(84px,17vw,180px);line-height:.8;color:#fff3d6;text-shadow:0 4px 0 #6d2618,0 10px 30px #0006}.titre>p{font-size:21px;margin:26px 0 24px;max-width:24em;text-shadow:0 1px 6px #0009;font-weight:500}.choix{display:grid;gap:8px;width:min(330px,100%)}.choix button{min-height:48px;font-size:18px;text-align:left}.choix button:not(.fort){background:#26201be0}#zone-imp{margin-top:10px;display:grid;gap:8px;width:min(420px,100%)}
 .creation{position:relative;width:min(680px,calc(100% - 20px));max-height:calc(100vh - 20px);overflow:auto;margin:10px auto;background:#26201bf5;border:3px solid var(--cadre);border-radius:5px;padding:16px 20px;display:grid;gap:11px}.creation h2{font-size:38px}.fiche{display:flex;gap:16px;align-items:center}#perso{width:150px;height:150px;flex:none;background:var(--bois2);border-radius:4px}.attrs{display:flex;flex-wrap:wrap;gap:2px 16px;margin:7px 0}.attrs b{margin-left:6px;color:var(--ocre)}.ligne{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.ligne>:first-child{width:130px;color:var(--gris)}.ligne input{flex:1}.nuance{width:40px;padding:0;border-width:3px}.nuance.sel{border-color:var(--lin);outline:2px solid var(--garance)}.creation footer{display:flex;justify-content:space-between;position:sticky;bottom:-16px;padding:10px 0;background:#26201b}.creation footer .fort{min-width:180px}
 .recit{min-height:100%;display:grid;align-content:center;justify-items:center;gap:26px;background:#14110ee6;padding:24px;text-align:center}.recit p{max-width:34em;font-size:21px;line-height:1.55}.recit h2{font-size:64px;color:var(--ocre)}.mort{background:#2c0d08e0}.mort h2{color:#ef8a70}
+.choix small{display:block;font-size:15px;opacity:.85;font-weight:400}#err-imp button{margin:4px 0 0 4px}.emplacements{width:min(980px,calc(100% - 20px))}.deux{display:grid;grid-template-columns:1fr 1fr;gap:20px}.deux section{display:grid;gap:8px;align-content:start}.deux h3 small{color:var(--gris)}.deux ul{display:grid;gap:7px}.deux li{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:flex-end;background:var(--bois2);border:2px solid transparent;border-radius:4px;padding:6px}.deux li.sel{border-color:var(--ocre)}.deux li>button:first-child{flex:1 1 180px;text-align:left;background:none;border-color:transparent;display:grid;gap:2px;min-height:48px}.deux li b{font-size:20px}.deux li span{color:var(--gris);font-size:15px;font-weight:400}.discret{background:none;border-color:transparent;color:var(--gris);font-size:15px;min-height:34px;text-decoration:underline}.danger{background:var(--garance);color:#fff6e2}.emplacements footer{gap:8px;flex-wrap:wrap}@media(max-width:640px){.deux{grid-template-columns:1fr}}
 /* Tactile et petits écrans */
 #tactile{display:none}.tactile #tactile{display:block}.tactile #hud #tactile *{pointer-events:auto}#manche{position:absolute;left:16px;bottom:150px;width:120px;height:120px;border-radius:50%;background:#26201b99;border:2px solid var(--cadre);touch-action:none}#manche i{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:var(--ocre)}.tb{position:absolute;right:12px;bottom:150px;display:grid;grid-template-columns:repeat(2,72px);gap:6px}.tb button{padding:0;min-height:46px;touch-action:none;background:#26201bd9}.tb .gros{grid-column:1/3;min-height:62px;background:var(--garance)}.tactile #messages{bottom:290px}.tactile #nav kbd,.tactile .slot kbd{display:none}
 .amelios{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:7px}.def:has(>.amelios){gap:7px;padding-top:10px}.amelio{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:0 9px;min-height:46px;padding:3px 10px 5px 6px;text-align:left;background:var(--bois2);border:2px solid transparent;overflow:hidden}.amelio:hover{background:var(--bois3)}.amelio .ic{width:38px;height:38px;grid-row:1/3;opacity:.5}.amelio:is(.on,.dispo) .ic{opacity:1}.amelio span{line-height:1.15;grid-row:1/3}.amelio b{font-size:15px;color:var(--gris);grid-column:3}.amelio.on b{color:var(--lin)}.amelio em{grid-column:3;font-style:normal;font-size:13px;color:var(--ocre);line-height:1}.amelio>i{position:absolute;left:0;bottom:0;height:4px;background:var(--ocre)}.amelio.sel{border-color:var(--ocre);background:var(--bois3)}.dons-a i{display:block;font-style:normal;font-size:13px;color:var(--gris);line-height:1.1}.lire>div>.dons-a{column-span:all;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.dons-a button{min-height:42px}.dons-a .ic{width:30px;height:30px}.raz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.raz span{font-weight:700}.fenetre>header .raz .fort{background:var(--garance)}
@@ -617,7 +618,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   ];
 
   // src/data/weapons.ts
-  var mel = (range, arc2, mult, status, knockback = 0.3) => ({ type: "melee", range, arc: arc2, mult, multPerRank: 0, dmgType: "physique", knockback, status });
+  var mel = (range2, arc2, mult, status, knockback = 0.3) => ({ type: "melee", range: range2, arc: arc2, mult, multPerRank: 0, dmgType: "physique", knockback, status });
   var st = (id, chance, duration, dps) => ({ id, chance, duration, ...dps ? { dps } : {} });
   var F = (id, name, shape, metal, color, stat, start3, traits, desc, every, sname, effect, secondary) => ({ id, name, shape, metal, color, stat, start: start3, traits, desc, special: { every, name: sname, effect }, ...secondary ? { secondary } : {} });
   var LIST = [
@@ -1963,6 +1964,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     B("lit", "Lit", "habitat", "bed", 1, 2, "planche:8 toile:2 fibre:8", 120, 3, 14, "On s'y lève moins cassé que la veille.", { beds: 1, ic: ["cloth", "#b5564a"] }),
     B("chaumiere", "Chaumière", "habitat", "house", 4, 3, "bois:24 planche:16 roseau:20 pierre:12", 700, 10, 60, "Deux couchages pour des villageois. Le toit fume, c'est normal.", { beds: 2, reqRank: 1, light: 3, ic: ["wall", "#c2a569"] }),
     B("maison_longue", "Maison longue", "habitat", "longhouse", 6, 4, "bois:40 planche:40 pierre:40 clous:30 roseau:30", 1300, 22, 120, "Cinq couchages, une grande table, des disputes de famille.", { beds: 5, reqRank: 2, light: 4, ic: ["wall", "#8a6238"] }),
+    B("logis", "Logis", "habitat", "logis", 6, 4, "bois:30 planche:24 pierre:30 corde:4", 1e3, 12, 80, "Ta porte à toi. Derrière, une grande maison vide et son jardin clos, les mêmes dans tous tes mondes. Un seul par monde. S'il tombe, rien n'est perdu : rebâtis-le.", { home: true, reqLevel: 3, light: 4, ic: ["wall", "#b3563a"] }),
     B("manoir", "Manoir", "habitat", "manor", 7, 5, "pierre:160 bois_dur:20 brique:60 clous:60 etoffe:4 lingot_acier:8", 3500, 70, 400, "Des fenêtres. Des vraies. Quatre couchages et une place pour ton nom.", { beds: 4, reqRank: 4, light: 6, heat: 10, ic: ["wall", "#b3563a"] }),
     // ----- Production -----
     B("champ", "Parcelle", "production", "farmplot", 2, 2, "branche:4 pierre:2", 60, 1, 6, "Une graine, de l'eau chaque jour, et de la patience.", { solid: false, farm: true, ic: ["wheat", "#d9b44a"] }),
@@ -2060,10 +2062,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var M2 = (r, c, of, id, name, sh, mod, desc, x = {}) => add("modif", r, c, id, name, sh, x.maxRank ?? 6, desc, { of, mod, requires: [of], ...x });
   var U = (r, c, id, name, sh, reserve, mods, desc, x = {}) => add("aura", r, c, id, name, sh, x.maxRank ?? 6, desc, { reserve, mods, cooldown: 1, ...x });
   var D2 = (r, c, id, name, sh, on, chance, chancePerRank, cooldown, effect, desc, x = {}) => add("declenche", r, c, id, name, sh, x.maxRank ?? 6, desc, { proc: { on, chance, chancePerRank }, cooldown, effect, ...x });
-  var mel2 = (range, arc2, mult, multPerRank, o = {}) => ({ type: "melee", range, arc: arc2, mult, multPerRank, dmgType: "physique", ...o });
-  var tir = (dmgType, count, spread, speed, range, mult, multPerRank, o = {}) => ({ type: "projectile", count, spread, speed, range, mult, multPerRank, dmgType, ...o });
+  var mel2 = (range2, arc2, mult, multPerRank, o = {}) => ({ type: "melee", range: range2, arc: arc2, mult, multPerRank, dmgType: "physique", ...o });
+  var tir = (dmgType, count, spread, speed, range2, mult, multPerRank, o = {}) => ({ type: "projectile", count, spread, speed, range: range2, mult, multPerRank, dmgType, ...o });
   var soi = (dmgType, radius, mult, multPerRank, o = {}) => ({ type: "aoe", at: "self", range: 0, radius, mult, multPerRank, dmgType, ...o });
-  var zone2 = (dmgType, radius, range, mult, multPerRank, o = {}) => ({ type: "aoe", at: "cursor", radius, range, mult, multPerRank, dmgType, ...o });
+  var zone2 = (dmgType, radius, range2, mult, multPerRank, o = {}) => ({ type: "aoe", at: "cursor", radius, range: range2, mult, multPerRank, dmgType, ...o });
   var buff2 = (name, duration, mods, modsPerRank) => ({ type: "buff", name, duration, mods, modsPerRank });
   var bond = (distance, mult, multPerRank, dmgType = "physique", status) => ({ type: "dash", distance, mult, multPerRank, dmgType, status });
   var st2 = (id, chance, duration, dps) => ({ id, chance, duration, ...dps ? { dps } : {} });
@@ -2351,7 +2353,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   };
 
   // src/data/enemies.ts
-  var E = (id, name, sprite, ai, family, level, hp, dmg, armor, speed, range, interval, aggro, xp, gold, gearChance, loot, x = {}) => ({ id, name, sprite, ai, level, hp, dmg, armor: armor * 4, speed, range, interval, aggro, xp, gold, loot: drops(loot), gearChance, family, ...x });
+  var E = (id, name, sprite, ai, family, level, hp, dmg, armor, speed, range2, interval, aggro, xp, gold, gearChance, loot, x = {}) => ({ id, name, sprite, ai, level, hp, dmg, armor: armor * 4, speed, range: range2, interval, aggro, xp, gold, loot: drops(loot), gearChance, family, ...x });
   var enemies = byId([
     // ----- Faune -----
     E("lapin", "Lapin", "rabbit", "fuyard", "gibier", 1, 6, [0, 0], 0, 4.6, 0.5, 1, 5, 3, [0, 0], 0, "viande_crue:1 peau:1@60"),
@@ -3084,7 +3086,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       giver: "mahaut",
       intro: "Tu as marché trois nuits pour ne plus appartenir à personne. Le roulier qui t'a déposé ici n'a dit que deux choses : « Fais d'abord un feu. Ensuite, va voir Mahaut, au Gué-Perdu. » Ramasse des branches, des cailloux et des orties, et fabrique de quoi tenir jusqu'à demain.",
       progress: "Les buissons donnent branches et fibres, les cailloux se ramassent à la main. Fabrique tes outils (O), puis construis (B).",
-      outro: "Le feu prend. C'est peu de chose, une fumée. Mais de loin, une fumée dit que quelqu'un habite là. Reste la seconde moitié du conseil : Mahaut, au Gué-Perdu, vers l'est.",
+      outro: "Le feu prend. C'est peu de chose, une fumée. Mais de loin, une fumée dit que quelqu'un habite là. Reste la seconde moitié du conseil : Mahaut, au Gué-Perdu, {vers:gue}.",
       objectives: [craft2("hache_pierre", 1, "Fabriquer une hache de pierre (panneau Artisanat, touche O)"), craft2("pioche_pierre", 1, "Fabriquer une pioche de pierre"), build2("feu_camp", 1, "Construire un feu de camp (panneau Construction, touche B)"), build2("paillasse", 1, "Construire une paillasse pour dormir")],
       rewards: { xp: 60, gold: 10, items: costs("torche:2 bandage:2") }
     },
@@ -3094,10 +3096,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       kind: "principale",
       giver: "mahaut",
       requires: ["q01"],
-      intro: "Une autre fumée monte à l'est, droite et régulière. Ce doit être le Gué-Perdu, le comptoir dont parlait le roulier. « Demande Mahaut, l'intendante. Elle inscrit ceux qui restent, et elle a toujours une arme de trop pour eux. » Un couteau ne te gardera pas longtemps en vie : va te présenter.",
-      progress: "Suis le chemin vers l'est jusqu'au Gué-Perdu et demande Mahaut. La carte (M) garde les lieux connus.",
+      intro: "Une autre fumée monte {au:gue}, droite et régulière. Ce doit être le Gué-Perdu, le comptoir dont parlait le roulier. « Demande Mahaut, l'intendante. Elle inscrit ceux qui restent, et elle a toujours une arme de trop pour eux. » Un couteau ne te gardera pas longtemps en vie : va te présenter.",
+      progress: "Suis le chemin {vers:gue} jusqu'au Gué-Perdu et demande Mahaut. La carte (M) garde les lieux connus.",
       outro: "C'était toi, la fumée ? Je t'avais donné deux nuits. Je me suis trompée, ça m'arrive une fois l'an. Mahaut, intendante. Je tiens ce comptoir, ou bien c'est lui qui me tient. Bon. On ne reste pas dans ce pays avec un couteau à pain. J'ai là un râtelier plein, et des gens qui ne reviendront pas chercher leurs affaires. Dis-moi laquelle te va à la main, je te la donne.",
-      objectives: [visit2("gue", "Trouver le comptoir du Gué-Perdu, à l'est"), talk2("mahaut", "Te présenter à Mahaut, l'intendante")],
+      objectives: [visit2("gue", "Trouver le comptoir du Gué-Perdu, {au:gue}"), talk2("mahaut", "Te présenter à Mahaut, l'intendante")],
       rewards: { xp: 50, gold: 15, items: costs("pain:2 graine_navet:4"), rep: 5 }
     },
     {
@@ -3119,8 +3121,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       giver: "mahaut",
       requires: ["q03"],
       reqLevel: 2,
-      intro: "Au sud, il y a une balme, une grotte si tu préfères. Les renards en sont partis. Quand les renards quittent un logement gratuit, c'est que le nouveau locataire est pire. Va voir. Prends une torche et une sortie de secours.",
-      progress: "La balme est au sud d'ici. Si ça grogne grave, c'est elle.",
+      intro: "{Au:balme_renards:gue}, il y a une balme, une grotte si tu préfères. Les renards en sont partis. Quand les renards quittent un logement gratuit, c'est que le nouveau locataire est pire. Va voir. Prends une torche et une sortie de secours.",
+      progress: "La balme est {au:balme_renards:gue} d'ici. Si ça grogne grave, c'est elle.",
       outro: "Vieille-Griffe ! Elle rôdait déjà quand j'étais gamine. Regarde quand même ceci : un collier, sous la fourrure. Un cerf et une tour. Les armes de Malebalme. Qui met un collier à une ourse ?",
       objectives: [visit2("balme_renards", "Trouver la Balme aux Renards"), boss2("vieille_griffe", "Vaincre Vieille-Griffe")],
       rewards: { xp: 230, gold: 50, items: costs("potion_soin:2 lingot_cuivre:4"), rep: 10 }
@@ -3133,8 +3135,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       turnIn: "ysolde",
       requires: ["q04"],
       reqLevel: 3,
-      intro: "Ce collier me dépasse. Va le montrer à Tisseranges, à l'ouest. Dame Ysolde y tient les archives. Mais on n'y reçoit pas les vagabonds : agrandis ton foyer, fais-toi reconnaître tenancier depuis le panneau du domaine. Et coiffe-toi.",
-      progress: "Il te faut le rang de Tenancier (panneau Domaine, touche L). Ensuite, plein ouest.",
+      intro: "Ce collier me dépasse. Va le montrer à Tisseranges, {au:tisseranges:gue}. Dame Ysolde y tient les archives. Mais on n'y reçoit pas les vagabonds : agrandis ton foyer, fais-toi reconnaître tenancier depuis le panneau du domaine. Et coiffe-toi.",
+      progress: "Il te faut le rang de Tenancier (panneau Domaine, touche L). Ensuite, {plein:tisseranges:gue}.",
       outro: "Le cerf et la tour, dites-vous ? Sur une ourse ? Asseyez-vous. Non, pas ce fauteuil, il est historique. Depuis trente ans, nous rangeons Malebalme dans les affaires classées. Je crains qu'elle ne se soit déclassée seule.",
       objectives: [rank2(1, "Atteindre le rang de Tenancier"), visit2("tisseranges", "Se rendre à Tisseranges"), talk2("ysolde", "Parler à Dame Ysolde")],
       rewards: { xp: 280, gold: 70, items: costs("toile:4"), rep: 10 }
@@ -3147,7 +3149,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       requires: ["q05"],
       reqLevel: 4,
       intro: "La Mine Sourde appartenait à Malebalme. Elle a fermé la semaine même où Sire Guigard s'est enfermé. Officiellement, un éboulement. Rapportez-moi le registre. Les pierres mentent peu, les comptables davantage, mais toujours par écrit.",
-      progress: "La mine est au nord de la plaine. Le registre doit se trouver au fond, chez le contremaître. S'il refuse, insistez.",
+      progress: "La mine est {au:mine_sourde:tisseranges} d'ici. Le registre doit se trouver au fond, chez le contremaître. S'il refuse, insistez.",
       outro: "Voyons... Solde versée la semaine dernière. Signée Guigard. L'encre est fraîche. Et les noms de l'équipe... ce sont ceux des morts du premier jour. Il les paie encore. Cet homme ne veut rien laisser partir, pas même ses mineurs.",
       objectives: [boss2("contremaitre", "Vaincre le Contremaître de la Mine Sourde"), collect2("registre_mine", 1, "Rapporter le registre")],
       rewards: { xp: 750, gold: 120, items: costs("lingot_fer:6"), recipe: "lingot_acier", rep: 12 }
@@ -3161,7 +3163,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       requires: ["q06"],
       reqLevel: 7,
       intro: "Qui tient le sceau de Malebalme peut parler en son nom. Il a été volé par Gaspard Main-Courte, qui lève des taxes avec. Reprenez-le. Puis montez au Col-Transi : une vieille servante y vit encore. Aldegonde saura dire si ce sceau est le vrai. Couvrez-vous, là-haut le froid a des droits.",
-      progress: "Gaspard se terre au sud-ouest, dans la Balme aux Coupe-Jarrets. Aldegonde habite le Col-Transi, tout au nord-est.",
+      progress: "Gaspard se terre {au:balme_coupejarrets:tisseranges}, dans la Balme aux Coupe-Jarrets. Aldegonde habite le Col-Transi, tout {au:col_transi:tisseranges}.",
       outro: "C'est lui. L'encoche, là, c'est moi. Je l'ai laissé tomber en l'an de la grande crue. Monsieur n'a rien dit, il a seulement soupiré. Donnez-moi une minute, voulez-vous ? ... Bien. Maintenant, parlons de ce qu'il a fait.",
       objectives: [boss2("gaspard", "Vaincre Gaspard Main-Courte"), collect2("sceau_vole", 1, "Reprendre le sceau de Malebalme"), talk2("aldegonde", "Montrer le sceau à Aldegonde, au Col-Transi")],
       rewards: { xp: 1300, gold: 200, items: costs("potion_soin:4"), unique: "ecu_des_communs", rep: 15 }
@@ -3174,7 +3176,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       requires: ["q07"],
       reqLevel: 9,
       intro: "Il a juré de ne jamais quitter sa terre. Un abbé a reçu le serment et en a fait un clou : tant que la charte de Malebalme reste scellée dans la crypte du Prieuré Muet, Monsieur ne peut pas mourir, et la terre ne peut pas changer de main. L'Abbé y est toujours. Il a perdu son visage à force de n'en montrer aucun.",
-      progress: "Le Prieuré Muet est au sud-est. On vous y répondra, et c'est bien le problème.",
+      progress: "Le Prieuré Muet est {au:prieure_muet:col_transi}. On vous y répondra, et c'est bien le problème.",
       outro: "Lisez-moi la dernière ligne, mes yeux sont fatigués. « La terre à qui la tient, la nourrit et la défend. » Rien sur le sang, rien sur le nom. Il l'avait pourtant écrite lui-même, quand il était jeune.",
       objectives: [boss2("abbe_creux", "Vaincre l'Abbé sans visage"), collect2("charte_scellee", 1, "Rapporter la charte de Malebalme")],
       rewards: { xp: 2400, gold: 300, items: costs("potion_soin_forte:2 philtre_chaleur:2"), rep: 15 }
@@ -3187,7 +3189,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       requires: ["q08"],
       reqLevel: 12,
       intro: "La porte de Malebalme est gelée de l'intérieur. Aucun feu n'y peut rien. Mais le Grand Drac, au fond du gouffre, garde un cœur d'eau noire qui commande au froid. Je vous dirais bien d'être prudent. Je préfère vous dire d'être en forme.",
-      progress: "Le Gouffre du Drac s'ouvre au sud, dans les paluds. Prenez de quoi vous réchauffer et de quoi vous venger.",
+      progress: "Le Gouffre du Drac s'ouvre {au:gouffre_drac:col_transi}, dans les paluds. Prenez de quoi vous réchauffer et de quoi vous venger.",
       outro: "Posez-le là. Regardez, la vieille clé dégèle. Trente ans que je la garde dans un seau de glace. Prenez-la. Et si Monsieur vous parle, écoutez-le jusqu'au bout. Ensuite, faites ce qu'il faut.",
       objectives: [boss2("grand_drac", "Vaincre le Grand Drac"), collect2("coeur_drac", 1, "Rapporter le Cœur du Grand Drac"), boss2("drac_borgne", "Passer le Drac borgne, qui garde les étages")],
       rewards: { xp: 3600, gold: 400, items: costs("cle_malebalme:1 lingot_acier:6"), rep: 15 }
@@ -3200,7 +3202,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       requires: ["q09"],
       reqLevel: 14,
       intro: "Il est tout en bas, dans la salle basse, assis. Il tient. C'est tout ce qu'il sait encore faire. Dites-lui que la soupe est froide, que la maison est vide, et qu'il a le droit de partir. S'il ne comprend pas les mots, employez l'autre langage.",
-      progress: "Malebalme est à l'est du col. La clé ouvre. Le reste vous appartient.",
+      progress: "Malebalme est {au:malebalme:col_transi} du col. La clé ouvre. Le reste vous appartient.",
       outro: "Le vent est tombé. Vous entendez ? Moi non plus. Trente ans que j'attendais de ne rien entendre. Tenez, son anneau. Il l'avait fait graver pour celui qui resterait. Je crois qu'il s'est trompé de personne, au début.",
       objectives: [visit2("malebalme", "Entrer dans Malebalme"), boss2("sire_guigard", "Vaincre Sire Guigard le Creux")],
       rewards: { xp: 5e3, gold: 600, unique: "anneau_promesse", rep: 25 }
@@ -3451,6 +3453,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       level: 13,
       ring: 0.74,
       angle: 110,
+      terrain: "marais",
       floors: 3,
       size: 46,
       boss: "grand_drac",
@@ -3545,7 +3548,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     "Les gens d'ici se débrouillent. Ils tissent, ils forgent, ils pêchent, ils se méfient. Ils ne t'attendent pas. C'est déjà mieux que l'endroit d'où tu viens.",
     "Tu n'as ni terre, ni nom, ni toit. Seulement deux mains, un peu d'eau, et l'habitude du travail. Il en a fallu moins pour commencer un village.",
     "Les vieux ont un mot pour celui dont le feu tient quand les autres s'éteignent. Un mot simple, qu'on ne donne plus à personne : Sègnou.",
-    "Un roulier t'a pris dans sa charrette pour la dernière lieue. En te déposant, il a montré l'est du menton : « Fais d'abord un feu, qu'on te voie. Ensuite, va trouver Mahaut, au Gué-Perdu. Elle inscrit ceux qui restent, et elle a toujours une arme de trop pour eux. »",
+    "Un roulier t'a pris dans sa charrette pour la dernière lieue. En te déposant, il a montré {le:gue} du menton : « Fais d'abord un feu, qu'on te voie. Ensuite, va trouver Mahaut, au Gué-Perdu. Elle inscrit ceux qui restent, et elle a toujours une arme de trop pour eux. »",
     "Ramasse du bois. La nuit tombe tôt."
   ];
 
@@ -4327,7 +4330,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var GROUND = { plaine: T.GRASS, foret: T.FOREST, marais: T.MARSH, montagne: T.ROCK, neige: T.SNOW, rive: T.SAND };
   var NATURAL = /* @__PURE__ */ new Set([T.SAND, T.GRASS, T.FOREST, T.MARSH, T.ROCK, T.SNOW]);
   var isNatural = (t2) => NATURAL.has(t2);
-  function generateWorld(c, seed) {
+  var GEN2 = 2;
+  function generateWorld(c, seed, gen = GEN2) {
     const W = WORLD, H = WORLD, N6 = W * H, mid = W / 2;
     const tiles = new Uint8Array(N6), biomes2 = new Uint8Array(N6);
     const elev = fbm(seed + 11, 46), moist = fbm(seed + 77, 40), temp = fbm(seed + 131, 60, 3), fine = fbm(seed + 200, 9, 2);
@@ -4417,6 +4421,28 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const a = angle * Math.PI / 180;
       return { x: Math.round(mid + Math.cos(a) * base * 0.8), y: Math.round(mid + Math.sin(a) * base * 0.8) };
     };
+    const seek2 = (name, ring, near2, far, r, biome) => {
+      if (gen < 2) return null;
+      const h = strSeed("lieu:" + name, seed), base = near2 + Math.max(0, Math.min(1, ring)) * (far - near2);
+      let best2 = null, bs = -1e9;
+      for (let k = 0; k < 28; k++) {
+        const a = hash2(h, k, 1) * Math.PI * 2, dist = base * (0.96 + 0.08 * hash2(h, k, 2)), x = Math.round(mid + Math.cos(a) * dist), y = Math.round(mid + Math.sin(a) * dist);
+        if (x < 12 + r || y < 12 + r || x > W - 13 - r || y > H - 13 - r || !taken.every((t2) => Math.hypot(t2.x - x, t2.y - y) > t2.r + r + 9)) continue;
+        let fit = 0, wet = 0, n3 = 0;
+        for (let j = -r; j <= r; j += 3) for (let i = -r; i <= r; i += 3) {
+          const q = id(x + i, y + j);
+          n3++;
+          if (biome && biomes2[q] === B2(biome)) fit++;
+          if (tiles[q] === T.DEEP || tiles[q] === T.WATER || tiles[q] === T.MOUNTAIN) wet++;
+        }
+        const s = fit / n3 - 0.6 * (wet / n3) + 0.45 * hash2(h, k, 3);
+        if (s > bs) {
+          bs = s;
+          best2 = { x, y };
+        }
+      }
+      return best2;
+    };
     const flatten = (x0, y0, r, biome) => {
       for (let y = -r - 6; y <= r + 6; y++) for (let x = -r - 6; x <= r + 6; x++) {
         const X = x0 + x, Y = y0 + y;
@@ -4434,7 +4460,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const targets = [], guards = [];
     const placeSettlement = (s) => {
       const lh = s.layout.length, lw = Math.max(...s.layout.map((l) => l.length)), r = Math.ceil(Math.hypot(lw, lh) / 2);
-      const p = spot(s.ring, s.angle, 34 + r * 0.6, 122 - r * 0.5, r);
+      const p = seek2(s.id, s.ring, 34 + r * 0.6, 122 - r * 0.5, r, s.biome) ?? spot(s.ring, s.angle, 34 + r * 0.6, 122 - r * 0.5, r);
       taken.push({ ...p, r });
       flatten(p.x, p.y, r, s.biome);
       const x0 = p.x - (lw >> 1), y0 = p.y - (lh >> 1);
@@ -4515,7 +4541,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       map.places.push({ id: s.id, name: s.name, kind: s.kind, x: (ci >= 0 ? ci % W : p.x) + 0.5, y: (ci >= 0 ? Math.floor(ci / W) : p.y) + 0.5, r: Math.max(lw, lh) / 2, known: false });
     };
     const placeDungeon = (d) => {
-      const p = spot(d.ring, d.angle, 24, 124, 8);
+      const p = seek2(d.id, d.ring, 24, 124, 8, null) ?? spot(d.ring, d.angle, 24, 124, 8);
       taken.push({ ...p, r: 8 });
       flatten(p.x, p.y, 7, null);
       for (let y = -7; y <= 4; y++) for (let x = -6; x <= 6; x++) {
@@ -4532,7 +4558,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       for (const x of [-4, 4]) map.decor.push({ kind: d.theme === "abbaye" ? "grave" : "statue", x: p.x + x + 0.5, y: p.y + 2.5 });
     };
     const placeCave = (d) => {
-      const p = spot(d.ring, d.angle, 24, 124, 4);
+      const p = seek2(d.id, d.ring, 24, 124, 4, d.terrain ?? null) ?? spot(d.ring, d.angle, 24, 124, 4);
       taken.push({ ...p, r: 4 });
       flatten(p.x, p.y, 3, null);
       for (let y = -3; y <= 2; y++) for (let x = -3; x <= 3; x++) {
@@ -4719,6 +4745,26 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
   var wildGap = (far, roll = 0.5) => Math.max(-3, Math.min(2, Math.round(-3 + 4 * Math.min(1, Math.max(0, far)) + roll * 2 - 0.5)));
   var RARES = [{ from: 18, id: "eclat_rune" }, { from: 27, id: "ame_ancienne" }, { from: 36, id: "poussiere_lune" }, { from: 46, id: "ambre_solaire" }, { from: 55, id: "fragment_couronne" }];
+
+  // src/sim/logis.ts
+  var LOGIS_W = 64;
+  var LOGIS_H = 44;
+  var LOGIS_NAME = "Logis";
+  var EXIT = { x: 11.5, y: 42.1 };
+  var ENTRY = { x: 11.5, y: 41 };
+  var isDoorstep = (x, y) => x >= 10 && x <= 12 && y >= 39;
+  function makeLogis(d) {
+    const W = LOGIS_W, H = LOGIS_H, tiles = new Uint8Array(W * H).fill(T.VOID), fill = (x0, y0, x1, y1, t2) => {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) tiles[y * W + x] = t2;
+    };
+    fill(1, 1, 62, 42, T.HOUSEWALL);
+    fill(2, 2, 61, 21, T.WOODFLOOR);
+    fill(2, 22, 21, 41, T.WOODFLOOR);
+    fill(23, 23, 61, 41, T.GRASS);
+    fill(40, 22, 41, 22, T.WOODFLOOR);
+    fill(22, 31, 22, 32, T.WOODFLOOR);
+    return { id: "logis", kind: "logis", name: LOGIS_NAME, w: W, h: H, tiles, explored: new Uint8Array(W * H).fill(1), dark: false, nodes: /* @__PURE__ */ new Map(), creatures: [], npcs: [], villagers: [], structs: d?.structs ?? [], plans: d?.plans ?? [], drops: d?.drops ?? [], projectiles: [], places: [], decor: [], portals: [{ ...EXIT, kind: "sortie", cave: "", floor: 0, label: "Sortir du logis" }] };
+  }
 
   // src/sim/quests.ts
   var lieu = (n3, p) => n3.startsWith("Le ") ? (p === "à" ? "au " : "du ") + n3.slice(3) : `${p} ${n3}`;
@@ -4943,7 +4989,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     startQuest(g2, d);
     return { ok: true };
   }
-  function turnIn(g2, npc, id, pick2) {
+  function turnIn(g2, npc, id, pick3) {
     const a = g2.npcAt(npc);
     if (!a.ok) return a;
     refreshQuests(g2);
@@ -4951,11 +4997,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!q || q.status !== "prete") return g2.fail("Les objectifs ne sont pas remplis.");
     const d = questDef(g2, id);
     if ((d.turnIn ?? d.giver) !== a.id) return g2.fail("Ce n'est pas la bonne personne.");
-    const choice = d.choices?.find((c) => c.id === pick2);
+    const choice = d.choices?.find((c) => c.id === pick3);
     if (d.choices && !choice) return g2.fail("Il faut trancher.");
     for (const o of d.objectives) if (o.type === "collect") takeFrom(g2.state.player.inv, o.id, o.qty);
     finishQuest(g2, d, q, choice);
     return { ok: true, msg: choice?.outro ?? d.outro };
+  }
+  function resumeStory(g2) {
+    const Q = g2.state.quests, d = !Q.q01 ? g2.content.quests.q01 : Q.q01.status === "finie" && !Q.q02 ? g2.content.quests.q02 : null;
+    if (d) startQuest(g2, d, true);
   }
   function abandonQuest(g2, id) {
     const q = g2.state.quests[id];
@@ -5081,17 +5131,22 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!d) return no("Construction inconnue.");
     x = Math.floor(x);
     y = Math.floor(y);
-    if (s.map !== s.world) return no("On ne bâtit pas sous terre.");
+    if (!g2.atHome) return no("On ne bâtit pas sous terre.");
     if (s.over) return no("Tu es à terre.");
-    if (d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
+    const gift = g2.gift(id);
+    if (d.home) {
+      if (s.map !== s.world) return no(`${d.name} : à bâtir dehors, dans le monde.`);
+      if (g2.myLogis() || s.world.plans?.some((q) => q.def === id)) return no(`${d.name} : un seul par monde.`);
+    }
+    if (!gift && d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
     if (d.reqRank && p.rank < d.reqRank) return no(`Rang requis : ${g2.content.ranks.find((r) => r.rank === d.reqRank)?.title ?? d.reqRank}.`);
     if (Math.hypot(x + d.w / 2 - p.x, y + d.h / 2 - p.y) > BUILD_RANGE) return no("Trop loin.");
-    if (neutralZone(g2, x + d.w / 2, y + d.h / 2)) return no("Construction interdite près des lieux neutres.");
-    const m = s.world, ix = g2.wix, solid = d.solid || !!d.door;
+    if (s.map === s.world && neutralZone(g2, x + d.w / 2, y + d.h / 2)) return no("Construction interdite près des lieux neutres.");
+    const m = s.map, ix = g2.ix, solid = d.solid || !!d.door;
     for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) {
       if (!ix.inside(i, j)) return no("Hors de la carte.");
       const k = j * m.w + i, t2 = m.tiles[k];
-      if (!isNatural(t2) && t2 !== T.PATH && t2 !== T.FIELD) return no(t2 === T.WATER || t2 === T.DEEP ? "Impossible de bâtir sur l'eau." : "Terrain impraticable.");
+      if (!isNatural(t2) && t2 !== T.PATH && t2 !== T.FIELD && !(m === s.logis && t2 === T.WOODFLOOR && !isDoorstep(i, j))) return no(t2 === T.WATER || t2 === T.DEEP ? "Impossible de bâtir sur l'eau." : m === s.logis && isDoorstep(i, j) ? "Laisse le seuil dégagé." : "Terrain impraticable.");
       if (d.farm && t2 !== T.GRASS && t2 !== T.FOREST && t2 !== T.MARSH && t2 !== T.FIELD) return no("La terre est trop pauvre pour une culture.");
       if (d.floor ? ix.floor[k] : ix.sid[k]) return no("Emplacement déjà occupé.");
       const nd = m.nodes.get(k);
@@ -5109,7 +5164,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (m.plans?.some(box2)) return no("Un chantier occupe déjà la place.");
     return { ok: true };
   }
-  var plansOf = (g2) => g2.state.world.plans ??= [];
+  var plansOf = (g2) => g2.state.map.plans ??= [];
   var missingFor = (g2, d, given = {}) => d.cost.map((c) => ({ id: c.id, qty: c.qty - (given[c.id] ?? 0) })).filter((c) => c.qty > 0);
   function place(g2, id, x, y) {
     const r = canPlace(g2, id, x, y);
@@ -5117,6 +5172,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const d = g2.content.builds[id];
     x = Math.floor(x);
     y = Math.floor(y);
+    if (g2.gift(id)) {
+      delete g2.state.flags.logisOffert;
+      return raise(g2, id, x, y);
+    }
     if (d.cost.every((c) => availCount(g2, c.id) >= c.qty)) {
       for (const c of d.cost) takeAvail(g2, c.id, c.qty);
       return raise(g2, id, x, y);
@@ -5130,7 +5189,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   function contribute(g2, pid) {
     const l = plansOf(g2), q = l.find((q2) => q2.pid === pid), d = q && g2.content.builds[q.def];
     if (!q || !d) return g2.fail("Chantier introuvable.");
-    if (g2.state.map !== g2.state.world || Math.hypot(q.x + d.w / 2 - g2.state.player.x, q.y + d.h / 2 - g2.state.player.y) > BUILD_RANGE) return g2.fail("Trop loin.");
+    if (Math.hypot(q.x + d.w / 2 - g2.state.player.x, q.y + d.h / 2 - g2.state.player.y) > BUILD_RANGE) return g2.fail("Trop loin.");
     const miss = missingFor(g2, d, q.given), give2 = [];
     for (const c of miss) {
       const n3 = Math.min(c.qty, availCount(g2, c.id));
@@ -5150,37 +5209,38 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return { ok: true, msg: `Apporté : ${give2.join(", ")}. Reste : ${todo}.` };
     }
     const solid = d.solid || !!d.door, over = (a) => a.x > q.x - 0.28 && a.x < q.x + d.w + 0.28 && a.y > q.y - 0.28 && a.y < q.y + d.h + 0.28;
-    if (solid && (over(g2.state.player) || g2.state.world.villagers.some(over) || g2.state.world.creatures.some((c) => c.hp > 0 && over(c)))) {
+    if (solid && (over(g2.state.player) || g2.state.map.villagers.some(over) || g2.state.map.creatures.some((c) => c.hp > 0 && over(c)))) {
       g2.invChanged();
       return g2.fail("Tout est là, mais quelqu'un est sur le chantier : recule et recommence.");
     }
-    g2.state.world.plans = l.filter((o) => o !== q);
+    g2.state.map.plans = l.filter((o) => o !== q);
     return raise(g2, q.def, q.x, q.y);
   }
   function removePlan(g2, pid) {
     const l = plansOf(g2), q = l.find((q2) => q2.pid === pid);
     if (!q) return g2.fail("Chantier introuvable.");
-    g2.state.world.plans = l.filter((o) => o !== q);
+    g2.state.map.plans = l.filter((o) => o !== q);
     for (const id in q.given) give(g2, makeStack(g2, id, q.given[id]), true);
     g2.sfx("break");
     g2.invChanged();
     return { ok: true, msg: "Plan retiré, tous les matériaux sont rendus." };
   }
   function raise(g2, id, x, y) {
-    const d = g2.content.builds[id], w3 = g2.state.world;
+    const d = g2.content.builds[id], w3 = g2.state.map;
     const st4 = { sid: g2.nextId(), def: id, x, y, hp: structHpMax(g2, d), hitT: 9 };
     if (d.door) st4.open = false;
     if (d.storage) st4.items = new Array(d.storage).fill(null);
     if (d.station) st4.queue = [];
+    if (d.home) st4.owner = { id: g2.ids.perso, name: g2.state.player.name };
     for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) {
       const k = j * w3.w + i;
       if (w3.nodes.has(k)) {
-        g2.wix.removeNode(k);
+        g2.ix.removeNode(k);
         g2.priv.removed.push(k);
       }
     }
     w3.structs.push(st4);
-    g2.wix.syncStructs();
+    g2.ix.syncStructs();
     g2.flowDirty = true;
     gainActivity(g2, d.xp, d.reqLevel ?? 1);
     gainProf(g2, "construction", 2 + d.xp * 0.5);
@@ -5191,9 +5251,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return { ok: true, msg: `${d.name} : construit.` };
   }
   function removeStruct(g2, st4) {
-    const w3 = g2.state.world;
+    const w3 = g2.state.map;
     w3.structs = w3.structs.filter((s) => s !== st4);
-    g2.wix.syncStructs();
+    g2.ix.syncStructs();
     g2.flowDirty = true;
     for (const v of w3.villagers) if (v.job === st4.sid) v.job = null;
     const cx = st4.x + 0.5, cy = st4.y + 0.5;
@@ -5208,9 +5268,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
   }
   function demolish(g2, sid) {
-    const st4 = g2.wix.byId.get(sid);
+    const st4 = g2.ix.byId.get(sid);
     if (!st4) return g2.fail("Construction introuvable.");
-    if (g2.state.map !== g2.state.world || g2.distStruct(st4) > BUILD_RANGE) return g2.fail("Trop loin.");
+    if (g2.distStruct(st4) > BUILD_RANGE) return g2.fail("Trop loin.");
     const d = g2.content.builds[st4.def];
     removeStruct(g2, st4);
     for (const c of d.cost) {
@@ -5220,12 +5280,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     g2.sfx("break");
     g2.emit({ type: "fx", kind: "build", x: st4.x + d.w / 2, y: st4.y + d.h / 2 });
     g2.invChanged();
-    return { ok: true, msg: `${d.name} : démoli, la moitié des matériaux est récupérée.` };
+    return { ok: true, msg: `${d.name} : démoli, la moitié des matériaux est récupérée.${d.home && st4.owner?.id === g2.ids.perso ? " L'intérieur et son contenu t'attendent : rebâtis-le pour y revenir." : ""}` };
   }
   function repairStruct(g2, sid) {
-    const st4 = g2.wix.byId.get(sid);
+    const st4 = g2.ix.byId.get(sid);
     if (!st4) return g2.fail("Construction introuvable.");
-    if (g2.state.map !== g2.state.world || g2.distStruct(st4) > BUILD_RANGE) return g2.fail("Trop loin.");
+    if (g2.distStruct(st4) > BUILD_RANGE) return g2.fail("Trop loin.");
     const d = g2.content.builds[st4.def], max = structHpMax(g2, d);
     if (st4.hp >= max) return g2.fail("Aucune réparation nécessaire.");
     const cost = d.cost.slice(0, 2).map((c) => ({ id: c.id, qty: Math.max(1, Math.floor(c.qty * 0.4 * (1 - st4.hp / max))) }));
@@ -5249,7 +5309,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       removeStruct(g2, st4);
       g2.sfx("break");
       g2.emit({ type: "fx", kind: "explosion", x: st4.x + d.w / 2, y: st4.y + d.h / 2, r: Math.max(d.w, d.h) / 2 });
-      g2.toast(`${d.name} : détruit !`, "mauvais");
+      g2.toast(`${d.name} : détruit !${d.home ? " L'intérieur est intact, rebâtis-le pour y revenir." : ""}`, "mauvais");
       g2.changed();
     }
   }
@@ -5260,9 +5320,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   };
   function plotNear(g2) {
     const p = g2.state.player;
-    if (g2.state.map !== g2.state.world) return null;
     let b2 = null, bd = 2.2;
-    for (const s of g2.state.world.structs) if (g2.content.builds[s.def]?.farm && !s.crop) {
+    for (const s of g2.state.map.structs) if (g2.content.builds[s.def]?.farm && !s.crop) {
       const d = g2.distStruct(s);
       if (d < bd) {
         bd = d;
@@ -6020,8 +6079,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     p.animT = 0;
   }
   var KIND = { physique: "arrow", feu: "fire", givre: "frost", poison: "poison", sacre: "holy" };
-  function shoot(g2, x, y, a, speed, range, dmg, type, from, o = {}) {
-    const pr = { pid: g2.nextId(), x: x + Math.cos(a) * 0.45, y: y + Math.sin(a) * 0.45, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: (range + 1) / speed, from, kind: KIND[type], r: o.aoe ? 0.28 : 0.16, dmg, type, ...o };
+  function shoot(g2, x, y, a, speed, range2, dmg, type, from, o = {}) {
+    const pr = { pid: g2.nextId(), x: x + Math.cos(a) * 0.45, y: y + Math.sin(a) * 0.45, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: (range2 + 1) / speed, from, kind: KIND[type], r: o.aoe ? 0.28 : 0.16, dmg, type, ...o };
     g2.state.map.projectiles.push(pr);
   }
   function updateProjectiles(g2, dt) {
@@ -6322,8 +6381,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return d?.station === st4 || st4 === "feu" && d?.station === "cuisine";
   };
   function stationsOf(g2) {
-    if (g2.state.map !== g2.state.world) return [];
-    return g2.state.world.structs.filter((s) => {
+    return g2.state.map.structs.filter((s) => {
       const d = g2.content.builds[s.def];
       return d?.station && g2.distStruct(s) <= stationRange(d.stationTier);
     });
@@ -6457,13 +6515,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       finish(g2, r, st4, j.grade);
     }
   }
-  var stationActive = (g2, s) => g2.state.map === g2.state.world && g2.distStruct(s) <= WORK_RADIUS;
+  var stationActive = (g2, s) => g2.distStruct(s) <= WORK_RADIUS;
   function updateCraft(g2, dt) {
     tickQueue(g2, g2.state.handCraft, dt, null);
-    for (const s of g2.state.world.structs) if (s.queue?.length && stationActive(g2, s)) tickQueue(g2, s.queue, dt, s);
+    for (const s of g2.state.map.structs) if (s.queue?.length && stationActive(g2, s)) tickQueue(g2, s.queue, dt, s);
   }
   function workArea(g2, sid) {
-    const s = g2.state.world.structs.find((s2) => s2.sid === sid), d = s && g2.content.builds[s.def];
+    const s = g2.state.map.structs.find((s2) => s2.sid === sid), d = s && g2.content.builds[s.def];
     if (!s || !d?.station) return null;
     const R2 = WORK_RADIUS, tiles = [];
     for (let y = s.y - R2 - 1; y <= s.y + d.h + R2; y++) for (let x = s.x - R2 - 1; x <= s.x + d.w + R2; x++) if (rectGap(s.x, s.y, d.w, d.h, x, y, 1, 1) <= R2) tiles.push({ x, y });
@@ -6552,17 +6610,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     g2.state.map.drops.push(d);
   }
   function chestsNear(g2, x, y, r) {
-    if (g2.state.map.kind !== "monde") return [];
-    return g2.state.world.structs.filter((s) => s.items && Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) <= r);
+    return g2.state.map.structs.filter((s) => s.items && Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) <= r);
   }
   var rectGap = (ax, ay, aw, ah, bx, by, bw, bh) => Math.hypot(Math.max(bx - ax - aw, 0, ax - bx - bw), Math.max(by - ay - ah, 0, ay - by - bh));
   function chestsOf(g2, st4) {
     const B2 = g2.content.builds, d = B2[st4.def];
-    return g2.state.world.structs.filter((s) => s.items && rectGap(st4.x, st4.y, d.w, d.h, s.x, s.y, B2[s.def].w, B2[s.def].h) <= WORK_RADIUS);
+    return g2.state.map.structs.filter((s) => s.items && rectGap(st4.x, st4.y, d.w, d.h, s.x, s.y, B2[s.def].w, B2[s.def].h) <= WORK_RADIUS);
   }
   function stores(g2, station2 = "main") {
     const p = g2.state.player;
-    if (station2 === "main" || g2.state.map.kind !== "monde") return chestsNear(g2, p.x, p.y, CRAFT_RADIUS);
+    if (station2 === "main" || !g2.atHome) return chestsNear(g2, p.x, p.y, CRAFT_RADIUS);
     return [...new Set(stationsFor(g2, station2).flatMap((s) => chestsOf(g2, s)))];
   }
   function availCount(g2, id, from = stores(g2)) {
@@ -6591,7 +6648,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const bases2 = Object.values(c.items).filter((d) => (slotOf(d) || d.tool) && d.cat !== "quete" && d.tier <= t2 && d.tier >= low);
     if (!bases2.length) return null;
     const kind = (d) => d.tool ? "outil" : slotOf(d), W = { arme: 34, bouclier: 9, tete: 11, torse: 12, jambes: 11, pieds: 11, anneau: 5, amulette: 4, dos: 7, outil: 8 }, kinds = [...new Set(bases2.map(kind))], k0 = rng.weighted(kinds.map((k) => ({ k, weight: W[k] ?? 1 }))).k, pool0 = bases2.filter((d) => kind(d) === k0);
-    const mine = k0 === "arme" && rng.next() < 0.34 ? pool0.filter((d) => g2.state.player.arms.some((a) => c.weapons[a].shapes.includes(d.icon.shape))) : [], base = rng.weighted((mine.length ? mine : pool0).map((d) => ({ d, weight: d.tier === t2 ? 4 : d.tier === t2 - 1 ? 2 : 1 }))).d;
+    const mine2 = k0 === "arme" && rng.next() < 0.34 ? pool0.filter((d) => g2.state.player.arms.some((a) => c.weapons[a].shapes.includes(d.icon.shape))) : [], base = rng.weighted((mine2.length ? mine2 : pool0).map((d) => ({ d, weight: d.tier === t2 ? 4 : d.tier === t2 - 1 ? 2 : 1 }))).d;
     const roll = rng.next() - luck;
     let rarity = roll < 0.02 ? "unique" : roll < 0.05 && t2 >= 2 ? "epique" : roll < 0.15 ? "rare" : roll < 0.45 ? "magique" : "commun";
     if (rank(rarity) < rank(minRarity)) rarity = minRarity;
@@ -6914,16 +6971,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     else delete st4.name;
   }
   function renameChest(g2, sid, name) {
-    const st4 = g2.state.world.structs.find((s) => s.sid === sid);
+    const st4 = g2.state.map.structs.find((s) => s.sid === sid);
     if (!st4 || !canRename(g2, st4)) return g2.fail("Ce n'est pas un coffre.");
     setChestName(g2, st4, name);
     g2.changed();
     return { ok: true };
   }
   function transfer(g2, sid, dir, index, qty) {
-    const st4 = g2.state.world.structs.find((s2) => s2.sid === sid), p = g2.state.player;
+    const st4 = g2.state.map.structs.find((s2) => s2.sid === sid), p = g2.state.player;
     if (!st4?.items) return g2.fail("Ce n'est pas un coffre.");
-    if (g2.state.map !== g2.state.world || g2.distStruct(st4) > 6) return g2.fail("Le coffre est trop loin.");
+    if (g2.distStruct(st4) > 6) return g2.fail("Le coffre est trop loin.");
     const src = dir === "versCoffre" ? p.inv : st4.items, dst = dir === "versCoffre" ? st4.items : p.inv, s = src[index];
     if (!s) return g2.fail("Emplacement vide.");
     if (dir === "versCoffre" && g2.content.items[s.id]?.cat === "quete") return g2.fail("Garde cet objet sur toi.");
@@ -6935,9 +6992,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return { ok: true };
   }
   function transferAll(g2, sid, dir) {
-    const st4 = g2.state.world.structs.find((s) => s.sid === sid), p = g2.state.player;
+    const st4 = g2.state.map.structs.find((s) => s.sid === sid), p = g2.state.player;
     if (!st4?.items) return g2.fail("Ce n'est pas un coffre.");
-    if (g2.state.map !== g2.state.world || g2.distStruct(st4) > 6) return g2.fail("Le coffre est trop loin.");
+    if (g2.distStruct(st4) > 6) return g2.fail("Le coffre est trop loin.");
     const into = dir === "versCoffre", src = into ? p.inv : st4.items, dst = into ? st4.items : p.inv;
     let moved = 0, stuck = 0;
     src.forEach((s, i) => {
@@ -7393,11 +7450,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   function raw(g2, s, part = 1) {
     const c = g2.content, d = c.items[s.id];
     if (!d || !d.equip && !d.tool) return 0;
-    const r = powerRank(c, s), m = itemMods(d, s), P4 = (s.powers ?? []).map((id) => c.powers[id]).filter((q) => !!q);
-    if (d.tool) return 10 * d.tool.power * (1 + ((m.harvestPct ?? 0) + P4.reduce((n4, q) => n4 + (q.tool?.doublePct ? q.tool.doublePct + (q.tool.doublePerRank ?? 0) * (r - 1) : q.tool ? 5 : 0), 0)) / 100);
+    const r = powerRank(c, s), m = itemMods(d, s), P5 = (s.powers ?? []).map((id) => c.powers[id]).filter((q) => !!q);
+    if (d.tool) return 10 * d.tool.power * (1 + ((m.harvestPct ?? 0) + P5.reduce((n4, q) => n4 + (q.tool?.doublePct ? q.tool.doublePct + (q.tool.doublePerRank ?? 0) * (r - 1) : q.tool ? 5 : 0), 0)) / 100);
     const w3 = weaponDamage(d, s), k = d.weapon;
     let n3 = sum(m);
-    for (const q of P4) n3 += powerValue(q, r);
+    for (const q of P5) n3 += powerValue(q, r);
     if (w3 && k) n3 += (w3[0] + w3[1]) / 2 * (k.hits ?? 1) / k.interval * part + (k.shred ?? 0) * 0.4 + statusList(k.status).reduce((v, x) => v + (x.dps ?? 0) * x.chance, 0);
     return n3;
   }
@@ -7426,10 +7483,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const p = g2.state.player, c = g2.content, d = c.items[s.id];
     if (!d || !d.equip && !d.tool || Object.values(p.equip).includes(s) || Object.values(p.tools).includes(s)) return null;
     if (d.equip?.slot === "bouclier" && p.equip.arme && c.items[p.equip.arme.id]?.weapon?.twoHanded) return null;
-    const vs = rivals(g2, s), mine = raw(g2, s), off2 = HAND2 + p.derived.main2Pct / 100, val = (v) => raw(g2, v.s, v.slot === "bouclier" && !(d.weapon && !d.weapon.twoHanded) ? Math.min(1, off2) : 1);
-    const worn2 = !vs.length ? 0 : d.weapon?.twoHanded ? vs.reduce((n3, v) => n3 + val(v), 0) : Math.min(...vs.map(val)), k = Math.max(1, mine) / Math.max(1, worn2);
+    const vs = rivals(g2, s), mine2 = raw(g2, s), off2 = HAND2 + p.derived.main2Pct / 100, val = (v) => raw(g2, v.s, v.slot === "bouclier" && !(d.weapon && !d.weapon.twoHanded) ? Math.min(1, off2) : 1);
+    const worn2 = !vs.length ? 0 : d.weapon?.twoHanded ? vs.reduce((n3, v) => n3 + val(v), 0) : Math.min(...vs.map(val)), k = Math.max(1, mine2) / Math.max(1, worn2);
     const ready = d.tool ? !toolLock(g2, s.id) : p.level >= reqLevel(g2, s) && Object.entries(d.equip.reqAttr ?? {}).every(([a, n3]) => p.derived[a] >= n3);
-    return { mine: Math.round(mine), worn: Math.round(worn2), step: k >= FAR ? 2 : k > NEAR ? 1 : k >= 1 / NEAR ? 0 : k > 1 / FAR ? -1 : -2, ready, empty: !vs.length };
+    return { mine: Math.round(mine2), worn: Math.round(worn2), step: k >= FAR ? 2 : k > NEAR ? 1 : k >= 1 / NEAR ? 0 : k > 1 / FAR ? -1 : -2, ready, empty: !vs.length };
   }
 
   // src/sim/ai.ts
@@ -8221,7 +8278,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   function warmthTarget(g2) {
     const s = g2.state, p = s.player;
     let v = 62 + p.derived.warmth;
-    if (s.map.kind === "monde") {
+    if (s.map.kind !== "grotte") {
       const night = 1 - g2.daylight();
       v += (g2.content.biomes[g2.biomeAt(p.x, p.y)]?.warmth ?? 0) + SEASON_WARM[g2.season()] - 12 * night;
       const i = Math.floor(p.y) * s.map.w + Math.floor(p.x), t2 = s.map.tiles[i], shelter = t2 === T.WOODFLOOR || g2.ix.floor[i] > 0 || s.map.structs.some((x) => (g2.content.builds[x.def]?.beds ?? 0) > 0 && g2.content.builds[x.def].solid && g2.distStruct(x) < 2);
@@ -8271,7 +8328,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       nd.hp = g2.content.nodes[nd.def].hp;
       ix.syncNode(nd);
     }
-    for (const st4 of w3.structs) if (st4.crop) {
+    for (const st4 of [...w3.structs, ...s.logis.structs]) if (st4.crop) {
       const c = g2.content.crops[st4.crop.id];
       if (!c) {
         st4.crop = void 0;
@@ -8349,6 +8406,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   function sleep(g2, x, y, bed) {
     const p = g2.state.player;
     if (threat(g2)) return g2.fail("Impossible de dormir : le danger rôde.");
+    if (g2.state.map === g2.state.logis) {
+      const d = g2.logisDoor();
+      if (d) {
+        ({ x, y } = d.front);
+        bed = d.center;
+      } else {
+        ({ x, y } = p.respawn);
+        bed = p.bed ?? p.respawn;
+      }
+    }
     p.respawn = { x, y };
     const h = g2.hour(), night = h >= 18.5 || h < 6;
     if (!night && p.energy > 45) return { ok: true, msg: "Point de retour fixé. Il est trop tôt pour dormir." };
@@ -8933,8 +9000,34 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return b2;
   }
 
+  // src/sim/words.ts
+  var WINDS = ["est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest", "nord", "nord-est"];
+  var vowel = (w3) => w3 === "est" || w3 === "ouest";
+  var wind = (dx, dy) => WINDS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8 + 8) % 8];
+  var TOKEN = /\{(au|Au|vers|Vers|plein|Plein|le|Le):([a-z_]+)(?::([a-z_]+))?\}/g;
+  function words(map, text) {
+    if (!text.includes("{")) return text;
+    const at2 = (id) => map.places.find((p) => p.id === id);
+    return text.replace(TOKEN, (all, form2, to, from) => {
+      const a = at2(from ?? "depart"), b2 = at2(to);
+      if (!a || !b2) return all;
+      const w3 = wind(b2.x - a.x, b2.y - a.y), f = form2.toLowerCase(), le = vowel(w3) ? `l'${w3}` : `le ${w3}`;
+      const s = f === "plein" ? `plein ${w3}` : f === "le" ? le : f === "vers" ? `vers ${le}` : vowel(w3) ? `à l'${w3}` : `au ${w3}`;
+      return form2 === f ? s : s[0].toUpperCase() + s.slice(1);
+    });
+  }
+  function localize(c, map) {
+    const t2 = (s) => words(map, s), quests2 = {};
+    for (const id in c.quests) {
+      const q = c.quests[id];
+      quests2[id] = /\{[A-Za-z]+:/.test(q.intro + q.progress + q.outro + q.objectives.map((o) => o.text + (o.say ?? "")).join("") + (q.choices ?? []).map((o) => o.label + o.outro).join("")) ? { ...q, intro: t2(q.intro), progress: t2(q.progress), outro: t2(q.outro), objectives: q.objectives.map((o) => ({ ...o, text: t2(o.text), ...o.say ? { say: t2(o.say) } : {} })), ...q.choices ? { choices: q.choices.map((o) => ({ ...o, label: t2(o.label), outro: t2(o.outro) })) } : {} } : q;
+    }
+    return { ...c, quests: quests2 };
+  }
+
   // src/sim/save.ts
-  var SAVE_VERSION = 6;
+  var SAVE_VERSION = 7;
+  var newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8).padEnd(6, "0");
   function packBits(a) {
     let s = "";
     for (let i = 0; i < a.length; i += 8) {
@@ -8970,17 +9063,22 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   function serialize(g2) {
     const s = g2.state, w3 = s.world;
     if (s.map !== w3) g2.rememberCave();
-    const { map: _m, world: _w, player, ...rest2 } = s;
+    const { map: _m, world: _w, logis: l, player, ...rest2 } = s;
     const { derived: _d, ...pl } = player;
     return JSON.stringify({
       jeu: "segnou",
       version: SAVE_VERSION,
+      ids: g2.ids,
+      nom: g2.monde,
       player: pl,
       state: { ...rest2, paused: false },
       rng: g2.rng.s,
       priv: g2.priv,
       world: { explored: packBits(w3.explored), nodes: nodeDeltas(g2.content, w3), structs: w3.structs, plans: w3.plans ?? [], villagers: w3.villagers, drops: w3.drops, creatures: w3.creatures.filter((c) => c.hp > 0), known: w3.places.filter((p) => p.known).map((p) => p.id) },
-      cave: s.map !== w3 ? { creatures: s.map.creatures.filter((c) => c.hp > 0) } : null
+      logis: { structs: l.structs, plans: l.plans ?? [], drops: l.drops },
+      sejours: g2.sejours,
+      ...s.map === l ? { lieu: "logis", out: g2.out } : {},
+      cave: g2.priv.cave && s.map !== w3 && s.map !== l ? { creatures: s.map.creatures.filter((c) => c.hp > 0) } : null
     }, round);
   }
   function parse2(json) {
@@ -8991,9 +9089,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       throw new Error("Sauvegarde illisible : le fichier est corrompu.");
     }
     if (!d || typeof d !== "object" || d.jeu !== "segnou") throw new Error("Ce fichier n'est pas une sauvegarde de Sègnou.");
-    if (![1, 2, 3, 4, 5, SAVE_VERSION].includes(d.version)) throw new Error(`Version de sauvegarde inconnue (${d.version}) : cette partie ne peut pas être chargée.`);
+    if (![1, 2, 3, 4, 5, 6, SAVE_VERSION].includes(d.version)) throw new Error(`Version de sauvegarde inconnue (${d.version}) : cette partie ne peut pas être chargée.`);
     const st4 = d.state, p = d.player, w3 = d.world;
-    if (!p || !st4 || !w3 || !d.priv || typeof d.rng !== "number" || typeof st4.seed !== "number" || typeof st4.time !== "number" || typeof p.x !== "number" || typeof p.level !== "number" || !Array.isArray(p.inv) || !p.attrs || !p.profs || !Array.isArray(w3.structs) || !Array.isArray(w3.nodes) || !Array.isArray(w3.creatures) || !Array.isArray(w3.villagers) || !Array.isArray(w3.drops) || !st4.quests) throw new Error("Sauvegarde incomplète : le fichier est corrompu.");
+    if (!p || !st4 || !w3 || !d.priv || typeof d.rng !== "number" || typeof st4.seed !== "number" || typeof st4.time !== "number" || typeof p.x !== "number" || typeof p.level !== "number" || !Array.isArray(p.inv) || !p.attrs || !p.profs || !Array.isArray(w3.structs) || !Array.isArray(w3.nodes) || !Array.isArray(w3.creatures) || !Array.isArray(w3.villagers) || !Array.isArray(w3.drops) || !st4.quests || d.version >= 7 && (!d.ids?.perso || !d.ids.monde || !Array.isArray(d.logis?.structs) || !Array.isArray(d.logis.drops))) throw new Error("Sauvegarde incomplète : le fichier est corrompu.");
     return d;
   }
 
@@ -9013,8 +9111,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     rng;
     ix;
     wix;
+    lix;
     biomes;
     priv = { next: 1, removed: [], boards: {}, caves: {}, cave: null };
+    /** Identités : le personnage et le monde se sauvent à part, voir docs.ts. */
+    ids = { perso: newId(), monde: newId() };
+    monde = "";
+    /** Ce que le personnage a laissé dans ses autres mondes. */
+    sejours = {};
+    /** Où il se tenait en entrant dans son logis. */
+    out = null;
     aim = { x: 0, y: 0 };
     clock = 0;
     /** Main qui agit en ce moment. */
@@ -9107,6 +9213,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     biomeAt(x, y) {
       const m = this.state.map;
+      if (m === this.state.logis) return "plaine";
       if (m !== this.state.world) return "montagne";
       const i = Math.floor(fin(y)) * m.w + Math.floor(fin(x));
       return BIOMES[this.biomes[i] ?? 0] ?? "plaine";
@@ -9312,6 +9419,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           if (nd.hitT > 1) this.hitNodes.delete(nd);
         }
         for (const st4 of s.world.structs) if (st4.hitT < 9) st4.hitT += dt;
+        if (s.map === s.logis) {
+          for (const st4 of s.map.structs) if (st4.hitT < 9) st4.hitT += dt;
+        }
         let ended = false;
         for (const b2 of p.buffs) {
           b2.t -= dt;
@@ -9585,6 +9695,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     usePortal(i) {
       const s = this.state, q = s.map.portals[i];
       if (!q) return this.fail("Aucun passage ici.");
+      if (s.map === s.logis) return this.leaveLogis();
       const def = this.content.caves.find((c) => c.id === q.cave);
       if (!def) return this.fail("Le passage est effondré.");
       if (s.map === s.world) {
@@ -9604,6 +9715,63 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       this.sfx("door");
       this.changed();
       return { ok: true, msg: s.map === s.world ? "Retour au grand air." : s.map.name };
+    }
+    // ---------- Logis ----------
+    /** Là où l'on peut bâtir, ranger et produire : dehors, ou chez soi. */
+    get atHome() {
+      return this.state.map === this.state.world || this.state.map === this.state.logis;
+    }
+    gift(id) {
+      return !!this.content.builds[id]?.home && !!this.state.flags.logisOffert;
+    }
+    words(t2) {
+      return words(this.state.world, t2);
+    }
+    /** Le logis de ce personnage dans ce monde, s'il est debout. */
+    myLogis() {
+      return this.state.world.structs.find((s) => this.content.builds[s.def]?.home && s.owner?.id === this.ids.perso);
+    }
+    logisDoor() {
+      const s = this.myLogis(), d = s && this.content.builds[s.def];
+      return s && d ? { front: { x: s.x + d.w / 2, y: s.y + d.h + 0.5 }, center: { x: s.x + d.w / 2, y: s.y + d.h / 2 } } : null;
+    }
+    enterLogis(st4) {
+      const s = this.state, p = s.player;
+      if (s.map !== s.world) return this.fail("Rien à faire ici.");
+      if (st4.owner && st4.owner.id !== this.ids.perso) return this.fail(`Ce logis est celui de ${st4.owner.name} : la porte ne s'ouvre qu'à sa main.`);
+      if (s.raidActive) return this.fail("Pas pendant l'assaut : défends ton domaine !");
+      this.out = { x: p.x, y: p.y };
+      this.keepAllies(() => {
+        s.map = s.logis;
+        this.ix = this.lix;
+        p.x = ENTRY.x;
+        p.y = ENTRY.y;
+        p.dir = -Math.PI / 2;
+      });
+      this.arrive();
+      this.emit({ type: "map" });
+      this.sfx("door");
+      this.changed();
+      return { ok: true, msg: `${LOGIS_NAME} de ${p.name}` };
+    }
+    leaveLogis() {
+      this.keepAllies(() => this.stepOut());
+      this.arrive();
+      this.emit({ type: "map" });
+      this.sfx("door");
+      this.changed();
+      return { ok: true, msg: "Retour au grand air." };
+    }
+    /** Remet le personnage dehors, devant son logis ; à défaut, là d'où il était entré. */
+    stepOut() {
+      const s = this.state, p = s.player, at2 = this.logisDoor()?.front ?? this.out ?? p.respawn;
+      s.map = s.world;
+      this.ix = this.wix;
+      this.out = null;
+      const f = this.wix.nearestFree(at2.x, at2.y);
+      p.x = f.x;
+      p.y = f.y;
+      p.dir = Math.PI / 2;
     }
     keepAllies(go) {
       const s = this.state, l = s.map.creatures.filter((c) => c.ally && c.hp > 0);
@@ -9664,6 +9832,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (s.map !== s.world) {
         this.rememberCave();
         this.exitCave();
+        this.out = null;
       }
       s.over = false;
       s.paused = false;
@@ -9741,7 +9910,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           wy = q.y;
         }
       }
-      if (m === s.world) for (const q of m.plans ?? []) {
+      for (const q of m.plans ?? []) {
         const D3 = this.content.builds[q.def], d = Math.max(0, Math.hypot(Math.max(q.x - p.x, 0, p.x - q.x - D3.w), Math.max(q.y - p.y, 0, p.y - q.y - D3.h)));
         if (d < 1.4) tryT("plan", q.pid, q.x + D3.w / 2, q.y + D3.h / 2, 1.4, 0.05, () => {
           const n3 = D3.cost.reduce((a, c) => a + c.qty, 0), h = D3.cost.reduce((a, c) => a + Math.min(c.qty, q.given[c.id] ?? 0), 0);
@@ -9762,6 +9931,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const c = s.crop && this.content.crops[s.crop.id];
         return !s.crop || !c ? "Semer" : s.crop.growth >= 1 ? `Récolter : ${c.name}` : s.crop.watered ? `${c.name} : ${Math.floor(s.crop.growth * 100)} %` : `Arroser : ${c.name}`;
       }
+      if (d.home) return !s.owner || s.owner.id === this.ids.perso ? `Entrer : ${d.name}` : `${d.name} de ${s.owner.name}`;
       if (d.station) return `Utiliser : ${d.name}`;
       if (s.items) return `Ouvrir : ${this.structName(s)}`;
       if (d.beds) return `Dormir : ${d.name}`;
@@ -9806,13 +9976,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         case "plan":
           return contribute(this, t2.id);
         case "struct": {
-          const st4 = this.wix.byId.get(t2.id);
+          const st4 = this.ix.byId.get(t2.id);
           if (!st4) return this.fail("Rien à faire ici.");
           const d = this.content.builds[st4.def];
+          if (d.home) return this.enterLogis(st4);
           if (d.door) {
             if (st4.open && p.x > st4.x - 0.3 && p.x < st4.x + d.w + 0.3 && p.y > st4.y - 0.3 && p.y < st4.y + d.h + 0.3) return this.fail("Tu es dans l'embrasure.");
             st4.open = !st4.open;
-            this.wix.syncStructs();
+            this.ix.syncStructs();
             this.flowDirty = true;
             this.sfx("door");
             this.changed();
@@ -10144,13 +10315,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
   };
   function newGame(content, o) {
-    const seed = Math.floor(fin(o.seed)) >>> 0, g2 = new Sim(content, seed), { map, biomes: biomes2 } = generateWorld(content, seed), st0 = content.start;
+    const seed = Math.floor(fin(o.seed)) >>> 0, g2 = new Sim(content, seed), { map, biomes: biomes2 } = generateWorld(content, seed), st0 = content.start, logis = makeLogis();
     g2.biomes = biomes2;
+    g2.monde = (o.monde ?? "").trim().slice(0, 24) || `Monde ${seed}`;
+    g2.content = localize(content, map);
+    g2.lix = new MapIndex(logis, content);
     const c = map.w / 2 + 0.5;
     const profs2 = {};
     for (const id in content.profs) profs2[id] = { level: 1, xp: 0, next: profXpFor(1) };
     const p = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: "idle", animT: 0, flash: 0, name: o.name || "Sans-Nom", look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, energy: 100, warmth: 75, gold: 10, inv: new Array(INV_SIZE).fill(null), equip: {}, tools: {}, bar: new Array(BAR).fill(null), held: null, skills: {}, cooldowns: {}, buffs: [], profs: profs2, recipes: [], rank: 0, rep: {}, derived: {}, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, bed: null, kills: 0, deaths: 0 };
-    g2.state = { version: SAVE_VERSION, seed, time: 0, paused: false, player: p, map, world: map, quests: {}, flags: { "visite:depart": true, portes: true, niveaux60: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map((r) => r.minDay), 99)), raidActive: false, weather: "clair", over: false, shops: {}, handCraft: [], difficulty: o.difficulty };
+    g2.state = { version: SAVE_VERSION, seed, gen: GEN2, time: 0, paused: false, player: p, map, world: map, logis, quests: {}, flags: { "visite:depart": true, portes: true, niveaux60: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map((r) => r.minDay), 99)), raidActive: false, weather: "clair", over: false, shops: {}, handCraft: [], difficulty: o.difficulty };
     map.npcs.forEach((n3) => n3.eid = g2.nextId());
     g2.ix = g2.wix = new MapIndex(map, content);
     for (const id of st0.equip) {
@@ -10169,7 +10343,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     p.stamina = p.derived.staMax;
     p.mana = p.derived.manaMax;
     for (let k = 0; k < 8; k++) spawnWild(g2, 12, 26, true);
-    if (content.quests.q01) startQuest(g2, content.quests.q01, true);
+    if (g2.content.quests.q01) startQuest(g2, g2.content.quests.q01, true);
     g2.arrive();
     return g2;
   }
@@ -10212,7 +10386,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   function loadGame(content, json) {
     const d = parse2(json);
     try {
-      const g2 = new Sim(content, d.state.seed), { map, biomes: biomes2 } = generateWorld(content, d.state.seed);
+      const g2 = new Sim(content, d.state.seed), gen = d.state.gen ?? 1, { map, biomes: biomes2 } = generateWorld(content, d.state.seed, gen);
+      g2.content = localize(content, map);
+      if (d.ids) g2.ids = { ...d.ids };
+      g2.monde = d.nom || `Monde ${d.state.seed}`;
+      g2.sejours = d.sejours ?? {};
       g2.biomes = biomes2;
       g2.rng.s = d.rng;
       g2.priv = d.priv;
@@ -10222,8 +10400,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       for (const q of map.places) if (d.world.known.includes(q.id)) q.known = true;
       map.npcs.forEach((n3, i) => n3.eid = i + 1);
       map.structs = d.world.structs.filter((s) => content.builds[s.def]);
+      const logis = makeLogis(d.logis && { structs: d.logis.structs.filter((s) => content.builds[s.def]), plans: (d.logis.plans ?? []).filter((q) => content.builds[q.def]), drops: d.logis.drops.filter((q) => !q.item || content.items[q.item.id]) });
+      g2.lix = new MapIndex(logis, content);
       const rendu = freeGround(content, map, d.world);
-      for (const s of map.structs) {
+      for (const s of [...map.structs, ...logis.structs]) {
         if (s.name !== void 0) setChestName(g2, s, s.name);
         const n3 = content.builds[s.def].storage;
         if (n3 && !s.items) s.items = new Array(n3).fill(null);
@@ -10243,10 +10423,20 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (p.bed === void 0) p.bed = oldBed(content, map, p.respawn);
       for (const k in p.tools) if (!okItem(p.tools[k] ?? null)) delete p.tools[k];
       for (const id in content.profs) p.profs[id] ??= { level: 1, xp: 0, next: profXpFor(1) };
-      g2.state = { ...d.state, player: p, map, world: map };
+      g2.state = { ...d.state, gen, player: p, map, world: map, logis };
       g2.ix = g2.wix = new MapIndex(map, content);
       applyDeltas(map, g2.wix, d.world.nodes);
       if (rendu) g2.note = `Un donjon s'élève là où tu avais bâti : ${rendu} construction${rendu > 1 ? "s" : ""}, matériaux et contenu t'attendent au point de départ.`;
+      if (d.lieu === "logis") {
+        g2.out = d.out ?? null;
+        if (g2.myLogis()) {
+          g2.state.map = logis;
+          g2.ix = g2.lix;
+          const f = g2.lix.nearestFree(p.x, p.y);
+          p.x = f.x;
+          p.y = f.y;
+        } else g2.stepOut();
+      }
       const at2 = d.priv.cave, def = at2 && content.caves.find((c) => c.id === at2.id);
       if (d.cave && at2 && def) {
         at2.level ??= Math.max(1, p.level);
@@ -10328,6 +10518,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       giftGates(g2);
       g2.state.flags.niveaux60 = true;
       g2.arrive();
+      if (d.version < 7) g2.state.flags.logisOffert = true;
+      if (d.arrivee) resumeStory(g2);
+      if (d.perdues) g2.note = [g2.note, `Te voici dans « ${g2.monde} ». Les quêtes en cours sont à reprendre auprès de qui les donne.`].filter(Boolean).join(" ");
+      if (g2.state.flags.logisOffert) g2.note = [g2.note, "Un Logis vide t'est offert : place-le où tu veux depuis Construction, rayon Habitat."].filter(Boolean).join(" ");
       g2.state.version = SAVE_VERSION;
       for (const k of Object.keys(g2.state.flags)) if (k.startsWith("choix:")) delete g2.state.flags[k];
       return g2;
@@ -13971,7 +14165,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
 
   // src/render/structs.ts
-  var STRUCT_UP = { house: 1.6, longhouse: 1.7, manor: 2.6, tower: 3, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, hunterlodge: 1.3, market: 1.3, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 0.9, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
+  var STRUCT_UP = { house: 1.6, longhouse: 1.7, logis: 2.1, manor: 2.6, tower: 3, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, hunterlodge: 1.3, market: 1.3, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 0.9, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
   var FLAT = /* @__PURE__ */ new Set(["floor_wood", "floor_stone", "farmplot", "spikes", "bedroll"]);
   var WALLISH = /* @__PURE__ */ new Set(["wall_wood", "wall_stone", "door_wood", "door_stone", "palisade", "gate"]);
   var WOOD2 = "#8a6040";
@@ -14429,6 +14623,18 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       case "longhouse":
         building(c, w3, h, { wallH: 1, roof: "#a7803f", kind: "chaume", snow, sd, chim: true, horns: true });
         return;
+      case "logis": {
+        building(c, w3, h, { wallH: 1.2, roof: DYE.tuile, kind: "tuile", stone: true, snow, sd, chim: true, rise: 0.5 });
+        const x = w3 / 2, y = h - 1.02;
+        poly(c, [x - 0.62, y, x, y - 0.5, x + 0.62, y, x + 0.5, y + 0.07, x, y - 0.3, x - 0.5, y + 0.07], snow ? "#e2e8ea" : shade(DYE.tuile, -0.12), 1);
+        for (const s2 of [-1, 1]) limb(c, [x + s2 * 0.5, h - 0.04, x + s2 * 0.5, y + 0.02], 0.08, OAK);
+        box(c, x + 0.68, h - 0.86, 0.17, 0.24, "#ffd98a", 0.9, 0.04);
+        box(c, x + 0.66, h - 0.92, 0.21, 0.07, "#4a4a50", 0.7, 0.02);
+        box(c, x - 1.02, h - 0.92, 0.32, 0.4, "#355f73", 0.9, 0.04);
+        ell(c, x - 0.86, h - 0.8, 0.06, 0.06, DYE.laiton, 0.6);
+        ln(c, [x - 0.86, h - 0.75, x - 0.86, h - 0.58], 0.035, DYE.laiton);
+        return;
+      }
       case "manor": {
         building(c, w3, h, { wallH: 1.45, roof: DYE.ardoise, kind: "ardoise", stone: true, snow, sd, chim: true, rise: 0.75 });
         const tw = Math.min(1.25, w3 * 0.3);
@@ -14713,6 +14919,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     flame(c, x + 0.11, y, h * 0.65, t2 + 4);
   }
   function smokeAt(s, w3, h) {
+    if (s === "logis") return [w3 * 0.72 + 0.16, Math.min(-0.45, h - 2.35) - 0.55];
     if (s === "house" || s === "longhouse") {
       const top = Math.min(-0.45, h - 0.95 - 1.15);
       return [w3 * 0.72 + 0.16, top - 0.35];
@@ -14918,7 +15125,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         y = y < 0 ? 0 : y >= m.h ? m.h - 1 : y;
       }
       const t2 = m.tiles[y * m.w + x];
-      return t2 === T.VOID ? m.kind === "grotte" ? T.CAVEWALL : T.DEEP : t2;
+      return t2 === T.VOID ? m.kind === "monde" ? T.DEEP : m.kind === "logis" ? T.VOID : T.CAVEWALL : t2;
     }
     pixels(c, tx, ty, px, S4) {
       const A4 = Math.ceil(px * 0.36), Hf = Math.round(px * 0.72), W = S4 + 2 * A4, H = S4 + 2 * A4 + Hf, cls = new Uint8Array(W * H), inv = 1 / px, warp = NOISE.warp, patch = NOISE.patch;
@@ -15898,7 +16105,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         if (g2 >= 1 && !calm && Math.random() < 0.02) fx.emit(e.x + Math.random() * r.w, e.y + Math.random() * r.h, 1, ["#ffe9a0"], 0.1, 0.6, 0.05, 0.9, 0, 0, 0.4);
       }
       const sm = !calm && smokeAt(d.sprite, r.w, r.h);
-      if (sm && (d.sprite === "campfire" || d.sprite === "house" || d.sprite === "longhouse" || d.sprite === "manor" || e.queue?.length) && Math.random() < 0.05) fx.smoke(e.x + sm[0], e.y + sm[1]);
+      if (sm && (d.sprite === "campfire" || d.sprite === "house" || d.sprite === "longhouse" || d.sprite === "logis" || d.sprite === "manor" || e.queue?.length) && Math.random() < 0.05) fx.smoke(e.x + sm[0], e.y + sm[1]);
     }
     function drop(o) {
       const g2 = !o.item, ic = g2 ? { shape: "coin", color: "#e2b83c" } : game2.content.items[o.item.id]?.icon ?? { shape: "gear", color: "#a59b88" }, c = o.item?.rarity ? RAR[o.item.rarity] : void 0, b2 = Math.sin(time * 3 + o.did) * 0.05;
@@ -16104,9 +16311,23 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     function weather(dt, w3, h) {
       const g2 = game2, st4 = g2.state, m = st4.map;
-      if (m.kind !== "monde") return;
+      if (m.kind === "grotte") return;
       screen();
-      const u2 = dpr, t2 = calm ? 0 : time, kind = st4.weather, cx = camX * S4, cy = camY * S4;
+      if (m.kind === "logis") {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(X(23), Y(22.6), 39 * S4, 19.4 * S4);
+        ctx.clip();
+        try {
+          sky(w3, h);
+        } finally {
+          ctx.restore();
+        }
+      } else sky(w3, h);
+      void dt;
+    }
+    function sky(w3, h) {
+      const g2 = game2, st4 = g2.state, u2 = dpr, t2 = calm ? 0 : time, kind = st4.weather, cx = camX * S4, cy = camY * S4;
       const wrap = (v, n3) => (v % n3 + n3) % n3;
       if (kind === "pluie") {
         ctx.beginPath();
@@ -16174,7 +16395,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         ctx.arc(x, y, 1.8 * u2, 0, TAU);
         ctx.fill();
       }
-      void dt;
     }
     const label = (t2, x, y, z, col = "#fff1d0", weight = 600) => {
       ctx.font = `${weight} ${z * dpr}px ${FONT}`;
@@ -16431,7 +16651,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const vw = canvas.width / S4, vh = canvas.height / S4, tx = p.x, ty = p.y - 0.6, far = snap || Math.hypot(tx - camX, ty - camY) > 14, e = far ? 1 : 1 - Math.exp(-dt * 8);
       camX += (tx - camX) * e;
       camY += (ty - camY) * e;
-      if (m.kind !== "grotte") {
+      if (m.kind === "monde") {
         camX = m.w <= vw ? m.w / 2 : clamp(camX, vw / 2, m.w - vw / 2);
         camY = m.h <= vh ? m.h / 2 : clamp(camY, vh / 2, m.h - vh / 2);
       }
@@ -16442,7 +16662,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const x0 = -OX / S4, y0 = -OY / S4, x1 = x0 + vw, y1 = y0 + vh;
       screen();
       ctx.globalAlpha = 1;
-      ctx.fillStyle = m.kind === "grotte" ? "#0f1016" : "#2f5a78";
+      ctx.fillStyle = m.kind === "logis" ? "#17121a" : m.kind === "grotte" ? "#0f1016" : "#2f5a78";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       setLine(LINE);
       ctx.imageSmoothingEnabled = true;
@@ -16559,7 +16779,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         case 3 /* Portal */:
           at2(TX(o.x) + 0.5, TX(o.y) + 0.85);
           setLine(LINE);
-          drawPortal(ctx, o.kind, time, game2.content.caves.find((d) => d.id === o.cave)?.donjon ? o.kind === "cave" ? "porche" : "porte" : void 0);
+          drawPortal(ctx, o.kind, time, m.kind === "logis" ? "porte" : game2.content.caves.find((d) => d.id === o.cave)?.donjon ? o.kind === "cave" ? "porche" : "porte" : void 0);
           break;
         case 6 /* Npc */: {
           const d = game2.content.npcs[o.def];
@@ -16976,7 +17196,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     function ambience(dt) {
       const g2 = forced === "auto" ? game2 : null;
       if (!g2) return;
-      const s = g2.state, m = s.map, p = s.player, out2 = m.kind === "monde", t2 = ac.currentTime;
+      const s = g2.state, m = s.map, p = s.player, out2 = m.kind !== "grotte", t2 = ac.currentTime;
       if ((scanT -= dt) <= 0) {
         scanT = 0.6;
         let w3 = 99, f = 99;
@@ -17282,16 +17502,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
   var resetBinds = fresh;
   function rebind(id, i, tokens) {
-    const mine = binds.get(id);
-    if (!mine || !tokens.length) return null;
-    const prev2 = mine[i];
+    const mine2 = binds.get(id);
+    if (!mine2 || !tokens.length) return null;
+    const prev2 = mine2[i];
     if (prev2 && tokens.includes(prev2)) return null;
     let other = null;
     for (const [o, b2] of binds) for (const j of [0, 1]) if (b2[j] && tokens.includes(b2[j]) && !(o === id && j === i)) {
       b2[j] = other === null ? prev2 : null;
       other = o;
     }
-    mine[i] = tokens[0];
+    mine2[i] = tokens[0];
     revision++;
     return other;
   }
@@ -17694,13 +17914,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   };
   function duelHtml(g2, s, d, vs) {
     const two = !!d.weapon?.twoHanded && vs.length > 1, worn2 = Object.values(g2.state.player.equip), hors = (l) => d.tool ? [] : worn2.filter((x) => !l.includes(x));
-    const groups = two ? [vs] : vs.map((v) => [v]), mine = groups.map((q) => lines(g2, s, hors(q.map((v) => v.s)))), his = vs.map((v, i) => lines(g2, v.s, hors(two ? vs.map((x) => x.s) : [vs[i].s])));
-    const keys = [.../* @__PURE__ */ new Set([...mine.flatMap((m) => [...m.keys()]), ...his.flatMap((m) => [...m.keys()])])], tail = ["solidite", "poids"], order = ["puissance", ...keys.filter((k) => k !== "puissance" && !tail.includes(k)), ...tail.filter((k) => keys.includes(k))], fight = ["degats", "dps", "vitesse", "portee", "arc", "aoe", "shred", "solidite"];
+    const groups = two ? [vs] : vs.map((v) => [v]), mine2 = groups.map((q) => lines(g2, s, hors(q.map((v) => v.s)))), his = vs.map((v, i) => lines(g2, v.s, hors(two ? vs.map((x) => x.s) : [vs[i].s])));
+    const keys = [.../* @__PURE__ */ new Set([...mine2.flatMap((m) => [...m.keys()]), ...his.flatMap((m) => [...m.keys()])])], tail = ["solidite", "poids"], order = ["puissance", ...keys.filter((k) => k !== "puissance" && !tail.includes(k)), ...tail.filter((k) => keys.includes(k))], fight = ["degats", "dps", "vitesse", "portee", "arc", "aoe", "shred", "solidite"];
     const row2 = (k) => {
-      const a = mine[0].get(k), any = a ?? his.map((h) => h.get(k)).find((x) => x);
+      const a = mine2[0].get(k), any = a ?? his.map((h) => h.get(k)).find((x) => x);
       const e = groups.map((_, i) => {
         const old = two ? k === "puissance" ? g2.upgrade(s)?.worn ?? 0 : fight.includes(k) ? his[0].get(k)?.v ?? 0 : his.reduce((n3, h) => n3 + (h.get(k)?.v ?? 0), 0) : his[i].get(k)?.v ?? 0;
-        return gap((mine[i].get(k)?.v ?? 0) - old, any.sens, any.pct);
+        return gap((mine2[i].get(k)?.v ?? 0) - old, any.sens, any.pct);
       }).join("");
       return `<li><span class="${a ? "" : "sans"}">${a ? a.txt : any.nom.charAt(0).toUpperCase() + any.nom.slice(1)}</span><span class="ecarts">${e}</span>${his.map((h) => `<span class="${h.get(k) ? "" : "sans"}">${h.get(k)?.txt ?? "-"}</span>`).join("")}</li>`;
     };
@@ -17854,7 +18074,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const h = g2.hour(), W = { clair: "", pluie: ", pluie", neige: ", neige", brume: ", brume" }[s.weather];
       this.set("#h-temps", "t", `Jour ${g2.day()}, ${String(Math.floor(h)).padStart(2, "0")} h ${String(Math.floor(h % 1 * 6) * 10).padStart(2, "0")}`);
       const pl = s.map.places.find((q) => q.known && Math.hypot(q.x - p.x, q.y - p.y) < q.r + 2);
-      this.set("#h-lieu", "t", s.map.kind === "grotte" ? s.map.name : pl ? pl.name : `${SEASON[g2.season()]}${W}, ${g2.content.biomes[g2.biomeAt(p.x, p.y)].name}`);
+      this.set("#h-lieu", "t", s.map.kind === "grotte" ? s.map.name : s.map.kind === "logis" ? `${s.map.name}, ${SEASON[g2.season()].toLowerCase()}${W}` : pl ? pl.name : `${SEASON[g2.season()]}${W}, ${g2.content.biomes[g2.biomeAt(p.x, p.y)].name}`);
       const qs = Object.values(s.quests).filter((q) => q.status !== "finie").sort((a, b3) => (b3.status === "prete" ? 1 : 0) - (a.status === "prete" ? 1 : 0)).slice(0, 3);
       this.set("#suivi", "h", qs.map((q) => {
         const D3 = g2.questDef(q.id);
@@ -17926,7 +18146,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const c = $("#minicarte", this.root), w3 = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1));
         if (w3) {
           if (c.width !== w3) c.width = c.height = w3;
-          drawMap(c, g2, { cx: p.x, cy: p.y, tilesAcross: s.map.kind === "grotte" ? 44 : 64, markers: true });
+          drawMap(c, g2, { cx: p.x, cy: p.y, tilesAcross: s.map.kind !== "monde" ? 44 : 64, markers: true });
         }
       }
     }
@@ -18062,8 +18282,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         case "lot": {
           const s = g2.state.player.inv[+d.i];
           if (!s) break;
-          const P4 = this.pick ??= /* @__PURE__ */ new Set();
-          if (!P4.delete(s)) P4.add(s);
+          const P5 = this.pick ??= /* @__PURE__ */ new Set();
+          if (!P5.delete(s)) P5.add(s);
           this.keep = {};
           this.made = null;
           break;
@@ -18563,14 +18783,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     <div class="col def"><div class="blocs">${STATS.map((c) => `<div>${c.map(bloc).join("")}</div>`).join("")}</div></div>`;
     }
     competences() {
-      const g2 = this.app.game, p = g2.state.player, c = g2.content, mine = [...p.weapon ? ["armes"] : [], ...p.specs];
-      if (!mine.includes(this.tree)) this.tree = mine[mine.length - 1] ?? "";
+      const g2 = this.app.game, p = g2.state.player, c = g2.content, mine2 = [...p.weapon ? ["armes"] : [], ...p.specs];
+      if (!mine2.includes(this.tree)) this.tree = mine2[mine2.length - 1] ?? "";
       const pend = g2.pendingChoice(), pts = p.skillPoints ? `<em class="pts">${p.skillPoints} point${p.skillPoints > 1 ? "s" : ""}</em>` : `<span class="sous">${SKILL_POINTS} points par niveau</span>`, T2 = this.tree;
       const tab = (t2) => {
         const d2 = t2 === "armes" ? ARMES : c.specs[t2];
         return `<button class="puce ${T2 === t2 ? "sel" : ""}" data-a="arbre" data-id="${t2}">${img(d2.icon)}${esc(d2.name)}</button>`;
       }, wait2 = (l) => `<button class="puce loin" disabled>${l}</button>`;
-      const tabs = `<div class="onglets">${p.weapon ? "" : pend === "arme" ? "" : wait2("Arme : chez Mahaut")}${mine.map(tab).join("")}${pend ? `<button class="fort puce" data-a="choisir">${pend === "arme" ? "Mahaut attend ta réponse" : "Choisir ta spécialisation"}</button>` : ""}${SPEC_LEVELS.slice(p.specs.length + (pend === "spec" ? 1 : 0)).map((l) => wait2(`Spécialisation : niveau ${l}`)).join("")}<span class="or-pts">${pts}</span></div>`;
+      const tabs = `<div class="onglets">${p.weapon ? "" : pend === "arme" ? "" : wait2("Arme : chez Mahaut")}${mine2.map(tab).join("")}${pend ? `<button class="fort puce" data-a="choisir">${pend === "arme" ? "Mahaut attend ta réponse" : "Choisir ta spécialisation"}</button>` : ""}${SPEC_LEVELS.slice(p.specs.length + (pend === "spec" ? 1 : 0)).map((l) => wait2(`Spécialisation : niveau ${l}`)).join("")}<span class="or-pts">${pts}</span></div>`;
       if (T2 === "armes") return tabs + this.armes();
       if (!T2) return `${tabs}<div class="col def vide-c"><p>${pend ? pend === "arme" ? "Mahaut, au Gué-Perdu, veut savoir quelle arme tu préfères." : "Un choix t'attend." : "Tu n'as pour l'instant qu'un couteau et de la bonne volonté. Fais ton feu, puis va voir Mahaut, au Gué-Perdu : elle te donnera l'arme de ton choix."}</p></div>`;
       const L2 = Object.values(c.skills).filter((s2) => s2.tree === T2), rows = 6, cols = 4, d = c.specs[T2], X = (k) => (k + 0.5) * 100 / cols, Y = (r) => (r + 0.5) * 100 / rows, m = p.mastery[T2] ?? 0, need = (r) => L2.find((s2) => s2.row === r)?.need ?? 0;
@@ -18632,9 +18852,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const it = g2.content.items[r.out.id];
         return `<li>${img(it.icon)}<span>${esc(it.name)} x${j.qty}${off2 ? ' <small class="neg">en pause, trop loin</small>' : ""}</span>${bar(j.t, j.total, "fine")}<button data-a="annuler" data-i="${i}">Annuler</button></li>`;
       };
-      const P4 = g2.state.player, away = (s) => {
+      const P5 = g2.state.player, away = (s) => {
         const d = g2.content.builds[s.def];
-        return Math.hypot(Math.max(s.x - P4.x, 0, P4.x - s.x - d.w), Math.max(s.y - P4.y, 0, P4.y - s.y - d.h)) > WORK_RADIUS;
+        return Math.hypot(Math.max(s.x - P5.x, 0, P5.x - s.x - d.w), Math.max(s.y - P5.y, 0, P5.y - s.y - d.h)) > WORK_RADIUS;
       };
       const h = [...g2.state.handCraft.map((j) => ({ j, off: false })), ...near.flatMap((s) => s.queue.map((j) => ({ j, off: away(s) })))].map((q, i) => row2(q.j, i, q.off)).join("");
       return h ? `<h3>En cours</h3><ul class="file">${h}</ul>` : "";
@@ -18664,14 +18884,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     <aside class="col def detail">${det}<div id="file">${this.queue()}</div>${g2.state.map.structs.filter((s) => s.items && g2.content.builds[s.def].station && Math.hypot(s.x + 0.5 - p.x, s.y + 0.5 - p.y) < 6).map((s) => `<button data-a="rangement" data-id="${s.sid}">Rangement : ${esc(g2.content.builds[s.def].name)} (${s.items.filter(Boolean).length}/${s.items.length})</button>`).join("")}</aside>`;
     }
     construction() {
-      const g2 = this.app.game, p = g2.state.player, q = plat(this.bq), L2 = Object.values(g2.content.builds).filter((x) => q ? plat(`${x.name} ${BCAT[x.cat]} ${x.job?.name ?? ""} ${x.station ? STATION[x.station] : ""}`).includes(q) : x.cat === this.bcat), d = L2.find((x) => x.id === this.bsel) ?? L2[0], lock = (x) => (x.reqLevel ?? 0) > p.level || (x.reqRank ?? 0) > p.rank, aff = (x) => x.cost.every((c) => avail(g2, c.id) >= c.qty);
+      const g2 = this.app.game, p = g2.state.player, q = plat(this.bq), L2 = Object.values(g2.content.builds).filter((x) => q ? plat(`${x.name} ${BCAT[x.cat]} ${x.job?.name ?? ""} ${x.station ? STATION[x.station] : ""}`).includes(q) : x.cat === this.bcat), d = L2.find((x) => x.id === this.bsel) ?? L2[0], lock = (x) => !g2.gift(x.id) && ((x.reqLevel ?? 0) > p.level || (x.reqRank ?? 0) > p.rank), aff = (x) => g2.gift(x.id) || x.cost.every((c) => avail(g2, c.id) >= c.qty);
       const F2 = d ? [`${d.w} x ${d.h} m`, `Solidité ${d.hp}`, d.storage && `${d.storage} cases de stockage`, d.beds && `${d.beds} lit${d.beds > 1 ? "s" : ""}`, d.heat && "Réchauffe les environs", d.light && "Éclaire la nuit", d.water && "Donne de l'eau", d.station && `Atelier : ${STATION[d.station]}`, d.tower && `Tire à ${d.tower.range} m`, d.spikes && `Blesse les assaillants (${d.spikes.dmg})`, d.job && `Métier : ${d.job.name}, chaque jour ${d.job.perDay.map((c) => c.qty + " " + g2.content.items[c.id].name.toLowerCase()).join(", ")}${d.job.needs?.length ? ` contre ${d.job.needs.map((c) => c.qty + " " + g2.content.items[c.id].name.toLowerCase()).join(", ")}` : ""}`, d.prestige && `+${d.prestige} prestige`].filter(Boolean) : [];
       return `<div class="onglets">${Object.keys(BCAT).map((c) => `<button class="puce ${c === this.bcat && !q ? "sel" : ""}" data-a="bcat" data-id="${c}">${BCAT[c]}</button>`).join("")}<button data-a="outil" data-id="reparer">Réparer</button><button data-a="outil" data-id="demolir">Démolir</button></div>
-    <div class="col def"><input id="filtre" type="search" placeholder="Chercher une construction" aria-label="Chercher une construction" value="${esc(this.bq)}">${(g2.state.world.plans ?? []).length && g2.state.map === g2.state.world ? `<h3>Chantiers en cours</h3><ul class="chantiers">${g2.state.world.plans.map((q2) => {
+    <div class="col def"><input id="filtre" type="search" placeholder="Chercher une construction" aria-label="Chercher une construction" value="${esc(this.bq)}">${(g2.state.map.plans ?? []).length ? `<h3>Chantiers en cours</h3><ul class="chantiers">${g2.state.map.plans.map((q2) => {
         const b2 = g2.content.builds[q2.def];
         return `<li><b>${esc(b2.name)}</b><span>${b2.cost.map((c) => `${esc(g2.content.items[c.id].name)} ${q2.given[c.id] ?? 0}/${c.qty}`).join(", ")}</span><div class="rang"><button data-a="chantier" data-id="${q2.pid}">Apporter</button><button data-a="retirer-plan" data-id="${q2.pid}">Retirer</button></div></li>`;
-      }).join("")}</ul>` : ""}<ul class="liste">${L2.map((x) => `<li><button data-a="plan" data-id="${x.id}" class="${x === d ? "sel" : ""} ${lock(x) || !aff(x) ? "non" : ""}">${img(x.icon)}<span>${esc(x.name)}</span><small>${(x.reqRank ?? 0) > p.rank ? esc(g2.content.ranks[x.reqRank]?.title ?? "") : (x.reqLevel ?? 0) > p.level ? "Niveau " + x.reqLevel : ""}</small></button></li>`).join("")}</ul>${L2.length ? "" : '<p class="sous">Aucune construction ne porte ce nom.</p>'}</div>
-    <aside class="col def detail">${d ? `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="faits">${F2.map((x) => `<li>${x}</li>`).join("")}</ul>${this.cost(d.cost)}${lock(d) ? `<p class="neg">${(d.reqRank ?? 0) > p.rank ? "Rang requis : " + esc(g2.content.ranks[d.reqRank]?.title ?? "") : "Niveau " + d.reqLevel + " requis"}</p>` : ""}<div class="rang"><button class="fort" data-a="poser" data-id="${d.id}" ${lock(d) ? "disabled" : ""}>${aff(d) ? "Choisir l'emplacement" : "Poser le plan"}</button></div>${aff(d) || lock(d) ? "" : '<p class="sous">Il te manque des matériaux : pose le plan, puis apporte-les au fur et à mesure avec la touche ' + esc(keyName("interagir")) + ".</p>"}` : ""}</aside>`;
+      }).join("")}</ul>` : ""}<ul class="liste">${L2.map((x) => `<li><button data-a="plan" data-id="${x.id}" class="${x === d ? "sel" : ""} ${lock(x) || !aff(x) ? "non" : ""}">${img(x.icon)}<span>${esc(x.name)}</span><small>${g2.gift(x.id) ? "Offert" : (x.reqRank ?? 0) > p.rank ? esc(g2.content.ranks[x.reqRank]?.title ?? "") : (x.reqLevel ?? 0) > p.level ? "Niveau " + x.reqLevel : ""}</small></button></li>`).join("")}</ul>${L2.length ? "" : '<p class="sous">Aucune construction ne porte ce nom.</p>'}</div>
+    <aside class="col def detail">${d ? `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="faits">${F2.map((x) => `<li>${x}</li>`).join("")}</ul>${g2.gift(d.id) ? "<p><b>Le premier est offert.</b> Choisis où le poser.</p>" : this.cost(d.cost)}${lock(d) ? `<p class="neg">${(d.reqRank ?? 0) > p.rank ? "Rang requis : " + esc(g2.content.ranks[d.reqRank]?.title ?? "") : "Niveau " + d.reqLevel + " requis"}</p>` : ""}<div class="rang"><button class="fort" data-a="poser" data-id="${d.id}" ${lock(d) ? "disabled" : ""}>${aff(d) ? "Choisir l'emplacement" : "Poser le plan"}</button></div>${aff(d) || lock(d) ? "" : '<p class="sous">Il te manque des matériaux : pose le plan, puis apporte-les au fur et à mesure avec la touche ' + esc(keyName("interagir")) + ".</p>"}` : ""}</aside>`;
     }
     rewards(D3) {
       const g2 = this.app.game, r = D3.rewards;
@@ -18767,7 +18987,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           return `<li class="${b2[0] || b2[1] ? "" : "orphelin"}"><span>${esc(a.label)}</span>${key2(a.id, 0)}${key2(a.id, 1)}</li>`;
         }).join("")}</ul></section>`).join("")}</div></div>`;
       }
-      return `${tabs}<div class="col def"><div class="empile"><button class="fort" data-a="fermer">Reprendre</button><button data-a="sauver">Sauvegarder</button><button data-a="exporter">Télécharger la sauvegarde</button><button data-a="quitter">Revenir au titre</button></div><p class="sous">La partie se sauvegarde seule chaque minute dans ce navigateur. Télécharge le fichier pour la garder ailleurs : il se recharge depuis l'écran de titre.</p></div>
+      return `${tabs}<div class="col def"><div class="empile"><button class="fort" data-a="fermer">Reprendre</button><button data-a="sauver">Sauvegarder</button><button data-a="exporter">Télécharger la sauvegarde</button><button data-a="quitter">Revenir au titre</button></div><p class="sous">La partie se sauvegarde seule chaque minute dans ce navigateur. Télécharge le fichier pour la garder ailleurs : il se recharge depuis l'écran de titre.</p><p class="sous">Tu joues dans « ${esc(this.app.game.monde)} ». Personnage et monde sont rangés à part : depuis l'écran de titre, tu peux partir dans un autre monde avec ton sac, tes niveaux et ton Logis.</p></div>
     <div class="col def"><h3>Bon à savoir</h3><ul class="astuces">${this.app.game.content.tips.map((t2) => `<li>${esc(t2)}</li>`).join("")}</ul></div>`;
     }
     /** Plein écran demandé par le jeu : seul cas où un navigateur peut lui laisser Ctrl+W et Échap (Keyboard Lock API). */
@@ -19153,8 +19373,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           A4.quit();
           return;
         case "exporter": {
-          const P4 = g2.state.player;
-          download(`segnou-${plat(P4.name).replace(/[^a-z0-9]+/g, "-") || "partie"}-niveau-${P4.level}-jour-${g2.day()}.json`, g2.save()).then((r) => A4.toast(r === "fait" ? "Fichier de sauvegarde créé." : r === "refus" ? "Téléchargement annulé." : "Le téléchargement est bloqué ici. Ta partie reste sauvegardée dans ce navigateur.", r === "fait" ? "bon" : r === "refus" ? "info" : "mauvais"));
+          const P5 = g2.state.player;
+          download(`segnou-${plat(P5.name).replace(/[^a-z0-9]+/g, "-") || "partie"}-niveau-${P5.level}-jour-${g2.day()}.json`, g2.save()).then((r) => A4.toast(r === "fait" ? "Fichier de sauvegarde créé." : r === "refus" ? "Téléchargement annulé." : "Le téléchargement est bloqué ici. Ta partie reste sauvegardée dans ce navigateur.", r === "fait" ? "bon" : r === "refus" ? "info" : "mauvais"));
           return;
         }
       }
@@ -19165,79 +19385,408 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var b = (a, l, c = "") => `<button class="${c}" data-a="${a}">${l}</button>`;
   var garde = (s) => b("proteger", s.lock ? "Retirer la protection" : "Protéger");
 
+  // src/sim/docs.ts
+  var DU_MONDE = /^(bossJour:|raidAnnonce$|raidNombre$|dernierCoup$)/;
+  var DU_SEJOUR = /^(visite:|vu:|boss:|porte:)/;
+  var pick2 = (f, keep) => Object.fromEntries(Object.entries(f).filter(([k]) => keep(k)));
+  var mine = (k) => !DU_MONDE.test(k) && !DU_SEJOUR.test(k);
+  function splitSave(json) {
+    const d = parse2(json);
+    if (d.version !== SAVE_VERSION) throw new Error("Sauvegarde ancienne : à reprendre avant de la séparer.");
+    const { quests: quests2, handCraft, over, flags, ...reste } = d.state, { cave: grotte, ...priv } = d.priv, p = d.player, inside = d.lieu === "logis" || !!grotte, at2 = d.lieu === "logis" ? d.out ?? p.respawn : inside ? p.respawn : p;
+    const ici = { x: at2.x, y: at2.y, respawn: p.respawn, bed: p.bed ?? null, flags: pick2(flags, (k) => DU_SEJOUR.test(k)), quests: Object.fromEntries(Object.entries(quests2).filter(([, q]) => q.contract && q.status === "finie")) };
+    return {
+      perso: { jeu: "segnou-perso", version: d.version, id: d.ids.perso, monde: d.ids.monde, player: p, quests: Object.fromEntries(Object.entries(quests2).filter(([k]) => !ici.quests[k])), flags: pick2(flags, mine), handCraft, over, logis: d.logis, sejours: { ...d.sejours, [d.ids.monde]: ici }, lieu: d.lieu, out: d.out, grotte, cave: d.cave, next: d.priv.next },
+      monde: { jeu: "segnou-monde", version: d.version, id: d.ids.monde, nom: d.nom ?? "", hote: d.ids.perso, state: { ...reste, flags: pick2(flags, (k) => DU_MONDE.test(k)) }, rng: d.rng, priv, world: d.world }
+    };
+  }
+  var enCours = (p) => Object.values(p.quests).filter((q) => q.status !== "finie");
+  function joinSave(perso, monde) {
+    const chezLui = perso.monde === monde.id, seul = chezLui && monde.hote === perso.id, sejour = perso.sejours[monde.id], { [monde.id]: _, ...sejours } = perso.sejours, mid = WORLD / 2 + 0.5;
+    const world = seul ? monde.world : { ...monde.world, creatures: monde.world.creatures.filter((c) => !c.ally && !c.quest) };
+    const base = { jeu: "segnou", version: SAVE_VERSION, ids: { perso: perso.id, monde: monde.id }, nom: monde.nom, rng: monde.rng, world, logis: perso.logis, sejours }, next = Math.max(perso.next, monde.priv.next);
+    if (chezLui) return JSON.stringify({
+      ...base,
+      player: perso.player,
+      priv: { ...monde.priv, next, cave: perso.grotte },
+      cave: perso.cave,
+      lieu: perso.lieu,
+      out: perso.out,
+      state: { ...monde.state, quests: { ...perso.quests, ...sejour?.quests }, handCraft: perso.handCraft, over: perso.over, flags: { ...perso.flags, ...sejour?.flags, ...monde.state.flags } }
+    });
+    const finies = Object.fromEntries(Object.entries(perso.quests).filter(([, q]) => q.status === "finie")), p = { ...perso.player, x: sejour?.x ?? mid, y: sejour?.y ?? mid, respawn: sejour?.respawn ?? { x: mid, y: mid }, bed: sejour?.bed ?? null, vx: 0, vy: 0 };
+    if (perso.over) {
+      p.hp = Math.round(p.hpMax * 0.6);
+      p.anim = "idle";
+      p.animT = 0;
+      for (const k of ["hunger", "thirst", "energy", "warmth"]) p[k] = Math.max(p[k], 50);
+    }
+    return JSON.stringify({
+      ...base,
+      player: p,
+      priv: { ...monde.priv, next, cave: null },
+      cave: null,
+      arrivee: true,
+      perdues: enCours(perso).length,
+      state: { ...monde.state, quests: { ...finies, ...sejour?.quests }, handCraft: perso.handCraft, over: false, flags: { ...pick2(perso.flags, (k) => !k.startsWith("assaut:")), "visite:depart": true, ...sejour?.flags, ...monde.state.flags } }
+    });
+  }
+  function newMonde(content, o, look2) {
+    const m = splitSave(newGame(content, { name: "", look: look2, seed: o.seed, difficulty: o.difficulty, monde: o.nom }).save()).monde;
+    m.id = newId();
+    m.hote = "";
+    return m;
+  }
+  function newPerso(content, o) {
+    const p = splitSave(newGame(content, { ...o, seed: 1, difficulty: "normal" }).save()).perso;
+    p.id = newId();
+    p.monde = "";
+    p.sejours = {};
+    p.quests = {};
+    return p;
+  }
+
+  // src/ui/saves.ts
+  var MAX_PERSOS = 3;
+  var MAX_MONDES = 5;
+  var P4 = "segnou.perso.";
+  var M3 = "segnou.monde.";
+  var POINT = "segnou.point.";
+  var COURANT = "segnou.courant";
+  var MIGRE = "segnou.migre";
+  var ANCIENS = ["segnou.auto", "segnou.precedente", "segnou.manuel"];
+  var mondeDe = (nom) => `Monde ${/^[aeiouyhàâéèêëîïôöùûü]/i.test(nom) ? "d'" : "de "}${nom}`;
+  var Saves = class {
+    constructor(s, c) {
+      this.s = s;
+      this.c = c;
+    }
+    s;
+    c;
+    read(k) {
+      const t2 = this.s.get(k);
+      if (!t2) return null;
+      try {
+        const o = JSON.parse(t2);
+        return o && typeof o === "object" ? o : null;
+      } catch {
+        return null;
+      }
+    }
+    list(pre) {
+      return this.s.keys().filter((k) => k.startsWith(pre)).map((k) => this.read(k)).filter((d) => !!d).sort((a, b2) => (b2.maj ?? 0) - (a.maj ?? 0));
+    }
+    persos() {
+      const noms = new Map(this.list(M3).map((m) => [m.id, m.nom]));
+      return this.list(P4).filter((d) => d.jeu === "segnou-perso").map((d) => ({ id: d.id, nom: d.player.name, niveau: d.player.level, monde: noms.has(d.monde) ? d.monde : "", lieu: noms.get(d.monde) ?? "", quetes: enCours(d).length, point: this.read(POINT + d.id)?.maj ?? 0, maj: d.maj ?? 0 }));
+    }
+    mondes() {
+      return this.list(M3).filter((d) => d.jeu === "segnou-monde").map((d) => {
+        const jour = Math.floor((d.state.time + START_HOUR) / 24) + 1;
+        return { id: d.id, nom: d.nom, graine: d.state.seed, difficulte: d.state.difficulty, jour, saison: seasonOf(jour), batis: d.world.structs.length, maj: d.maj ?? 0 };
+      });
+    }
+    get courant() {
+      const id = this.s.get(COURANT), l = this.persos();
+      return l.find((p) => p.id === id) ?? l[0] ?? null;
+    }
+    /** Range une partie en cours. Le monde d'abord, puis le personnage ; si le second ne passe pas, le premier est remis comme avant. */
+    write(json, point = false) {
+      const { perso, monde } = splitSave(json), maj = Date.now(), km = M3 + monde.id, avant = this.s.get(km);
+      if (!this.s.set(km, JSON.stringify({ ...monde, maj }))) return false;
+      if (!this.s.set(P4 + perso.id, JSON.stringify({ ...perso, maj }))) {
+        if (avant === null) this.s.del(km);
+        else this.s.set(km, avant);
+        return false;
+      }
+      this.s.set(COURANT, perso.id);
+      return !point || this.s.set(POINT + perso.id, JSON.stringify({ ...JSON.parse(json), maj }));
+    }
+    /** Sauvegarde complète d'un personnage dans un monde ; sans précision, celui où il se trouve. */
+    load(perso, monde) {
+      const p = this.read(P4 + perso), m = this.read(M3 + (monde ?? p?.monde));
+      if (!p || !m) throw new Error("Emplacement introuvable.");
+      return joinSave(p, m);
+    }
+    /** Dépose un personnage neuf dans un monde existant. */
+    drop(p, monde) {
+      const m = this.read(M3 + monde);
+      if (!m) throw new Error("Monde introuvable.");
+      return joinSave(p, m);
+    }
+    point(perso) {
+      return this.s.get(POINT + perso);
+    }
+    addMonde(m) {
+      return this.s.set(M3 + m.id, JSON.stringify({ ...m, maj: Date.now() }));
+    }
+    delPerso(id) {
+      this.s.del(P4 + id);
+      this.s.del(POINT + id);
+    }
+    /** Le monde disparaît avec ce qui y est bâti ; les personnages restent, sans le souvenir de leur passage. */
+    delMonde(id) {
+      this.s.del(M3 + id);
+      for (const p of this.list(P4)) if (p.sejours[id]) {
+        delete p.sejours[id];
+        this.s.set(P4 + p.id, JSON.stringify(p));
+      }
+    }
+    /** Ce qu'une sauvegarde remplacerait ici, et si la place manque. */
+    room(json) {
+      const { perso, monde } = splitSave(json), ps = this.persos(), ms = this.mondes(), p = ps.find((x) => x.id === perso.id), m = ms.find((x) => x.id === monde.id);
+      return { remplace: [p && `${p.nom}, niveau ${p.niveau}`, m && `le monde « ${m.nom} »`].filter((x) => !!x), plein: !p && ps.length >= MAX_PERSOS ? `Il y a déjà ${MAX_PERSOS} personnages : supprimes-en un pour faire de la place.` : !m && ms.length >= MAX_MONDES ? `Il y a déjà ${MAX_MONDES} mondes : supprimes-en un pour faire de la place.` : "" };
+    }
+    /**
+     * Première ouverture après la séparation : chaque ancienne partie devient un personnage et son monde. Renvoie ce qui n'a pas pu être repris.
+     * L'ancienne sauvegarde demandée au menu devient celle du personnage s'il s'agit de la même partie, un personnage de plus sinon.
+     */
+    migrate() {
+      if (this.s.get(MIGRE)) return [];
+      const rates = [], faits = [];
+      for (const k of ANCIENS) {
+        const t2 = this.s.get(k);
+        if (!t2) continue;
+        try {
+          const g2 = loadGame(this.c, t2);
+          let json = g2.save();
+          const nom = g2.state.player.name, graine2 = g2.state.seed, meme = k === "segnou.manuel" ? faits.find((f) => f.nom === nom && f.graine === graine2) : void 0;
+          if (meme) {
+            const o2 = JSON.parse(json);
+            o2.ids = JSON.parse(meme.json).ids;
+            o2.maj = 1;
+            if (!this.s.set(POINT + o2.ids.perso, JSON.stringify(o2))) throw new Error("Place insuffisante.");
+            continue;
+          }
+          const o = JSON.parse(json);
+          o.nom = this.libre(mondeDe(nom));
+          json = JSON.stringify(o);
+          if (!this.write(json, k === "segnou.manuel")) throw new Error("Place insuffisante.");
+          faits.push({ nom, graine: graine2, json });
+        } catch (e) {
+          console.error(e);
+          rates.push(k);
+        }
+      }
+      if (faits.length) this.s.set(COURANT, JSON.parse(faits[0].json).ids.perso);
+      if (faits.length || !rates.length) this.s.set(MIGRE, "1");
+      return rates;
+    }
+    /** Nom de monde pas encore pris. */
+    libre(nom) {
+      const l = new Set(this.mondes().map((m) => m.nom));
+      if (!l.has(nom)) return nom;
+      for (let i = 2; ; i++) if (!l.has(`${nom} ${i}`)) return `${nom} ${i}`;
+    }
+  };
+
   // src/ui/title.ts
   var SKIN2 = ["#f0cfae", "#dcae84", "#b98258", "#7d5236"];
   var HAIR2 = ["#2c211b", "#5d3a20", "#9a5a2b", "#c9a35a", "#8d8a85"];
   var CLOTH2 = ["#8e3b2e", "#355f73", "#5f6b36", "#8a6a3a", "#5b4560", "#4a4640"];
-  var st3 = { name: "", skin: 1, hair: 1, cloth: 0, beard: false, dress: false, diff: "normal", seed: "" };
+  var st3 = { name: "", skin: 1, hair: 1, cloth: 0, beard: false, dress: false, diff: "normal", seed: "", monde: "", nom: "" };
   var look = () => ({ skin: SKIN2[st3.skin], hair: HAIR2[st3.hair], cloth: CLOTH2[st3.cloth], cloth2: "#3a2c20", beard: st3.beard, dress: st3.dress, hat: "none" });
+  var SAISON = { printemps: "printemps", ete: "été", automne: "automne", hiver: "hiver" };
   var raf = 0;
-  function showTitle(content, saves, cb) {
+  var graine = (t2) => {
+    t2 = t2.trim();
+    let seed = 0;
+    if (/^\d+$/.test(t2)) return Number(t2) >>> 0;
+    if (!t2) return Math.floor(Math.random() * 1e9);
+    for (const ch of t2) seed = seed * 31 + ch.charCodeAt(0) >>> 0;
+    return seed;
+  };
+  function showTitle(content, saves2, anciens2, cb) {
     const root2 = $("#ecran");
     root2.hidden = false;
+    let perso = "", monde = "", sure = "";
     const home = () => {
+      const c = saves2.courant, jouable = c && c.monde, vide = !saves2.persos().length;
       root2.innerHTML = `<canvas id="decor"></canvas><div class="titre"><h1>Sègnou</h1><p>Tu arrives sans terre, sans toit et sans nom. Le reste se bâtit.</p>
-    <div class="choix">${saves.map((s) => `<button class="fort" data-load="${s.key}">${esc(s.label)}</button>`).join("")}<button class="${saves.length ? "" : "fort"}" id="neuf">Nouvelle partie</button><button id="imp">Importer une sauvegarde</button></div>
-    <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg"></p>
+    <div class="choix">${jouable ? `<button class="fort" id="continuer">Continuer, ${esc(c.nom)} niv. ${c.niveau}<small>${esc(c.lieu)}</small></button>` : ""}${vide ? "" : `<button class="${jouable ? "" : "fort"}" id="choisir">Personnages et mondes</button>`}<button class="${vide ? "fort" : ""}" id="neuf">Nouvelle partie</button><button id="imp">Importer une sauvegarde</button></div>
+    <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg" role="status">${anciens2.length ? "Une ancienne partie n'a pas pu être reprise. Elle reste dans ce navigateur, intacte." : ""}</p>
     <div class="sons"><label class="regle">Musique<input type="range" min="0" max="100" value="${cb.options.musique * 100}" data-vol="musique"></label><label class="regle">Sons<input type="range" min="0" max="100" value="${cb.options.effets * 100}" data-vol="effets"></label></div></div>`;
       scene($("#decor"));
-      root2.querySelectorAll("[data-load]").forEach((b2) => b2.onclick = () => cb.load(b2.dataset.load));
-      $("#neuf").onclick = create;
+      const err = (t2) => {
+        const p = $("#err-imp");
+        if (p) p.textContent = t2;
+      };
+      if (jouable) $("#continuer").onclick = () => {
+        if (!cb.play(c.id)) err("Cette sauvegarde est illisible.");
+      };
+      if (!vide) $("#choisir").onclick = () => {
+        perso = c?.id ?? "";
+        monde = c?.monde ?? "";
+        sure = "";
+        choose();
+      };
+      $("#neuf").onclick = () => {
+        if (saves2.persos().length >= MAX_PERSOS) return err(`Il y a déjà ${MAX_PERSOS} personnages. Ouvre « Personnages et mondes » pour en supprimer un, ou emmène l'un d'eux dans un monde neuf.`);
+        st3.monde = saves2.mondes().length >= MAX_MONDES ? saves2.mondes()[0].id : "";
+        create(home);
+      };
       $("#imp").onclick = () => $("#fic-imp").click();
       $("#fic-imp").onchange = async (e) => {
         const f = e.target.files?.[0];
         if (!f) return;
-        const t2 = await readFile(f);
-        if (!cb.importText(t2)) {
+        const t2 = await readFile(f), r = cb.importText(t2, false), i = $("#fic-imp");
+        if (i) i.value = "";
+        if (r.err) err(r.err);
+        else if (r.ask) {
           const p = $("#err-imp");
-          if (p) p.textContent = "Ce fichier n'est pas une sauvegarde lisible de Sègnou.";
-          $("#fic-imp").value = "";
+          p.innerHTML = `Ce fichier remplacera ${esc(r.ask)}. <button id="imp-oui">Remplacer</button> <button id="imp-non">Annuler</button>`;
+          $("#imp-non").onclick = () => err("");
+          $("#imp-oui").onclick = () => {
+            const q = cb.importText(t2, true);
+            if (q.err) err(q.err);
+          };
         }
       };
       root2.querySelectorAll("[data-vol]").forEach((i) => {
         i.oninput = () => cb.volume(i.dataset.vol, +i.value / 100);
       });
     };
-    const create = () => {
-      const sw = (l, k, a) => `<div class="ligne"><span>${l}</span>${a.map((x2, i) => `<button type="button" class="nuance ${st3[k] === i ? "sel" : ""}" style="background:${x2}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join("")}</div>`;
-      root2.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
-      <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>Un couteau, des sabots, un baluchon. Personne ne t'a rien appris : une femme du premier village te donnera ton arme, ta voie viendra en chemin.</p><p class="sous">Arme de prédilection au premier village, spécialisations aux niveaux 3 et 10. Les deux ensemble donnent ta classe.</p></div></div>
-      <div class="ligne"><label for="nom">Nom</label><input id="nom" maxlength="18" value="${esc(st3.name)}" placeholder="Ton nom" autocomplete="off"></div>
-      ${sw("Peau", "skin", SKIN2)}${sw("Cheveux", "hair", HAIR2)}${sw("Habit", "cloth", CLOTH2)}
-      <div class="ligne"><span>Allure</span><button type="button" class="puce ${st3.beard ? "sel" : ""}" data-tog="beard">Barbe</button><button type="button" class="puce ${st3.dress ? "sel" : ""}" data-tog="dress">Robe longue</button></div>
-      <div class="ligne"><span>Difficulté</span>${["paisible", "normal", "rude"].map((d) => `<button type="button" class="puce ${st3.diff === d ? "sel" : ""}" data-diff="${d}">${d[0].toUpperCase() + d.slice(1)}</button>`).join("")}</div>
-      <div class="ligne"><label for="graine">Graine du monde</label><input id="graine" value="${esc(st3.seed)}" placeholder="au hasard" inputmode="numeric" autocomplete="off"></div>
-      <footer><button type="button" id="retour">Retour</button><button class="fort">Commencer</button></footer></form>`;
+    const choose = (msg = "") => {
+      const ps = saves2.persos(), ms = saves2.mondes();
+      if (!ps.length) return home();
+      const p = ps.find((x) => x.id === perso) ?? ps[0];
+      perso = p.id;
+      if (!ms.some((m2) => m2.id === monde)) monde = p.monde || ms[0]?.id || "";
+      const m = ms.find((x) => x.id === monde), part = !!m && p.monde !== m.id;
+      const del = (k, id, nom) => sure === k + id ? `<span class="rang"><button type="button" class="danger" data-oui="${k}" data-id="${id}">Supprimer ${esc(nom)}</button><button type="button" data-non>Garder</button></span>` : `<button type="button" class="discret" data-del="${k}" data-id="${id}" aria-label="Supprimer ${esc(nom)}">Supprimer</button>`;
+      root2.innerHTML = `<canvas id="decor"></canvas><div class="creation emplacements"><header><h2>Qui joue, et où ?</h2></header>
+      <div class="deux"><section><h3>Personnages <small>${ps.length}/${MAX_PERSOS}</small></h3><ul>${ps.map((x) => `<li class="${x.id === perso ? "sel" : ""}"><button type="button" data-perso="${x.id}" aria-pressed="${x.id === perso}"><b>${esc(x.nom)}</b><span>Niveau ${x.niveau}${x.lieu ? `, dans ${esc(x.lieu)}` : ", sans monde"}</span></button>${del("p", x.id, x.nom)}</li>`).join("")}</ul>${ps.length < MAX_PERSOS ? '<button type="button" id="n-perso">Nouveau personnage</button>' : ""}</section>
+      <section><h3>Mondes <small>${ms.length}/${MAX_MONDES}</small></h3><ul>${ms.map((x) => `<li class="${x.id === monde ? "sel" : ""}"><button type="button" data-monde="${x.id}" aria-pressed="${x.id === monde}"><b>${esc(x.nom)}</b><span>Jour ${x.jour}, ${SAISON[x.saison]}, ${x.difficulte}. Graine ${x.graine}. ${x.batis} construction${x.batis > 1 ? "s" : ""}</span></button>${del("m", x.id, x.nom)}</li>`).join("")}</ul>${ms.length < MAX_MONDES ? '<button type="button" id="n-monde">Nouveau monde</button>' : ""}</section></div>
+      <p id="suite-choix">${sure.startsWith("m") ? "Tout ce qui est bâti dans ce monde disparaîtra, coffres et villageois compris. Les personnages et leur Logis restent." : sure.startsWith("p") ? "Le personnage, son sac et son Logis disparaîtront. Les mondes restent." : sure === "point" ? `${esc(p.nom)} et le monde de cette sauvegarde reviendront tels qu'ils étaient. Ce qui a été fait depuis sera perdu.` : !m ? "Crée un monde pour y jouer." : part ? `${esc(p.nom)} part pour ${esc(m.nom)} avec son sac, ses niveaux et son Logis.${p.quetes ? ` ${p.quetes === 1 ? "Sa quête en cours sera perdue" : `Ses ${p.quetes} quêtes en cours seront perdues`}, à reprendre auprès de qui les donne. Les quêtes accomplies le restent.` : ""}` : `${esc(p.nom)} reprend là où il en était.`}</p><p id="err-choix" class="neg" role="status">${esc(msg)}</p>
+      <footer><button type="button" id="retour">Retour</button><span class="rang">${p.point ? sure === "point" ? '<button type="button" class="danger" id="point-oui">Revenir en arrière</button><button type="button" data-non>Annuler</button>' : `<button type="button" id="point">Reprendre ma sauvegarde${p.point > 1 ? ` du ${new Date(p.point).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</button>` : ""}<button type="button" class="fort" id="jouer" ${m && !sure ? "" : "disabled"}>Jouer</button></span></footer></div>`;
       scene($("#decor"));
-      const x = $("#perso").getContext("2d");
-      const w3 = content.start.equip.map((i) => content.items[i]).find((i) => i?.weapon);
-      drawCharacter(x, look(), 320, { dir: Math.PI / 2, weapon: w3?.icon });
-      const keep = () => {
-        st3.name = $("#nom").value;
-        st3.seed = $("#graine").value;
+      const box2 = $(".emplacements");
+      box2.onclick = (e) => {
+        const b2 = e.target.closest("button");
+        if (!b2) return;
+        const d = b2.dataset, top = box2.scrollTop, again = (m2 = "") => {
+          choose(m2);
+          const n3 = $(".emplacements");
+          if (n3) n3.scrollTop = top;
+        };
+        if (b2.id === "retour") return home();
+        if (b2.id === "jouer") {
+          if (!cb.play(perso, monde)) again("Cette sauvegarde est illisible.");
+          return;
+        }
+        if (b2.id === "point") {
+          sure = "point";
+          return again();
+        }
+        if (b2.id === "point-oui") {
+          if (!cb.point(perso)) {
+            sure = "";
+            again("Cette sauvegarde est illisible, ou la place manque pour son monde.");
+          }
+          return;
+        }
+        if (b2.id === "n-perso") {
+          st3.monde = monde;
+          return create(choose);
+        }
+        if (b2.id === "n-monde") return world();
+        if (d.perso) {
+          perso = d.perso;
+          monde = ps.find((x) => x.id === perso)?.monde || monde;
+          sure = "";
+        } else if (d.monde) {
+          monde = d.monde;
+          sure = "";
+        } else if (d.del) sure = d.del + d.id;
+        else if (d.non !== void 0) sure = "";
+        else if (d.oui) {
+          if (d.oui === "p") saves2.delPerso(d.id);
+          else saves2.delMonde(d.id);
+          sure = "";
+        }
+        again();
       };
+    };
+    const mondeForm = () => `<div class="ligne"><label for="nom-monde">Nom du monde</label><input id="nom-monde" maxlength="24" value="${esc(st3.nom)}" placeholder="au choix" autocomplete="off"></div>
+      <div class="ligne"><span>Difficulté</span>${["paisible", "normal", "rude"].map((d) => `<button type="button" class="puce ${st3.diff === d ? "sel" : ""}" data-diff="${d}">${d[0].toUpperCase() + d.slice(1)}</button>`).join("")}</div>
+      <div class="ligne"><label for="graine">Graine du monde</label><input id="graine" value="${esc(st3.seed)}" placeholder="au hasard" inputmode="numeric" autocomplete="off"></div>`;
+    const keep = () => {
+      const v = (s, k) => {
+        const i = $(s);
+        if (i) st3[k] = i.value;
+      };
+      v("#nom", "name");
+      v("#graine", "seed");
+      v("#nom-monde", "nom");
+    };
+    const world = () => {
+      root2.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Un autre monde</h2></header><p>La graine décide du relief et de la place des villages. Leurs habitants, eux, sont partout les mêmes. Coffres, maîtres et ressources t'y attendent, au complet.</p>${mondeForm()}<p id="err-choix" class="neg" role="status"></p><footer><button type="button" id="retour">Retour</button><button class="fort">Créer ce monde</button></footer></form>`;
+      scene($("#decor"));
       const f = $(".creation");
       f.onclick = (e) => {
         const b2 = e.target.closest("button");
         if (!b2 || b2.type === "submit") return;
         keep();
-        const d = b2.dataset, top = f.scrollTop;
-        if (b2.id === "retour") return home();
-        if (d.k) st3[d.k] = +d.v;
-        if (d.tog) st3[d.tog] = !st3[d.tog];
-        if (d.diff) st3.diff = d.diff;
-        create();
-        $(".creation").scrollTop = top;
+        if (b2.id === "retour") return choose();
+        if (b2.dataset.diff) {
+          st3.diff = b2.dataset.diff;
+          world();
+        }
       };
       f.onsubmit = (e) => {
         e.preventDefault();
         keep();
-        let seed = 0;
-        const t2 = st3.seed.trim();
-        if (/^\d+$/.test(t2)) seed = Number(t2) >>> 0;
-        else if (t2) for (const ch of t2) seed = seed * 31 + ch.charCodeAt(0) >>> 0;
-        else seed = Math.floor(Math.random() * 1e9);
-        cb.create({ name: st3.name.trim() || "Sans-Terre", look: look(), difficulty: st3.diff, seed });
+        const id = cb.addMonde({ nom: st3.nom.trim() || saves2.libre("Nouveau monde"), seed: graine(st3.seed), difficulty: st3.diff }, look());
+        if (!id) {
+          $("#err-choix").textContent = "Ce navigateur n'a plus de place pour un monde de plus.";
+          return;
+        }
+        st3.nom = st3.seed = "";
+        monde = id;
+        choose();
+      };
+    };
+    const create = (back) => {
+      const ms = saves2.mondes(), sw = (l, k, a) => `<div class="ligne"><span>${l}</span>${a.map((x2, i) => `<button type="button" class="nuance ${st3[k] === i ? "sel" : ""}" style="background:${x2}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join("")}</div>`;
+      if (!ms.some((m) => m.id === st3.monde)) st3.monde = "";
+      root2.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
+      <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>Un couteau, des sabots, un baluchon. Personne ne t'a rien appris : une femme du premier village te donnera ton arme, ta voie viendra en chemin.</p><p class="sous">Arme de prédilection au premier village, spécialisations aux niveaux 3 et 10. Les deux ensemble donnent ta classe.</p></div></div>
+      <div class="ligne"><label for="nom">Nom</label><input id="nom" maxlength="18" value="${esc(st3.name)}" placeholder="Ton nom" autocomplete="off"></div>
+      ${sw("Peau", "skin", SKIN2)}${sw("Cheveux", "hair", HAIR2)}${sw("Habit", "cloth", CLOTH2)}
+      <div class="ligne"><span>Allure</span><button type="button" class="puce ${st3.beard ? "sel" : ""}" data-tog="beard">Barbe</button><button type="button" class="puce ${st3.dress ? "sel" : ""}" data-tog="dress">Robe longue</button></div>
+      ${ms.length ? `<div class="ligne"><label for="monde">Monde</label><select id="monde">${ms.length < MAX_MONDES ? '<option value="">Un monde neuf</option>' : ""}${ms.map((m) => `<option value="${m.id}" ${m.id === st3.monde ? "selected" : ""}>${esc(m.nom)}, jour ${m.jour}</option>`).join("")}</select></div>` : ""}${st3.monde ? "" : mondeForm()}
+      <footer><button type="button" id="retour">Retour</button><button class="fort">Commencer</button></footer></form>`;
+      scene($("#decor"));
+      const x = $("#perso").getContext("2d");
+      const w3 = content.start.equip.map((i) => content.items[i]).find((i) => i?.weapon);
+      drawCharacter(x, look(), 320, { dir: Math.PI / 2, weapon: w3?.icon });
+      const f = $(".creation"), again = () => {
+        const top = f.scrollTop;
+        create(back);
+        $(".creation").scrollTop = top;
+      }, sel = $("#monde");
+      if (sel) sel.onchange = () => {
+        keep();
+        st3.monde = sel.value;
+        again();
+      };
+      f.onclick = (e) => {
+        const b2 = e.target.closest("button");
+        if (!b2 || b2.type === "submit") return;
+        keep();
+        const d = b2.dataset;
+        if (b2.id === "retour") return back();
+        if (d.k) st3[d.k] = +d.v;
+        if (d.tog) st3[d.tog] = !st3[d.tog];
+        if (d.diff) st3.diff = d.diff;
+        again();
+      };
+      f.onsubmit = (e) => {
+        e.preventDefault();
+        keep();
+        const name = st3.name.trim() || "Sans-Terre", o = { name, look: look(), difficulty: st3.diff, seed: graine(st3.seed), monde: st3.nom.trim() || saves2.libre(mondeDe(name)) }, m = st3.monde || void 0;
+        st3.name = st3.nom = st3.seed = st3.monde = "";
+        cb.create(o, m);
       };
     };
     home();
@@ -19366,10 +19915,18 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     } catch {
       return false;
     }
+  }, del(k) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+    }
+  }, keys() {
+    try {
+      return Object.keys(localStorage);
+    } catch {
+      return [];
+    }
   } };
-  var PREC = "segnou.precedente";
-  var AUTO2 = "segnou.auto";
-  var MANUEL = "segnou.manuel";
   var OPT = "segnou.options";
   var LIVE = ["artisanat", "construction", "coffre"];
   function readOptions() {
@@ -19389,6 +19946,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   audio.setVolume("effets", options.effets);
   var touch = matchMedia("(pointer:coarse)").matches;
   document.body.classList.toggle("tactile", touch);
+  var saves = new Saves(store, CONTENT);
   var game = null;
   var hud = null;
   var panels = null;
@@ -19459,7 +20017,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (!game || dead) return false;
       let ok = false;
       try {
-        ok = store.set(manual ? MANUEL : AUTO2, game.save());
+        ok = saves.write(game.save(), manual);
       } catch (e) {
         console.error(e);
       }
@@ -19509,35 +20067,54 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     tool2 = null;
     renderer.setGhost(null);
   }
-  function info(s) {
-    const t2 = store.get(s.key);
-    if (!t2) return null;
-    let n3 = "";
-    try {
-      const o = JSON.parse(t2);
-      const p = o.player ?? o.state?.player ?? o.p;
-      if (p?.name) n3 = `, ${p.name} niv. ${p.level}`;
-    } catch {
-      return null;
-    }
-    return { key: s.key, label: s.label + n3 };
-  }
+  var range = (ok) => {
+    if (ok) app.save(false);
+    return ok;
+  };
   function title() {
     document.body.classList.remove("enjeu");
     audio.setMood("titre");
-    showTitle(CONTENT, [{ key: AUTO2, label: "Continuer" }, { key: MANUEL, label: "Reprendre ma sauvegarde" }, { key: PREC, label: "Partie précédente" }].map(info).filter((x) => x !== null), { load: (k) => {
-      if (!start2(() => loadGame(CONTENT, store.get(k)))) toast("Cette sauvegarde est illisible.", "mauvais");
-    }, create: (o) => {
-      const old = store.get(AUTO2);
-      if (old) store.set(PREC, old);
-      if (start2(() => newGame(CONTENT, o))) intro2();
-    }, importText: (t2) => app.loadText(t2), options, volume: (k, v) => {
-      options[k] = v;
-      audio.unlock();
-      audio.setVolume(k, v);
-      app.saveOptions();
-      if (k === "effets") audio.play("click");
-    } });
+    showTitle(CONTENT, saves, anciens, {
+      play: (p, m) => range(start2(() => loadGame(CONTENT, saves.load(p, m)))),
+      options,
+      point: (p) => {
+        const t2 = saves.point(p);
+        try {
+          if (!t2 || saves.room(t2).plein) return false;
+        } catch {
+          return false;
+        }
+        return range(start2(() => loadGame(CONTENT, t2)));
+      },
+      create: (o, m) => {
+        if (start2(() => m ? loadGame(CONTENT, saves.drop(newPerso(CONTENT, o), m)) : newGame(CONTENT, o))) intro2();
+      },
+      addMonde: (o, look2) => {
+        const m = newMonde(CONTENT, o, look2);
+        return saves.addMonde(m) ? m.id : null;
+      },
+      importText: (t2, sure) => {
+        let json;
+        try {
+          json = loadGame(CONTENT, t2).save();
+        } catch {
+          return { err: "Ce fichier n'est pas une sauvegarde lisible de Sègnou." };
+        }
+        const r = saves.room(json);
+        if (r.plein) return { err: r.plein };
+        if (r.remplace.length && !sure) return { ask: r.remplace.join(" et ") };
+        if (!start2(() => loadGame(CONTENT, json))) return { err: "Cette sauvegarde est illisible." };
+        app.save(false);
+        return {};
+      },
+      volume: (k, v) => {
+        options[k] = v;
+        audio.unlock();
+        audio.setVolume(k, v);
+        app.saveOptions();
+        if (k === "effets") audio.play("click");
+      }
+    });
   }
   function end() {
     off?.();
@@ -19587,7 +20164,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const r = $("#ecran"), L2 = CONTENT.intro;
     r.hidden = false;
     const show = () => {
-      r.innerHTML = `<div class="recit"><p>${esc(L2[i])}</p><div class="rang"><button id="passer">Passer</button><button class="fort" id="suite">${i < L2.length - 1 ? "Suite" : "Se mettre au travail"}</button></div></div>`;
+      r.innerHTML = `<div class="recit"><p>${esc(game.words(L2[i]))}</p><div class="rang"><button id="passer">Passer</button><button class="fort" id="suite">${i < L2.length - 1 ? "Suite" : "Se mettre au travail"}</button></div></div>`;
       $("#suite").focus();
       $("#suite").onclick = () => {
         if (++i < L2.length) show();
@@ -19816,11 +20393,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const d = CONTENT.builds[s.def];
       return x >= s.x && y >= s.y && x < s.x + d.w && y < s.y + d.h;
     }).sort((a, b2) => Number(!!CONTENT.builds[a.def].floor) - Number(!!CONTENT.builds[b2.def].floor));
-    const P4 = game.state.map.plans?.find((q) => {
+    const P5 = game.state.map.plans?.find((q) => {
       const d = CONTENT.builds[q.def];
       return x >= q.x && y >= q.y && x < q.x + d.w && y < q.y + d.h;
     });
-    if (P4 && !S4.length) app.act(tool2 === "demolir" ? game.removePlan(P4.pid) : game.contribute(P4.pid));
+    if (P5 && !S4.length) app.act(tool2 === "demolir" ? game.removePlan(P5.pid) : game.contribute(P5.pid));
     else if (S4[0]) app.act(tool2 === "demolir" ? game.demolish(S4[0].sid) : game.repairStruct(S4[0].sid));
     else toast("Rien à cet endroit.");
   }
@@ -20139,7 +20716,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var areaOf = -1;
   var areaT = 0;
   function station(dt) {
-    const g2 = game, w3 = renderer.screenToWorld(mouse.x, mouse.y), free2 = !touch && !panels.cur && !dead && !placing && !tool2 && g2.state.map === g2.state.world && document.elementFromPoint(mouse.x, mouse.y) === cv;
+    const g2 = game, w3 = renderer.screenToWorld(mouse.x, mouse.y), free2 = !touch && !panels.cur && !dead && !placing && !tool2 && g2.state.map.kind !== "grotte" && document.elementFromPoint(mouse.x, mouse.y) === cv;
     const s = free2 ? g2.state.map.structs.find((s2) => {
       const d = CONTENT.builds[s2.def];
       return d.station && w3.x >= s2.x && w3.y >= s2.y - 0.4 && w3.x < s2.x + d.w && w3.y < s2.y + d.h;
@@ -20216,6 +20793,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   addEventListener("pagehide", () => {
     if (game) app.save(false);
   });
+  var anciens = saves.migrate();
   title();
   requestAnimationFrame(frame);
   var hotApi = window.claude?.hot;

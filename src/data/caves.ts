@@ -10,7 +10,7 @@ export const caves: CaveDef[] = [
     enemies: w('detrousseur:12 archer_brigand:9 brute:5'), nodes: n('coffre_ancien:0.006 rocher:0.008 filon_fer:0.004 filon_charbon:0.004 champignons:0.004') },
   { id: 'prieure_muet', guard: 'sacristain', name: 'La Crypte du Prieuré Muet', theme: 'crypte', level: 10, ring: 0.68, angle: 40, floors: 2, size: 44, boss: 'abbe_creux', desc: "Les moines avaient fait vœu de silence. Ils ne l'ont rompu qu'une fois morts.",
     enemies: w('squelette:7 archer_squelette:7 spectre:9 cultiste:8 goule:6'), nodes: n('tas_os:0.012 toiles:0.008 coffre_ancien:0.005 fleurs_lune:0.004 filon_argent:0.004') },
-  { id: 'gouffre_drac', guard: 'drac_borgne', name: 'Le Gouffre du Drac', theme: 'grotte', level: 13, ring: 0.74, angle: 110, floors: 3, size: 46, boss: 'grand_drac', desc: "L'eau y tombe sans bruit, ce qui n'est jamais bon signe.",
+  { id: 'gouffre_drac', guard: 'drac_borgne', name: 'Le Gouffre du Drac', theme: 'grotte', level: 13, ring: 0.74, angle: 110, terrain: 'marais', floors: 3, size: 46, boss: 'grand_drac', desc: "L'eau y tombe sans bruit, ce qui n'est jamais bon signe.",
     enemies: w('drac:12 araignee:6 golem:4 spectre:4 vipere:4'), nodes: n('cristaux:0.01 filon_argent:0.009 filon_fer:0.006 filon_or:0.003 rocher:0.008 champignons:0.006 coffre_ancien:0.004') },
   { id: 'malebalme', guard: 'senechal', name: 'Malebalme', theme: 'crypte', level: 16, ring: 0.94, angle: 345, floors: 3, size: 48, boss: 'sire_guigard', reqItem: 'cle_malebalme', desc: "Un château bâti sur une grotte, ou une grotte qui a fini par avaler un château.",
     enemies: w('garde_creux:12 spectre:8 loup_spectral:6 cultiste:7 golem:2'), nodes: n('filon_argent:0.006 filon_or:0.006 cristaux:0.006 tas_os:0.01 coffre_ancien:0.006') },

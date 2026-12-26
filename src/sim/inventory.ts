@@ -58,18 +58,17 @@ export function dropAt(g: Sim, x: number, y: number, item: ItemStack | null, noA
 }
 
 export function chestsNear(g: Sim, x: number, y: number, r: number): StructState[] {
-  if (g.state.map.kind !== 'monde') return [];
-  return g.state.world.structs.filter(s => s.items && Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) <= r);
+  return g.state.map.structs.filter(s => s.items && Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) <= r);
 }
 /** Écart entre deux emprises, bord à bord, en tuiles. */
 export const rectGap = (ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number) => Math.hypot(Math.max(bx - ax - aw, 0, ax - bx - bw), Math.max(by - ay - ah, 0, ay - by - bh));
 /** Rangements rattachés à un atelier : le sien, et tous ceux à moins de 10 tuiles. */
 export function chestsOf(g: Sim, st: StructState): StructState[] {
-  const B = g.content.builds, d = B[st.def]; return g.state.world.structs.filter(s => s.items && rectGap(st.x, st.y, d.w, d.h, s.x, s.y, B[s.def].w, B[s.def].h) <= WORK_RADIUS);
+  const B = g.content.builds, d = B[st.def]; return g.state.map.structs.filter(s => s.items && rectGap(st.x, st.y, d.w, d.h, s.x, s.y, B[s.def].w, B[s.def].h) <= WORK_RADIUS);
 }
 /** Rangements où puiser : ceux des ateliers à portée pour une recette d'atelier, ceux autour du joueur sinon. */
 export function stores(g: Sim, station: StationId = 'main'): StructState[] {
-  const p = g.state.player; if (station === 'main' || g.state.map.kind !== 'monde') return chestsNear(g, p.x, p.y, CRAFT_RADIUS);
+  const p = g.state.player; if (station === 'main' || !g.atHome) return chestsNear(g, p.x, p.y, CRAFT_RADIUS);
   return [...new Set(stationsFor(g, station).flatMap(s => chestsOf(g, s)))];
 }
 export function availCount(g: Sim, id: string, from = stores(g)): number { let n = countIn(g.state.player.inv, id); for (const s of from) n += countIn(s.items!, id); return n; }
@@ -238,11 +237,11 @@ export function setChestName(g: Sim, st: StructState, name: unknown) {
   if (n && n !== g.content.builds[st.def].name) st.name = n; else delete st.name;
 }
 export function renameChest(g: Sim, sid: number, name: string): Result {
-  const st = g.state.world.structs.find(s => s.sid === sid); if (!st || !canRename(g, st)) return g.fail("Ce n'est pas un coffre."); setChestName(g, st, name); g.changed(); return { ok: true };
+  const st = g.state.map.structs.find(s => s.sid === sid); if (!st || !canRename(g, st)) return g.fail("Ce n'est pas un coffre."); setChestName(g, st, name); g.changed(); return { ok: true };
 }
 /** Échange avec un rangement : la pile entière, ou `qty` unités. */
 export function transfer(g: Sim, sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result {
-  const st = g.state.world.structs.find(s => s.sid === sid), p = g.state.player; if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.state.map !== g.state.world || g.distStruct(st) > 6) return g.fail('Le coffre est trop loin.');
+  const st = g.state.map.structs.find(s => s.sid === sid), p = g.state.player; if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.distStruct(st) > 6) return g.fail('Le coffre est trop loin.');
   const src = dir === 'versCoffre' ? p.inv : st.items, dst = dir === 'versCoffre' ? st.items : p.inv, s = src[index]; if (!s) return g.fail('Emplacement vide.');
   if (dir === 'versCoffre' && g.content.items[s.id]?.cat === 'quete') return g.fail('Garde cet objet sur toi.');
   const n = Math.max(1, Math.min(s.qty, Math.floor(qty ?? s.qty) || 1)), left = addTo(g, dst, n === s.qty ? s : { ...s, qty: n }); if (left === n) return g.fail(dir === 'versCoffre' ? 'Le coffre est plein.' : 'Ton sac est plein.');
@@ -250,7 +249,7 @@ export function transfer(g: Sim, sid: number, dir: 'versCoffre' | 'versSac', ind
 }
 /** Tout d'un coup. Vers le coffre, les objets de quête restent sur soi. */
 export function transferAll(g: Sim, sid: number, dir: 'versCoffre' | 'versSac'): Result {
-  const st = g.state.world.structs.find(s => s.sid === sid), p = g.state.player; if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.state.map !== g.state.world || g.distStruct(st) > 6) return g.fail('Le coffre est trop loin.');
+  const st = g.state.map.structs.find(s => s.sid === sid), p = g.state.player; if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.distStruct(st) > 6) return g.fail('Le coffre est trop loin.');
   const into = dir === 'versCoffre', src = into ? p.inv : st.items, dst = into ? st.items : p.inv; let moved = 0, stuck = 0;
   src.forEach((s, i) => { if (!s || (into && g.content.items[s.id]?.cat === 'quete')) return; const left = addTo(g, dst, s); moved += s.qty - left; if (left > 0) { stuck++; s.qty = left; } else src[i] = null; });
   g.invChanged(); return stuck ? g.fail(into ? 'Le coffre est plein : une partie reste dans ton sac.' : 'Ton sac est plein : une partie reste dans le coffre.') : moved ? { ok: true } : g.fail(into ? 'Rien à déposer.' : 'Le coffre est vide.');
