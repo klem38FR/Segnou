@@ -600,7 +600,7 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 
 ### Sacs
 
-Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute. Les deux espaces ont chacun leur cadre et leur compte de cases, dans le Sac, les coffres et les boutiques.
+Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute. Le coffre en a 30, le grand coffre 100. Toutes ces grilles, étals compris, ont 10 cases par ligne (5 pour l'étal sur un téléphone, où le prix cacherait l'objet). Les deux espaces ont chacun leur cadre et leur compte de cases, dans le Sac, les coffres et les boutiques.
 
 | Modèle | Exige | Cases, du palier 1 au palier 10 | Bonus |
 |---|---|---|---|
