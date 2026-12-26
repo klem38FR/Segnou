@@ -10,6 +10,7 @@ import { RARES, groupLevel, wildGap } from '../core/scaling';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
 import { familyOf, isWeaponTree, statusList } from '../core/skills';
 import { effective, multiplier } from '../core/damage';
+import { onBar } from './bar';
 import { armActive, handOf, resolved, toggleAura, treeActive } from './progress';
 
 const angDiff = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -82,10 +83,10 @@ function procs(g: Sim, on: 'frappe' | 'blesse', x: number, y: number) {
     for (const { def: q, rank: r } of itemPowers(g)) { const k = 'objet:' + q.id; if (q.kind !== 'declenche' || q.proc?.on !== on || !q.effect || (p.cooldowns[k] ?? 0) > 0 || !g.rng.chance(q.proc.chance)) continue; p.cooldowns[k] = q.cooldown ?? 5; g.emit({ type: 'text', x: p.x, y: p.y - 1, msg: q.name, color: '#d9b8ff' }); runEffect(g, null, q.effect, r, x, y); }
   } finally { deep = false; }
 }
-/** Capacité active d'un objet porté : celle demandée, sinon la première prête. */
+/** Capacité active d'un objet porté : celle demandée, sinon la première prête, en commençant par celles qui n'ont pas leur case dans la barre. */
 export function usePower(g: Sim, id?: string): Result {
   const p = g.state.player; if (g.state.paused) return g.fail('Impossible en pause : reprends la partie.'); if (g.state.over) return g.fail('Tu es à terre.'); if (has(p, 'etourdi')) return g.fail('Tu es étourdi.');
-  const l = itemPowers(g).filter(q => q.def.kind === 'actif' && (!id || q.def.id === id)); if (!l.length) return g.fail("Aucun objet porté n'a de capacité active."); const cd = (q: { def: PowerDef }) => p.cooldowns['objet:' + q.def.id] ?? 0;
+  const l = itemPowers(g).filter(q => q.def.kind === 'actif' && (!id || q.def.id === id)); if (!l.length) return g.fail(id ? `${g.content.powers[id]?.name ?? 'Capacité'} : porte l'objet qui donne cette capacité.` : "Aucun objet porté n'a de capacité active."); if (!id) l.sort((a, b) => Number(onBar(p, 'pouvoir', a.def.id)) - Number(onBar(p, 'pouvoir', b.def.id))); const cd = (q: { def: PowerDef }) => p.cooldowns['objet:' + q.def.id] ?? 0;
   const { def: q, rank: r } = l.find(q => cd(q) <= 0 && (q.def.mana ?? 0) <= p.mana && (q.def.stamina ?? 0) <= p.stamina) ?? l[0]; if (cd({ def: q }) > 0) return g.fail(`${q.name} : encore ${cd({ def: q }).toFixed(1)} s.`); if ((q.mana ?? 0) > p.mana) return g.fail('Pas assez de mana.'); if ((q.stamina ?? 0) > p.stamina) return g.fail("Pas assez d'endurance.");
   p.mana -= q.mana ?? 0; p.stamina -= q.stamina ?? 0; p.cooldowns['objet:' + q.id] = (q.cooldown ?? 20) * (1 - p.derived.cdrPct / 100); p.dir = Math.atan2(g.aim.y - p.y, g.aim.x - p.x); p.anim = 'attack'; p.animT = 0; p.atkCd = Math.max(p.atkCd, 0.3); g.emit({ type: 'text', x: p.x, y: p.y - 1, msg: q.name, color: '#d9b8ff' });
   deep = true; try { runEffect(g, null, q.effect!, r, g.aim.x, g.aim.y); } finally { deep = false; } g.changed(); return { ok: true };

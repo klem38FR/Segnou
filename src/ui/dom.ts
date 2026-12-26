@@ -4,8 +4,8 @@ import type { IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, Ac
 import { drawIcon } from '../render';
 import { isWeaponTree, resolveSkill, statusList, times, plus } from '../core/skills';
 import { reduction } from '../core/damage';
-import { keyName, type Bind } from './touches';
-import type { SkillMod, SpecId, StatusApply, WeaponFam } from '../core/types';
+import { keyName, slotKey, type Bind } from './touches';
+import type { BarSlot, SkillMod, SpecId, StatusApply, WeaponFam } from '../core/types';
 
 /** Contexte partagé par tous les écrans. */
 export interface App {
@@ -87,6 +87,16 @@ function modifText(m: SkillMod, r: number): string {
   if (m.pierce) L.push('traverse les cibles'); for (const [k, v] of Object.entries(times(m.mods, r)) as [ModKey, number][]) L.push(modText(k, v));
   return L.join(', ') + (L.length ? '.' : '') + (m.status ? statusText([{ ...m.status, dps: m.status.dps ? m.status.dps * r : undefined }]) : '');
 }
+/** Objet qui donne une capacité : porté d'abord, sinon dans l'inventaire. */
+export function powerSource(g: IGame, id: string): { s: ItemStack; worn: boolean } | null { const p = g.state.player, w = g.itemPowers().find(q => q.def.id === id), e = w && p.equip[w.slot]; if (e) return { s: e, worn: true }; const s = p.inv.find(s => s?.powers?.includes(id)); return s ? { s, worn: false } : null; }
+/** Nom et icône de ce qu'une case contient. Une capacité prend l'icône de son objet. */
+export function slotLook(g: IGame, b: BarSlot): { name: string; icon: IconSpec } | null {
+  const c = g.content; if (b.k === 'objet') return c.items[b.id] ?? null; if (b.k === 'don') return c.skills[b.id] ?? null;
+  const q = c.powers[b.id], o = q && powerSource(g, b.id); return q ? { name: q.name, icon: o ? c.items[o.s.id].icon : { shape: 'star', color: '#b98af0' } } : null;
+}
+/** Touche d'une capacité active : sa case dans la barre, sinon la touche commune. */
+const powerKey = (g: IGame, id: string) => { const i = g.state.player.bar.findIndex(b => b?.k === 'pouvoir' && b.id === id); return i < 0 ? keyName('pouvoir') : slotKey(i); };
+export function powerHtml(g: IGame, id: string): string { const q = g.content.powers[id], o = powerSource(g, id); if (!q) return ''; return `<h3>${esc(q.name)}</h3><p class="sous">Capacité active, touche ${esc(powerKey(g, id))}</p><p>${powerText(q, Math.max(1, o ? g.content.items[o.s.id].tier : 1))}</p><p class="${o?.worn ? 'sous' : 'neg'}">${o ? `${esc(g.itemName(o.s))}${o.worn ? '' : ' : à porter pour s\'en servir'}` : 'Tu n\'as plus l\'objet qui la donne.'}</p>`; }
 /** Capacité d'objet à un rang donné, en clair. */
 export function powerText(q: PowerDef, r: number): string {
   const L: string[] = []; if (q.proc) L.push(`${Math.round(q.proc.chance * 100)} % de chances ${q.proc.on === 'frappe' ? "à chaque coup d'arme porté" : 'à chaque coup reçu'}, au plus toutes les ${n1(q.cooldown ?? 5)} s :`);
@@ -135,7 +145,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   // base (palier, qualité, rareté), puis bonus de rareté et de facture, puis capacités
   const bonus = s.mods && Object.keys(s.mods).length ? s.mods : null, base = g.itemMods(bonus ? { ...s, mods: undefined } : s);
   if (Object.keys(base).length) h += (bonus ? '<p class="sous tete">Base</p>' : '') + modsHtml(base, 'mods base'); if (bonus) h += `<p class="sous tete">Bonus${s.rarity && s.rarity !== 'commun' ? ` : ${RARITY[s.rarity].label.toLowerCase()}` : ''}</p>` + modsHtml(bonus);
-  for (const id of s.powers ?? []) { const q = g.content.powers[id]; if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(keyName('pouvoir'))}`, passif: 'passive', declenche: 'déclenchée' }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`; }
+  for (const id of s.powers ?? []) { const q = g.content.powers[id]; if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(powerKey(g, id))}`, passif: 'passive', declenche: 'déclenchée' }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`; }
   h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}${d.durability ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ''}</p>` + extra;
   if (compare && d.equip) { const e = g.state.player.equip[d.equip.slot]; if (e && e !== s) h += `<div class="compare"><p class="sous">Porté actuellement</p>${itemHtml(g, e, '', false)}</div>`; }
   return h;

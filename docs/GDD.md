@@ -600,7 +600,7 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 
 ### Sacs
 
-Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute.
+Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute. Les deux espaces ont chacun leur cadre et leur compte de cases, dans le Sac, les coffres et les boutiques.
 
 | Modèle | Exige | Cases, du palier 1 au palier 10 | Bonus |
 |---|---|---|---|
@@ -627,7 +627,7 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 - Un bonus est tiré dans la lignée de l'objet : pas de Force sur un bâton, pas de sorts sur une cuirasse. Sa force suit le palier.
 - Certaines pièces n'ont pas assez de bonus possibles à bas palier pour atteindre le maximum.
 - Outils : le bonus est la récolte ; les capacités sont Abondance, Inlassable et Trempe parfaite.
-- Capacités (`src/data/powers.ts`, 40) : passive, déclenchée (coup porté ou reçu) ou active (touche Y pour la première prête, ou clic sur son bouton). Rang = palier de l'objet. La même capacité sur deux pièces ne se cumule pas, le meilleur rang compte.
+- Capacités (`src/data/powers.ts`, 40) : passive, déclenchée (coup porté ou reçu) ou active (à placer dans n'importe quelle case de la barre, clic droit à deux mains compris ; celles qui n'ont pas de case restent à droite de la barre, et la touche Y lance la première prête). Rang = palier de l'objet. La même capacité sur deux pièces ne se cumule pas, le meilleur rang compte.
 - Artisanat : une bonne qualité peut donner magique ou rare ; la main de maître peut donner épique.
 
 ### Butin
@@ -731,7 +731,7 @@ Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion 
 Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers la prochaine étape (y compris le matériau manquant le plus proche pendant la première quête). Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie.
 
 
-Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis dix-sept cases. Les deux clics montrent les armes équipées. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Dans la fiche d'un objet ou d'une compétence, les cases sont montrées sur un clavier dessiné, qui suit les réglages de Menu, Touches : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
+Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis dix-sept cases. Les deux clics montrent les armes équipées. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Le panneau latéral du Sac et celui des Compétences montrent toujours ces cases sur un clavier dessiné, même sans rien de choisi : cliquer une case occupée saisit son contenu, cliquer une autre case l'y pose, deux cases occupées échangent leur contenu, et on peut glisser un objet sur une touche. Le clavier suit les réglages de Menu, Touches : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
 
 Roulade : 0,4 s, environ 4 m, 16 d'endurance, aucun dégât reçu pendant la roulade, 0,45 s de repos ensuite. Elle suit le déplacement, ou le curseur à l'arrêt.
 

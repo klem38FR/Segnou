@@ -1,11 +1,11 @@
 import { BAR_SLOTS, GROUPS, KEYBOARD, actionLabel, actionOfCode, bindOf, codeName, keyName, rebind, resetBinds, slotKey, slotOfAction, tokensOf, unbind, withKeys } from './touches';
 import { RARITY } from '../core/rarity';
 import { ACTS } from '../data/story';
-import type { AttrKey, BuildCat, BuildDef, EquipSlot, ItemStack, ModKey, PanelId, ProfId, QuestDef, SkillDef, SpecId, StationId, TreeId, WeaponFam } from '../core/types';
-import { App, $, avail, download, esc, img, itemHtml, slotHtml, skillHtml, modsHtml, effectText, reduction, modText, bar, n0, n1, STATION, MOD, isPct, SLOT, CAT } from './dom';
+import type { AttrKey, BarSlot, BuildCat, BuildDef, EquipSlot, ItemStack, ModKey, PanelId, ProfId, QuestDef, SkillDef, SpecId, StationId, TreeId, WeaponFam } from '../core/types';
+import { App, slotLook, $, avail, download, esc, img, itemHtml, slotHtml, skillHtml, modsHtml, effectText, reduction, modText, bar, n0, n1, STATION, MOD, isPct, SLOT, CAT } from './dom';
 import { GRADES } from '../core/grades';
 import { COMMON } from '../core/skills';
-import { ARM_COST, HAND2, MASTERY_MAX, SKILL_POINTS, SPEC_LEVELS, WORK_RADIUS } from '../core/types';
+import { ARM_COST, HAND2, INV_SIZE, MASTERY_MAX, SKILL_POINTS, SPEC_LEVELS, WORK_RADIUS } from '../core/types';
 import { drawMap, drawCharacter } from '../render';
 
 const TITRE: Record<PanelId, string> = { inventaire: 'Sac', perso: 'Personnage', competences: 'Compétences', artisanat: 'Artisanat', construction: 'Construction', quetes: 'Quêtes', carte: 'Carte', coffre: 'Coffre', pnj: '', domaine: 'Domaine', menu: 'Menu', choix: '' };
@@ -17,7 +17,7 @@ const PERIOD = { jour: 'Corvée du jour', quinzaine: 'Contrat, renouvelé tous l
 export class Panels {
   root = $('#panneau'); cur: PanelId | null = null; id = -1; private dirty = false; private hold = 0 /* défilement en cours : on ne reconstruit pas */; private pressed = false; private tick = 0;
   private sel: { k: string; i: number | string } | null = null; private bcat: BuildCat = 'survie'; private bsel = ''; private station: StationId | 'tout' = 'tout'; private rsel = ''; private rq = ''; private bq = ''; private qty = 1;
-  private skill = ''; private tree: TreeId | 'seconde' | '' = ''; private pick = ''; private grade = 0; private tab = 'parler'; private topic = -1; private line = 0; private qsel = ''; private map = { x: 0, y: 0, z: 120 }; private mtab: 'partie' | 'parametres' | 'touches' = 'partie'; private bind: { id: string; i: number } | null = null /* touche en cours de saisie */;
+  private pose: BarSlot | null = null /* saisi pour la barre */; private skill = ''; private tree: TreeId | 'seconde' | '' = ''; private pick = ''; private grade = 0; private tab = 'parler'; private topic = -1; private line = 0; private qsel = ''; private map = { x: 0, y: 0, z: 120 }; private mtab: 'partie' | 'parametres' | 'touches' = 'partie'; private bind: { id: string; i: number } | null = null /* touche en cours de saisie */;
   constructor(private app: App) {
     const r = this.root;
     for (const t of ['wheel', 'touchmove']) r.addEventListener(t, () => { this.hold = performance.now() + 300; }, { passive: true });
@@ -33,7 +33,7 @@ export class Panels {
     r.addEventListener('wheel', e => { if ((e.target as HTMLElement).id === 'grandecarte') { e.preventDefault(); this.zoomMap(e.deltaY > 0 ? 1.15 : 1 / 1.15); } }, { passive: false });
   }
   open(p: PanelId | null, id = -1, station?: StationId) {
-    this.cur = p; this.id = id; this.sel = null; this.bind = null; this.topic = -1; this.tab = 'parler'; this.qty = 1; this.root.hidden = !p;
+    this.cur = p; this.id = id; this.sel = null; this.pose = null; this.bind = null; this.topic = -1; this.tab = 'parler'; this.qty = 1; this.root.hidden = !p;
     if (p === 'artisanat') { this.station = station ?? 'tout'; this.rsel = ''; }
     if (p === 'carte') { const q = this.app.game.state.player; this.map = { x: q.x, y: q.y, z: this.app.game.state.map.kind === 'grotte' ? 70 : 130 }; }
     if (p === 'pnj') this.line++; if (p === 'choix') this.pick = '';
@@ -57,7 +57,7 @@ export class Panels {
     if (this.cur === 'carte' && this.tick > .2) { this.tick = 0; this.drawBig(); }
     if (this.dirty && !this.pressed && performance.now() > this.hold && document.activeElement?.tagName !== 'SELECT') this.render();
   }
-  select(k: string, i: number | string) { this.sel = { k, i }; this.qty = 1; this.render(); }
+  select(k: string, i: number | string) { this.sel = { k, i }; this.pose = null; this.qty = 1; this.render(); }
 
   render(fresh = false) {
     this.dirty = false; if (!this.cur) return;
@@ -81,20 +81,47 @@ export class Panels {
     if (k === 'inv') return p.inv[+i] ?? null; if (k === 'eq') return p.equip[i as EquipSlot] ?? null; if (k === 'shop') return g.shopStock(this.id)[+i] ?? null;
     if (k === 'box') return g.state.map.structs.find(s => s.sid === this.id)?.items?.[+i] ?? null; if (k === 'bar') { const b = p.bar[+i]; return b?.k === 'objet' ? p.inv.find(s => s?.id === b.id) ?? Object.values(p.equip).find(s => s?.id === b.id) ?? { id: b.id, qty: 0 } : null; } return null;
   }
-  /** Les cases de la barre sur un clavier dessiné ; les touches des autres commandes sont grisées. Les cases réglées ailleurs (souris, pavé, sans touche) suivent dessous. */
-  private places(k: 'objet' | 'don', id: string) {
-    const { bar: B } = this.app.game.state.player, C = this.app.game.content, shown = new Set<number>();
+  /** Ce que la sélection permet de placer dans la barre, le plus probable en tête, puis les capacités actives de l'équipement porté. */
+  private choices(): { own: number; list: BarSlot[] } {
+    const g = this.app.game, C = g.content, l: BarSlot[] = [];
+    if (this.cur === 'inventaire') {
+      const s = this.sel && this.stackAt(this.sel.k, this.sel.i), d = s && C.items[s.id];
+      if (s && d) { if (d.tool || d.weapon || d.use || d.seed || d.light) l.push({ k: 'objet', id: s.id }); const w = (s.powers ?? []).filter(id => C.powers[id]?.kind === 'actif').map((id): BarSlot => ({ k: 'pouvoir', id })); if (this.sel!.k === 'eq') l.unshift(...w); else l.push(...w); }
+    } else { const k = C.skills[this.skill]; if (k && (k.kind === 'actif' || k.kind === 'aura') && g.state.player.skills[k.id]) l.push({ k: 'don', id: k.id }); }
+    const own = l.length; for (const q of g.itemPowers()) if (q.def.kind === 'actif' && !l.some(b => b.k === 'pouvoir' && b.id === q.def.id)) l.push({ k: 'pouvoir', id: q.def.id });
+    return { own, list: l };
+  }
+  /** Ce qui sera placé au prochain clic sur le clavier : ce que le joueur a saisi, sinon sa sélection. */
+  private subject(c = this.choices()): BarSlot | null { return this.pose ?? (c.own ? c.list[0] : null); }
+  /** Saisit le contenu d'une case ou une capacité, à poser ensuite sur le clavier. */
+  grab(b: BarSlot | null) { if (b && (this.cur === 'inventaire' || this.cur === 'competences')) { this.pose = { ...b }; this.render(); } }
+  /** Clic sur une case du clavier : saisir, placer (deux cases échangent leur contenu) ou retirer. */
+  private toKey(i: number) {
+    const g = this.app.game, B = g.state.player.bar, a = this.subject(), old = B[i], is = (b: BarSlot | null) => !!a && b?.k === a.k && b.id === a.id;
+    if (!a) return this.grab(old); if (is(old)) { this.app.act(g.setBar(i, null)); return; }
+    const from = i ? B.findIndex((b, n) => n > 0 && is(b)) : -1; if (this.app.act(g.setBar(i, a))) { if (from > 0 && old) g.setBar(from, old); this.pose = null; }
+  }
+  /** Le clavier dessiné, toujours visible au bas du panneau latéral. Les touches des autres commandes sont grisées ; les cases réglées ailleurs (souris, pavé, sans touche) suivent dessous. */
+  private keyboard(): string {
+    const g = this.app.game, B = g.state.player.bar, c = this.choices(), a = this.subject(c), shown = new Set<number>(), is = (b: BarSlot | null, o: BarSlot | null) => !!b && !!o && b.k === o.k && b.id === o.id;
     const place = (i: number, label: string, cls: string, style = '') => {
-      const b = B[i], me = b?.k === k && b.id === id, o = b && (b.k === 'objet' ? C.items[b.id] : C.skills[b.id]), t = `${label} : ${me ? 'placé ici, cliquer pour retirer' : o ? o.name : 'case libre'}`;
-      return `<button class="${cls} ${me ? 'sel' : b ? 'pris' : ''}" ${style} data-a="placer" data-k="${k}" data-id="${esc(id)}" data-i="${i}" aria-pressed="${me}" aria-label="${esc(t)}" title="${esc(t)}"><kbd>${esc(label)}</kbd>${o ? img(o.icon) : ''}</button>`;
+      const b = B[i], me = is(b, a), o = b && slotLook(g, b), t = `${label} : ${o ? o.name : 'case libre'}`;
+      return `<button class="${cls} ${me ? 'sel' : b ? 'pris' : ''} ${b?.k === 'pouvoir' ? 'capa' : ''}" ${style} data-a="placer" data-slot="bar" data-i="${i}" aria-pressed="${me}" aria-label="${esc(t)}" ${o ? '' : `title="${esc(t)}"`}><kbd>${esc(label)}</kbd>${o ? img(o.icon) : ''}</button>`;
     };
-    const keys = KEYBOARD.map(r => `<div>${r.map(([c, w]) => {
-      const a = actionOfCode(c), i = a === 'main2' && k === 'don' ? 0 : a ? slotOfAction(a) || -1 : -1, label = codeName(c, true), style = `style="--l:${w}"`;
+    const right = g.twoHanded() || !!B[0], keys = KEYBOARD.map(r => `<div>${r.map(([code, w]) => {
+      const x = actionOfCode(code), i = x === 'main2' && right ? 0 : x ? slotOfAction(x) || -1 : -1, label = codeName(code, true), style = `style="--l:${w}"`;
       if (i >= 0) { shown.add(i); return place(i, label, 'touche', style); }
-      return `<span class="touche ${a ? 'grise' : 'nue'}" ${style} title="${esc(a ? `${label} : ${actionLabel(a)}` : `${label} : aucune commande`)}"><kbd>${esc(label)}</kbd></span>`;
+      return `<span class="touche ${x ? 'grise' : 'nue'}" ${style} data-slot="prise" title="${esc(x ? `${label} : ${actionLabel(x)}` : `${label} : aucune commande`)}"><kbd>${esc(label)}</kbd></span>`;
     }).join('')}</div>`).join('');
-    const rest = BAR_SLOTS.filter(i => (i || k === 'don') && !shown.has(i));
-    return `<div class="clavier">${keys}</div>${rest.length ? `<div class="rang places">${rest.map(i => place(i, slotKey(i), 'puce')).join('')}</div>` : ''}<p class="sous">En gris : touches déjà prises par une autre commande.</p>`;
+    const rest = BAR_SLOTS.filter(i => (i || right) && !shown.has(i)), L = a && slotLook(g, a), chips = this.pose && !c.list.some(b => is(b, this.pose)) ? [this.pose, ...c.list] : c.list;
+    const say = L ? `<b>${esc(L.name)}</b> : ${B.some(b => is(b, a)) ? 'autre touche pour déplacer, même touche pour retirer.' : 'clique la touche voulue.'}` : `Choisis ${this.cur === 'inventaire' ? 'un objet' : 'une compétence apprise'} ou une touche occupée, puis la touche voulue.`;
+    return `<section class="racc"><p class="sous"><strong>Barre rapide</strong> ${say}</p>${chips.length > 1 || chips.length && !a ? `<div class="rang capas">${chips.map(b => { const o = slotLook(g, b); return o ? `<button class="puce ${is(b, a) ? 'sel' : ''} ${b.k === 'pouvoir' ? 'capa' : ''}" data-a="saisir" data-k="${b.k}" data-id="${esc(b.id)}" aria-pressed="${is(b, a)}">${img(o.icon)}${esc(o.name)}</button>` : ''; }).join('')}</div>` : ''}<div class="clavier">${keys}</div>${rest.length ? `<div class="rang places">${rest.map(i => place(i, slotKey(i), 'puce')).join('')}</div>` : ''}</section>`;
+  }
+  /** Inventaire de base et sac porté, chacun dans son cadre. */
+  private spaces(): string {
+    const g = this.app.game, p = g.state.player, dos = p.equip.dos, part = (from: number, to: number) => { const l = p.inv.slice(from, to); return { n: l.filter(Boolean).length, size: l.length, html: `<div class="grille">${l.map((s, i) => slotHtml(g, s, 'inv', from + i, { sel: this.sel?.k === 'inv' && this.sel.i === from + i })).join('')}</div>` }; };
+    const a = part(0, INV_SIZE), b = part(INV_SIZE, p.inv.length);
+    return `<section class="espace base"><h3>Inventaire de base <span>${a.n}/${a.size}</span></h3>${a.html}</section><section class="espace sac ${b.size ? '' : 'sans'}"><h3>${dos ? img(g.content.items[dos.id].icon) + esc(g.itemName(dos)) : 'Sac'}${b.size ? ` <span>${b.n}/${b.size}</span>` : ''}</h3>${b.size ? b.html : '<p class="sous">Aucun sac porté. Un sac mis dans le dos ajoute ses cases ici.</p>'}</section>`;
   }
   private gauge() { const p = this.app.game.state.player; return bar(p.weight, p.derived.carry, p.weight > p.derived.carry ? 'charge trop' : 'charge', `Charge ${n1(p.weight)} / ${n0(p.derived.carry)}`); }
 
@@ -103,14 +130,13 @@ export class Panels {
     let a = '';
     if (s && d && this.sel!.k === 'inv') a = [d.equip && (d.weapon && !d.weapon.twoHanded ? b('equiper', 'Main 1', 'fort') + b('equiper2', 'Main 2', 'fort') : b('equiper', d.weapon ? 'Équiper à deux mains' : d.cat === 'bouclier' ? 'Main 2' : 'Équiper', 'fort')), (d.use || d.seed) && !d.equip && b('utiliser', d.cat === 'nourriture' ? 'Consommer' : 'Utiliser', 'fort'), d.durability && (s.dur ?? d.durability) < d.durability && b('reparer', 'Réparer'), s.qty > 1 && b('diviser', 'Diviser'), b('jeter', 'Jeter')].filter(Boolean).join('');
     else if (s && this.sel!.k === 'eq') a = b('desequiper', 'Retirer', 'fort') + (this.sel!.i === 'arme' || this.sel!.i === 'bouclier' ? b('changer-main', 'Changer de main') : '');
-    const hot = d && this.sel!.k === 'inv' && (d.tool || d.weapon || d.use || d.seed || d.light) ? `<p class="sous">Barre rapide</p>${this.places('objet', s!.id)}` : '';
     return `<div class="col equipement"><canvas id="poupee" width="240" height="240"></canvas><div class="grille eq">${(Object.keys(SLOT) as EquipSlot[]).map(k => k === 'bouclier' && !p.equip.bouclier && p.equip.arme && g.content.items[p.equip.arme.id].weapon?.twoHanded ? `<div class="slot prise" title="Ton arme à deux mains occupe aussi la main 2">${img(g.content.items[p.equip.arme.id].icon)}</div>` : slotHtml(g, p.equip[k], 'eq', k, { ghost: SLOT[k], sel: this.sel?.k === 'eq' && this.sel.i === k })).join('')}</div></div>
-    <div class="col def">${this.gauge()}<p class="sous">${p.inv.filter(Boolean).length} cases prises sur ${p.inv.length}${p.equip.dos ? '' : '. Un sac porté dans le dos en ajoute.'}</p>${this.grid(p.inv, 'inv')}<div class="rang"><button data-a="trier">Trier</button></div><p class="sous">Glisse un objet pour le déplacer, ou vers la barre rapide. Double-clic pour l'équiper ou l'utiliser. Une arme à une main se glisse sur Main 1 ou Main 2.</p></div>
-    <aside class="col def detail">${s ? itemHtml(g, s, '', true) + `<div class="rang">${a}</div>${hot}` : '<p class="sous">Choisis un objet pour voir ses propriétés.</p>'}</aside>`;
+    <div class="col def">${this.gauge()}${this.spaces()}<div class="rang"><button data-a="trier">Trier</button></div><p class="sous">Glisse un objet pour le déplacer, ou vers la barre rapide. Double-clic pour l'équiper ou l'utiliser. Une arme à une main se glisse sur Main 1 ou Main 2.</p></div>
+    <aside class="col detail lat"><div class="def fiche-l">${s ? itemHtml(g, s, '', true) + `<div class="rang">${a}</div>` : '<p class="sous">Choisis un objet pour voir ses propriétés.</p>'}</div>${this.keyboard()}</aside>`;
   }
   private coffre(): string {
     const g = this.app.game, st = g.state.map.structs.find(s => s.sid === this.id); if (!st?.items) return '<p>Ce coffre a disparu.</p>';
-    return `<div class="col def"><h3>Dedans</h3>${this.grid(st.items, 'box')}<div class="rang"><button data-a="tout-prendre">Tout prendre</button></div></div><div class="col def"><h3>Ton sac</h3>${this.gauge()}${this.grid(g.state.player.inv, 'inv')}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.</p></div>`;
+    return `<div class="col def"><h3>Dedans</h3>${this.grid(st.items, 'box')}<div class="rang"><button data-a="tout-prendre">Tout prendre</button></div></div><div class="col def"><h3>Ton sac</h3>${this.gauge()}${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.</p></div>`;
   }
   private perso(): string {
     const g = this.app.game, p = g.state.player, d = p.derived, A: [AttrKey, string][] = [['str', 'Mêlée et charge portée'], ['dex', 'Tir, critique et vitesse'], ['int', 'Sorts et mana'], ['vit', 'Vie et endurance'], ['spi', 'Régénération et résistances']];
@@ -133,8 +159,8 @@ export class Panels {
     const paliers = Array.from({ length: rows }, (_, r) => `<li class="${(arme ? p.level : m) >= need(r) ? 'on' : ''}" style="top:${Y(r)}%">${arme ? 'Niv. ' : ''}${need(r)}</li>`).join('');
     return `${tabs}<div class="col def arbre-c" style="--c:${d.color}"><div class="arbre-z r${rows}"><div class="maitrise">${arme ? `<ul>${paliers}</ul>` : `<div class="tube"><i style="height:${100 * m / MASTERY_MAX}%"></i></div><ul>${paliers}</ul>`}</div>
       <div class="arbre"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.flatMap(k => (k.requires ?? []).map(r => { const q = c.skills[r]; return `<line x1="${X(q.col)}" y1="${Y(q.row)}" x2="${X(k.col)}" y2="${Y(k.row)}" class="${p.skills[k.id] ? 'on' : ''}"/>`; })).join('')}</svg>${L.map(k => { const r = p.skills[k.id] ?? 0; return `<button class="noeud ${k.kind} ${r ? 'on' : ''} ${g.canLearn(k.id).ok ? 'dispo' : ''} ${this.skill === k.id ? 'sel' : ''}" style="left:${X(k.col)}%;top:${Y(k.row)}%" data-a="don" data-id="${k.id}" ${r && (k.kind === 'actif' || k.kind === 'aura') ? `data-slot="arbre" data-i="${k.id}"` : ''} title="${esc(k.name)}" aria-label="${esc(k.name)}, rang ${r} sur ${k.maxRank}">${img(k.icon)}<b>${r}/${k.maxRank}</b></button>`; }).join('')}</div></div></div>
-    <aside class="col def detail">${arme ? '' : `<div class="barre-m"><p><b>Maîtrise ${m}/${MASTERY_MAX}</b></p><p class="sous">Ouvre les paliers. Par rang : ${(Object.entries(c.specs[T as SpecId].bar) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ')}.</p><div class="rang"><button data-a="maitrise" data-q="1" ${p.skillPoints && m < MASTERY_MAX ? '' : 'disabled'}>Monter</button>${(() => { const n = L.map(k => k.need).filter(v => v > m).sort((a, b) => a - b)[0]; return n && n - m > 1 ? `<button data-a="maitrise" data-q="${n - m}" ${p.skillPoints >= n - m ? '' : 'disabled'}>Jusqu'au palier ${n}</button>` : ''; })()}</div></div>`}
-    ${s ? skillHtml(g, s, rk) + `<div class="rang agir"><button class="fort" data-a="apprendre" ${can!.ok ? '' : 'disabled'}>${rk ? 'Améliorer' : 'Apprendre'}</button>${s.kind === 'aura' && rk ? `<button data-a="aura" data-id="${s.id}">${lit(s) ? 'Éteindre' : 'Allumer'}</button>` : ''}</div>${!can!.ok && rk < s.maxRank ? `<p class="sous">${esc(can!.msg ?? '')}</p>` : ''}` + ((s.kind === 'actif' || s.kind === 'aura') && rk ? `<p class="sous">Placer dans la barre, ou glisser l'icône dessus. ${esc(keyName('main2'))} : avec une arme à deux mains.</p>${this.places('don', s.id)}` : '') : `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="legende"><li class="actif">Active, à placer dans la barre</li><li class="passif">Passive, toujours en action</li><li class="modif">Amélioration de l'active reliée</li><li class="aura">Aura, réserve du mana</li><li class="declenche">Déclenchée, part toute seule</li></ul>`}</aside>`;
+    <aside class="col detail lat"><div class="def fiche-l">${arme ? '' : `<div class="barre-m"><p><b>Maîtrise ${m}/${MASTERY_MAX}</b></p><p class="sous">Ouvre les paliers. Par rang : ${(Object.entries(c.specs[T as SpecId].bar) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ')}.</p><div class="rang"><button data-a="maitrise" data-q="1" ${p.skillPoints && m < MASTERY_MAX ? '' : 'disabled'}>Monter</button>${(() => { const n = L.map(k => k.need).filter(v => v > m).sort((a, b) => a - b)[0]; return n && n - m > 1 ? `<button data-a="maitrise" data-q="${n - m}" ${p.skillPoints >= n - m ? '' : 'disabled'}>Jusqu'au palier ${n}</button>` : ''; })()}</div></div>`}
+    ${s ? skillHtml(g, s, rk) + `<div class="rang agir"><button class="fort" data-a="apprendre" ${can!.ok ? '' : 'disabled'}>${rk ? 'Améliorer' : 'Apprendre'}</button>${s.kind === 'aura' && rk ? `<button data-a="aura" data-id="${s.id}">${lit(s) ? 'Éteindre' : 'Allumer'}</button>` : ''}</div>${!can!.ok && rk < s.maxRank ? `<p class="sous">${esc(can!.msg ?? '')}</p>` : ''}` : `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="legende"><li class="actif">Active, à placer dans la barre</li><li class="passif">Passive, toujours en action</li><li class="modif">Amélioration de l'active reliée</li><li class="aura">Aura, réserve du mana</li><li class="declenche">Déclenchée, part toute seule</li></ul>`}</div>${this.keyboard()}</aside>`;
   }
   private armeHtml(id: WeaponFam): string { const c = this.app.game.content, f = c.weapons[id], k = c.items[f.start[0].id].weapon; return `<h3>${esc(f.name)}</h3><p><b>${esc(f.traits)}</b></p><p>${esc(f.desc)}</p>${k ? `<ul class="faits"><li>${n1(1 / k.interval)} attaque${1 / k.interval >= 2 ? 's' : ''} par seconde${k.hits ? `, ${k.hits} coups à la fois` : ''}</li><li>Portée ${n1(k.range)} m${k.arc ? `, ouverture ${k.arc}°` : ''}</li><li>${k.twoHanded ? 'À deux mains' : 'À une main'}</li></ul>` : ''}<p><b>${esc(f.special.name)}</b>, ${f.special.every ? `tous les ${f.special.every} coups` : 'après une parade'} : ${effectText(f.special.effect, 1)}</p>`; }
   private choix(): string {
@@ -193,7 +219,7 @@ export class Panels {
       c = [...Q.ready.map(q => card(q, 'ready')), ...Q.offer.map(q => card(q, 'offer')), ...Q.active.map(q => card(q, 'active'))].join('') || '<p class="sous">Rien pour l\'instant. Repasse plus tard.</p>';
     } else if (this.tab === 'boutique') {
       const S = g.shopStock(this.id), k = this.sel?.k, s = k ? this.stackAt(k, this.sel!.i) : null, buy = k === 'shop', pr = s ? buy ? g.buyPrice(this.id, s) : g.sellPrice(this.id, s) : 0, can = s && (buy || d.shop!.buys.includes(g.content.items[s.id].cat)), q = [1, 5, s?.qty ?? 0].filter((v, i, a) => v > 0 && v <= (s?.qty ?? 0) && a.indexOf(v) === i);
-      return `<div class="onglets">${T.map(([t, l]) => `<button class="puce ${this.tab === t ? 'sel' : ''}" data-a="onglet" data-id="${t}">${l}</button>`).join('')}</div><div class="col def"><h3>À vendre</h3><div class="grille">${S.map((s, i) => slotHtml(g, s, 'shop', i, { sel: buy && this.sel!.i === i, price: n0(g.buyPrice(this.id, s)) })).join('')}</div><h3>Ton sac</h3><p class="sous">Achète : ${d.shop!.buys.map(x => CAT[x].toLowerCase()).join(', ')}.</p>${this.grid(p.inv, 'inv')}</div>
+      return `<div class="onglets">${T.map(([t, l]) => `<button class="puce ${this.tab === t ? 'sel' : ''}" data-a="onglet" data-id="${t}">${l}</button>`).join('')}</div><div class="col def"><h3>À vendre</h3><div class="grille">${S.map((s, i) => slotHtml(g, s, 'shop', i, { sel: buy && this.sel!.i === i, price: n0(g.buyPrice(this.id, s)) })).join('')}</div><h3>Ton sac</h3><p class="sous">Achète : ${d.shop!.buys.map(x => CAT[x].toLowerCase()).join(', ')}.</p>${this.spaces()}</div>
       <aside class="col def detail">${s ? itemHtml(g, s) + (can ? `<p><b>${n0(pr)} deniers</b> l'unité</p><div class="rang">${q.map(v => `<button class="${v === 1 ? 'fort' : ''}" data-a="${buy ? 'acheter' : 'vendre'}" data-q="${v}" ${buy && pr * v > p.gold ? 'disabled' : ''}>${buy ? 'Acheter' : 'Vendre'} ${v}</button>`).join('')}</div>` : '<p class="neg">Ce marchand n\'en veut pas.</p>') : '<p class="sous">Choisis un objet à acheter ou à vendre.</p>'}</aside>`;
     } else if (this.tab === 'cours') c = `<p>Un maître enseigne jusqu'à une limite. Au-delà, seule la pratique fait progresser.</p><ul class="cours">${d.trains!.map(t => { const f = g.content.profs[t.prof], pr = g.trainPrice(this.id, t.prof); return `<li>${img(f.icon)}<div><b>${esc(f.name)}</b><span>niveau ${p.profs[t.prof].level}, enseigné jusqu'à ${t.max}</span></div>${pr === null ? '<span class="sous">Rien de plus à apprendre</span>' : `<button class="fort" data-a="former" data-id="${t.prof}" ${pr > p.gold ? 'disabled' : ''}>${n0(pr)} deniers</button>`}</li>`; }).join('')}</ul>`;
     else if (this.tab === 'route') c = tr.length ? `<ul class="cours">${tr.map(o => `<li><div><b>${esc(o.name)}</b></div><button class="fort" data-a="partir" data-id="${esc(o.id)}" ${o.price > p.gold || o.closed ? 'disabled' : ''}>${o.closed ? 'Porte fermée' : n0(o.price) + ' deniers'}</button></li>`).join('')}</ul>` : '<p class="sous">Le roulier ne va que là où tu es déjà allé à pied.</p>';
@@ -257,11 +283,11 @@ export class Panels {
       case 'fermer': A.open(null); return;
       case 'equiper': if (A.act(g.equipItem(i))) this.sel = null; break; case 'equiper2': if (A.act(g.equipItem(i, 2))) this.sel = null; break; case 'changer-main': A.act(g.swapHands()); this.sel = null; break; case 'utiliser': A.act(g.useItem(i)); if (!g.state.player.inv[i]) this.sel = null; break; case 'reparer': A.act(g.repairItem(i)); break; case 'diviser': A.act(g.splitItem(i)); break; case 'jeter': A.act(g.dropItem(i)); this.sel = null; break;
       case 'desequiper': if (A.act(g.unequip(this.sel!.i as EquipSlot))) this.sel = null; break; case 'trier': g.sortInv(); this.sel = null; break;
-      case 'placer': { const k = d.k as 'objet' | 'don', b = g.state.player.bar[+d.i!]; A.act(g.setBar(+d.i!, b?.k === k && b.id === id ? null : { k, id })); break; }
+      case 'placer': this.toKey(+d.i!); break;
       case 'mtab': this.mtab = id as 'partie'; break; case 'lier': this.bind = { id, i: +d.i! }; break; case 'touches-origine': resetBinds(); A.saveOptions(); A.toast("Touches d'origine remises.", 'bon'); break; case 'plein-ecran': this.fullscreen(); return;
       case 'tout-prendre': A.act(g.transferAll(this.id, 'versSac')); break; case 'tout-deposer': A.act(g.transferAll(this.id, 'versCoffre')); break;
       case 'tout-ranger': g.state.player.inv.forEach((s, k) => { if (s && ['ressource', 'composant'].includes(g.content.items[s.id].cat)) g.transfer(this.id, 'versCoffre', k); }); break;
-      case 'attr': A.act(g.spendAttr(d.k as AttrKey)); break; case 'don': this.skill = id; break; case 'apprendre': A.act(g.learnSkill(this.skill)); break;
+      case 'attr': A.act(g.spendAttr(d.k as AttrKey)); break; case 'don': this.skill = id; this.pose = null; break; case 'saisir': this.pose = { k: d.k as BarSlot['k'], id }; break; case 'apprendre': A.act(g.learnSkill(this.skill)); break;
       case 'apprendre-arme': if (A.act(g.learnArm(this.pick as WeaponFam))) { this.tree = this.pick as TreeId; this.skill = ''; } break; case 'arbre': this.tree = id as TreeId | 'seconde'; this.pick = ''; this.skill = ''; break; case 'choisir': A.open('choix'); return; case 'viser': this.pick = id; break;
       case 'confirmer': { const arme = g.pendingChoice() === 'arme', r = arme ? g.chooseWeapon(this.pick as WeaponFam) : g.chooseSpec(this.pick as SpecId); if (A.act(r)) { A.save(false); this.tree = this.pick as TreeId; this.skill = ''; A.open('competences'); return; } break; }
       case 'maitrise': for (let n = +d.q!; n > 0; n--) if (!g.raiseMastery(this.tree as SpecId).ok) break; A.audio.play('levelup'); break; case 'aura': A.act(g.toggleAura(id)); break;
