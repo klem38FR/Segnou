@@ -281,15 +281,15 @@ Aucune classe à la création. Tous les personnages commencent avec 6 dans chaqu
 
 | Moment | Choix | Effet |
 |---|---|---|
-| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base, une compétence offerte, petit arbre de 6 compétences. Toutes les armes restent utilisables, mais cet arbre n'agit qu'avec une arme de la famille en main |
+| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base et premier rang de sa nature, qui ouvre une compétence. Toutes les armes restent utilisables, mais les compétences d'une arme n'agissent qu'avec elle en main |
 | Niveau 3 | Première spécialisation, parmi 8 | Barre de maîtrise et arbre complet |
 | Niveau 10 | Seconde spécialisation, parmi les 7 autres | Second arbre, et la paire donne la classe avec son bonus |
 
-Les trois choix sont définitifs. Un maître (Sœur Clémence) rend tous les points de compétence et d'attribut contre des deniers.
+Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-tête des Compétences, rend gratuitement et après confirmation tous les points d'armes, de compétences et de maîtrise ; spécialisations et attributs ne bougent pas. Un maître (Sœur Clémence) rend en plus les points d'attribut, contre des deniers.
 
 ### Fonctionnement des arbres
 
-- 3 points par niveau, à répartir entre maîtrise et compétences.
+- 3 points par niveau, à répartir entre la page Armes, la maîtrise et les compétences. Une page par spécialisation, une seule pour les armes.
 - **Maîtrise** (24 rangs) : chaque rang renforce les attributs ; les rangs 1, 4, 8, 12, 17 et 22 ouvrent les paliers.
 - **Active** : se place dans n'importe quelle case de la barre, au milieu des objets.
 - **Amélioration** : reliée à une active, elle en change la puissance, la portée, le nombre, la durée ou les effets.
@@ -301,7 +301,20 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 
 ### Armes
 
-17 familles, dix paliers chacune (rudimentaire, cuivre, fer, acier, argent, runique, des anciens, lunaire, solaire, des rois), en trois modèles : courant (fabriqué), léger et lourd (butin seulement). La première est donnée par Mahaut à la fin de la deuxième quête ; les autres s'apprennent ensuite contre 3 points de compétence. Une arme non apprise reste utilisable, avec son coup spécial, mais sans son arbre.
+17 familles, dix paliers chacune (rudimentaire, cuivre, fer, acier, argent, runique, des anciens, lunaire, solaire, des rois), en trois modèles : courant (fabriqué), léger et lourd (butin seulement). La première est donnée par Mahaut à la fin de la deuxième quête ; les autres se montent ensuite dans la page Armes, un point par rang. Une arme sans rang reste utilisable, avec son coup spécial, mais sans ses compétences.
+
+**Page Armes**, ouverte dès la première arme :
+
+| Amélioration | Rangs | Effet par rang |
+|---|---|---|
+| Corps à corps à une main | 10 | +2 % de dégâts avec ces armes, dans la main qui les tient |
+| Corps à corps à deux mains | 10 | +4 % |
+| Armes à distance (arc, arbalète, pistolet-arbalète) | 10 | +2 % |
+| Armes de magie (bâton, grimoire, baguette) | 10 | +2 % |
+| Nature d'arme, une pour chacune des 17 familles | 20 | Monte ses six compétences ensemble |
+| Double arme | 5 | +10 points de dégâts pour la main 2, de 50 à 100 % |
+
+Une nature ouvre ses compétences aux rangs 1, 2, 3, 4, 8 et 12, dans l'ordre du tableau plus bas (la dernière, seconde active, au rang 12), et les amène toutes au maximum au rang 20. Un rang de type ou de nature ne dépasse pas le niveau du personnage. Nature et type au maximum coûtent 29 points, comme un ancien arbre d'arme. Les deux mains gagnent plus par rang, car elles se privent d'une seconde arme ou d'un bouclier.
 
 | Arme | Façon de frapper | Fer : fourchette | Attaques/s | Portée | Mains | Coup spécial |
 |---|---|---|---|---|---|---|
@@ -592,11 +605,11 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 
 - Main 1 : clic gauche. Main 2 : clic droit. Un bouclier se tient en main 2, et le clic droit lève la garde.
 - Avec une arme à deux mains, le clic droit devient une case de combat : il lance la compétence qu'on y a glissée. Vide, il lève la garde. Cette case est gardée quand on change d'arme, et sa compétence peut aussi occuper une autre case.
-- Une arme à une main va dans l'une ou l'autre : double épée, épée et grimoire, dague et baguette. La main 2 frappe à sa propre cadence, à 50 % des dégâts (jusqu'à 100 % avec Ambidextrie), sans récolter. L'arbre d'une arme agit quelle que soit la main qui la tient.
+- Une arme à une main va dans l'une ou l'autre : double épée, épée et grimoire, dague et baguette. La main 2 frappe à sa propre cadence, à 50 % des dégâts (jusqu'à 100 % avec Double arme), sans récolter. Les compétences d'une arme agissent quelle que soit la main qui la tient.
 - Une arme à deux mains (épée, marteau, hache à deux mains, faux, griffes, arc, arbalète) occupe les deux : la main 2 n'est plus disponible.
 
 - Pistolet-arbalète : tir rapide à une main (0,6 s, 8 cases), carreaux, moins de dégâts qu'un arc ou qu'une arbalète. Il se porte seul, avec un bouclier, un grimoire, une lame, ou par paire. Bâton, grimoire et baguette sont aussi à une main.
-- **Ambidextrie**, onglet « Deux mains » des compétences : passive ouverte à tous dès la première arme, un point par rang. La main 2 passe de 50 % à 60, 70, 80, 90 puis 100 % au rang 5. Elle vaut pour les coups et les compétences lancées de la main 2.
+- **Double arme**, dans la page Armes des compétences (l'ancienne Ambidextrie) : passive ouverte à tous dès la première arme, un point par rang. La main 2 passe de 50 % à 60, 70, 80, 90 puis 100 % au rang 5. Elle vaut pour les coups et les compétences lancées de la main 2.
 
 ### Sacs
 

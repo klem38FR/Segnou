@@ -1,8 +1,18 @@
 /** Calcul partagé par la simulation et l'interface : une compétence active et ses améliorations apprises. */
-import type { ActiveEffect, Content, IconSpec, ModKey, SkillDef, SkillMod, StatMods, Statuses, StatusApply, TreeId, WeaponFam } from './types';
+import type { ActiveEffect, Content, IconSpec, ModKey, SkillDef, SkillMod, StatMods, Statuses, StatusApply, TreeId, WeaponFam, WeaponType, ItemDef } from './types';
 
-/** Arbre commun : ouvert dès la première arme, il agit avec n'importe quelle arme. */
-export const COMMON: { id: 'mains'; name: string; color: string; icon: IconSpec; desc: string } = { id: 'mains', name: 'Deux mains', color: '#8a7a5a', icon: { shape: 'crossblades', color: '#e6d9c2', color2: '#b9964a' }, desc: "Ce que tout le monde peut apprendre, quelle que soit son arme." };
+/** Page Armes : ouverte dès la première arme. Une amélioration par type, une par nature d'arme, et la double arme. */
+export const ARMES: { id: 'armes'; name: string; color: string; icon: IconSpec; desc: string } = { id: 'armes', name: 'Armes', color: '#8a7a5a', icon: { shape: 'crossblades', color: '#e6d9c2', color2: '#b9964a' }, desc: "Un type renforce toutes ses armes. Une nature renforce une seule arme et ouvre ses compétences au fil des rangs." };
+export const typeOf = (w: NonNullable<ItemDef['weapon']>): WeaponType => (w.style === 'tir' ? 'distance' : w.style === 'magie' ? 'magie' : w.twoHanded ? 'cac2' : 'cac1');
+export const natureId = (f: WeaponFam) => `nature_${f}`;
+export const NATURE_MAX = 20;
+/** Rangs de nature où une compétence d'arme monte, par rangée et colonne de son arbre : chaque rang de nature donne ainsi quelque chose. */
+const STEPS = [[[1, 5, 9, 13, 17], [2, 6, 10, 14, 18]], [[3, 7, 11, 15, 19], [4, 8, 12, 16, 20]], [[8, 11, 14, 17, 20]], [[], [12, 14, 16, 18, 20]]];
+const steps = (s: SkillDef) => STEPS[s.row][s.col];
+/** Rang de nature qui ouvre une compétence d'arme : 1, 2, 3, 4, 8 ou 12. */
+export const opensAt = (s: SkillDef): number => steps(s)[0];
+/** Rang d'une compétence d'arme pour un rang de nature : le maximum au rang 20. */
+export const natureRank = (s: SkillDef, r: number): number => steps(s).filter(n => n <= r).length;
 export const isWeaponTree = (c: Content, t: TreeId): t is WeaponFam => t in c.weapons;
 export const plus = (a: StatMods, b: StatMods | undefined, k: number): StatMods => { const o = { ...a }; if (b) for (const m in b) o[m as ModKey] = Math.round(((o[m as ModKey] ?? 0) + (b[m as ModKey] ?? 0) * k) * 100) / 100; return o; };
 export const times = (m: StatMods | undefined, k: number): StatMods => plus({}, m, k);

@@ -1,9 +1,9 @@
 /**
  * Arbres de compétences. Une spécialisation : barre de maîtrise (24 rangs) qui ouvre six paliers, puis
- * actives, passives, améliorations d'actives, auras et effets déclenchés. Une arme : six compétences, ouvertes par le niveau du personnage.
+ * actives, passives, améliorations d'actives, auras et effets déclenchés. Une arme : six compétences, ouvertes et montées toutes ensemble par le rang de sa nature (page Armes).
  */
 import type { ActiveEffect, DamageType, IconShape, SkillDef, SkillKind, SkillMod, StatMods, StatusApply, TreeId } from '../core/types';
-import { COMMON } from '../core/skills';
+import { ARMES, NATURE_MAX, natureId } from '../core/skills';
 import { byId } from './util';
 import { specs } from './classes';
 import { weapons } from './weapons';
@@ -336,7 +336,14 @@ A(5, 0, 'colere_de_la_foret', 'Colère de la forêt', 'log', { m: 44 }, 20, zone
 M(5, 1, 'colere_de_la_foret', 'racines_mortes', 'Racines mortes', 'bone', { mult: 0.08, status: st('etourdi', 0.4, 0.9) }, "Certaines serrent plus fort que d'autres.", { maxRank: 5 });
 M(5, 2, 'gardien', 'vieux_moussu', 'Vieux moussu', 'heart', { power: 22, duration: 10, cdPct: 5 }, "Il se souvient d'avant les villages.", { maxRank: 5 });
 
-// ==================== COMMUN ====================
-out.push({ id: 'ambidextrie', tree: 'mains', name: 'Ambidextrie', kind: 'passif', maxRank: 5, row: 0, col: 0, need: 1, icon: { shape: 'blades', color: COMMON.color }, mods: { main2Pct: 10 }, desc: "La main 2 frappe à 50 % des dégâts. Chaque rang ajoute 10 points : 60, 70, 80, 90, puis 100 % au rang 5." });
+// ==================== PAGE ARMES ====================
+const page = (x: Partial<SkillDef> & Pick<SkillDef, 'id' | 'name' | 'maxRank' | 'desc'>, shape: IconShape) => out.push({ tree: 'armes', kind: 'passif', row: 0, col: 0, need: 1, icon: { shape, color: ARMES.color }, ...x });
+// les deux mains prises valent plus : elles se privent d'une seconde arme ou d'un bouclier
+page({ id: 'type_cac1', name: 'Corps à corps à une main', maxRank: 10, type: 'cac1', pct: 2, desc: "Une main pour frapper, l'autre pour ce qu'on veut." }, 'fist');
+page({ id: 'type_cac2', name: 'Corps à corps à deux mains', maxRank: 10, type: 'cac2', pct: 4, desc: "Tout le dos passe dans le coup." }, 'cleave');
+page({ id: 'type_distance', name: 'Armes à distance', maxRank: 10, type: 'distance', pct: 2, desc: "Le plus sûr moyen de gagner une dispute." }, 'target');
+page({ id: 'type_magie', name: 'Armes de magie', maxRank: 10, type: 'magie', pct: 2, desc: "Bâton, page ou baguette : le geste compte autant que le mot." }, 'spiral');
+for (const f of Object.values(weapons)) page({ id: natureId(f.id), name: f.name, maxRank: NATURE_MAX, nature: f.id, desc: f.desc }, f.icon.shape);
+page({ id: 'ambidextrie', name: 'Double arme', maxRank: 5, mods: { main2Pct: 10 }, desc: "La main 2 frappe à 50 % des dégâts. Chaque rang ajoute 10 points : 60, 70, 80, 90, puis 100 % au rang 5." }, 'blades');
 
 export const skills = byId<SkillDef>(out); out = [];

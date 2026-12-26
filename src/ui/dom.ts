@@ -2,10 +2,10 @@ import { RARITY } from '../core/rarity';
 import type { PowerDef } from '../core/types';
 import type { IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
 import { drawIcon } from '../render';
-import { isWeaponTree, resolveSkill, statusList, times, plus } from '../core/skills';
+import { isWeaponTree, natureRank, NATURE_MAX, opensAt, resolveSkill, statusList, times, plus, typeOf } from '../core/skills';
 import { reduction } from '../core/damage';
 import { keyName, slotKey, type Bind } from './touches';
-import type { BarSlot, ToolKind, SkillMod, SpecId, StatusApply, WeaponFam } from '../core/types';
+import type { BarSlot, ToolKind, SkillMod, SpecId, StatusApply, WeaponFam, WeaponType } from '../core/types';
 
 /** Contexte partagé par tous les écrans. */
 export interface App {
@@ -106,8 +106,19 @@ export function powerText(q: PowerDef, r: number): string {
   if (q.kind === 'actif') L.push(`<span class="sous">Recharge ${n1(q.cooldown ?? 20)} s${q.mana ? `, ${q.mana} mana` : ''}${q.stamina ? `, ${q.stamina} endurance` : ''}.</span>`); return L.join(' ');
 }
 const KIND = { actif: 'Active', passif: 'Passive', modif: 'Amélioration', aura: 'Aura', declenche: 'Déclenchée' } as const;
+/** Armes d'un type, d'après l'arme de base de chaque nature ; le bouclier n'en a pas. */
+export const typeArms = (g: IGame, t: WeaponType) => Object.values(g.content.weapons).filter(f => { const w = g.content.items[f.start[0].id].weapon; return !!w && typeOf(w) === t; });
+/** Fiche d'une nature d'arme : ses six compétences, chacune cliquable, avec leur rang ou le rang qui les ouvre. */
+function natureHtml(g: IGame, d: SkillDef, r: number): string {
+  const f = g.content.weapons[d.nature!], L = Object.values(g.content.skills).filter(s => s.tree === f.id).sort((a, b) => opensAt(a) - opensAt(b)), next = r < NATURE_MAX ? L.map(s => [s, natureRank(s, r), natureRank(s, r + 1)] as const).filter(([, a, b]) => b > a) : [];
+  return `<h3>${esc(d.name)}</h3><p class="sous">Amélioration par nature, rang ${r}/${d.maxRank}${r ? (g.armActive(f.id) ? ', en main' : ', dort sans cette arme en main') : ''}</p><p><b>${esc(f.traits)}</b></p>${r < NATURE_MAX ? `<p>Rang ${r + 1} : ${next.map(([s, a, b]) => `${a ? '' : 'ouvre '}${esc(s.name)}${a ? ` ${b}/${s.maxRank}` : ''}`).join(', ')}.</p>` : ''}
+    <ul class="liste dons-a">${L.map(s => { const n = natureRank(s, r); return `<li><button data-a="don" data-id="${s.id}" class="${n ? '' : 'non'}" ${n && s.kind === 'actif' ? `data-slot="arbre" data-i="${s.id}"` : ''}>${img(s.icon)}<span>${esc(s.name)}<i>${KIND[s.kind]}</i></span><small>${n ? `${n}/${s.maxRank}` : `au rang ${opensAt(s)}`}</small></button></li>`; }).join('')}</ul>
+    <p class="sous">Coup spécial, ${f.special.every ? `tous les ${f.special.every} coups` : 'après une parade'} : ${esc(f.special.name)}. Il agit même sans rang.</p>`;
+}
 /** Fiche d'une compétence : effet au rang actuel, améliorations comprises, puis au rang suivant. */
 export function skillHtml(g: IGame, d: SkillDef, rank = g.state.player.skills[d.id] ?? 0): string {
+  if (d.type) return `<h3>${esc(d.name)}</h3><p class="sous">Amélioration par type, rang ${rank}/${d.maxRank}</p><p class="dit">${esc(d.desc)}</p><p>Dégâts <b>+${d.pct! * rank} %</b>${rank < d.maxRank ? `, puis +${d.pct! * (rank + 1)} % au rang suivant` : ''}, coups et compétences.</p><p class="sous">Avec : ${typeArms(g, d.type).map(f => f.name.toLowerCase()).join(', ')}.</p>`;
+  if (d.nature) return natureHtml(g, d, rank);
   const c = g.content, q = resolveSkill(c, g.state.player.skills, d), up = rank > 0 && rank < d.maxRank, arme = isWeaponTree(c, d.tree);
   const cost = [q.mana ? `${q.mana} mana` : '', q.stamina ? `${q.stamina} endurance` : '', d.kind === 'actif' ? `recharge ${n1(q.cooldown)} s` : '', q.reserve ? `réserve ${q.reserve} mana` : ''].filter(Boolean).join(', ');
   const say = (r: number) => { const L: string[] = []; if (d.kind === 'modif') L.push(modifText(d.mod!, r)); if (d.proc) L.push(`${Math.round((d.proc.chance + d.proc.chancePerRank * (r - 1)) * 100)} % de chances ${d.proc.on === 'frappe' ? "à chaque coup d'arme porté" : 'à chaque coup reçu'}, au plus toutes les ${n1(d.cooldown ?? 1)} s :`); if (d.effect) L.push(effectText(q.effect!, r, g)); if (d.hit) L.push(`Tes coups d'arme ajoutent ${n1(d.hit.pct * r)} % de dégâts ${DMG[d.hit.dmgType]}.${d.hit.status ? statusText([{ ...d.hit.status, dps: d.hit.status.dps ? d.hit.status.dps * r : undefined }]) : ''}`); if (d.pulse) L.push(`Chaque seconde, ${Math.round((d.pulse.mult + d.pulse.multPerRank * (r - 1)) * 100)} % des dégâts d'arme, dégâts ${DMG[d.pulse.dmgType]}, rayon ${n1(d.pulse.radius)} m.${d.pulse.status ? statusText([d.pulse.status]) : ''}`); return L.map(x => `<p>${x}</p>`).join('') + modsHtml(times(d.mods, r)); };

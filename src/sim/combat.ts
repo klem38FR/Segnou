@@ -3,7 +3,7 @@ import type { PowerDef, ActiveEffect, Actor, DamageType, EnemyDef, ItemStack, No
 import type { Sim } from './game';
 import type { Cr, Pr } from './grid';
 import { whoOf } from './grid';
-import { itemPowers, activeWeapon, offWeapon, shieldOf, gainActivity, gainProf, gainXp, profLevel, weaponDamage } from './stats';
+import { itemPowers, activeWeapon, offWeapon, shieldOf, gainActivity, gainProf, gainXp, profLevel, typePct, weaponDamage } from './stats';
 import { countIn, dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { assaultKill, questEvent } from './quests';
 import { RARES, groupLevel, wildGap } from '../core/scaling';
@@ -146,7 +146,7 @@ export function frontNode(g: Sim, aimX: number, aimY: number, reach: number): No
 /** Fourchette de dégâts d'une compétence avant armure : fourchette de l'arme x bonus x multiplicateur. */
 export function hitRange(g: Sim, mult: number, type: DamageType, withElem = true): [number, number] {
   const d = g.state.player.derived, { w, def, stack } = activeWeapon(g), [a, b] = def && stack ? weaponDamage(def, stack)! : [w.min, w.max];
-  const k = type === 'physique' ? (w.style === 'tir' ? d.rangedPct : d.meleePct) : type === 'poison' && w.style === 'tir' ? d.rangedPct : Math.max(d.spellPct, w.style === 'magie' ? 0 : d.meleePct * 0.6), f = (1 + (d.dmgPct + k) / 100) * mult * (withElem ? 1 + elem(g, type) / 100 : 1); return [(a + d.dmgFlat) * f, (b + d.dmgFlat) * f];
+  const k = type === 'physique' ? (w.style === 'tir' ? d.rangedPct : d.meleePct) : type === 'poison' && w.style === 'tir' ? d.rangedPct : Math.max(d.spellPct, w.style === 'magie' ? 0 : d.meleePct * 0.6), f = (1 + (d.dmgPct + k + typePct(g, { def, w })) / 100) * mult * (withElem ? 1 + elem(g, type) / 100 : 1); return [(a + d.dmgFlat) * f, (b + d.dmgFlat) * f];
 }
 export function rollHit(g: Sim, mult = 1, type: DamageType = 'physique', skill = false): { dmg: number; crit: boolean } {
   const d = g.state.player.derived, m = (g.hand === 2 && d.off) || d, [lo, hi] = skill ? hitRange(g, 1, type, false) : [m.minDmg, m.maxDmg]; let n = g.rng.range(lo, hi);
@@ -210,7 +210,7 @@ export function castSkill(g: Sim, id: string): Result {
 const handFor = (g: Sim, s: SkillDef): 1 | 2 => (isWeaponTree(g.content, s.tree) && s.tree !== 'bouclier' ? handOf(g, s.tree) === 2 : s.style && activeWeapon(g, 1).w.style !== s.style && offWeapon(g)?.w.style === s.style) ? 2 : 1;
 function cast(g: Sim, id: string): Result {
   const p = g.state.player, s: SkillDef | undefined = g.content.skills[id], r = p.skills[id] ?? 0; if (g.state.paused) return g.fail('Impossible en pause : reprends la partie.'); if (!s || (!s.effect && s.kind !== 'aura')) return g.fail('Compétence inconnue.'); if (r <= 0) return g.fail('Compétence non apprise.');
-  if (!treeActive(g, s)) return g.fail(`${s.name} demande ton arme de prédilection : ${g.content.weapons[s.tree as 'epee'].name.toLowerCase()}.`); if (s.style && activeWeapon(g).w.style !== s.style) return g.fail(`${s.name} demande un arc, une arbalète ou un pistolet-arbalète.`); if (s.shield && !shieldOf(g)) return g.fail(`${s.name} demande un bouclier.`);
+  if (!treeActive(g, s)) return g.fail(`${s.name} demande cette arme en main : ${g.content.weapons[s.tree as 'epee'].name.toLowerCase()}.`); if (s.style && activeWeapon(g).w.style !== s.style) return g.fail(`${s.name} demande un arc, une arbalète ou un pistolet-arbalète.`); if (s.shield && !shieldOf(g)) return g.fail(`${s.name} demande un bouclier.`);
   if (g.state.over) return g.fail('Tu es à terre.'); if (has(p, 'etourdi')) return g.fail('Tu es étourdi.'); const cd = p.cooldowns[s.id] ?? 0; if (cd > 0) return g.fail(`${s.name} : encore ${cd.toFixed(1)} s.`); const need = resolved(g, s); if (need.mana > p.mana) return g.fail('Pas assez de mana.'); if (need.stamina > p.stamina) return g.fail('Pas assez d\'endurance.');
   if (s.kind === 'aura') { p.cooldowns[s.id] = 0.5; return toggleAura(g, s); }
   const q = resolved(g, s), e = q.effect!, { w } = activeWeapon(g), a = Math.atan2(g.aim.y - p.y, g.aim.x - p.x);

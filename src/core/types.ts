@@ -124,10 +124,11 @@ export type SeasonId = 'printemps' | 'ete' | 'automne' | 'hiver';
 // ---------- Armes de prédilection, spécialisations, classes et compétences ----------
 /** Arme de prédilection : choisie à la fin de la première quête. Son petit arbre n'agit qu'avec une arme de la famille en main. */
 export type WeaponFam = 'dague' | 'epee' | 'hachette' | 'masse' | 'lance' | 'bouclier' | 'espadon' | 'marteau' | 'hache' | 'faux' | 'griffes' | 'arc' | 'arbalete' | 'pistolet' | 'baton' | 'grimoire' | 'baguette';
-export const ARM_COST = 3; // points de compétence pour apprendre une nouvelle arme
+/** Type d'arme : corps à corps à une ou deux mains, distance, magie. */
+export type WeaponType = 'cac1' | 'cac2' | 'distance' | 'magie';
 /** Spécialisation : la première au niveau 3, la seconde au niveau 10. Deux spécialisations forment une classe. */
 export type SpecId = 'guerre' | 'rempart' | 'chasse' | 'ombre' | 'braise' | 'givre' | 'foi' | 'sylve';
-export type TreeId = WeaponFam | SpecId | 'mains' /* commun à tous, voir COMMON dans core/skills.ts */;
+export type TreeId = WeaponFam | SpecId | 'armes' /* page commune : types, natures et double arme, voir ARMES dans core/skills.ts */;
 export const SPEC_LEVELS = [3, 10] as const;
 export const SKILL_POINTS = 3;        // par niveau
 export const MASTERY_MAX = 24;        // rang maximal de la barre de maîtrise
@@ -167,6 +168,8 @@ export interface SkillDef {
   mods?: StatMods /* passif et aura : par rang */;
   of?: string; mod?: SkillMod; // modif
   reserve?: number; pulse?: { radius: number; mult: number; multPerRank: number; dmgType: DamageType; status?: StatusApply }; // aura : mana réservé, dégâts chaque seconde
+  type?: WeaponType; pct?: number; // page Armes, par type : % de dégâts par rang avec une arme de ce type
+  nature?: WeaponFam; // page Armes, par nature : son rang fixe celui des compétences de cette arme (natureRank)
   hit?: { dmgType: DamageType; pct: number /* par rang, % du coup d'arme ajouté */; status?: StatusApply }; // passif et aura
   proc?: { on: 'frappe' | 'blesse'; chance: number /* 0..1 */; chancePerRank: number }; // declenche : cooldown = délai minimal entre deux
 }
@@ -304,7 +307,7 @@ export interface IGame {
   canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; prestige(): number;
   // personnage
   spendAttr(a: AttrKey): Result; learnSkill(id: string): Result; canLearn(id: string): Result; castSkill(id: string): Result; itemPowers(): { def: PowerDef; rank: number; slot: EquipSlot }[] /* capacités de l'équipement porté */; usePower(id?: string): Result /* sans id : la première prête, d'abord parmi celles qui ne sont pas dans la barre */; wait(hours: number): Result;
-  pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; learnArm(f: WeaponFam): Result; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
+  pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; respecSkills(): Result /* rend tous les points de compétence */; skillsPlaced(): number; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
   questTargets(): QuestTarget[]; unitAt(x: number, y: number): UnitInfo | null; chooseSpec(s: SpecId): Result; raiseMastery(s: SpecId): Result; toggleAura(id: string): Result; className(): string; weaponFam(): WeaponFam | null /* famille de l'arme en main */;
   // PNJ (npc = index dans state.map.npcs)
   shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result;

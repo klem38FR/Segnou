@@ -3,7 +3,7 @@ import type { EquipSlot, PowerDef, AttrKey, Derived, ItemDef, ItemStack, ModKey,
 import { HAND2, SKILL_POINTS } from '../core/types';
 import { activityXp, profXpFor, xpFor } from '../core/xp';
 import { baseMult, rank } from '../core/rarity';
-import { plus } from '../core/skills';
+import { plus, typeOf } from '../core/skills';
 import type { Sim } from './game';
 import { INV_SIZE, fitInv } from './inventory';
 import { announce, classOf, treeActive } from './progress';
@@ -48,6 +48,9 @@ export function activeWeapon(g: Sim, hand: 1 | 2 = g.hand): { def: ItemDef | nul
   return { def: null, stack: null, w: FIST };
 }
 
+/** Bonus de dégâts de la page Armes pour le type de l'arme tenue, en %. Il ne vaut que pour la main qui la tient. */
+export const typePct = (g: Sim, { def, w }: { def: ItemDef | null; w: NonNullable<ItemDef['weapon']> }): number => { const id = `type_${typeOf(w)}`; return def ? (g.content.skills[id]?.pct ?? 0) * (g.state.player.skills[id] ?? 0) : 0; };
+
 /** Malus de besoins : 0 (comblé) à 1 (à zéro), progressif sous 25. */
 export const lack = (v: number) => Math.max(0, Math.min(1, (25 - v) / 25));
 /** Surcharge : 1 jusqu'à 100 % de la charge, puis chute linéaire, quasi immobile à 150 %. */
@@ -82,7 +85,7 @@ export function computeDerived(g: Sim): Derived {
   a.dodgePct = Math.min(45, a.dodgePct); a.cdrPct = Math.min(50, a.cdrPct); a.blockPct = Math.min(70, a.blockPct); a.critPct = Math.min(75, a.critPct); a.armor = Math.max(0, a.armor);
   a.hpMax = Math.max(1, Math.round(a.hpMax)); a.staMax = Math.max(10, Math.round(a.staMax)); a.manaMax = Math.max(0, Math.round(a.manaMax - p.auras.reduce((n, id) => n + (c.skills[id]?.reserve ?? 0), 0))); a.carry = Math.max(10, Math.round(a.carry));
   const arm = ({ w, stack, def }: ReturnType<typeof activeWeapon>, part = 1) => {
-    const base = stack && def ? weaponDamage(def, stack)! : [w.min, w.max], k = (1 + (a.dmgPct + (w.style === 'melee' ? a.meleePct : w.style === 'tir' ? a.rangedPct : a.spellPct)) / 100) * part;
+    const base = stack && def ? weaponDamage(def, stack)! : [w.min, w.max], k = (1 + (a.dmgPct + (w.style === 'melee' ? a.meleePct : w.style === 'tir' ? a.rangedPct : a.spellPct) + typePct(g, { def, w })) / 100) * part;
     return { minDmg: Math.max(1, Math.round((base[0] + a.dmgFlat) * k)), maxDmg: Math.max(1, Math.round((base[1] + a.dmgFlat) * k)), atkInterval: Math.max(0.15, w.interval / Math.max(0.3, 1 + a.atkSpeedPct / 100)), range: w.range };
   }, o = offWeapon(g);
   return { ...a, ...arm(activeWeapon(g, 1)), ...(o ? { off: arm(o, Math.min(1, HAND2 + a.main2Pct / 100)) } : {}), moveSpeed: Math.max(1.4, 4.3 * (1 + a.moveSpeedPct / 100)) * loadFactor(p.weight, a.carry) };

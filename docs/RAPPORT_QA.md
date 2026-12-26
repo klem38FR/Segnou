@@ -198,3 +198,20 @@ Navigateur : Chromium sans affichage, étiquettes AZERTY simulées.
 | `npm run test:ui` | vert, 27 parcours, lancés par groupes |
 
 Vérifié : ordre des cases, objets et compétences mêlés, clic droit de combat, reprise d'une sauvegarde de version 2, roulade, touches changées puis gardées après rechargement, demande de confirmation quand Ctrl est tenu. Non vérifié : Ctrl+W réel et verrou du clavier en plein écran, clavier AZERTY physique, Firefox et Safari.
+
+## Page Armes et réinitialisation
+
+Reprises vérifiées par `npm test` : une partie de version 4 garde chaque compétence d'arme apprise et sa case de barre ; ses points passent dans la nature de l'arme ou sont rendus ; la reprise n'a lieu qu'une fois. La réinitialisation rend tous les points sans toucher aux spécialisations, aux attributs ni aux recharges en cours.
+
+Dégâts par seconde, fer, niveau 20, nature au rang 20, coups simples et effets déclenchés (`npm run equilibrage`) :
+
+| Arme | 1 cible, type à 0 | 1 cible, type à 10 | 4 cibles, type à 10 |
+|---|---|---|---|
+| Deux épées courtes, Double arme rang 5 | 80 | 89 | 224 |
+| Deux dagues, Double arme rang 5 | 85 | 99 | 202 |
+| Épée à deux mains | 48 | 60 | 212 |
+| Marteau à deux mains | 49 | 60 | 195 |
+| Hache à deux mains | 62 | 75 | 226 |
+| Faux | 39 | 47 | 193 |
+
+Le bonus de type plus fort à deux mains réduit l'avantage des deux armes à une main sur une cible (épées contre épée à deux mains : de 1,67 à 1,48 fois), pour 5 points de plus dépensés. Il ne l'annule pas. Les 8 spécialisations restent proches des mesures d'avant (4 dégâts par seconde d'écart au plus sur une cible, niveaux 6 à 18). Instances non rejouées par une personne ; Firefox, Safari et téléphone réel non testés.

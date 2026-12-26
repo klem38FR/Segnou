@@ -33,7 +33,7 @@ const TINT: Record<string, string> = { physique: '#e6d9c2', feu: '#f58a3c', givr
 /** Couleur d'après l'effet : on reconnaît le feu, le givre, le soin, avant de lire. */
 const tint = (s: SkillDef): string => { const e = s.effect ?? s.pulse ?? s.hit; return e && 'dmgType' in e && e.dmgType ? TINT[e.dmgType] : s.effect?.type === 'heal' ? '#8fd67a' : s.effect?.type === 'summon' ? '#c9b8e8' : '#e8cf9a'; };
 export function dressSkills(skills: Record<string, SkillDef>, specs: Record<SpecId, SpecDef>, weapons: Record<WeaponFam, WeaponFamDef>) {
-  const emblem = (t: string): IconShape => t === 'mains' ? 'hand' : (specs[t as SpecId] ?? weapons[t as WeaponFam]).icon.shape;
+  const emblem = (t: string): IconShape => t === 'armes' ? 'hand' : (specs[t as SpecId] ?? weapons[t as WeaponFam]).icon.shape;
   for (const s of Object.values(skills)) { s.icon.shape = SHAPES[s.id] ?? s.icon.shape; s.icon.ground = s.icon.color; }
   for (const s of Object.values(skills)) {
     s.icon.color = tint(s.kind === 'modif' ? skills[s.of!] : s); if (s.kind === 'passif' || s.kind === 'declenche') s.icon.mark = emblem(s.tree); else if (s.kind === 'modif') s.icon.mark = skills[s.of!].icon.shape;
