@@ -102,6 +102,12 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-03 | Coffre plein ou besoins absents | Ni production gratuite, ni plantage | A | P1 |
 | VIL-04 | Démolir le poste occupé, renvoyer un villageois | `job` libéré, aucune référence morte | A | P1 |
 | VIL-05 | Privations prolongées | Humeur entre 0 et 100, effet voir GDD | A | P2 |
+| VIL-06 | Affecter un villageois à une parcelle, passer plusieurs jours | Six parcelles semées, arrosées, récoltées et ressemées ; graines et récolte dans les coffres | A | P1 |
+| VIL-07 | Sans graines, sans coffre, coffres pleins, hors saison | Le motif s'affiche sur la fiche du poste, aucune récolte perdue | A | P1 |
+| VIL-08 | Changer la production d'un atelier, sauvegarder, recharger | Choix gardé, matières prises, sortie conforme | A | P1 |
+| VIL-09 | Laisser tourner un domaine 32 jours | Un cultivateur nourrit trois bouches, pas quatre | A | P2 |
+| VIL-10 | Reprendre une partie d'avant avec villageois et cultures | Postes, humeurs, cultures et productions identiques | A | P1 |
+| VIL-11 | Touche G près d'un poste, puis choisir villageois et production | Fiche ouverte, affectation visible en jeu | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |

@@ -4,6 +4,7 @@ import { T } from '../core/types';
 import type { Sim } from './game';
 import { gainActivity, gainXp } from './stats';
 import { hourlyVillagers, dailyVillagers } from './villagers';
+import { fields } from './posts';
 import { updateCraft } from './craft';
 import { hurtRaw } from './combat';
 import { raidClock } from './raid';
@@ -51,16 +52,17 @@ export function onHour(g: Sim) {
     if (ix.sid[nid] || ix.floor[nid] || (m === s.map && Math.hypot(nd.x + 0.5 - s.player.x, nd.y + 0.5 - s.player.y) < 1.5)) continue;
     nd.respawnAt = null; nd.hp = g.content.nodes[nd.def].hp; ix.syncNode(nd);
   }
+  const kept = new Set(fields(g).filter(f => f.worker).flatMap(f => f.plots)); // un villageois s'en charge : inutile de prévenir
   for (const st of [...w.structs, ...s.logis.structs]) if (st.crop) { // le logis pousse au rythme du monde où l'on joue
     const c = g.content.crops[st.crop.id]; if (!c) { st.crop = undefined; continue; }
     if (s.weather === 'pluie') st.crop.watered = true;
-    if (st.crop.growth < 1 && c.seasons.includes(sea)) { st.crop.growth = Math.min(1, st.crop.growth + (st.crop.watered ? 1 : 0.4) / (c.days * 24)); if (st.crop.growth >= 1) g.toast(`${c.name} : prêt à récolter.`, 'bon'); }
+    if (st.crop.growth < 1 && c.seasons.includes(sea)) { st.crop.growth = Math.min(1, st.crop.growth + (st.crop.watered ? 1 : 0.4) / (c.days * 24)); if (st.crop.growth >= 1 && !kept.has(st)) g.toast(`${c.name} : prêt à récolter.`, 'bon'); }
     if (hour === 5 && s.weather !== 'pluie') st.crop.watered = false;
   }
   if (hour % 6 === 2) rollWeather(g);
   if (hour === 0) { if ((g.day() - 1) % DAYS_PER_SEASON === 0) g.toast({ printemps: 'Le printemps revient : la terre se réveille.', ete: "L'été s'installe : longues journées, bonnes récoltes.", automne: "L'automne arrive : fais des réserves.", hiver: "L'hiver tombe : fourrures et feu de bois." }[sea], 'info'); }
   if (hour === 6) { dailyVillagers(g); gainActivity(g, 3); if (g.day() > 1 && s.map === w) g.toast(`Jour ${g.day()}.`, 'info'); }
-  hourlyVillagers(g); raidClock(g, hour); g.changed();
+  hourlyVillagers(g, hour); raidClock(g, hour); g.changed();
 }
 export function rollWeather(g: Sim) {
   const r = g.rng.next(), sea = g.season(); g.state.weather = sea === 'hiver' ? (r < 0.45 ? 'neige' : r < 0.6 ? 'brume' : 'clair') : sea === 'ete' ? (r < 0.16 ? 'pluie' : 'clair') : r < 0.3 ? 'pluie' : r < 0.42 ? 'brume' : 'clair';

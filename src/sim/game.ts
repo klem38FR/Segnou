@@ -19,6 +19,7 @@ import * as Np from './npc';
 import * as Rc from './recycle';
 import * as Qu from './quests';
 import * as Vi from './villagers';
+import * as Po from './posts';
 import * as Rd from './raid';
 import * as Pg from './progress';
 import * as Gd from './guide';
@@ -248,7 +249,7 @@ export class Sim implements IGame {
   }
   private structLabel(s: StructState): string | null {
     const d = this.content.builds[s.def]; if (!d) return null; if (d.door) return s.open ? 'Fermer la porte' : 'Ouvrir la porte';
-    if (d.farm) { const c = s.crop && this.content.crops[s.crop.id]; return !s.crop || !c ? 'Semer' : s.crop.growth >= 1 ? `Récolter : ${c.name}` : s.crop.watered ? `${c.name} : ${Math.floor(s.crop.growth * 100)} %` : `Arroser : ${c.name}`; }
+    if (d.farm) { const c = s.crop && this.content.crops[s.crop.id], who = this.state.map === this.state.world ? Po.fieldOf(this, s)?.worker : null; if (who && s.crop && c && s.crop.growth < 1) return `${c.name} : ${Math.floor(s.crop.growth * 100)} %, ${who.name} s'en occupe`; return !s.crop || !c ? 'Semer' : s.crop.growth >= 1 ? `Récolter : ${c.name}` : s.crop.watered ? `${c.name} : ${Math.floor(s.crop.growth * 100)} %` : `Arroser : ${c.name}`; }
     if (d.home) return !s.owner || s.owner.id === this.ids.perso ? `Entrer : ${d.name}` : `${d.name} de ${s.owner.name}`;
     if (d.station) return `Utiliser : ${d.name}`; if (s.items) return `Ouvrir : ${this.structName(s)}`; if (d.beds) return `Dormir : ${d.name}`; if (d.water) return `Boire : ${d.name}`; if (d.job || d.sprite === 'banner') return `Domaine : ${d.name}`; return null;
   }
@@ -367,6 +368,10 @@ export class Sim implements IGame {
   npcLine(def: string) { return this.said?.npc === def ? this.said.text : null; }
   questXp(d: QuestDef) { return Qu.questXp(this, d); }
   abandonQuest(id: string) { Qu.abandonQuest(this, id); }
+  posts() { return Po.posts(this); }
+  postInfo(sid: number) { return Po.postInfo(this, sid); }
+  postNear() { return Po.postNear(this); }
+  setTask(sid: number, task: string) { return Po.setTask(this, sid, task); }
   assignVillager(id: number, sid: number | null) { return Vi.assign(this, id, sid); }
   dismissVillager(id: number) { return Vi.dismiss(this, id); }
   nextRank() { return Qu.nextRank(this); }
