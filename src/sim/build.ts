@@ -18,9 +18,9 @@ export function neutralZone(g: Sim, x: number, y: number, pad = 3): boolean {
 export function canPlace(g: Sim, id: string, x: number, y: number): Result {
   const d = g.content.builds[id], s = g.state, p = s.player; const no = (msg: string): Result => ({ ok: false, msg });
   if (!d) return no('Construction inconnue.'); x = Math.floor(x); y = Math.floor(y);
-  if (!g.atHome) return no('On ne bâtit pas sous terre.'); if (s.over) return no('Tu es à terre.'); const gift = g.gift(id);
+  if (!g.atHome) return no('On ne bâtit pas sous terre.'); if (s.over) return no('Tu es à terre.');
   if (d.home) { if (s.map !== s.world) return no(`${d.name} : à bâtir dehors, dans le monde.`); if (g.myLogis() || s.world.plans?.some(q => q.def === id)) return no(`${d.name} : un seul par monde.`); }
-  if (!gift && d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
+  if (d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
   if (d.reqRank && p.rank < d.reqRank) return no(`Rang requis : ${g.content.ranks.find(r => r.rank === d.reqRank)?.title ?? d.reqRank}.`);
   if (Math.hypot(x + d.w / 2 - p.x, y + d.h / 2 - p.y) > BUILD_RANGE) return no('Trop loin.');
   if (s.map === s.world && neutralZone(g, x + d.w / 2, y + d.h / 2)) return no('Construction interdite près des lieux neutres.');
@@ -45,7 +45,6 @@ const missingFor = (g: Sim, d: BuildDef, given: Record<string, number> = {}) => 
 /** Bâtit d'un coup si tous les matériaux sont là ; sinon pose un plan à compléter. */
 export function place(g: Sim, id: string, x: number, y: number): Result {
   const r = canPlace(g, id, x, y); if (!r.ok) return g.fail(r.msg); const d = g.content.builds[id]; x = Math.floor(x); y = Math.floor(y);
-  if (g.gift(id)) { delete g.state.flags.logisOffert; return raise(g, id, x, y); }
   if (d.cost.every(c => availCount(g, c.id) >= c.qty)) { for (const c of d.cost) takeAvail(g, c.id, c.qty); return raise(g, id, x, y); }
   plansOf(g).push({ pid: g.nextId(), def: id, x, y, given: {} }); g.sfx('click'); g.emit({ type: 'fx', kind: 'build', x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.changed(); return { ok: true, msg: `Plan posé : ${d.name}. Apporte les matériaux avec la touche E.` };
 }
