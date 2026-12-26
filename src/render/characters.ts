@@ -20,9 +20,11 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
   const view = o.view ?? 'front', anim = o.anim ?? 'idle', f = o.f ?? 0, side = view === 'side', back = view === 'back';
   const bone = o.kind === 'skeleton', ghoul = o.kind === 'ghoul', bulk = o.bulk ?? 1;
   const walk = anim === 'walk' ? Math.sin(f * TAU) : 0, att = anim === 'attack', hurt = anim === 'hurt';
+  if (anim === 'roll') o = { ...o, weapon: undefined, shield: undefined, off: undefined }; // l'arme reste contre soi
   const bob = anim === 'walk' ? Math.abs(walk) * 0.045 : anim === 'idle' ? Math.sin(f * TAU) * 0.012 : 0;
   c.save();
   if (anim === 'dead') { const k = smooth(f * 1.6); c.translate(side ? -0.35 * k : 0.35 * k, -0.12 * k); c.rotate((side ? -1 : 1) * k * 1.5); }
+  if (anim === 'roll') { const k = 1 - Math.sin(f * Math.PI) * 0.34; c.translate(0, -0.5); c.rotate(f * TAU); c.scale(k * 1.08, k * 0.86); c.translate(0, 0.62); } // corps ramassé, un tour vers l'avant
   if (hurt) { c.translate(side ? -0.05 : 0, 0); c.rotate(side ? -0.12 : 0.08); }
   if (att && side) c.translate(Math.sin(f * Math.PI) * 0.09, 0);
   if (ghoul && side) c.rotate(0.1);

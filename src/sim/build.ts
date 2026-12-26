@@ -44,7 +44,7 @@ const missingFor = (g: Sim, d: BuildDef, given: Record<string, number> = {}) => 
 export function place(g: Sim, id: string, x: number, y: number): Result {
   const r = canPlace(g, id, x, y); if (!r.ok) return g.fail(r.msg); const d = g.content.builds[id]; x = Math.floor(x); y = Math.floor(y);
   if (d.cost.every(c => availCount(g, c.id) >= c.qty)) { for (const c of d.cost) takeAvail(g, c.id, c.qty); return raise(g, id, x, y); }
-  plansOf(g).push({ pid: g.nextId(), def: id, x, y, given: {} }); g.sfx('click'); g.emit({ type: 'fx', kind: 'build', x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.changed(); return { ok: true, msg: `Plan posé : ${d.name}. Apporte les matériaux avec E.` };
+  plansOf(g).push({ pid: g.nextId(), def: id, x, y, given: {} }); g.sfx('click'); g.emit({ type: 'fx', kind: 'build', x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.changed(); return { ok: true, msg: `Plan posé : ${d.name}. Apporte les matériaux avec la touche E.` };
 }
 /** Verse au chantier ce que le joueur a sur lui et dans les rangements proches ; achève la construction si tout y est. */
 export function contribute(g: Sim, pid: number): Result {
@@ -113,8 +113,8 @@ export function interactPlot(g: Sim, st: StructState): Result {
   const p = g.state.player, c = st.crop && g.content.crops[st.crop.id];
   if (!st.crop || !c) {
     st.crop = undefined; const seeds = p.inv.filter(s => s && g.content.items[s.id]?.seed); if (!seeds.length) return g.fail('Il te faut des graines.');
-    const hot = p.hotbar[p.activeHot]; const inSeason = (id: string) => g.content.crops[g.content.items[id].seed!.crop]?.seasons.includes(g.season());
-    const s = seeds.find(s => s!.id === hot) ?? seeds.find(s => inSeason(s!.id)) ?? seeds[0]; return plantSeed(g, s!.id, st);
+    const inSeason = (id: string) => g.content.crops[g.content.items[id].seed!.crop]?.seasons.includes(g.season());
+    const s = seeds.find(s => inSeason(s!.id)) ?? seeds[0]; return plantSeed(g, s!.id, st);
   }
   if (st.crop.growth >= 1) {
     const bonus = 1 + 0.02 * (profLevel(g, 'agriculture') - 1); st.crop = undefined;

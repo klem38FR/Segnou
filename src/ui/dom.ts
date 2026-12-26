@@ -4,6 +4,7 @@ import type { IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, Ac
 import { drawIcon } from '../render';
 import { isWeaponTree, resolveSkill, statusList, times, plus } from '../core/skills';
 import { reduction } from '../core/damage';
+import { keyName, type Bind } from './touches';
 import type { SkillMod, SpecId, StatusApply, WeaponFam } from '../core/types';
 
 /** Contexte partagé par tous les écrans. */
@@ -17,7 +18,7 @@ export interface App {
   save(manual: boolean): boolean; quit(): void; loadText(t: string): boolean;
   options: Options; saveOptions(): void;
 }
-export interface Options { musique: number; effets: number; pauseAuto: boolean; zoom: number }
+export interface Options { musique: number; effets: number; pauseAuto: boolean; zoom: number; touches?: Record<string, Bind> /* seulement ce que le joueur a changé */ }
 
 export const $ = <E extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as E;
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -134,7 +135,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   // base (palier, qualité, rareté), puis bonus de rareté et de facture, puis capacités
   const bonus = s.mods && Object.keys(s.mods).length ? s.mods : null, base = g.itemMods(bonus ? { ...s, mods: undefined } : s);
   if (Object.keys(base).length) h += (bonus ? '<p class="sous tete">Base</p>' : '') + modsHtml(base, 'mods base'); if (bonus) h += `<p class="sous tete">Bonus${s.rarity && s.rarity !== 'commun' ? ` : ${RARITY[s.rarity].label.toLowerCase()}` : ''}</p>` + modsHtml(bonus);
-  for (const id of s.powers ?? []) { const q = g.content.powers[id]; if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: 'active, touche Y', passif: 'passive', declenche: 'déclenchée' }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`; }
+  for (const id of s.powers ?? []) { const q = g.content.powers[id]; if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(keyName('pouvoir'))}`, passif: 'passive', declenche: 'déclenchée' }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`; }
   h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}${d.durability ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ''}</p>` + extra;
   if (compare && d.equip) { const e = g.state.player.equip[d.equip.slot]; if (e && e !== s) h += `<div class="compare"><p class="sous">Porté actuellement</p>${itemHtml(g, e, '', false)}</div>`; }
   return h;
