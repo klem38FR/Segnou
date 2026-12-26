@@ -104,6 +104,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 /* Verdict de puissance : plus fort, plus faible, équivalent */
 .verdict{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}.verdict .bord{stroke:#14110e;stroke-width:4.6}.slot>.verdict{position:absolute;left:1px;top:1px;pointer-events:none}.verdict.v-haut{color:#8fe05a}.verdict.v-bas{color:#ff6b57}.verdict.v-egal{color:#ffd23f}.verdict.pas-encore{opacity:.5}.puissance{color:var(--ocre)}
 .nom{font-weight:inherit;cursor:text;min-width:0;overflow-wrap:anywhere}.nom:hover{text-decoration:underline dotted 1px;text-underline-offset:4px}#nom-coffre{font:inherit;width:100%;min-width:0;min-height:0;padding:1px 6px}.fenetre h2:has(#nom-coffre){flex:0 1 340px;min-width:0}.fenetre h2:has(.nom){min-width:0}.p-coffre>header>:not(h2),.espace h3:is(:has(.nom),:has(#nom-coffre))>:is(span,button){flex:none;white-space:nowrap}@media(max-width:640px){.p-coffre>header{flex-wrap:wrap;row-gap:4px}.p-coffre .fermer{margin-left:auto}}
+.p-coffre .onglets{align-items:center;flex-wrap:nowrap;gap:10px}.p-coffre #filtre{flex:0 1 340px;min-width:0}#trouves{flex:none;min-width:max-content;color:var(--gris);font-size:15px;white-space:nowrap}.slot.hors{opacity:.22}.slot.hors:hover{opacity:.6}
 
 </style>
 </head>
@@ -17341,7 +17342,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           if (this.cur === "construction") {
             this.bq = t2.value;
             this.bsel = "";
-          } else this.rq = t2.value;
+          } else if (this.cur === "coffre") this.cq = t2.value;
+          else this.rq = t2.value;
           this.render();
         }
         if (t2.dataset.c === "vol-musique" || t2.dataset.c === "vol-effets") this.change(t2.dataset.c, t2);
@@ -17386,6 +17388,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     rsel = "";
     rq = "";
     bq = "";
+    cq = "";
     qty = 1;
     pose = null;
     skill = "";
@@ -17403,6 +17406,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     tap = { at: "", t: 0 };
     open(p, id = -1, station2) {
       this.endName(true);
+      this.cq = "";
       this.cur = p;
       this.id = id;
       this.sel = null;
@@ -17530,6 +17534,20 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (!g2.canRename(st4)) return n3;
       return this.naming?.at === at2 ? `<input id="nom-coffre" maxlength="${CHEST_NAME}" autocomplete="off" spellcheck="false" aria-label="Nom du coffre" placeholder="${esc(g2.content.builds[st4.def].name)}" value="${n3}">` : `<b class="nom" data-nom="${at2}" title="Double clic pour renommer">${n3}</b>`;
     }
+    /** Recherche dans un coffre et dans le sac : ce qui ne correspond pas s'estompe, sans changer de place. */
+    sift() {
+      const q = plat(this.cq), g2 = this.app.game, out2 = $("#trouves", this.root);
+      if (!q || !out2) return;
+      let n3 = 0;
+      for (const e of this.root.querySelectorAll("[data-slot=box],[data-slot=inv]")) {
+        const s = this.stackAt(e.dataset.slot, +e.dataset.i);
+        if (!s) continue;
+        const d = g2.content.items[s.id], hit = plat(`${g2.itemName(s)} ${d.name} ${CAT[d.cat]}`).includes(q);
+        if (hit) n3++;
+        e.classList.toggle("hors", !hit);
+      }
+      out2.textContent = n3 ? `${n3} case${n3 > 1 ? "s" : ""} trouvée${n3 > 1 ? "s" : ""}` : "Aucun objet trouvé";
+    }
     actLabel(id) {
       return slotOfAction(id) ? slotName(slotOfAction(id)) : actionLabel(id);
     }
@@ -17580,6 +17598,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         f?.setSelectionRange(typed, typed);
       }
       if (this.cur === "carte") this.drawBig();
+      if (this.cur === "coffre") this.sift();
       if (this.cur === "inventaire") this.doll("#poupee", 240);
       if (npc) {
         const c = $("#pnj-img", this.root);
@@ -17707,7 +17726,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     coffre() {
       const g2 = this.app.game, st4 = g2.state.map.structs.find((s) => s.sid === this.id);
       if (!st4?.items) return "<p>Ce coffre a disparu.</p>";
-      return `<div class="col def"><section class="espace"><h3>${this.chestName(st4, "cadre")} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.${g2.canRename(st4) ? " Double clic sur le nom du coffre : le renommer." : ""}</p></div>`;
+      return `<div class="onglets"><input id="filtre" type="search" placeholder="Chercher dans le coffre et le sac" aria-label="Chercher dans le coffre et le sac" value="${esc(this.cq)}"><span id="trouves" role="status"></span></div><div class="col def"><section class="espace"><h3>${this.chestName(st4, "cadre")} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.${g2.canRename(st4) ? " Double clic sur le nom du coffre : le renommer." : ""}</p></div>`;
     }
     perso() {
       const g2 = this.app.game, p = g2.state.player, d = p.derived, A4 = [["str", "Mêlée et charge portée"], ["dex", "Tir, critique et vitesse"], ["int", "Sorts et mana"], ["vit", "Vie et endurance"], ["spi", "Régénération et résistances"]];

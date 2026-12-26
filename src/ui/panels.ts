@@ -18,7 +18,7 @@ const fiche = (h: string, actions = '', note = '') => { const i = h.startsWith('
 const PERIOD = { jour: 'Corvée du jour', quinzaine: 'Contrat, renouvelé tous les deux jours', semaine: 'Chasse de la semaine' } as const;
 export class Panels {
   root = $('#panneau'); cur: PanelId | null = null; id = -1; private dirty = false; private hold = 0 /* défilement en cours : on ne reconstruit pas */; private pressed = false; private tick = 0;
-  private sel: { k: string; i: number | string } | null = null; private bcat: BuildCat = 'survie'; private bsel = ''; private station: StationId | 'tout' = 'tout'; private rsel = ''; private rq = ''; private bq = ''; private qty = 1;
+  private sel: { k: string; i: number | string } | null = null; private bcat: BuildCat = 'survie'; private bsel = ''; private station: StationId | 'tout' = 'tout'; private rsel = ''; private rq = ''; private bq = ''; private cq = '' /* recherche dans un coffre */; private qty = 1;
   private pose: BarSlot | null = null /* saisi pour la barre */; private skill = ''; private tree: TreeId | 'seconde' | '' = ''; private pick = ''; private grade = 0; private tab = 'parler'; private topic = -1; private line = 0; private qsel = ''; private map = { x: 0, y: 0, z: 120 }; private mtab: 'partie' | 'parametres' | 'touches' = 'partie'; private bind: { id: string; i: number } | null = null /* touche en cours de saisie */;
   private naming: { sid: number; at: string /* titre ou cadre */ } | null = null /* coffre en cours de renommage */; private tap = { at: '', t: 0 };
   constructor(private app: App) {
@@ -27,7 +27,7 @@ export class Panels {
     let from: EventTarget | null = null; r.addEventListener('pointerdown', e => { this.pressed = true; from = e.target; }); addEventListener('pointerup', () => setTimeout(() => { this.pressed = false; if (this.dirty) this.render(); }, 0)); addEventListener('pointercancel', () => { this.pressed = false; });
     r.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && !(b as HTMLButtonElement).disabled && b.dataset.a !== 'panel') { this.action(b.dataset.a!, b.dataset); } else if (e.target === r && from === r) app.open(null); });
     r.addEventListener('change', e => { const t = e.target as HTMLInputElement | HTMLSelectElement; if (t.dataset.c) this.change(t.dataset.c, t); });
-    r.addEventListener('input', e => { const t = e.target as HTMLInputElement; if (t.id === 'filtre') { if (this.cur === 'construction') { this.bq = t.value; this.bsel = ''; } else this.rq = t.value; this.render(); } if (t.dataset.c === 'vol-musique' || t.dataset.c === 'vol-effets') this.change(t.dataset.c, t); });
+    r.addEventListener('input', e => { const t = e.target as HTMLInputElement; if (t.id === 'filtre') { if (this.cur === 'construction') { this.bq = t.value; this.bsel = ''; } else if (this.cur === 'coffre') this.cq = t.value; else this.rq = t.value; this.render(); } if (t.dataset.c === 'vol-musique' || t.dataset.c === 'vol-effets') this.change(t.dataset.c, t); });
     this.capture();
     let drag: { x: number; y: number } | null = null;
     r.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).id === 'grandecarte') drag = { x: e.clientX, y: e.clientY }; });
@@ -36,7 +36,7 @@ export class Panels {
     r.addEventListener('wheel', e => { if ((e.target as HTMLElement).id === 'grandecarte') { e.preventDefault(); this.zoomMap(e.deltaY > 0 ? 1.15 : 1 / 1.15); } }, { passive: false });
   }
   open(p: PanelId | null, id = -1, station?: StationId) {
-    this.endName(true);
+    this.endName(true); this.cq = '';
     this.cur = p; this.id = id; this.sel = null; this.pose = null; this.bind = null; this.topic = -1; this.tab = 'parler'; this.qty = 1; this.root.hidden = !p;
     if (p === 'artisanat') { this.station = station ?? 'tout'; this.rsel = ''; }
     if (p === 'carte') { const q = this.app.game.state.player; this.map = { x: q.x, y: q.y, z: this.app.game.state.map.kind === 'grotte' ? 70 : 130 }; }
@@ -68,6 +68,12 @@ export class Panels {
     const g = this.app.game, n = esc(g.structName(st)); if (!g.canRename(st)) return n;
     return this.naming?.at === at ? `<input id="nom-coffre" maxlength="${CHEST_NAME}" autocomplete="off" spellcheck="false" aria-label="Nom du coffre" placeholder="${esc(g.content.builds[st.def].name)}" value="${n}">` : `<b class="nom" data-nom="${at}" title="Double clic pour renommer">${n}</b>`;
   }
+  /** Recherche dans un coffre et dans le sac : ce qui ne correspond pas s'estompe, sans changer de place. */
+  private sift() {
+    const q = plat(this.cq), g = this.app.game, out = $('#trouves', this.root); if (!q || !out) return; let n = 0;
+    for (const e of this.root.querySelectorAll<HTMLElement>('[data-slot=box],[data-slot=inv]')) { const s = this.stackAt(e.dataset.slot!, +e.dataset.i!); if (!s) continue; const d = g.content.items[s.id], hit = plat(`${g.itemName(s)} ${d.name} ${CAT[d.cat]}`).includes(q); if (hit) n++; e.classList.toggle('hors', !hit); }
+    out.textContent = n ? `${n} case${n > 1 ? 's' : ''} trouvée${n > 1 ? 's' : ''}` : 'Aucun objet trouvé';
+  }
   private actLabel(id: string) { return slotOfAction(id) ? slotName(slotOfAction(id)) : actionLabel(id); }
   update(dt: number) {
     if (!this.cur) return; this.tick += dt;
@@ -88,7 +94,7 @@ export class Panels {
     if (fk) for (const b of this.root.querySelectorAll<HTMLElement>('[data-a]')) if (JSON.stringify(b.dataset) === fk) { b.focus({ preventScroll: true }); break; }
     if (onWin) $('.fenetre', this.root).focus({ preventScroll: true });
     if (typed >= 0) { const f = $<HTMLInputElement>('#filtre', this.root); f?.focus({ preventScroll: true }); f?.setSelectionRange(typed, typed); }
-    if (this.cur === 'carte') this.drawBig();
+    if (this.cur === 'carte') this.drawBig(); if (this.cur === 'coffre') this.sift();
     if (this.cur === 'inventaire') this.doll('#poupee', 240);
     if (npc) { const c = $<HTMLCanvasElement>('#pnj-img', this.root); if (c) drawCharacter(c.getContext('2d')!, g.content.npcs[npc.def].look, 240, { dir: Math.PI / 2 }); }
   }
@@ -157,7 +163,7 @@ export class Panels {
   }
   private coffre(): string {
     const g = this.app.game, st = g.state.map.structs.find(s => s.sid === this.id); if (!st?.items) return '<p>Ce coffre a disparu.</p>';
-    return `<div class="col def"><section class="espace"><h3>${this.chestName(st, 'cadre')} <span>${st.items.filter(Boolean).length}/${st.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st.items, 'box')}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.${g.canRename(st) ? ' Double clic sur le nom du coffre : le renommer.' : ''}</p></div>`;
+    return `<div class="onglets"><input id="filtre" type="search" placeholder="Chercher dans le coffre et le sac" aria-label="Chercher dans le coffre et le sac" value="${esc(this.cq)}"><span id="trouves" role="status"></span></div><div class="col def"><section class="espace"><h3>${this.chestName(st, 'cadre')} <span>${st.items.filter(Boolean).length}/${st.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st.items, 'box')}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.${g.canRename(st) ? ' Double clic sur le nom du coffre : le renommer.' : ''}</p></div>`;
   }
   private perso(): string {
     const g = this.app.game, p = g.state.player, d = p.derived, A: [AttrKey, string][] = [['str', 'Mêlée et charge portée'], ['dex', 'Tir, critique et vitesse'], ['int', 'Sorts et mana'], ['vit', 'Vie et endurance'], ['spi', 'Régénération et résistances']];
