@@ -17,6 +17,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `grid.ts` | `MapIndex` (collisions et index par tuile), `Flow` (champ de distances partagé), champs internes |
 | `worldgen.ts`, `cavegen.ts`, `dungeongen.ts` | monde 288 x 288, étages de grottes, étages de donjons (pièces par divisions successives) |
 | `stats.ts` | statistiques dérivées, XP, pratiques, apprentissage |
+| `bar.ts` | barre d'accès rapide : `PlayerState.bar` (18 cases, la 0 pour le clic droit à deux mains), outil en main `held`, reprise des anciennes barres |
 | `inventory.ts`, `craft.ts`, `build.ts` | sac, butin, coffres ; files d'artisanat ; construction, cultures, prestige |
 | `combat.ts`, `ai.ts`, `raid.ts` | attaque, récolte, sorts, projectiles ; comportements, apparitions, tours ; raids |
 | `survival.ts` | horloge, saisons, météo, besoins, sommeil et attente, événements horaires |
@@ -27,7 +28,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 
 `update(dt, input)` : joueur, attaque ou récolte, statuts, zones, créatures, projectiles, tours, PNJ et villageois, objets au sol, artisanat, besoins, recharges, puis horloge. Sans effet en pause. Chaque heure de jeu franchie appelle `onHour` (repousse, cultures, météo, villageois à 6 h, raid à 18 h et 22 h), y compris quand on dort ou qu'on est sous terre. `changed` est regroupé en un seul événement par image.
 
-Hors combat et lancers, les actions de fenêtre (sac, artisanat, commerce) restent possibles en pause ; `castSkill`, `useHotbar` et `interact` refusent.
+Hors combat et lancers, les actions de fenêtre (sac, artisanat, commerce) restent possibles en pause ; `castSkill`, `useBar` et `interact` refusent.
 
 Performance : une collision est une lecture de tableau. Seules les créatures à moins de 30 tuiles sont simulées. Tous les poursuivants partagent un champ de distances de 45 x 45 cases, recalculé à la demande. `npm test` échoue au-delà de 2 ms par image en moyenne.
 
@@ -57,7 +58,7 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 
 ## Sauvegarde
 
-JSON versionné (`version: 2` ; la version 1, d'avant les spécialisations, est reprise : points rendus, choix d'arme et de voies proposés), racine `player` (dont `name`, `level`). Le monde est régénéré par la graine ; seuls sont écrits : nœuds entamés, nœuds supprimés, constructions, villageois, objets au sol, créatures, exploration en bits. En grotte, `priv.caves` garde les écarts de chaque étage et `cave` les créatures présentes. Environ 40 Ko en début de partie. Les champs ajoutés depuis (barres plus longues, portes, niveau des pièces) sont complétés au chargement : un village déjà visité reste ouvert, une pièce des anciens garde son niveau 27. Le menu télécharge la partie dans un fichier, que l'écran de titre recharge. Toute modification de la génération ou du format demande d'augmenter `SAVE_VERSION`. `loadGame` lève une `Error` en français si le fichier est corrompu ou inconnu.
+JSON versionné (`version: 3` ; la version 2 avait deux barres, `skillbar` et `hotbar`, réunies par `adoptBar` sans changer une touche ; la version 1, d'avant les spécialisations, est reprise : points rendus, choix d'arme et de voies proposés), racine `player` (dont `name`, `level`). Le monde est régénéré par la graine ; seuls sont écrits : nœuds entamés, nœuds supprimés, constructions, villageois, objets au sol, créatures, exploration en bits. En grotte, `priv.caves` garde les écarts de chaque étage et `cave` les créatures présentes. Environ 40 Ko en début de partie. Les champs ajoutés depuis (portes, niveau des pièces) sont complétés au chargement : un village déjà visité reste ouvert, une pièce des anciens garde son niveau 27. Le menu télécharge la partie dans un fichier, que l'écran de titre recharge. Toute modification de la génération ou du format demande d'augmenter `SAVE_VERSION`. `loadGame` lève une `Error` en français si le fichier est corrompu ou inconnu.
 
 Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `freeGround` rend constructions, chantiers et contenu au point de départ. Les objets rares et uniques d'avant les capacités en reçoivent une, toujours la même pour un même objet (`giftOld`).
 

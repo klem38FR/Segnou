@@ -291,7 +291,7 @@ Les trois choix sont définitifs. Un maître (Sœur Clémence) rend tous les poi
 
 - 3 points par niveau, à répartir entre maîtrise et compétences.
 - **Maîtrise** (24 rangs) : chaque rang renforce les attributs ; les rangs 1, 4, 8, 12, 17 et 22 ouvrent les paliers.
-- **Active** : se place dans l'une des dix cases de la barre.
+- **Active** : se place dans n'importe quelle case de la barre, au milieu des objets.
 - **Amélioration** : reliée à une active, elle en change la puissance, la portée, le nombre, la durée ou les effets.
 - **Passive** : toujours en action.
 - **Aura** : s'allume et s'éteint, réserve une part du mana.
@@ -591,6 +591,7 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 ### Deux mains
 
 - Main 1 : clic gauche. Main 2 : clic droit. Un bouclier se tient en main 2, et le clic droit lève la garde.
+- Avec une arme à deux mains, le clic droit devient une case de combat : il lance la compétence qu'on y a glissée. Vide, il lève la garde. Cette case est gardée quand on change d'arme, et sa compétence peut aussi occuper une autre case.
 - Une arme à une main va dans l'une ou l'autre : double épée, épée et grimoire, dague et baguette. La main 2 frappe à sa propre cadence, à 50 % des dégâts (jusqu'à 100 % avec Ambidextrie), sans récolter. L'arbre d'une arme agit quelle que soit la main qui la tient.
 - Une arme à deux mains (épée, marteau, hache à deux mains, faux, griffes, arc, arbalète) occupe les deux : la main 2 n'est plus disponible.
 
@@ -730,20 +731,25 @@ Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion 
 Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers la prochaine étape (y compris le matériau manquant le plus proche pendant la première quête). Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie.
 
 
-Les barres et le déplacement suivent la position physique des touches (`e.code`), les panneaux la lettre tapée. Les étiquettes sont celles du clavier du joueur quand le navigateur les donne, AZERTY sinon.
+Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis dix-sept cases. Les deux clics montrent les armes équipées. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range.
+
+Roulade : 0,4 s, environ 4 m, 16 d'endurance, aucun dégât reçu pendant la roulade, 0,45 s de repos ensuite. Elle suit le déplacement, ou le curseur à l'arrêt.
+
+Toutes les commandes se changent dans Menu, Touches (deux touches par action, clavier, souris ou molette). Une touche déjà prise est échangée. Les réglages restent dans le navigateur, communs à toutes les parties. Par défaut, la barre et le déplacement suivent la position physique des touches (`e.code`), les panneaux la lettre tapée. Les étiquettes sont celles du clavier du joueur quand le navigateur les donne, AZERTY sinon.
+
+Ctrl et W ensemble ferment l'onglet, et une page ne peut pas l'empêcher dans une fenêtre : le navigateur demande confirmation tant que Ctrl est tenu. Le plein écran du menu Paramètres laisse ces touches au jeu, dans les navigateurs qui ont l'API Keyboard Lock.
 
 | Action | Commande (AZERTY) |
 |---|---|
 | Se déplacer | ZQSD ou flèches |
 | Main 1 : frapper, récolter | Clic gauche |
-| Main 2 : frapper, ou garde au bouclier | Clic droit |
-| Compétences, dix cases | A R W X C & é " ' ( |
-| Objets, sept cases | - è _ ç à ) = |
+| Main 2 : frapper, garde au bouclier, ou case de combat avec une arme à deux mains | Clic droit |
+| Barre, objets et compétences mêlés | & é " ' ( - è _ ç à ) = A R W X C |
 | Capacité d'un objet porté | Y |
 | Interagir | E |
 | Courir | Maj |
 | Se garder, même sans bouclier | F |
-| Esquiver | Alt ou V |
+| Roulade d'esquive | Ctrl gauche ou V |
 | Pause active | Espace |
 | Attendre une heure | T |
 | Panneaux | I inventaire, P personnage, K compétences, B construction, O artisanat, J quêtes, L domaine, M carte |

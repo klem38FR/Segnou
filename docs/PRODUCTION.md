@@ -101,7 +101,7 @@ P1 : nécessaire au jalon. P2 : utile, reportable. P3 : à étudier. L'état n'e
 | B10 | P1 | v0.2 | Stratégie de compatibilité des sauvegardes | Technologie | Une sauvegarde v0.1 est migrée ou refusée proprement |
 | B11 | P2 | v0.2 | Vérification de types des tests | Technologie | `tests` couvert par `npm run check` (aujourd'hui seul `src` l'est) |
 | B12 | P2 | v0.2 | Simulation automatique de parties pour l'économie | Technologie, Design | Rapport d'or, d'expérience et de ressources par jour de jeu |
-| B13 | P2 | v0.2 | Touches configurables et options d'accessibilité | Technologie, Design | Réglages conservés après rechargement |
+| B13 | P2 | v0.2 | Touches configurables et options d'accessibilité | Technologie, Design | Réglages conservés après rechargement (touches : fait, accessibilité : à faire) |
 | B14 | P2 | v0.2 | Vérification du vocabulaire francoprovençal | Design | Chaque terme sourcé ou marqué non confirmé |
 | B15 | P1 | v0.3 | Essai comparatif des voies A et B | Image et son, Technologie | Même échantillon, mesures et décision écrites |
 | B16 | P1 | v0.3 | Script d'export Blender et conventions | Image et son | Export rejoué à l'identique depuis les fichiers sources |

@@ -1,6 +1,6 @@
 /** Rendu Canvas 2D de Sègnou : orchestrateur (caméra, tri, caches, lumière, météo). */
 import { RARITIES } from '../core/rarity';
-import { T, type Actor, type CreatureState, type EnemyDef, type Ghost, type IGame, type IRenderer, type IconSpec, type InteractTarget, type ItemStack, type MapState, type NodeState, type SpriteLook, type StatusId, type StructState, type PlanState } from '../core/types';
+import { ROLL, T, type Actor, type CreatureState, type EnemyDef, type Ghost, type IGame, type IRenderer, type IconSpec, type InteractTarget, type ItemStack, type MapState, type NodeState, type SpriteLook, type StatusId, type StructState, type PlanState } from '../core/types';
 import { drawHuman, viewOf, type HumanOpts, type View } from './characters';
 import { CREATURE_BOX, FLYERS, drawCreature, isHumanoid } from './creatures';
 import { FONT, Fx } from './fx';
@@ -23,7 +23,7 @@ const LINE = 0.045, TX = Math.floor;
 
 export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   const ctx = canvas.getContext('2d', { alpha: false })!, terrain = new Terrain(), fx = new Fx();
-  let game: IGame | null = null, off: (() => void) | null = null, W = 1280, H = 720, dpr = 1, zoom = 44, px = 44, zoomStill = 0, lastZoom = 44, time = 0, camX = 0, camY = 0, map: MapState | null = null, ghost: Ghost | null = null, hi: InteractTarget | null = null, area: ReturnType<IGame['workArea']> = null, season = '';
+  let interactKey = 'E', game: IGame | null = null, off: (() => void) | null = null, W = 1280, H = 720, dpr = 1, zoom = 44, px = 44, zoomStill = 0, lastZoom = 44, time = 0, camX = 0, camY = 0, map: MapState | null = null, ghost: Ghost | null = null, hi: InteractTarget | null = null, area: ReturnType<IGame['workArea']> = null, season = '';
   let S = 44, OX = 0, OY = 0, night = 0;
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // ---- cache de sprites
@@ -51,21 +51,21 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   // ---- acteurs
   function phase(a: Actor, attack: number): [string, number] {
     let n: string = a.anim, t = a.animT; if (n === 'attack' && t > attack) n = Math.hypot(a.vx, a.vy) > 0.2 ? 'walk' : 'idle'; if (n === 'hurt' && t > 0.28) n = Math.hypot(a.vx, a.vy) > 0.2 ? 'walk' : 'idle';
-    if (n === 'walk') return [n, (Math.floor((time * clamp(Math.hypot(a.vx, a.vy) * 0.55, 1.1, 2.8) + a.eid * 0.37) * 10) % 10) / 10]; if (n === 'attack') return [n, Math.floor(clamp(t / attack, 0, 0.999) * 9) / 8]; if (n === 'dead') return [n, Math.floor(clamp(t / 0.7, 0, 1) * 7) / 7]; if (n === 'hurt') return [n, 0];
+    if (n === 'walk') return [n, (Math.floor((time * clamp(Math.hypot(a.vx, a.vy) * 0.55, 1.1, 2.8) + a.eid * 0.37) * 10) % 10) / 10]; if (n === 'attack') return [n, Math.floor(clamp(t / attack, 0, 0.999) * 9) / 8]; if (n === 'dead') return [n, Math.floor(clamp(t / 0.7, 0, 1) * 7) / 7]; if (n === 'hurt') return [n, 0]; if (n === 'roll') return [n, calm ? 0.5 : Math.floor(clamp(t / ROLL.time, 0, 0.999) * 12) / 12];
     return ['idle', (Math.floor((time / 2.6 + a.eid * 0.31) * 16) % 16) / 16];
   }
   const shadow = (x: number, y: number, r: number, a = 0.28) => { screen(); ctx.fillStyle = `rgba(32,20,30,${a})`; ctx.beginPath(); ctx.ellipse(X(x), Y(y), r * S, r * 0.34 * S, 0, 0, TAU); ctx.fill(); };
   function human(a: Actor, key: string, look: SpriteLook, o: HumanOpts, attack = 0.42, lift = 0) {
-    const { view, flip } = viewOf(a.dir), [anim, f] = phase(a, attack), k = `h|${key}|${view}|${anim}|${f}|${o.blocking ? 1 : 0}`, s = sprite(k, 3, 2.9, 1.5, 2.25, c => drawHuman(c, look, { ...o, view, anim, f }));
+    const [anim, f] = phase(a, attack), { view, flip } = anim === 'roll' ? { view: 'side' as View, flip: Math.cos(a.dir) < -0.01 } : viewOf(a.dir), k = `h|${key}|${view}|${anim}|${f}|${o.blocking ? 1 : 0}`, s = sprite(k, 3, 2.9, 1.5, 2.25, c => drawHuman(c, look, { ...o, view, anim, f }));
     shadow(a.x, a.y, 0.33); if (anim === 'dead') ctx.globalAlpha = clamp(2.6 - a.animT, 0.15, 1); blit(s, a.x, a.y - lift, flip); if (a.flash > 0 && anim !== 'dead') { ctx.globalAlpha = 0.6; blit(white(k, s), a.x, a.y - lift, flip); } ctx.globalAlpha = 1;
   }
   const lookKey = (l: SpriteLook) => `${l.skin}${l.hair}${l.cloth}${l.cloth2}${l.hat ?? ''}${l.beard ? 1 : 0}${l.dress ? 1 : 0}`;
   const spec = (s?: ItemStack) => s ? game!.content.items[s.id]?.icon : undefined;
   function player() {
-    const p = game!.state.player, it = game!.content.items, e = p.equip, hot = p.hotbar[p.activeHot], hd = hot ? it[hot] : undefined; let weapon = spec(e.arme);
+    const p = game!.state.player, it = game!.content.items, e = p.equip, hd = p.held ? it[p.held] : undefined; let weapon = spec(e.arme);
     if (hd && (hd.tool || hd.light) && HELD[hd.icon.shape] && (p.anim !== 'attack' || hd.tool)) weapon = hd.icon; // l'outil actif se voit en main
     const two = e.arme && it[e.arme.id]?.weapon?.twoHanded && weapon === spec(e.arme), o: HumanOpts = { weapon, shield: two || (e.bouclier && it[e.bouclier.id]?.weapon) ? undefined : spec(e.bouclier), off: !two && e.bouclier && it[e.bouclier.id]?.weapon ? spec(e.bouclier) : undefined, swing: p.swing, helmet: spec(e.tete), torso: spec(e.torse), legs: spec(e.jambes), boots: spec(e.pieds), pack: spec(e.dos), blocking: p.blocking };
-    const key = lookKey(p.look) + [o.weapon, o.shield, o.off, o.helmet, o.torso, o.legs, o.boots, o.pack].map(i => i ? i.shape + i.color + (i.color2 ?? '') + (i.form ?? 0) : '-').join() + (o.off ? p.swing ?? 1 : ''); human(p, key, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.dodgeT > 0 ? 0.12 : 0);
+    const key = lookKey(p.look) + [o.weapon, o.shield, o.off, o.helmet, o.torso, o.legs, o.boots, o.pack].map(i => i ? i.shape + i.color + (i.color2 ?? '') + (i.form ?? 0) : '-').join() + (o.off ? p.swing ?? 1 : ''); human(p, key, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.anim === 'roll' ? Math.sin(clamp(p.animT / ROLL.time, 0, 1) * Math.PI) * 0.16 : p.dodgeT > 0 ? 0.12 : 0);
     if (p.dodgeT > 0 && !calm && Math.random() < 0.5) fx.emit(p.x, p.y, 1, ['#d9cba8'], 0.5, 0.4, 0.09, 0.4, 1, 0, 0.05);
   }
   function creature(e: CreatureState) {
@@ -124,7 +124,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     night = 1 - dl; if (a[0] > 250 && a[1] > 250 && a[2] > 250) return;
     const w = Math.ceil(canvas.width / DIV), h = Math.ceil(canvas.height / DIV); if (!lightCv || lightCv.width !== w || lightCv.height !== h) lightCv = mkCanvas(w, h); const c = lightCv.getContext('2d')!; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = `rgb(${a.map(v => clamp(v, 0, 255) | 0).join()})`; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'screen';
     const L = (x: number, y: number, r: number, col: string, k: number, flick = 0) => { if (x < x0 - r || x > x1 + r || y < y0 - r || y > y1 + r) return; const q = flick ? 1 + 0.045 * Math.sin(time * 9 + flick) + 0.035 * Math.sin(time * 17.3 + flick * 2) : 1, R = r * q * S / DIV; c.globalAlpha = clamp(k, 0, 1); c.drawImage(glowOf(col), X(x) / DIV - R, Y(y) / DIV - R, R * 2, R * 2); };
-    const f = m.dark ? 1 : clamp(night * 1.25, 0, 1), p = st.player; if (time - itemLightT > 0.5) { itemLightT = time; itemLight = 0; const it = g.content.items; for (const e of Object.values(p.equip)) if (e) itemLight = Math.max(itemLight, it[e.id]?.light ?? 0); p.hotbar.forEach(id => { const l = id ? it[id]?.light ?? 0 : 0; if (l > itemLight && g.count(id!) > 0) itemLight = l; }); }
+    const f = m.dark ? 1 : clamp(night * 1.25, 0, 1), p = st.player; if (time - itemLightT > 0.5) { itemLightT = time; itemLight = 0; const it = g.content.items; for (const e of Object.values(p.equip)) if (e) itemLight = Math.max(itemLight, it[e.id]?.light ?? 0); p.bar.forEach(b => { const l = b?.k === 'objet' ? it[b.id]?.light ?? 0 : 0; if (l > itemLight && g.count(b!.id) > 0) itemLight = l; }); }
     L(p.x, p.y - 0.5, m.dark ? 4.2 : 3, '#b9b4b0', (m.dark ? 0.5 : 0.24) * f); if (itemLight) L(p.x, p.y - 0.6, itemLight * 1.35, WARM, 0.95 * f, 3);
     for (const e of m.structs) { const d = g.content.builds[e.def]; if (d?.light) L(e.x + d.w / 2, e.y + d.h - 0.6, d.light * 1.35, WARM, 0.95 * f, e.sid + 1); else if (d && (d.sprite === 'house' || d.sprite === 'longhouse' || d.sprite === 'manor')) L(e.x + d.w / 2, e.y + d.h, 2.4, WARM, 0.55 * f); } for (const d of m.decor) if (d.kind === 'torch' || d.kind === 'candles') L(TX(d.x) + 0.5, TX(d.y) + (d.kind === 'torch' ? 0.1 : 0.7), d.kind === 'torch' ? 5.6 : 3, WARM, 0.92 * f, d.x + d.y * 3);
     for (const q of m.projectiles) if (q.kind !== 'arrow' && q.kind !== 'bolt') L(q.x, q.y - 0.5, 2.6, q.kind === 'frost' ? '#8fd0f0' : q.kind === 'poison' ? '#a5d052' : q.kind === 'fire' ? '#ff9a4a' : '#ffe9a8', 0.9 * f); for (const q of m.portals) if (q.kind === 'sortie') L(TX(q.x) + 0.5, TX(q.y), 4, '#dfe8c8', 0.85 * f); else if (q.kind === 'cave') L(TX(q.x) + 0.5, TX(q.y) + 0.5, 1.8, '#8a86b8', 0.3 * f);
@@ -175,7 +175,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   function highlight(m: MapState, t: InteractTarget) {
     const g = game!; let x = t.x, y = t.y, r = 0.45, top = 1.5; if (t.kind === 'node') { const n = m.nodes.get(t.id); if (n) { x = n.x + 0.5; y = n.y + 0.85; const sp = g.content.nodes[n.def]?.sprite; top = TREES.has(sp!) ? 1.7 : 0.95; } } else if (t.kind === 'struct') { const s = m.structs.find(q => q.sid === t.id), d = s && g.content.builds[s.def]; if (s && d) { x = s.x + d.w / 2; y = s.y + d.h - 0.2; r = d.w * 0.55; top = d.h * 0.5 + 0.75; } } else if (t.kind === 'npc') { const n = m.npcs[t.id]; if (n) { x = n.x; y = n.y; } top = -0.42; } else if (t.kind === 'villager') { const v = m.villagers.find(q => q.id === t.id); if (v) { x = v.x; y = v.y; } top = -0.42; } else if (t.kind === 'portal') { x = Math.floor(x) + 0.5; y = Math.floor(y) + 0.9; r = 0.6; top = 1.9; } else if (t.kind === 'drop') { r = 0.3; top = 0.75; } else top = 0.7;
     world(); const k = 1 + Math.sin(time * 4) * 0.05; ctx.beginPath(); ctx.ellipse(x, y, r * k, r * 0.42 * k, 0, 0, TAU); ctx.strokeStyle = 'rgba(42,28,25,.7)'; ctx.lineWidth = 0.11; ctx.stroke(); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 0.05; ctx.stroke(); screen();
-    const z = 14 * dpr; ctx.font = `600 ${z}px ${FONT}`; const tw = ctx.measureText(t.label).width, kw = 20 * dpr, w = tw + kw + 20 * dpr, h = 26 * dpr, cx = clamp(X(x), w / 2 + 4, canvas.width - w / 2 - 4), cy = Math.max(h, Y(y - top) - (top < 0 ? -8 : 8) * dpr), l = cx - w / 2; ctx.beginPath(); ctx.roundRect(l, cy - h / 2, w, h, 5 * dpr); ctx.fillStyle = 'rgba(42,28,25,.9)'; ctx.fill(); ctx.strokeStyle = '#c9a25a'; ctx.lineWidth = 1.2 * dpr; ctx.stroke(); ctx.beginPath(); ctx.roundRect(l + 5 * dpr, cy - 9 * dpr, kw - 1 * dpr, 18 * dpr, 3 * dpr); ctx.fillStyle = '#efe0b8'; ctx.fill(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK; ctx.fillText('E', l + 5 * dpr + kw / 2 - 0.5 * dpr, cy + dpr * 0.5); ctx.textAlign = 'left'; ctx.fillStyle = '#fbeecb'; ctx.fillText(t.label, l + kw + 12 * dpr, cy + dpr * 0.5);
+    const z = 14 * dpr; ctx.font = `600 ${z}px ${FONT}`; const tw = ctx.measureText(t.label).width, kw = Math.max(20 * dpr, ctx.measureText(interactKey).width + 9 * dpr), w = tw + kw + 20 * dpr, h = 26 * dpr, cx = clamp(X(x), w / 2 + 4, canvas.width - w / 2 - 4), cy = Math.max(h, Y(y - top) - (top < 0 ? -8 : 8) * dpr), l = cx - w / 2; ctx.beginPath(); ctx.roundRect(l, cy - h / 2, w, h, 5 * dpr); ctx.fillStyle = 'rgba(42,28,25,.9)'; ctx.fill(); ctx.strokeStyle = '#c9a25a'; ctx.lineWidth = 1.2 * dpr; ctx.stroke(); ctx.beginPath(); ctx.roundRect(l + 5 * dpr, cy - 9 * dpr, kw - 1 * dpr, 18 * dpr, 3 * dpr); ctx.fillStyle = '#efe0b8'; ctx.fill(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK; ctx.fillText(interactKey, l + 5 * dpr + kw / 2 - 0.5 * dpr, cy + dpr * 0.5); ctx.textAlign = 'left'; ctx.fillStyle = '#fbeecb'; ctx.fillText(t.label, l + kw + 12 * dpr, cy + dpr * 0.5);
   }
   function drawGhost(q: Ghost) {
     const r = structSprite(q.def, q.x, q.y); if (!r) return; world(); const c = q.ok ? '#8ccc5a' : '#d8472e'; ctx.fillStyle = rgba(c, 0.3); ctx.fillRect(q.x, q.y, r.w, r.h); ctx.globalAlpha = 0.72; blit(r.s, q.x, q.y); at(q.x, q.y); setLine(LINE); drawStructAnim(ctx, r.spr as never, r.w, r.h, time, false, 0); ctx.globalAlpha = 1; world(); if (!q.ok) { ctx.fillStyle = rgba(c, 0.32); ctx.fillRect(q.x, q.y, r.w, r.h); } ctx.strokeStyle = c; ctx.lineWidth = 0.07; ctx.setLineDash([0.22, 0.14]); ctx.lineDashOffset = -time * 0.5; ctx.strokeRect(q.x, q.y, r.w, r.h); ctx.setLineDash([]);
@@ -229,7 +229,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   return {
     resize(w, h, d) { W = Math.max(1, w); H = Math.max(1, h); dpr = clamp(d || 1, 0.5, 2); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; },
     attach(g) { off?.(); game = g; map = null; off = g.on(e => { if (e.type === 'map') { marks.clear(); } else if (e.type === 'changed') marks.forEach(v => { v.t = Math.min(v.t, time - 0.8); }); else fx.event(e); }); },
-    render, get zoom() { return zoom; }, set zoom(v: number) { zoom = clamp(v, 24, 72); },
+    render, get interactKey() { return interactKey; }, set interactKey(v: string) { interactKey = v; }, get zoom() { return zoom; }, set zoom(v: number) { zoom = clamp(v, 24, 72); },
     screenToWorld(sx, sy) { return { x: camX + (sx - W / 2) / zoom, y: camY + (sy - H / 2) / zoom }; }, worldToScreen(x, y) { return { x: W / 2 + (x - camX) * zoom, y: H / 2 + (y - camY) * zoom }; },
     setGhost(g) { ghost = g; }, setHighlight(t) { hi = t; }, setArea(sid) { area = sid === null ? null : game?.workArea(sid) ?? null; },
   };

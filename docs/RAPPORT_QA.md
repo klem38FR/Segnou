@@ -112,7 +112,7 @@ Gravités : voir `docs/PLAN_QA.md`. Tous les défauts « corrigés » ont été 
 | QA-29 | Mineure | Survie | Mourir en dormant affichait « Repos bien mérité » | Corrigé, non rejoué |
 | QA-30 | Cosmétique | Interface | À 1280 de large, un message peut couvrir le bas du portrait d'un PNJ | Ouvert |
 | QA-31 | Cosmétique | Rendu | Beaucoup de butin d'un coup : textes flottants superposés | Ouvert |
-| QA-32 | Mineure | Clavier | Disposition Dvorak : E est sur une touche de déplacement, donc inutilisable pour interagir | Ouvert, déduit du code |
+| QA-32 | Mineure | Clavier | Disposition Dvorak : E est sur une touche de déplacement, donc inutilisable pour interagir | Contournable : la touche se change dans Menu, Touches. Non rejoué en Dvorak |
 
 ## 6. Performance
 
@@ -187,3 +187,14 @@ Dégâts par seconde sur une cible, fer, niveau 8 (`npm run equilibrage`) :
 | Baguette | 30 | 48 | 61 |
 
 À comparer aux armes à deux mains du même banc : 25 à 41 sur une cible, 100 à 111 sur quatre. À surveiller : au rang 5, deux armes à une main dépassent nettement toute arme à deux mains sur une cible seule.
+
+## Barre unique, roulade et touches
+
+Navigateur : Chromium sans affichage, étiquettes AZERTY simulées.
+
+| Commande | Résultat |
+|---|---|
+| `npm test` | vert, 280 459 vérifications |
+| `npm run test:ui` | vert, 27 parcours, lancés par groupes |
+
+Vérifié : ordre des cases, objets et compétences mêlés, clic droit de combat, reprise d'une sauvegarde de version 2, roulade, touches changées puis gardées après rechargement, demande de confirmation quand Ctrl est tenu. Non vérifié : Ctrl+W réel et verrou du clavier en plein écran, clavier AZERTY physique, Firefox et Safari.

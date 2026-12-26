@@ -7,7 +7,7 @@ import { Rng, strSeed } from './rng';
 import type { Dr } from './grid';
 import { gainXp, itemMods, recalc } from './stats';
 import { plantSeed } from './build';
-import { toolLock } from './combat';
+import { hold, toBar } from './bar';
 import { growth, reqLevel, setItemLevel, span } from './itemlevel';
 import { stationsFor } from './craft';
 
@@ -152,7 +152,7 @@ export function sortInv(g: Sim) {
 }
 const ATTR_NAME: Record<string, string> = { str: 'de Force', dex: 'de Dextérité', int: "d'Intelligence", vit: 'de Vitalité', spi: "d'Esprit" };
 /** Équipe un objet du sac. Une arme à une main va en main 1, ou en main 2 si on le demande ; un bouclier, toujours en main 2. */
-export function equipItem(g: Sim, i: number, fromHot = false, hand: 1 | 2 = 1): Result {
+export function equipItem(g: Sim, i: number, hand: 1 | 2 = 1): Result {
   const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); const d = g.content.items[s.id]; let slot = slotOf(d); if (!d || !slot) return g.fail("Cet objet ne s'équipe pas.");
   if (d.equip && p.level < reqLevel(g, s)) return g.fail(`Niveau ${reqLevel(g, s)} requis.`);
   for (const k in d.equip?.reqAttr) { const need = d.equip!.reqAttr![k as 'str']!; if (p.derived[k as 'str'] < need) return g.fail(`Il faut ${need} points ${ATTR_NAME[k]}.`); }
@@ -164,14 +164,13 @@ export function equipItem(g: Sim, i: number, fromHot = false, hand: 1 | 2 = 1): 
   const old = p.equip[slot] ?? null; p.equip[slot] = s.qty > 1 ? { ...s, qty: 1 } : s;
   if (s.qty > 1) { s.qty--; if (old) give(g, old, true); } else p.inv[i] = old;
   if (other) { const o = p.equip[other]!; delete p.equip[other]; give(g, o, true); }
-  // l'arme choisie dans le sac prend la case active : sinon le premier coup ressortirait l'ancienne
-  if (slot === 'arme' && !fromHot) { const h = p.hotbar[p.activeHot], hd = h ? g.content.items[h] : undefined; if (h !== s.id && (!h || (hd?.weapon && !hd.tool))) { const j = p.hotbar.indexOf(s.id); if (j >= 0) p.activeHot = j; else p.hotbar[p.activeHot] = s.id; } }
+  if (slotOf(d) === 'arme' || slot === 'bouclier') p.held = null; // l'arme choisie se voit en main à la place de l'outil
   g.sfx('open'); g.invChanged(); return { ok: true };
 }
 /** Échange les deux mains, quand les deux objets s'y prêtent. */
 export function swapHands(g: Sim): Result {
   const p = g.state.player, a = p.equip.arme, b = p.equip.bouclier, one = (s: ItemStack | undefined) => !s || (!!g.content.items[s.id]?.weapon && !g.content.items[s.id].weapon!.twoHanded); if (!a && !b) return g.fail('Tes mains sont vides.');
-  if (!one(a) || !one(b)) return g.fail('Seules deux armes à une main peuvent changer de main.'); delete p.equip.arme; delete p.equip.bouclier; if (b) { p.equip.arme = b; const h = p.hotbar[p.activeHot]; if (h && h === a?.id) p.hotbar[p.activeHot] = b.id; } if (a) p.equip.bouclier = a; g.sfx('open'); g.invChanged(); return { ok: true };
+  if (!one(a) || !one(b)) return g.fail('Seules deux armes à une main peuvent changer de main.'); delete p.equip.arme; delete p.equip.bouclier; if (b) p.equip.arme = b; if (a) p.equip.bouclier = a; g.sfx('open'); g.invChanged(); return { ok: true };
 }
 /** Cases qui ne viennent pas du sac porté lui-même. */
 const bagBonus = (g: Sim) => { const p = g.state.player, s = p.equip.dos; return Math.floor(p.derived.sac - (s ? itemMods(g.content.items[s.id], s).sac ?? 0 : 0)); };
@@ -183,7 +182,7 @@ export function useItem(g: Sim, i: number): Result {
   const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); const d = g.content.items[s.id]; if (!d) return g.fail('Objet inconnu.');
   if (g.state.over) return g.fail('Tu es à terre.');
   if (slotOf(d) && !d.use && !d.tool) return equipItem(g, i);
-  if (d.tool) { const lock = toolLock(g, s.id); if (lock) return g.fail(`${d.name} : il te faut ${lock}.`); let k = p.hotbar.indexOf(s.id); if (k < 0) { k = p.hotbar.indexOf(null); if (k < 0) k = p.activeHot; p.hotbar[k] = s.id; } p.activeHot = k; g.changed(); return { ok: true, msg: `${d.name} en main.` }; }
+  if (d.tool) { const r = hold(g, s.id); if (r.ok) toBar(p, 'objet', s.id); return r; }
   if (d.seed) return plantSeed(g, d.id);
   const u = d.use; if (!u) return g.fail("Cet objet ne s'utilise pas directement.");
   const rien = !u.xp && !u.learnRecipe && !u.buff && !(['hunger', 'thirst', 'energy', 'warmth'] as const).some(k => (u[k] ?? 0) > 0 && p[k] < 99.5) && !((u.hp ?? 0) > 0 && p.hp < p.hpMax - 0.5) && !((u.mana ?? 0) > 0 && p.mana < p.derived.manaMax - 0.5) && !((u.stamina ?? 0) > 0 && p.stamina < p.derived.staMax - 0.5) && !u.cure?.some(c => p.statuses.some(t => t.id === c));
@@ -200,19 +199,7 @@ export function useItem(g: Sim, i: number): Result {
   s.qty--; if (s.qty <= 0) p.inv[i] = null; if (u.xp) gainXp(g, u.xp);
   g.sfx((u.thirst ?? 0) > (u.hunger ?? 0) || d.cat === 'potion' ? 'drink' : d.cat === 'livre' ? 'open' : 'eat'); g.invChanged(); return { ok: true };
 }
-export function useHotbar(g: Sim, slot: number): Result {
-  if (g.state.paused) return g.fail('Impossible en pause : reprends la partie.');
-  const p = g.state.player; if (slot < 0 || slot >= p.hotbar.length) return g.fail('Emplacement invalide.'); const id = p.hotbar[slot];
-  if (!id) { p.activeHot = slot; g.changed(); return { ok: true }; }
-  const d = g.content.items[id]; if (!d) { p.hotbar[slot] = null; return g.fail('Objet inconnu.'); }
-  if (slotOf(d) || d.tool || (d.light && !d.use)) {
-    if (slotOf(d) && !d.tool && p.equip[slotOf(d)!]?.id !== id) { const i = bestIndex(g, id); if (i < 0) return g.fail(`Tu n'as plus : ${d.name}.`); const r = equipItem(g, i, true); if (!r.ok) return r; }
-    p.activeHot = slot; g.changed(); return { ok: true };
-  }
-  const i = p.inv.findIndex(s => s?.id === id); if (i < 0) return g.fail(`Tu n'as plus : ${d.name}.`);
-  return useItem(g, i);
-}
-function bestIndex(g: Sim, id: string): number { let b = -1, v = -1; g.state.player.inv.forEach((s, i) => { if (s?.id === id) { const x = stackValue(g, s); if (x > v) { v = x; b = i; } } }); return b; }
+export function bestIndex(g: Sim, id: string): number { let b = -1, v = -1; g.state.player.inv.forEach((s, i) => { if (s?.id === id) { const x = stackValue(g, s); if (x > v) { v = x; b = i; } } }); return b; }
 
 export function repairItem(g: Sim, i: number): Result {
   const p = g.state.player, s = p.inv[i], d = s && g.content.items[s.id]; if (!s || !d) return g.fail('Emplacement vide.');

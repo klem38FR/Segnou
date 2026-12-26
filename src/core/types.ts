@@ -126,8 +126,10 @@ export type TreeId = WeaponFam | SpecId | 'mains' /* commun à tous, voir COMMON
 export const SPEC_LEVELS = [3, 10] as const;
 export const SKILL_POINTS = 3;        // par niveau
 export const MASTERY_MAX = 24;        // rang maximal de la barre de maîtrise
-export const SKILLBAR = 10;           // A R W X C & é " ' ( sur un clavier AZERTY, voir ui/touches.ts
-export const HOTBAR = 7;              // - è _ ç à ) =
+export const BAR = 18;                // 0 : clic droit avec une arme à deux mains ; 1 à 12 : & é " ' ( - è _ ç à ) = ; 13 à 17 : A R W X C (clavier AZERTY, voir ui/touches.ts)
+/** Case de la barre d'accès rapide : un objet du sac ou une compétence, au choix du joueur. */
+export interface BarSlot { k: 'objet' | 'don'; id: string }
+export const ROLL = { cost: 16, time: 0.4, speed: 10.5, rest: 0.45 } as const; // roulade : endurance, durée sans dégâts, tuiles par seconde, repos ensuite
 export const HAND2 = 0.5;             // part des dégâts d'un coup de base de la main 2
 export const WORK_RADIUS = 10;        // tuiles : coffres rattachés à un atelier, et présence nécessaire du joueur
 export interface WeaponFamDef { id: WeaponFam; name: string; desc: string; icon: IconSpec; color: string; shapes: IconShape[] /* armes concernées */; start: Cost[] /* arme de base d'abord */; starter: string /* compétence offerte */; secondary?: boolean /* main secondaire : pas proposée comme première arme */; stat: AttrKey /* attribut favorisé par la facture */; traits: string /* façon de frapper, en une ligne */;
@@ -217,13 +219,13 @@ export interface Content {
 }
 
 // ==================== ÉTAT DE JEU ====================
-export interface Actor { eid: number; x: number; y: number; vx: number; vy: number; dir: number /* radians */; hp: number; hpMax: number; statuses: { id: StatusId; t: number; dps: number }[]; anim: 'idle' | 'walk' | 'attack' | 'hurt' | 'dead'; animT: number /* secondes depuis le début de l'anim */; flash: number }
+export interface Actor { eid: number; x: number; y: number; vx: number; vy: number; dir: number /* radians */; hp: number; hpMax: number; statuses: { id: StatusId; t: number; dps: number }[]; anim: 'idle' | 'walk' | 'attack' | 'hurt' | 'dead' | 'roll'; animT: number /* secondes depuis le début de l'anim */; flash: number }
 export interface Buff { name: string; t: number; duration: number; mods: StatMods }
 export interface PlayerState extends Actor {
   name: string; look: SpriteLook; weapon: WeaponFam | null /* arme de prédilection */; arms: WeaponFam[] /* toutes les armes apprises, prédilection comprise */; specs: SpecId[] /* 0 à 2 */; mastery: Partial<Record<SpecId, number>>; auras: string[]; level: number; xp: number; xpNext: number; attrPoints: number; skillPoints: number; attrs: Record<AttrKey, number>;
   stamina: number; mana: number; hunger: number; thirst: number; energy: number; warmth: number; // besoins : 0..100, 100 = comblé
-  gold: number; inv: (ItemStack | null)[]; equip: Partial<Record<EquipSlot, ItemStack>>; hotbar: (string | null)[] /* 7 cases : id d'objet (outil, arme, consommable) */; activeHot: number;
-  skills: Record<string, number>; skillbar: (string | null)[] /* 10 cases */; cooldowns: Record<string, number>; buffs: Buff[];
+  gold: number; inv: (ItemStack | null)[]; equip: Partial<Record<EquipSlot, ItemStack>>; bar: (BarSlot | null)[] /* BAR cases */; held: string | null /* outil ou torche en main */;
+  skills: Record<string, number>; cooldowns: Record<string, number>; buffs: Buff[];
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
   respawn: { x: number; y: number }; kills: number; deaths: number;
 }
@@ -281,7 +283,7 @@ export interface IGame {
   interactTarget(): InteractTarget | null; interact(): Result;
   // inventaire
   count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: EquipSlot): Result; sortInv(): void;
-  setHotbar(slot: number, itemId: string | null): void; useHotbar(slot: number): Result; repairItem(i: number): Result /* établi/forge à proximité, coûte des matériaux */;
+  setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; twoHanded(): boolean /* arme à deux mains : le clic droit lance la case 0 */; repairItem(i: number): Result /* établi/forge à proximité, coûte des matériaux */;
   itemName(s: ItemStack): string; itemMods(s: ItemStack): StatMods /* base × qualité + affixes */; weaponDamage(s: ItemStack): [number, number] | null;
   // conteneurs
   transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result; transferAll(sid: number, dir: 'versCoffre' | 'versSac'): Result;
@@ -291,7 +293,7 @@ export interface IGame {
   // construction
   canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; prestige(): number;
   // personnage
-  spendAttr(a: AttrKey): Result; learnSkill(id: string): Result; canLearn(id: string): Result; setSkillbar(slot: number, id: string | null): void; castSkill(slot: number): Result; itemPowers(): { def: PowerDef; rank: number; slot: EquipSlot }[] /* capacités de l'équipement porté */; usePower(id?: string): Result /* sans id : la première prête */; wait(hours: number): Result;
+  spendAttr(a: AttrKey): Result; learnSkill(id: string): Result; canLearn(id: string): Result; castSkill(id: string): Result; itemPowers(): { def: PowerDef; rank: number; slot: EquipSlot }[] /* capacités de l'équipement porté */; usePower(id?: string): Result /* sans id : la première prête */; wait(hours: number): Result;
   pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; learnArm(f: WeaponFam): Result; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
   questTargets(): QuestTarget[]; unitAt(x: number, y: number): UnitInfo | null; chooseSpec(s: SpecId): Result; raiseMastery(s: SpecId): Result; toggleAura(id: string): Result; className(): string; weaponFam(): WeaponFam | null /* famille de l'arme en main */;
   // PNJ (npc = index dans state.map.npcs)
@@ -309,7 +311,7 @@ export interface Ghost { def: string; x: number; y: number; ok: boolean }
 export interface IRenderer {
   resize(w: number, h: number, dpr: number): void; attach(game: IGame): void; render(dt: number): void;
   zoom: number /* pixels CSS par tuile, défaut 44, bornes 24..72 */; screenToWorld(sx: number, sy: number): { x: number; y: number }; worldToScreen(x: number, y: number): { x: number; y: number };
-  setGhost(g: Ghost | null): void; setHighlight(t: InteractTarget | null): void; setArea(sid: number | null): void /* zone de travail d'un atelier */;
+  setGhost(g: Ghost | null): void; setHighlight(t: InteractTarget | null): void; setArea(sid: number | null): void /* zone de travail d'un atelier */; interactKey: string /* étiquette de la touche d'interaction */;
 }
 /** src/render/index.ts exporte : createRenderer(canvas: HTMLCanvasElement): IRenderer ; drawIcon(ctx, icon: IconSpec, size: number): void (dans le carré 0..size) ;
  *  drawCharacter(ctx, look: SpriteLook, size: number, opts?: {weapon?: IconSpec; anim?: string; t?: number; dir?: number}): void ; drawMap(canvas: HTMLCanvasElement, game: IGame, opts: { cx: number; cy: number; tilesAcross: number; markers: boolean }): void */

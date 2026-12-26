@@ -163,7 +163,7 @@ export function playerAttack(g: Sim, aimX: number, aimY: number, hand: 1 | 2 = 1
 }
 function strike(g: Sim, aimX: number, aimY: number, hand: 1 | 2) {
   const p = g.state.player, rest = (n: number) => { if (hand === 2) p.atkCd2 = n; else p.atkCd = n; }; if ((hand === 2 ? p.atkCd2 ?? 0 : p.atkCd) > 0 || p.blocking || p.dodgeT > 0 || has(p, 'etourdi')) return;
-  const hot = p.hotbar[p.activeHot], hd = hot ? g.content.items[hot] : undefined; if (hand === 1 && hd?.weapon && !hd.tool && p.equip.arme?.id !== hot && p.inv.some(s => s?.id === hot)) g.useHotbar(p.activeHot);
+  const hd = p.held ? g.content.items[p.held] : undefined;
   const { w, stack } = activeWeapon(g), aim = Math.atan2(aimY - p.y, aimX - p.x), list = foes(g); p.dir = aim; const front = hand === 2 ? null : frontNode(g, aimX, aimY, 1.75), onNode = front ? Math.hypot(front.x + 0.5 - aimX, front.y + 0.5 - aimY) : 9; // viser une ressource à portée, c'est vouloir la récolter
   const target = list.some(c => { const d = Math.hypot(c.x - p.x, c.y - p.y), e = g.content.enemies[c.def]; const a = angDiff(Math.atan2(c.y - p.y, c.x - p.x), aim); return w.style === 'melee' ? d < w.range + hitR(e) + 0.5 && a < 1.2 : Math.hypot(c.x - aimX, c.y - aimY) < (c.aiState === 'chase' ? 1.3 : Math.min(1.3, onNode)) || (d < Math.min(9, w.range) && a < 0.45 && (c.aiState === 'chase' || (e.ai !== 'fuyard' && e.ai !== 'neutre'))); });
   const nd = target ? null : front;
@@ -202,13 +202,13 @@ export function updateProjectiles(g: Sim, dt: number) {
 }
 
 // ---------- Compétences actives ----------
-export function castSkill(g: Sim, slot: number): Result {
-  const id = g.state.player.skillbar[slot], s = id ? g.content.skills[id] : undefined; g.hand = s ? handFor(g, s) : 1; try { return cast(g, slot); } finally { g.hand = 1; }
+export function castSkill(g: Sim, id: string): Result {
+  const s: SkillDef | undefined = g.content.skills[id]; g.hand = s ? handFor(g, s) : 1; try { return cast(g, id); } finally { g.hand = 1; }
 }
 /** Main qui sert une compétence : celle qui tient l'arme de l'arbre, ou le tireur si elle demande un tir. */
 const handFor = (g: Sim, s: SkillDef): 1 | 2 => (isWeaponTree(g.content, s.tree) && s.tree !== 'bouclier' ? handOf(g, s.tree) === 2 : s.style && activeWeapon(g, 1).w.style !== s.style && offWeapon(g)?.w.style === s.style) ? 2 : 1;
-function cast(g: Sim, slot: number): Result {
-  const p = g.state.player, id = p.skillbar[slot], s = id ? g.content.skills[id] : undefined, r = id ? p.skills[id] ?? 0 : 0; if (g.state.paused) return g.fail('Impossible en pause : reprends la partie.'); if (!s || (!s.effect && s.kind !== 'aura')) return g.fail('Aucune compétence à cet emplacement.'); if (r <= 0) return g.fail('Compétence non apprise.');
+function cast(g: Sim, id: string): Result {
+  const p = g.state.player, s: SkillDef | undefined = g.content.skills[id], r = p.skills[id] ?? 0; if (g.state.paused) return g.fail('Impossible en pause : reprends la partie.'); if (!s || (!s.effect && s.kind !== 'aura')) return g.fail('Compétence inconnue.'); if (r <= 0) return g.fail('Compétence non apprise.');
   if (!treeActive(g, s)) return g.fail(`${s.name} demande ton arme de prédilection : ${g.content.weapons[s.tree as 'epee'].name.toLowerCase()}.`); if (s.style && activeWeapon(g).w.style !== s.style) return g.fail(`${s.name} demande un arc, une arbalète ou un pistolet-arbalète.`); if (s.shield && !shieldOf(g)) return g.fail(`${s.name} demande un bouclier.`);
   if (g.state.over) return g.fail('Tu es à terre.'); if (has(p, 'etourdi')) return g.fail('Tu es étourdi.'); const cd = p.cooldowns[s.id] ?? 0; if (cd > 0) return g.fail(`${s.name} : encore ${cd.toFixed(1)} s.`); const need = resolved(g, s); if (need.mana > p.mana) return g.fail('Pas assez de mana.'); if (need.stamina > p.stamina) return g.fail('Pas assez d\'endurance.');
   if (s.kind === 'aura') { p.cooldowns[s.id] = 0.5; return toggleAura(g, s); }

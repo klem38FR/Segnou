@@ -80,6 +80,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 .sons{display:grid;gap:4px;max-width:320px;margin-top:14px;background:#1a1410b0;border-radius:4px;padding:8px 14px}.p-construction #filtre,.p-artisanat #filtre{width:100%}
 .tactile .slot.main{display:none}@media(max-width:600px){#hud .slot{width:40px;height:40px}.hb,.sb{flex-wrap:wrap;justify-content:center;gap:3px}#barres{gap:4px}}
 
+/* Barre unique, touches */
+#barres .hb{flex-wrap:wrap;justify-content:center}.places .puce{min-width:36px;padding:4px 8px}.places .pris{border-style:dashed;opacity:.8}.slot kbd{white-space:nowrap}
+.touches-c>.rang{flex-wrap:nowrap;justify-content:space-between;gap:16px}.touches-c>.rang button{flex:none}.groupes{columns:2;column-gap:28px}.groupes section{break-inside:avoid;margin-bottom:16px}.groupes h3{margin-bottom:4px}.groupes li{display:grid;grid-template-columns:minmax(0,1fr) 112px 112px;gap:6px;align-items:center;padding:2px 0}.touche{min-height:32px;padding:2px 4px;font-size:14px;white-space:nowrap;font-weight:700}.touche.sans{font-weight:400;opacity:.6}.touche.attente{background:var(--ocre);border-color:var(--ocre);color:#231a0c;opacity:1}.orphelin span{color:#f08a72}.orphelin span::after{content:' (sans touche)'}
+@media(max-width:820px){.groupes{columns:1}.groupes li{grid-template-columns:minmax(0,1fr) 84px 84px}.touches-c>.rang{flex-wrap:wrap}}
+
 </style>
 </head>
 <body>
@@ -156,8 +161,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var SPEC_LEVELS = [3, 10];
   var SKILL_POINTS = 3;
   var MASTERY_MAX = 24;
-  var SKILLBAR = 10;
-  var HOTBAR = 7;
+  var BAR = 18;
+  var ROLL = { cost: 16, time: 0.4, speed: 10.5, rest: 0.45 };
   var HAND2 = 0.5;
   var WORK_RADIUS = 10;
 
@@ -170,10 +175,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var tool = (id, name, kind, shape, color, power, weight, value, desc) => I(id, name, "outil", shape, color, 1, weight, value, power - 1, desc, { tool: { kind, power }, durability: TOOL_DUR[power], c2: "#7a5230" });
   var REQ = GEAR_LEVEL;
   var arme = (id, name, style, shape, color, tier, weight, value, w3, desc, mods = {}, reqAttr) => I(id, name, "arme", shape, color, 1, weight, value, tier, desc, { weapon: { style, ...w3 }, equip: { slot: "arme", mods, reqLevel: REQ[tier], reqAttr }, durability: 120 + tier * 90, c2: "#6b4a2b" });
-  var porte = (id, name, slot, shape, color, tier, weight, value, mods, desc, reqAttr) => I(
+  var porte = (id, name, slot2, shape, color, tier, weight, value, mods, desc, reqAttr) => I(
     id,
     name,
-    slot === "bouclier" ? "bouclier" : slot === "anneau" || slot === "amulette" ? "bijou" : "armure",
+    slot2 === "bouclier" ? "bouclier" : slot2 === "anneau" || slot2 === "amulette" ? "bijou" : "armure",
     shape,
     color,
     1,
@@ -181,7 +186,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     value,
     tier,
     desc,
-    { equip: { slot, mods, reqLevel: REQ[tier], reqAttr }, ...slot === "anneau" || slot === "amulette" ? {} : { durability: 140 + tier * 90 } }
+    { equip: { slot: slot2, mods, reqLevel: REQ[tier], reqAttr }, ...slot2 === "anneau" || slot2 === "amulette" ? {} : { durability: 140 + tier * 90 } }
   );
   var R = "ressource";
   var C = "composant";
@@ -805,10 +810,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       add2(d, [`lingot_cuivre:4 planche:3`, `lingot_fer:4 planche:4 clous:6`, `lingot_acier:4 bois_dur:2`, `lingot_argent:4 lingot_acier:2 essence:2`, `lingot_runique:4 bois_dur:2`, `lingot_ancien:4 bois_dur:3`][t2 - 1] ?? `${HAUT.ingot[t2 - 7]}:4 bois_dur:3`, "forge", "forge", t2);
     }
     const JM = ["", "", "de fer", "d'acier", "d'argent", "runique", "des anciens", ...HAUT.mat], ING = ["", "", "lingot_fer:1 gemme:1", "lingot_acier:1 gemme:1", "lingot_argent:1 gemme:2", "lingot_runique:1 gemme:2", "lingot_ancien:1 gemme:3", ...HAUT.ingot.map((i) => `${i}:1 gemme:3`)];
-    for (const z of GEMS) for (const slot of ["anneau", "amulette"]) for (let t2 = 2; t2 < TIERS_N; t2++) {
-      const n3 = slot === "anneau" ? "Anneau" : "Amulette", x = slot === "anneau" ? z.ring(t2) : z.neck(t2);
+    for (const z of GEMS) for (const slot2 of ["anneau", "amulette"]) for (let t2 = 2; t2 < TIERS_N; t2++) {
+      const n3 = slot2 === "anneau" ? "Anneau" : "Amulette", x = slot2 === "anneau" ? z.ring(t2) : z.neck(t2);
       for (const k in x) x[k] = r1(x[k]);
-      add2({ id: `${slot}_${z.id}_${t2}`, name: `${n3} ${JM[t2]} ${z.name}`, desc: slot === "anneau" ? "La pierre tient chaud au doigt quand on a raison." : "On la porte sous la chemise, et on n'en parle pas.", cat: "bijou", icon: { shape: slot === "anneau" ? "ring" : "amulet", color: METAL[t2], color2: z.color }, stack: 1, weight: slot === "anneau" ? 0.05 : 0.1, value: Math.round(VAL2[t2] * 0.8), tier: t2, equip: { slot, mods: { [z.attr]: Math.round(1 + t2 * 1.3), ...x }, reqLevel: REQ3[t2] } }, ING[t2], "forge", "forge", t2);
+      add2({ id: `${slot2}_${z.id}_${t2}`, name: `${n3} ${JM[t2]} ${z.name}`, desc: slot2 === "anneau" ? "La pierre tient chaud au doigt quand on a raison." : "On la porte sous la chemise, et on n'en parle pas.", cat: "bijou", icon: { shape: slot2 === "anneau" ? "ring" : "amulet", color: METAL[t2], color2: z.color }, stack: 1, weight: slot2 === "anneau" ? 0.05 : 0.1, value: Math.round(VAL2[t2] * 0.8), tier: t2, equip: { slot: slot2, mods: { [z.attr]: Math.round(1 + t2 * 1.3), ...x }, reqLevel: REQ3[t2] } }, ING[t2], "forge", "forge", t2);
     }
     const TM2 = ["", "de cuivre", "de fer", "d'acier", "d'argent", "runique", "des anciens", ...HAUT.mat];
     for (const kind of Object.keys(TOOLS)) for (let p = 2; p <= TIERS_N; p++) {
@@ -2427,7 +2432,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 
   // src/data/npcs.ts
   var L = (skin, hair, cloth, cloth2, x = {}) => ({ skin, hair, cloth, cloth2, ...x });
-  var t = (label2, text) => ({ label: label2, text });
+  var t = (label, text) => ({ label, text });
   var npcs = byId([
     // ===== Le Gué-Perdu =====
     {
@@ -3662,8 +3667,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const { d: d2 } = bfs(s);
       return [...rooms].sort((a, b2) => d2[mid(b2)] - d2[mid(a)]);
     };
-    const A3 = far(mid(rooms[0]))[0], order = far(mid(A3)), last = floor >= def.floors, B2 = last ? [...order.slice(0, Math.max(2, Math.ceil(rooms.length / 4)))].filter((r) => r !== A3).sort((a, b2) => b2.w * b2.h - a.w * a.h)[0] ?? order[0] : order[0];
-    const entry = at2(mid(A3)), end2 = at2(mid(B2)), { d, q: cells } = bfs(mid(A3));
+    const A4 = far(mid(rooms[0]))[0], order = far(mid(A4)), last = floor >= def.floors, B2 = last ? [...order.slice(0, Math.max(2, Math.ceil(rooms.length / 4)))].filter((r) => r !== A4).sort((a, b2) => b2.w * b2.h - a.w * a.h)[0] ?? order[0] : order[0];
+    const entry = at2(mid(A4)), end2 = at2(mid(B2)), { d, q: cells } = bfs(mid(A4));
     const map = { id: caveMapId(def.id, floor), kind: "grotte", name: `${def.name} - étage ${floor}`, w: W, h: H, tiles, explored: new Uint8Array(N5), dark: true, theme: def.theme, nodes: /* @__PURE__ */ new Map(), creatures: [], npcs: [], villagers: [], structs: [], drops: [], projectiles: [], portals: [], places: [], decor: [] };
     map.portals.push({ ...entry, kind: "sortie", cave: def.id, floor: floor - 1, label: floor === 1 ? "Sortir du bâtiment" : `Redescendre à l'étage ${floor - 1}` });
     if (!last) map.portals.push({ ...end2, kind: "descente", cave: def.id, floor: floor + 1, label: `Monter à l'étage ${floor + 1}` });
@@ -3671,7 +3676,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const keep = (i, r) => {
       for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) busy.add(i + y * W + x);
     };
-    keep(mid(A3), 2);
+    keep(mid(A4), 2);
     keep(mid(B2), 2);
     for (const i of doors) keep(i, 1);
     const put = (defId, i) => {
@@ -3685,7 +3690,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       for (let y = r.y + 1; y < r.y + r.h - 1; y++) l.push(id(r.x, y), id(r.x + r.w - 1, y));
       return l.filter((i) => !busy.has(i) && d[i] >= 0);
     };
-    const others = rooms.filter((r) => r !== A3 && r !== B2), want = Math.max(2, Math.min(5, rng.int(2, 4) + (rooms.length > 9 ? 1 : 0)));
+    const others = rooms.filter((r) => r !== A4 && r !== B2), want = Math.max(2, Math.min(5, rng.int(2, 4) + (rooms.length > 9 ? 1 : 0)));
     if (c.nodes.coffre_ferre) for (let k = 0, n3 = 0; k < 40 && n3 < want && others.length; k++) {
       const e = edge3(rng.pick(others));
       if (e.length) {
@@ -3712,7 +3717,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         map.decor.push({ kind: rng.pick(u2.wall), ...at2(i) });
         busy.add(i);
       }
-      if (u2.mid.length && r !== A3 && r !== B2 && r.w >= 7 && r.h >= 7) {
+      if (u2.mid.length && r !== A4 && r !== B2 && r.w >= 7 && r.h >= 7) {
         const k = rng.pick(u2.mid), pts = k === "pillar" || k === "grave" ? [[2, 2], [r.w - 3, 2], [2, r.h - 3], [r.w - 3, r.h - 3]] : [[r.w >> 1, r.h >> 1]];
         for (const [x, y] of pts) {
           const i = id(r.x + x, r.y + y);
@@ -3730,7 +3735,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         }
       }
     }
-    const free = (r) => {
+    const free2 = (r) => {
       const l = [];
       for (let y = r.y + 1; y < r.y + r.h - 1; y++) for (let x = r.x + 1; x < r.x + r.w - 1; x++) {
         const i = id(x, y);
@@ -3741,7 +3746,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     for (const r of others) {
       const n3 = rng.chance(0.22) ? 0 : Math.min(3, 1 + Math.round(r.w * r.h / 90 * rng.next()));
       for (let k = 0; k < n3; k++) {
-        const l = free(r);
+        const l = free2(r);
         if (!l.length) break;
         const i = rng.pick(l), e = rng.weighted(def.enemies.filter((z) => c.enemies[z.id]));
         if (!e) break;
@@ -4720,11 +4725,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const c = g2.content, lvl = g2.state.player.level, seed = g2.state.seed, pl = c.settlements.find((s) => s.id === place2)?.name ?? "le bourg", de = lieu(pl, "de"), a = lieu(pl, "à");
     const wild = new Set(Object.values(c.biomes).flatMap((b2) => b2.spawns.map((s) => s.id))), all = Object.values(c.enemies).filter((e) => wild.has(e.id) && e.ai !== "fuyard" && e.family !== "allie"), fit = all.filter((e) => e.level <= lvl + 2 && e.level >= lvl - 7), foes2 = fit.length ? fit : [...all].sort((x, y) => y.level - x.level).slice(0, 5);
     const res = Object.values(c.items).filter((i) => (i.cat === "ressource" || i.cat === "nourriture" || i.cat === "composant") && i.value > 0 && i.tier <= Math.min(3, 1 + Math.floor(lvl / 5))), crafts = c.recipes.filter((r) => r.known && (r.profLevel ?? 0) <= 3 + lvl / 2 && c.items[r.out.id] && !c.items[r.out.id].loot && c.items[r.out.id].tier <= Math.min(4, 1 + Math.floor(lvl / 4)));
-    const seen = c.caves.filter((k) => g2.state.flags["visite:" + k.id]), known = c.settlements.filter((s) => s.id !== place2 && (g2.state.flags["visite:" + s.id] || s.id === "gue")), taste = TASTE[npc] ?? ["prime", "commande", "ouvrage"];
+    const seen = c.caves.filter((k) => g2.state.flags["visite:" + k.id]), known2 = c.settlements.filter((s) => s.id !== place2 && (g2.state.flags["visite:" + s.id] || s.id === "gue")), taste = TASTE[npc] ?? ["prime", "commande", "ouvrage"];
     const make = (id, kind, rng, period, k) => {
       const base = { id, kind: "secondaire", giver: npc, period }, pay = (p, gold) => ({ xp: 0, part: p * k, gold: Math.round(gold * k), rep: period === "jour" ? 2 : 3 }), wage = 14 + lvl * 7;
       if (kind === "purge" && !seen.length) kind = "prime";
-      if ((kind === "livraison" || kind === "ronde") && !known.length) kind = "commande";
+      if ((kind === "livraison" || kind === "ronde") && !known2.length) kind = "commande";
       if (kind === "ouvrage" && !crafts.length) kind = "commande";
       switch (kind) {
         case "prime": {
@@ -4744,11 +4749,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           return { ...base, name: `Ouvrage : ${it.name}`, intro: `Un atelier ${de} veut savoir ce que valent tes mains. Fabrique, garde la pièce, touche la paie.`, progress: "L'ouvrage n'est pas fini.", outro: "Du travail honnête. Voilà ton dû.", objectives: [{ type: "craft", id: it.id, qty: n3, text: `Fabriquer : ${it.name}` }], rewards: pay(0.11, it.value * n3 * 0.4 + 12 + lvl * 2) };
         }
         case "livraison": {
-          const s = rng.pick(known), who = rng.pick(Object.values(s.npcs)), N5 = c.npcs[who], it = rng.pick(res.filter((i) => i.value >= 2)), n3 = Math.max(1, Math.min(10, Math.round(26 / it.value)));
+          const s = rng.pick(known2), who = rng.pick(Object.values(s.npcs)), N5 = c.npcs[who], it = rng.pick(res.filter((i) => i.value >= 2)), n3 = Math.max(1, Math.min(10, Math.round(26 / it.value)));
           return { ...base, name: `Colis pour ${N5.name}`, intro: `${N5.name}, ${lieu(s.name, "à")}, attend ceci depuis trois jours. Le dernier porteur attend encore plus longtemps, au fond d'un fossé.`, progress: `Le colis est pour ${N5.name}, ${lieu(s.name, "à")}.`, outro: "Livré, compté, payé. On devrait toujours faire comme ça.", objectives: [{ type: "livrer", npc: who, id: it.id, qty: n3, text: `Remettre ${it.name} (${n3}) à ${N5.name}` }], rewards: pay(0.14, it.value * n3 + wage + s.ring * 40) };
         }
         case "ronde": {
-          const l = [...known].sort((x, y) => x.id.localeCompare(y.id));
+          const l = [...known2].sort((x, y) => x.id.localeCompare(y.id));
           const s1 = l.splice(rng.int(0, l.length - 1), 1)[0], s2 = l.length ? rng.pick(l) : null;
           return { ...base, ordered: true, name: s2 ? `Ronde : ${s1.name} et ${s2.name}` : `Ronde : ${s1.name}`, intro: "On paie quelqu'un pour passer, regarder, et revenir dire que tout va bien. C'est peu. C'est ce qui manque le plus.", progress: "La ronde n'est pas bouclée.", outro: "Tout va bien, donc ? Parfait. Je paie surtout pour cette phrase.", objectives: [s1, s2].filter((q) => !!q).map((q) => ({ type: "veille", place: q.id, from: 0, to: 24, text: `Passer ${lieu(q.name, "à")}` })), rewards: pay(s2 ? 0.16 : 0.1, wage * (s2 ? 1.4 : 0.9)) };
         }
@@ -4757,11 +4762,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           return { ...base, name: `Nettoyage : ${k0.name}`, intro: `On entend du monde dans ce lieu : ${k0.name}. Trop de monde. Fais de la place.`, progress: "Il en reste. On les entend.", outro: "Le silence. Enfin, le bon.", objectives: [{ type: "purge", place: k0.id, qty: n3, text: `Vaincre des occupants : ${k0.name}` }], rewards: pay(0.2, wage * 1.5) };
         }
         case "veillee": {
-          const s = rng.pick([...known, ...c.settlements.filter((q) => q.id === place2)]);
+          const s = rng.pick([...known2, ...c.settlements.filter((q) => q.id === place2)]);
           return { ...base, name: `Veillée : ${s.name}`, intro: "Quelqu'un doit rester debout cette nuit, entre dix heures et le chant du coq. Une présence suffit. Une lanterne aide.", progress: `Il faut être ${lieu(s.name, "à")} la nuit, après vingt-deux heures.`, outro: "Rien ne s'est passé ? C'est exactement ce qu'on achetait.", objectives: [{ type: "veille", place: s.id, from: 22, to: 5, text: `Veiller ${lieu(s.name, "à")} (22 h à 5 h)` }], rewards: pay(0.12, wage) };
         }
         default: {
-          const s = rng.pick([...known, ...c.settlements.filter((q) => q.id === place2)]), e = rng.pick(foes2.filter((e2) => !e2.projectileSpeed && (e2.scale ?? 1) < 1.4).length ? foes2.filter((e2) => !e2.projectileSpeed && (e2.scale ?? 1) < 1.4) : foes2), n3 = rng.int(4, 6);
+          const s = rng.pick([...known2, ...c.settlements.filter((q) => q.id === place2)]), e = rng.pick(foes2.filter((e2) => !e2.projectileSpeed && (e2.scale ?? 1) < 1.4).length ? foes2.filter((e2) => !e2.projectileSpeed && (e2.scale ?? 1) < 1.4) : foes2), n3 = rng.int(4, 6);
           return { ...base, name: `Embuscade : ${s.name}`, intro: `On les attend aux abords ${lieu(s.name, "de")} : ${e.name} et compagnie. L'idée serait qu'ils te trouvent avant de trouver le bourg.`, progress: `Présente-toi ${lieu(s.name, "à")} et tiens bon.`, outro: "Ils cherchaient des gens sans défense. Mauvaise adresse.", objectives: [{ type: "assaut", place: s.id, foes: [{ id: e.id, qty: n3 }], qty: n3, text: `Tenir les abords ${lieu(s.name, "de")}` }], rewards: pay(0.22, wage * 1.6) };
         }
       }
@@ -4869,7 +4874,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     g2.sfx("click");
     g2.emit({ type: "fx", kind: "build", x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 });
     g2.changed();
-    return { ok: true, msg: `Plan posé : ${d.name}. Apporte les matériaux avec E.` };
+    return { ok: true, msg: `Plan posé : ${d.name}. Apporte les matériaux avec la touche E.` };
   }
   function contribute(g2, pid) {
     const l = plansOf(g2), q = l.find((q2) => q2.pid === pid), d = q && g2.content.builds[q.def];
@@ -5036,9 +5041,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       st4.crop = void 0;
       const seeds = p.inv.filter((s2) => s2 && g2.content.items[s2.id]?.seed);
       if (!seeds.length) return g2.fail("Il te faut des graines.");
-      const hot2 = p.hotbar[p.activeHot];
       const inSeason = (id) => g2.content.crops[g2.content.items[id].seed.crop]?.seasons.includes(g2.season());
-      const s = seeds.find((s2) => s2.id === hot2) ?? seeds.find((s2) => inSeason(s2.id)) ?? seeds[0];
+      const s = seeds.find((s2) => inSeason(s2.id)) ?? seeds[0];
       return plantSeed(g2, s.id, st4);
     }
     if (st4.crop.growth >= 1) {
@@ -5109,12 +5113,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     g2.toast(k === "arme" ? "Mahaut te demande quelle arme tu préfères." : g2.state.player.specs.length ? "Niveau 10 : choisis ta seconde spécialisation. Les deux forment ta classe." : "Niveau 3 : choisis ta première spécialisation.", "quete");
     g2.emit({ type: "choice", kind: k });
   }
-  function toBar(p, id) {
-    if (!p.skillbar.includes(id)) {
-      const f = p.skillbar.indexOf(null);
-      if (f >= 0) p.skillbar[f] = id;
-    }
-  }
   function chooseWeapon(g2, f) {
     const p = g2.state.player, d = g2.content.weapons[f];
     if (!d) return g2.fail("Arme inconnue.");
@@ -5123,7 +5121,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     p.weapon = f;
     p.arms = [f];
     p.skills[d.starter] = 1;
-    toBar(p, d.starter);
+    toBar(p, "don", d.starter);
     let first = true;
     for (const c of d.start) {
       const it = makeStack(g2, c.id, c.qty);
@@ -5132,8 +5130,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const old = p.equip.arme;
         if (slotOf(g2.content.items[c.id]) === "arme" && (!old || g2.content.start.equip.includes(old.id))) {
           p.equip.arme = it;
-          const h = old ? p.hotbar.indexOf(old.id) : -1;
-          p.hotbar[h >= 0 ? h : 0] = c.id;
+          p.held = null;
           if (old) give(g2, old, true);
           if (p.equip.bouclier && g2.content.items[c.id].weapon?.twoHanded) {
             give(g2, p.equip.bouclier, true);
@@ -5160,7 +5157,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     p.skillPoints -= ARM_COST;
     p.arms.push(f);
     p.skills[d.starter] = 1;
-    toBar(p, d.starter);
+    toBar(p, "don", d.starter);
     recalc(g2);
     g2.sfx("levelup");
     g2.changed();
@@ -5210,7 +5207,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const p = g2.state.player, s = g2.content.skills[id];
     p.skillPoints--;
     p.skills[id] = (p.skills[id] ?? 0) + 1;
-    if (s.kind === "actif" || s.kind === "aura") toBar(p, id);
+    if (s.kind === "actif" || s.kind === "aura") toBar(p, "don", id);
     recalc(g2);
     g2.sfx("levelup");
     g2.changed();
@@ -5222,13 +5219,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     p.mastery = {};
     p.auras = [];
     p.cooldowns = {};
-    p.skillbar = new Array(SKILLBAR).fill(null);
+    p.bar = p.bar.map((b2) => b2?.k === "don" ? null : b2);
     for (const s of p.specs) p.mastery[s] = 1;
     p.arms = p.weapon ? [p.weapon] : [];
     if (p.weapon) {
       const st4 = g2.content.weapons[p.weapon].starter;
       p.skills[st4] = 1;
-      p.skillbar[0] = st4;
+      toBar(p, "don", st4);
     }
     p.skillPoints = (p.level - 1) * SKILL_POINTS;
     p.attrs = { ...g2.content.start.attrs };
@@ -5656,8 +5653,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       else p.atkCd = n3;
     };
     if ((hand === 2 ? p.atkCd2 ?? 0 : p.atkCd) > 0 || p.blocking || p.dodgeT > 0 || has(p, "etourdi")) return;
-    const hot2 = p.hotbar[p.activeHot], hd = hot2 ? g2.content.items[hot2] : void 0;
-    if (hand === 1 && hd?.weapon && !hd.tool && p.equip.arme?.id !== hot2 && p.inv.some((s) => s?.id === hot2)) g2.useHotbar(p.activeHot);
+    const hd = p.held ? g2.content.items[p.held] : void 0;
     const { w: w3, stack } = activeWeapon(g2), aim2 = Math.atan2(aimY - p.y, aimX - p.x), list = foes(g2);
     p.dir = aim2;
     const front = hand === 2 ? null : frontNode(g2, aimX, aimY, 1.75), onNode = front ? Math.hypot(front.x + 0.5 - aimX, front.y + 0.5 - aimY) : 9;
@@ -5794,20 +5790,20 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     m.projectiles = m.projectiles.filter((q) => q.life > 0);
   }
-  function castSkill(g2, slot) {
-    const id = g2.state.player.skillbar[slot], s = id ? g2.content.skills[id] : void 0;
+  function castSkill(g2, id) {
+    const s = g2.content.skills[id];
     g2.hand = s ? handFor(g2, s) : 1;
     try {
-      return cast(g2, slot);
+      return cast(g2, id);
     } finally {
       g2.hand = 1;
     }
   }
   var handFor = (g2, s) => (isWeaponTree(g2.content, s.tree) && s.tree !== "bouclier" ? handOf(g2, s.tree) === 2 : s.style && activeWeapon(g2, 1).w.style !== s.style && offWeapon(g2)?.w.style === s.style) ? 2 : 1;
-  function cast(g2, slot) {
-    const p = g2.state.player, id = p.skillbar[slot], s = id ? g2.content.skills[id] : void 0, r = id ? p.skills[id] ?? 0 : 0;
+  function cast(g2, id) {
+    const p = g2.state.player, s = g2.content.skills[id], r = p.skills[id] ?? 0;
     if (g2.state.paused) return g2.fail("Impossible en pause : reprends la partie.");
-    if (!s || !s.effect && s.kind !== "aura") return g2.fail("Aucune compétence à cet emplacement.");
+    if (!s || !s.effect && s.kind !== "aura") return g2.fail("Compétence inconnue.");
     if (r <= 0) return g2.fail("Compétence non apprise.");
     if (!treeActive(g2, s)) return g2.fail(`${s.name} demande ton arme de prédilection : ${g2.content.weapons[s.tree].name.toLowerCase()}.`);
     if (s.style && activeWeapon(g2).w.style !== s.style) return g2.fail(`${s.name} demande un arc, une arbalète ou un pistolet-arbalète.`);
@@ -5970,6 +5966,95 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       }
       c.statuses = c.statuses.filter((s) => s.t > 0);
     }
+  }
+
+  // src/sim/bar.ts
+  var ROW = Array.from({ length: 12 }, (_, i) => i + 1);
+  var LETTERS = [13, 14, 15, 16, 17];
+  var free = (p, k) => (k === "don" ? [...LETTERS, ...ROW] : [...ROW, ...LETTERS]).find((i) => !p.bar[i]) ?? -1;
+  var onBar = (p, k, id) => p.bar.some((b2) => b2?.k === k && b2.id === id);
+  function toBar(p, k, id) {
+    if (onBar(p, k, id)) return;
+    const i = free(p, k);
+    if (i >= 0) p.bar[i] = { k, id };
+  }
+  var twoHanded = (g2) => {
+    const s = g2.state.player.equip.arme;
+    return !!s && !!g2.content.items[s.id]?.weapon?.twoHanded;
+  };
+  var known = (c, p, b2) => b2.k === "objet" ? !!c.items[b2.id] : ["actif", "aura"].includes(c.skills[b2.id]?.kind ?? "") && !!p.skills[b2.id];
+  function setBar(g2, slot2, b2) {
+    const p = g2.state.player;
+    if (!Number.isInteger(slot2) || slot2 < 0 || slot2 >= BAR) return g2.fail("Emplacement invalide.");
+    if (b2 && !known(g2.content, p, b2)) return g2.fail(b2.k === "don" ? "Apprends d'abord cette compétence : seules les actives et les auras vont dans la barre." : "Objet inconnu.");
+    if (b2?.k === "objet" && slot2 === 0) return g2.fail("Avec une arme à deux mains, le clic droit sert au combat : glisse-y une compétence.");
+    if (b2 && slot2 > 0) {
+      for (let i = 1; i < BAR; i++) if (p.bar[i]?.k === b2.k && p.bar[i].id === b2.id) p.bar[i] = null;
+    }
+    p.bar[slot2] = b2 && { k: b2.k, id: b2.id };
+    g2.changed();
+    return { ok: true };
+  }
+  function useBar(g2, slot2) {
+    if (g2.state.paused) return g2.fail("Impossible en pause : reprends la partie.");
+    if (g2.state.over) return g2.fail("Tu es à terre.");
+    const p = g2.state.player, b2 = p.bar[slot2];
+    if (!b2) return g2.fail("Case vide : glisse ici un objet du sac ou une compétence.");
+    if (b2.k === "don") return castSkill(g2, b2.id);
+    const id = b2.id, d = g2.content.items[id];
+    if (!d) {
+      p.bar[slot2] = null;
+      return g2.fail("Objet inconnu.");
+    }
+    const eq = slotOf(d);
+    if (eq && !d.tool) {
+      if (Object.values(p.equip).some((s) => s?.id === id)) {
+        p.held = null;
+        g2.changed();
+        return { ok: true };
+      }
+      const i2 = bestIndex(g2, id);
+      return i2 < 0 ? g2.fail(`Tu n'as plus : ${d.name}.`) : equipItem(g2, i2);
+    }
+    const i = p.inv.findIndex((s) => s?.id === id);
+    if (i < 0) return g2.fail(`Tu n'as plus : ${d.name}.`);
+    if (d.tool || d.light && !d.use) return hold(g2, id);
+    return useItem(g2, i);
+  }
+  function hold(g2, id) {
+    const p = g2.state.player, d = g2.content.items[id];
+    if (p.held === id) {
+      p.held = null;
+      g2.changed();
+      return { ok: true };
+    }
+    const lock = d.tool && toolLock(g2, id);
+    if (lock) return g2.fail(`${d.name} : il te faut ${lock}.`);
+    p.held = id;
+    g2.changed();
+    return { ok: true, msg: `${d.name} en main.` };
+  }
+  function adoptBar(c, p) {
+    const o = p;
+    if (!Array.isArray(o.bar)) {
+      o.bar = new Array(BAR).fill(null);
+      (o.skillbar ?? []).slice(0, 10).forEach((id, i) => {
+        if (id) o.bar[i < 5 ? 13 + i : i - 4] = { k: "don", id };
+      });
+      (o.hotbar ?? []).slice(0, 7).forEach((id, i) => {
+        if (id) o.bar[6 + i] = { k: "objet", id };
+      });
+      const h = o.hotbar?.[o.activeHot ?? -1], d = h ? c.items[h] : void 0;
+      o.held = h && d && (d.tool || d.light && !d.use && !slotOf(d)) ? h : null;
+    }
+    delete o.skillbar;
+    delete o.hotbar;
+    delete o.activeHot;
+    o.held ??= null;
+    o.bar = Array.from({ length: BAR }, (_, i) => {
+      const b2 = o.bar[i];
+      return b2 && (b2.k === "don" ? c.skills[b2.id] : c.items[b2.id]) ? b2 : null;
+    });
   }
 
   // src/sim/itemlevel.ts
@@ -6315,7 +6400,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return n3 > 0 ? Math.max(0, Math.min(1, (level - GEAR_LEVEL[tier]) / n3)) : 0;
   };
   function addAffixes(g2, s, rarity, rng, up = 0) {
-    const d = g2.content.items[s.id], slot = slotOf(d), R2 = RARITY[rarity], t2 = d.tier;
+    const d = g2.content.items[s.id], slot2 = slotOf(d), R2 = RARITY[rarity], t2 = d.tier;
     if (rarity === "commun" || rarity === "unique") return s;
     if (d.tool) {
       s.rarity = rarity;
@@ -6324,7 +6409,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       s.name = `${d.name} ${rarity === "epique" ? "du Maître-Récolteur" : "du Moissonneur"}`;
       return s;
     }
-    const all = g2.content.affixes.filter((a) => a.slots.includes(slot) && a.tier <= t2), pool = all.filter((a) => !all.some((b2) => b2.mod === a.mod && b2.tier > a.tier)).map((a) => ({ a, weight: affinity(d, a.mod) })).filter((q) => q.weight > 0);
+    const all = g2.content.affixes.filter((a) => a.slots.includes(slot2) && a.tier <= t2), pool = all.filter((a) => !all.some((b2) => b2.mod === a.mod && b2.tier > a.tier)).map((a) => ({ a, weight: affinity(d, a.mod) })).filter((q) => q.weight > 0);
     const n3 = rng.int(R2.affixes[0], R2.affixes[1]), mods = {}, used = /* @__PURE__ */ new Set(), cap = rarity === "epique" ? 3 : rarity === "rare" ? 2 : 1;
     let pre = "", suf = "", np = 0, ns = 0;
     for (let k = 0; k < 80 && np + ns < n3 && pool.length; k++) {
@@ -6351,7 +6436,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return s;
   }
   function rollPowers(g2, d, n3, rng) {
-    const slot = d.tool ? "outil" : slotOf(d), line = lineOf(d), pool = Object.values(g2.content.powers).filter((q) => q.slots.includes(slot) && (!q.line || !line || q.line.includes(line))), out2 = [];
+    const slot2 = d.tool ? "outil" : slotOf(d), line = lineOf(d), pool = Object.values(g2.content.powers).filter((q) => q.slots.includes(slot2) && (!q.line || !line || q.line.includes(line))), out2 = [];
     while (out2.length < n3) {
       const l = pool.filter((q) => !out2.includes(q.id) && (n3 < 2 || q.kind === "actif" === (out2.length === 0))), m = l.length ? l : pool.filter((q) => !out2.includes(q.id) && (n3 < 2 || q.kind !== "actif"));
       if (!m.length) break;
@@ -6437,31 +6522,31 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     g2.invChanged();
   }
   var ATTR_NAME = { str: "de Force", dex: "de Dextérité", int: "d'Intelligence", vit: "de Vitalité", spi: "d'Esprit" };
-  function equipItem(g2, i, fromHot = false, hand = 1) {
+  function equipItem(g2, i, hand = 1) {
     const p = g2.state.player, s = p.inv[i];
     if (!s) return g2.fail("Emplacement vide.");
     const d = g2.content.items[s.id];
-    let slot = slotOf(d);
-    if (!d || !slot) return g2.fail("Cet objet ne s'équipe pas.");
+    let slot2 = slotOf(d);
+    if (!d || !slot2) return g2.fail("Cet objet ne s'équipe pas.");
     if (d.equip && p.level < reqLevel(g2, s)) return g2.fail(`Niveau ${reqLevel(g2, s)} requis.`);
     for (const k in d.equip?.reqAttr) {
       const need = d.equip.reqAttr[k];
       if (p.derived[k] < need) return g2.fail(`Il faut ${need} points ${ATTR_NAME[k]}.`);
     }
-    if (slot === "arme" && hand === 2) {
+    if (slot2 === "arme" && hand === 2) {
       if (d.weapon?.twoHanded) return g2.fail(`${d.name} se tient à deux mains : elle va en main 1 et occupe aussi la main 2.`);
-      slot = "bouclier";
+      slot2 = "bouclier";
     }
     const w3 = p.equip.arme;
-    if (slot === "bouclier" && w3 && g2.content.items[w3.id]?.weapon?.twoHanded) return g2.fail(`${itemName(g2, w3)} occupe tes deux mains : la main 2 n'est pas disponible.`);
-    const other = slot === "arme" && d.weapon?.twoHanded && p.equip.bouclier ? "bouclier" : null;
-    if (other && p.equip[slot] && !p.inv.includes(null)) return g2.fail("Ton sac est plein.");
-    if (slot === "dos") {
+    if (slot2 === "bouclier" && w3 && g2.content.items[w3.id]?.weapon?.twoHanded) return g2.fail(`${itemName(g2, w3)} occupe tes deux mains : la main 2 n'est pas disponible.`);
+    const other = slot2 === "arme" && d.weapon?.twoHanded && p.equip.bouclier ? "bouclier" : null;
+    if (other && p.equip[slot2] && !p.inv.includes(null)) return g2.fail("Ton sac est plein.");
+    if (slot2 === "dos") {
       const n3 = INV_SIZE + Math.floor((itemMods(d, s).sac ?? 0) + bagBonus(g2)) - p.inv.filter(Boolean).length + (p.equip.dos ? 0 : 1);
       if (n3 < 0) return g2.fail(`${itemName(g2, s)} : trop petit pour tout reprendre. Libère d'abord ${-n3} case${n3 < -1 ? "s" : ""}.`);
     }
-    const old = p.equip[slot] ?? null;
-    p.equip[slot] = s.qty > 1 ? { ...s, qty: 1 } : s;
+    const old = p.equip[slot2] ?? null;
+    p.equip[slot2] = s.qty > 1 ? { ...s, qty: 1 } : s;
     if (s.qty > 1) {
       s.qty--;
       if (old) give(g2, old, true);
@@ -6471,14 +6556,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       delete p.equip[other];
       give(g2, o, true);
     }
-    if (slot === "arme" && !fromHot) {
-      const h = p.hotbar[p.activeHot], hd = h ? g2.content.items[h] : void 0;
-      if (h !== s.id && (!h || hd?.weapon && !hd.tool)) {
-        const j = p.hotbar.indexOf(s.id);
-        if (j >= 0) p.activeHot = j;
-        else p.hotbar[p.activeHot] = s.id;
-      }
-    }
+    if (slotOf(d) === "arme" || slot2 === "bouclier") p.held = null;
     g2.sfx("open");
     g2.invChanged();
     return { ok: true };
@@ -6489,11 +6567,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!one(a) || !one(b2)) return g2.fail("Seules deux armes à une main peuvent changer de main.");
     delete p.equip.arme;
     delete p.equip.bouclier;
-    if (b2) {
-      p.equip.arme = b2;
-      const h = p.hotbar[p.activeHot];
-      if (h && h === a?.id) p.hotbar[p.activeHot] = b2.id;
-    }
+    if (b2) p.equip.arme = b2;
     if (a) p.equip.bouclier = a;
     g2.sfx("open");
     g2.invChanged();
@@ -6503,17 +6577,17 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const p = g2.state.player, s = p.equip.dos;
     return Math.floor(p.derived.sac - (s ? itemMods(g2.content.items[s.id], s).sac ?? 0 : 0));
   };
-  function unequip(g2, slot) {
-    const p = g2.state.player, s = p.equip[slot];
+  function unequip(g2, slot2) {
+    const p = g2.state.player, s = p.equip[slot2];
     if (!s) return g2.fail("Rien à retirer.");
-    if (slot === "dos") {
+    if (slot2 === "dos") {
       const n3 = p.inv.filter(Boolean).length + 1 - INV_SIZE - bagBonus(g2);
       if (n3 > 0) return g2.fail(`Sans ce sac, tout ne tient pas : libère d'abord ${n3} case${n3 > 1 ? "s" : ""}.`);
     }
     const f = p.inv.indexOf(null);
     if (f < 0) return g2.fail("Ton sac est plein.");
     p.inv[f] = s;
-    delete p.equip[slot];
+    delete p.equip[slot2];
     g2.invChanged();
     return { ok: true };
   }
@@ -6525,17 +6599,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (g2.state.over) return g2.fail("Tu es à terre.");
     if (slotOf(d) && !d.use && !d.tool) return equipItem(g2, i);
     if (d.tool) {
-      const lock = toolLock(g2, s.id);
-      if (lock) return g2.fail(`${d.name} : il te faut ${lock}.`);
-      let k = p.hotbar.indexOf(s.id);
-      if (k < 0) {
-        k = p.hotbar.indexOf(null);
-        if (k < 0) k = p.activeHot;
-        p.hotbar[k] = s.id;
-      }
-      p.activeHot = k;
-      g2.changed();
-      return { ok: true, msg: `${d.name} en main.` };
+      const r = hold(g2, s.id);
+      if (r.ok) toBar(p, "objet", s.id);
+      return r;
     }
     if (d.seed) return plantSeed(g2, d.id);
     const u2 = d.use;
@@ -6564,36 +6630,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     g2.sfx((u2.thirst ?? 0) > (u2.hunger ?? 0) || d.cat === "potion" ? "drink" : d.cat === "livre" ? "open" : "eat");
     g2.invChanged();
     return { ok: true };
-  }
-  function useHotbar(g2, slot) {
-    if (g2.state.paused) return g2.fail("Impossible en pause : reprends la partie.");
-    const p = g2.state.player;
-    if (slot < 0 || slot >= p.hotbar.length) return g2.fail("Emplacement invalide.");
-    const id = p.hotbar[slot];
-    if (!id) {
-      p.activeHot = slot;
-      g2.changed();
-      return { ok: true };
-    }
-    const d = g2.content.items[id];
-    if (!d) {
-      p.hotbar[slot] = null;
-      return g2.fail("Objet inconnu.");
-    }
-    if (slotOf(d) || d.tool || d.light && !d.use) {
-      if (slotOf(d) && !d.tool && p.equip[slotOf(d)]?.id !== id) {
-        const i2 = bestIndex(g2, id);
-        if (i2 < 0) return g2.fail(`Tu n'as plus : ${d.name}.`);
-        const r = equipItem(g2, i2, true);
-        if (!r.ok) return r;
-      }
-      p.activeHot = slot;
-      g2.changed();
-      return { ok: true };
-    }
-    const i = p.inv.findIndex((s) => s?.id === id);
-    if (i < 0) return g2.fail(`Tu n'as plus : ${d.name}.`);
-    return useItem(g2, i);
   }
   function bestIndex(g2, id) {
     let b2 = -1, v = -1;
@@ -8028,8 +8064,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (q.status === "finie") continue;
       const d = questDef(g2, q.id);
       if (!d) continue;
-      const main = d.kind === "principale", add2 = (label2, at2) => {
-        if (at2) out2.push({ quest: q.id, name: d.name, label: label2, x: at2.x, y: at2.y, main });
+      const main = d.kind === "principale", add2 = (label, at2) => {
+        if (at2) out2.push({ quest: q.id, name: d.name, label, x: at2.x, y: at2.y, main });
       };
       if (q.status === "prete") {
         const id = d.turnIn ?? d.giver;
@@ -8113,7 +8149,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
 
   // src/sim/save.ts
-  var SAVE_VERSION = 2;
+  var SAVE_VERSION = 3;
   function packBits(a) {
     let s = "";
     for (let i = 0; i < a.length; i += 8) {
@@ -8170,7 +8206,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       throw new Error("Sauvegarde illisible : le fichier est corrompu.");
     }
     if (!d || typeof d !== "object" || d.jeu !== "segnou") throw new Error("Ce fichier n'est pas une sauvegarde de Sègnou.");
-    if (d.version !== SAVE_VERSION && d.version !== 1) throw new Error(`Version de sauvegarde inconnue (${d.version}) : cette partie ne peut pas être chargée.`);
+    if (![1, 2, SAVE_VERSION].includes(d.version)) throw new Error(`Version de sauvegarde inconnue (${d.version}) : cette partie ne peut pas être chargée.`);
     const st4 = d.state, p = d.player, w3 = d.world;
     if (!p || !st4 || !w3 || !d.priv || typeof d.rng !== "number" || typeof st4.seed !== "number" || typeof st4.time !== "number" || typeof p.x !== "number" || typeof p.level !== "number" || !Array.isArray(p.inv) || !p.attrs || !p.profs || !Array.isArray(w3.structs) || !Array.isArray(w3.nodes) || !Array.isArray(w3.creatures) || !Array.isArray(w3.villagers) || !Array.isArray(w3.drops) || !st4.quests) throw new Error("Sauvegarde incomplète : le fichier est corrompu.");
     return d;
@@ -8244,6 +8280,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       else this.emit({ type: "changed" });
     }
     invChanged() {
+      const p = this.state.player;
+      if (p.held && !p.inv.some((s) => s?.id === p.held)) p.held = null;
       this.recalc();
       refreshQuests(this);
       this.changed();
@@ -8355,7 +8393,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       this.changed();
     }
     torchLit() {
-      const p = this.state.player, h = p.hotbar[p.activeHot];
+      const p = this.state.player, h = p.held;
       return Object.values(p.equip).some((s) => s && this.content.items[s.id]?.light) || !!h && !!this.content.items[h]?.light && p.inv.some((s) => s?.id === h);
     }
     caveDef() {
@@ -8371,10 +8409,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return id.startsWith("contrat:");
     }
     contracts(npc, place2) {
-      const slot = this.day(), b2 = this.priv.boards[npc];
-      if (b2 && b2.day === slot) return b2.defs;
-      const defs = makeContracts(this, npc, place2, slot);
-      this.priv.boards[npc] = { day: slot, defs };
+      const slot2 = this.day(), b2 = this.priv.boards[npc];
+      if (b2 && b2.day === slot2) return b2.defs;
+      const defs = makeContracts(this, npc, place2, slot2);
+      this.priv.boards[npc] = { day: slot2, defs };
       return defs;
     }
     findContract(id) {
@@ -8546,7 +8584,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (p.dodgeT > 0) {
         p.dodgeT = Math.max(0, p.dodgeT - dt);
         if (this.dodgeA < 90) {
-          this.ix.move(p, Math.cos(this.dodgeA) * 10.5 * dt, Math.sin(this.dodgeA) * 10.5 * dt, 0.3, "joueur");
+          this.ix.move(p, Math.cos(this.dodgeA) * ROLL.speed * dt, Math.sin(this.dodgeA) * ROLL.speed * dt, 0.3, "joueur");
           if (p.dodgeT <= 0) this.dodgeA = 99;
         }
         this.regen(dt, false);
@@ -8556,13 +8594,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         if (over) {
           p.dodgeCd = 0.4;
           this.emit({ type: "text", x: p.x, y: p.y - 0.8, msg: "Trop chargé", color: "#c9b27a" });
-        } else if (p.stamina < 16) {
+        } else if (p.stamina < ROLL.cost) {
           p.dodgeCd = 0.4;
           this.emit({ type: "text", x: p.x, y: p.y - 0.8, msg: "Essoufflé", color: "#c9b27a" });
         } else {
-          p.stamina -= 16;
-          p.dodgeT = 0.32;
-          p.dodgeCd = 0.85;
+          p.stamina -= ROLL.cost;
+          p.dodgeT = ROLL.time;
+          p.dodgeCd = ROLL.time + ROLL.rest;
+          p.anim = "roll";
+          p.animT = 0;
           this.dodgeA = L2 > 0.1 ? Math.atan2(my, mx) : Math.atan2(this.aim.y - p.y, this.aim.x - p.x);
           p.dir = this.dodgeA;
           p.blocking = false;
@@ -8722,7 +8762,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       this.ix = new MapIndex(m, this.content);
       this.priv.cave = { id: def.id, floor, level: L2 };
       this.caveSpawns = g2.spawns.length;
-      const fresh = !memo || this.dayf() - memo.day > CAVE_RESET;
+      const fresh2 = !memo || this.dayf() - memo.day > CAVE_RESET;
       if (memo) {
         applyDeltas(m, this.ix, memo.nodes);
         for (const nid of [...this.ix.depleted]) {
@@ -8735,12 +8775,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         }
         m.drops = memo.drops;
         unpackBits(memo.explored, m.explored);
-        if (fresh) delete this.priv.caves[m.id];
+        if (fresh2) delete this.priv.caves[m.id];
       }
       const t2 = s.flags["bossJour:" + def.id], bossGone = typeof t2 === "number" && this.dayf() - t2 < BOSS_RESET;
       const depth = def.floors > 1 ? (floor - 1) / (def.floors - 1) : 0.5, lvl = (kind) => Math.max(1, L2 + instanceGap(kind, L2, depth, def.plus, this.rng.next()));
       g2.spawns.forEach((q, i) => {
-        if (q.boss ? bossGone : !fresh && memo.dead.includes(i)) return;
+        if (q.boss ? bossGone : !fresh2 && memo.dead.includes(i)) return;
         const c = this.spawn(q.def, q.x, q.y, lvl(q.boss ? "maitre" : q.elite ? "gardien" : "commun"), q.boss, true);
         if (c) {
           c.si = i;
@@ -8815,7 +8855,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       p.blocking = false;
       const bag = [];
       p.inv.forEach((it, i) => {
-        if (!it || p.hotbar.includes(it.id)) return;
+        if (!it || onBar(p, "objet", it.id)) return;
         const c = this.content.items[it.id]?.cat;
         if (c === "ressource" || c === "composant") {
           bag.push(it);
@@ -8867,14 +8907,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const s = this.state, m = s.map, p = s.player;
       if (s.over) return null;
       let b2 = null, bs = 1e9;
-      const tryT = (kind, id, x, y, reach, bias, label2, dist) => {
+      const tryT = (kind, id, x, y, reach, bias, label, dist) => {
         const d = dist ?? Math.hypot(x - p.x, y - p.y);
         if (d > reach) return;
         const a = Math.atan2(y - p.y, x - p.x) - p.dir;
         const sc = d + Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 0.35 + Math.min(2, Math.hypot(x - this.aim.x, y - this.aim.y)) * 0.25 + bias;
         if (sc < bs) {
           bs = sc;
-          b2 = { kind, id, x, y, label: label2() };
+          b2 = { kind, id, x, y, label: label() };
         }
       };
       m.npcs.forEach((n3, i) => {
@@ -9038,7 +9078,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return useItem(this, i);
     }
     equipItem(i, hand) {
-      return equipItem(this, i, false, hand);
+      return equipItem(this, i, hand);
     }
     swapHands() {
       return swapHands(this);
@@ -9061,17 +9101,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     sortInv() {
       sortInv(this);
     }
-    setHotbar(slot, id) {
-      const h = this.state.player.hotbar;
-      if (slot < 0 || slot >= h.length) return;
-      if (id) {
-        for (let i = 0; i < h.length; i++) if (h[i] === id) h[i] = null;
-      }
-      h[slot] = id;
-      this.changed();
+    setBar(slot2, b2) {
+      return setBar(this, slot2, b2);
     }
-    useHotbar(slot) {
-      return useHotbar(this, slot);
+    useBar(slot2) {
+      return useBar(this, slot2);
+    }
+    twoHanded() {
+      return twoHanded(this);
     }
     repairItem(i) {
       return repairItem(this, i);
@@ -9176,23 +9213,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     weaponFam() {
       return heldFam(this);
     }
-    setSkillbar(slot, id) {
-      const p = this.state.player, b2 = p.skillbar;
-      if (slot < 0 || slot >= b2.length || id && (!["actif", "aura"].includes(this.content.skills[id]?.kind ?? "") || !p.skills[id])) return;
-      if (id) {
-        for (let i = 0; i < b2.length; i++) if (b2[i] === id) b2[i] = null;
-      }
-      b2[slot] = id;
-      this.changed();
-    }
     itemPowers() {
       return itemPowers(this);
     }
     usePower(id) {
       return usePower(this, id);
     }
-    castSkill(slot) {
-      return castSkill(this, slot);
+    castSkill(id) {
+      return castSkill(this, id);
     }
     wait(h) {
       return wait(this, h);
@@ -9280,8 +9308,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const c = map.w / 2 + 0.5;
     const profs2 = {};
     for (const id in content.profs) profs2[id] = { level: 1, xp: 0, next: profXpFor(1) };
-    const p = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: "idle", animT: 0, flash: 0, name: o.name || "Sans-Nom", look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, energy: 100, warmth: 75, gold: 10, inv: new Array(INV_SIZE).fill(null), equip: {}, hotbar: new Array(HOTBAR).fill(null), activeHot: 0, skills: {}, skillbar: new Array(SKILLBAR).fill(null), cooldowns: {}, buffs: [], profs: profs2, recipes: [], rank: 0, rep: {}, derived: {}, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, kills: 0, deaths: 0 };
-    g2.state = { version: 2, seed, time: 0, paused: false, player: p, map, world: map, quests: {}, flags: { "visite:depart": true, portes: true, niveaux60: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map((r) => r.minDay), 99)), raidActive: false, weather: "clair", over: false, shops: {}, handCraft: [], difficulty: o.difficulty };
+    const p = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: "idle", animT: 0, flash: 0, name: o.name || "Sans-Nom", look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, energy: 100, warmth: 75, gold: 10, inv: new Array(INV_SIZE).fill(null), equip: {}, bar: new Array(BAR).fill(null), held: null, skills: {}, cooldowns: {}, buffs: [], profs: profs2, recipes: [], rank: 0, rep: {}, derived: {}, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, kills: 0, deaths: 0 };
+    g2.state = { version: SAVE_VERSION, seed, time: 0, paused: false, player: p, map, world: map, quests: {}, flags: { "visite:depart": true, portes: true, niveaux60: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map((r) => r.minDay), 99)), raidActive: false, weather: "clair", over: false, shops: {}, handCraft: [], difficulty: o.difficulty };
     map.npcs.forEach((n3) => n3.eid = g2.nextId());
     g2.ix = g2.wix = new MapIndex(map, content);
     for (const id of st0.equip) {
@@ -9290,11 +9318,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       else addTo(g2, p.inv, s);
     }
     for (const q of st0.items) if (content.items[q.id]) addTo(g2, p.inv, makeStack(g2, q.id, q.qty));
-    p.hotbar[0] = p.equip.arme?.id ?? null;
-    let h = 1;
     for (const q of st0.items) {
       const d = content.items[q.id];
-      if (d && (d.use || d.light) && h < HOTBAR) p.hotbar[h++] = q.id;
+      if (d && (d.use || d.light)) toBar(p, "objet", q.id);
     }
     g2.recalc();
     p.hp = p.hpMax;
@@ -9391,6 +9417,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       Object.values(p.equip).forEach((s) => giftOld(g2, s));
       for (const q of map.structs) q.items?.forEach((s) => giftOld(g2, s));
       for (const q of map.drops) giftOld(g2, q.item);
+      adoptBar(content, p);
       const old = !Array.isArray(p.specs);
       if (old) {
         delete p.cls;
@@ -9417,8 +9444,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       p.hp = Math.min(hp, p.hpMax);
       p.stamina = Math.min(stamina, p.derived.staMax);
       p.mana = Math.min(mana, p.derived.manaMax);
-      while (p.hotbar.length < HOTBAR) p.hotbar.push(null);
-      while (p.skillbar.length < SKILLBAR) p.skillbar.push(null);
       if (p.equip.arme && p.equip.bouclier && content.items[p.equip.arme.id]?.weapon?.twoHanded) {
         const s = p.equip.bouclier;
         delete p.equip.bouclier;
@@ -9428,7 +9453,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       giftGates(g2);
       g2.state.flags.niveaux60 = true;
       g2.arrive();
-      g2.state.version = 2;
+      g2.state.version = SAVE_VERSION;
       for (const k of Object.keys(g2.state.flags)) if (k.startsWith("choix:")) delete g2.state.flags[k];
       return g2;
     } catch (e) {
@@ -9488,8 +9513,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const k = a + b2 + t2;
     let r = mixCache.get(k);
     if (!r) {
-      const A3 = rgb(a), B2 = rgb(b2);
-      r = toHex(A3[0] + (B2[0] - A3[0]) * t2, A3[1] + (B2[1] - A3[1]) * t2, A3[2] + (B2[2] - A3[2]) * t2);
+      const A4 = rgb(a), B2 = rgb(b2);
+      r = toHex(A4[0] + (B2[0] - A4[0]) * t2, A4[1] + (B2[1] - A4[1]) * t2, A4[2] + (B2[2] - A4[2]) * t2);
       if (mixCache.size > 6e3) mixCache.clear();
       mixCache.set(k, r);
     }
@@ -11346,12 +11371,20 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const view = o.view ?? "front", anim = o.anim ?? "idle", f = o.f ?? 0, side = view === "side", back = view === "back";
     const bone = o.kind === "skeleton", ghoul = o.kind === "ghoul", bulk = o.bulk ?? 1;
     const walk = anim === "walk" ? Math.sin(f * TAU) : 0, att = anim === "attack", hurt = anim === "hurt";
+    if (anim === "roll") o = { ...o, weapon: void 0, shield: void 0, off: void 0 };
     const bob = anim === "walk" ? Math.abs(walk) * 0.045 : anim === "idle" ? Math.sin(f * TAU) * 0.012 : 0;
     c.save();
     if (anim === "dead") {
       const k = smooth(f * 1.6);
       c.translate(side ? -0.35 * k : 0.35 * k, -0.12 * k);
       c.rotate((side ? -1 : 1) * k * 1.5);
+    }
+    if (anim === "roll") {
+      const k = 1 - Math.sin(f * Math.PI) * 0.34;
+      c.translate(0, -0.5);
+      c.rotate(f * TAU);
+      c.scale(k * 1.08, k * 0.86);
+      c.translate(0, 0.62);
     }
     if (hurt) {
       c.translate(side ? -0.05 : 0, 0);
@@ -14013,18 +14046,18 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return t2 === T.VOID ? m.kind === "grotte" ? T.CAVEWALL : T.DEEP : t2;
     }
     pixels(c, tx, ty, px, S3) {
-      const A3 = Math.ceil(px * 0.36), Hf = Math.round(px * 0.72), W = S3 + 2 * A3, H = S3 + 2 * A3 + Hf, cls = new Uint8Array(W * H), inv = 1 / px, warp = NOISE.warp, patch = NOISE.patch;
-      for (let gy = Math.floor(ty - A3 * inv - 0.5); gy * px + px / 2 < ty * px + S3 + A3 + Hf; gy++) for (let gx = Math.floor(tx - A3 * inv - 0.5); gx * px + px / 2 < tx * px + S3 + A3; gx++) {
+      const A4 = Math.ceil(px * 0.36), Hf = Math.round(px * 0.72), W = S3 + 2 * A4, H = S3 + 2 * A4 + Hf, cls = new Uint8Array(W * H), inv = 1 / px, warp = NOISE.warp, patch = NOISE.patch;
+      for (let gy = Math.floor(ty - A4 * inv - 0.5); gy * px + px / 2 < ty * px + S3 + A4 + Hf; gy++) for (let gx = Math.floor(tx - A4 * inv - 0.5); gx * px + px / 2 < tx * px + S3 + A4; gx++) {
         const a = UNDER[this.at(gx, gy)], b2 = UNDER[this.at(gx + 1, gy)], d = UNDER[this.at(gx, gy + 1)], e = UNDER[this.at(gx + 1, gy + 1)];
-        const X0 = Math.max(0, Math.round((gx + 0.5 - tx) * px) + A3), X1 = Math.min(W, Math.round((gx + 1.5 - tx) * px) + A3), Y0 = Math.max(0, Math.round((gy + 0.5 - ty) * px) + A3), Y1 = Math.min(H, Math.round((gy + 1.5 - ty) * px) + A3);
+        const X0 = Math.max(0, Math.round((gx + 0.5 - tx) * px) + A4), X1 = Math.min(W, Math.round((gx + 1.5 - tx) * px) + A4), Y0 = Math.max(0, Math.round((gy + 0.5 - ty) * px) + A4), Y1 = Math.min(H, Math.round((gy + 1.5 - ty) * px) + A4);
         if (a === b2 && a === d && a === e) {
           for (let y = Y0; y < Y1; y++) cls.fill(a, y * W + X0, y * W + X1);
           continue;
         }
         for (let y = Y0; y < Y1; y++) {
-          const wy = ty + (y - A3 + 0.5) * inv, ny = (wy * NS & 255) * N4, ny2 = (wy * NS + 97 & 255) * N4;
+          const wy = ty + (y - A4 + 0.5) * inv, ny = (wy * NS & 255) * N4, ny2 = (wy * NS + 97 & 255) * N4;
           for (let x = X0; x < X1; x++) {
-            const wx = tx + (x - A3 + 0.5) * inv, nx = wx * NS & 255;
+            const wx = tx + (x - A4 + 0.5) * inv, nx = wx * NS & 255;
             let fx = wx - gx - 0.5 + warp[ny + nx] * 0.2, fy = wy - gy - 0.5 + warp[ny2 + (nx + 53 & 255)] * 0.2;
             fx = fx < 0 ? 0 : fx > 1 ? 1 : fx;
             fy = fy < 0 ? 0 : fy > 1 ? 1 : fy;
@@ -14069,7 +14102,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const dark = (v, q) => (4278190080 | ((v >> 16 & 255) * q & 255) << 16 | ((v >> 8 & 255) * q & 255) << 8 | (v & 255) * q & 255) >>> 0;
       for (let y = 0; y < S3; y++) {
         const wy = ty + (y + 0.5) * inv, nyf = wy * NS, ny0 = nyf | 0, fy = nyf - ny0, ra = (ny0 & 255) * N4, rb = (ny0 + 1 & 255) * N4;
-        let i = (y + A3) * W + A3, o = y * S3;
+        let i = (y + A4) * W + A4, o = y * S3;
         for (let x = 0; x < S3; x++, i++, o++) {
           const nxf = (tx + (x + 0.5) * inv) * NS, nx0 = nxf | 0, fx = nxf - nx0, ia = nx0 & 255, ib = nx0 + 1 & 255;
           const n12 = patch[ra + ia], n22 = patch[ra + ib], n3 = patch[rb + ia], n4 = patch[rb + ib], n5 = n12 + (n22 - n12) * fx + (n3 - n12 + (n12 - n22 - n3 + n4) * fx) * fy;
@@ -14628,7 +14661,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     c.imageSmoothingEnabled = true;
     const X = (x) => ox + x * s, Y = (y) => oy + y * s, vis = (x, y, p2 = 20) => X(x) > -p2 && X(x) < W + p2 && Y(y) > -p2 && Y(y) < H + p2, big = css >= 320, lw = lineW();
     setLine(1.3 * d);
-    const known = (x, y) => !!m.explored[(y | 0) * m.w + (x | 0)];
+    const known2 = (x, y) => !!m.explored[(y | 0) * m.w + (x | 0)];
     if (opts.markers) {
       const q = Math.max(s, 2 * d);
       for (const e of m.structs) {
@@ -14639,9 +14672,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         c.fillRect(X(e.x), Y(e.y), Math.max(q, f2.w * s), Math.max(q, f2.h * s));
       }
       for (const v of m.villagers) if (vis(v.x, v.y)) ell(c, X(v.x), Y(v.y), 2.6 * d, 2.6 * d, "#7fb0d8", 0.8);
-      for (const n3 of m.npcs) if (known(n3.x, n3.y) && vis(n3.x, n3.y)) ell(c, X(n3.x), Y(n3.y), 2.4 * d, 2.4 * d, "#f0d27a", 0.8);
-      for (const e of m.creatures) if ((e.boss || e.raid || e.ally) && e.hp > 0 && vis(e.x, e.y) && known(e.x, e.y)) ell(c, X(e.x), Y(e.y), (e.boss ? 4 : 2.6) * d, (e.boss ? 4 : 2.6) * d, e.ally ? "#8cc860" : "#d8402c", 0.9);
-      const label2 = (t2, x, y, z) => {
+      for (const n3 of m.npcs) if (known2(n3.x, n3.y) && vis(n3.x, n3.y)) ell(c, X(n3.x), Y(n3.y), 2.4 * d, 2.4 * d, "#f0d27a", 0.8);
+      for (const e of m.creatures) if ((e.boss || e.raid || e.ally) && e.hp > 0 && vis(e.x, e.y) && known2(e.x, e.y)) ell(c, X(e.x), Y(e.y), (e.boss ? 4 : 2.6) * d, (e.boss ? 4 : 2.6) * d, e.ally ? "#8cc860" : "#d8402c", 0.9);
+      const label = (t2, x, y, z) => {
         c.font = `600 ${z * d}px ${FONT}`;
         c.textAlign = "center";
         c.textBaseline = "middle";
@@ -14652,7 +14685,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         c.fillStyle = INK;
         c.fillText(t2, x, y);
       };
-      for (const p2 of m.portals) if (known(p2.x, p2.y) && vis(p2.x, p2.y)) {
+      for (const p2 of m.portals) if (known2(p2.x, p2.y) && vis(p2.x, p2.y)) {
         const x = X(Math.floor(p2.x) + 0.5), y = Y(Math.floor(p2.y) + 0.5), r2 = 5 * d;
         c.beginPath();
         c.moveTo(x - r2, y + r2 * 0.7);
@@ -14665,7 +14698,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         c.strokeStyle = p2.kind === "sortie" ? INK : "#f0e2bc";
         c.lineWidth = 1.4 * d;
         c.stroke();
-        if (big && p2.kind !== "cave") label2(p2.label, x, y + 13 * d, 11);
+        if (big && p2.kind !== "cave") label(p2.label, x, y + 13 * d, 11);
       }
       for (const p2 of m.places) {
         if (!p2.known || !vis(p2.x, p2.y, 80)) continue;
@@ -14682,7 +14715,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           ell(c, x, y, 5 * k, 5 * k, DYE.guede);
           ell(c, x, y, 2 * k, 2 * k, "#f0e2bc", 0);
         } else ell(c, x, y, 3.4 * k, 3.4 * k, "#33262a");
-        if (big) label2(p2.name, x, y + 15 * d, p2.kind === "ville" ? 14 : 12);
+        if (big) label(p2.name, x, y + 15 * d, p2.kind === "ville" ? 14 : 12);
       }
       const f = m.structs.find((e) => game2.content.builds[e.def]?.sprite === "banner");
       if (f && vis(f.x, f.y)) {
@@ -14750,7 +14783,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var TX = Math.floor;
   function createRenderer(canvas) {
     const ctx = canvas.getContext("2d", { alpha: false }), terrain = new Terrain(), fx = new Fx();
-    let game2 = null, off2 = null, W = 1280, H = 720, dpr = 1, zoom = 44, px = 44, zoomStill = 0, lastZoom = 44, time = 0, camX = 0, camY = 0, map = null, ghost = null, hi2 = null, area = null, season = "";
+    let interactKey = "E", game2 = null, off2 = null, W = 1280, H = 720, dpr = 1, zoom = 44, px = 44, zoomStill = 0, lastZoom = 44, time = 0, camX = 0, camY = 0, map = null, ghost = null, hi2 = null, area = null, season = "";
     let S3 = 44, OX = 0, OY = 0, night = 0;
     const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const cache2 = /* @__PURE__ */ new Map();
@@ -14855,6 +14888,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (n3 === "attack") return [n3, Math.floor(clamp(t2 / attack, 0, 0.999) * 9) / 8];
       if (n3 === "dead") return [n3, Math.floor(clamp(t2 / 0.7, 0, 1) * 7) / 7];
       if (n3 === "hurt") return [n3, 0];
+      if (n3 === "roll") return [n3, calm ? 0.5 : Math.floor(clamp(t2 / ROLL.time, 0, 0.999) * 12) / 12];
       return ["idle", Math.floor((time / 2.6 + a.eid * 0.31) * 16) % 16 / 16];
     }
     const shadow = (x, y, r, a = 0.28) => {
@@ -14865,7 +14899,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       ctx.fill();
     };
     function human(a, key2, look2, o, attack = 0.42, lift = 0) {
-      const { view, flip } = viewOf(a.dir), [anim, f] = phase(a, attack), k = `h|${key2}|${view}|${anim}|${f}|${o.blocking ? 1 : 0}`, s = sprite(k, 3, 2.9, 1.5, 2.25, (c) => drawHuman(c, look2, { ...o, view, anim, f }));
+      const [anim, f] = phase(a, attack), { view, flip } = anim === "roll" ? { view: "side", flip: Math.cos(a.dir) < -0.01 } : viewOf(a.dir), k = `h|${key2}|${view}|${anim}|${f}|${o.blocking ? 1 : 0}`, s = sprite(k, 3, 2.9, 1.5, 2.25, (c) => drawHuman(c, look2, { ...o, view, anim, f }));
       shadow(a.x, a.y, 0.33);
       if (anim === "dead") ctx.globalAlpha = clamp(2.6 - a.animT, 0.15, 1);
       blit(s, a.x, a.y - lift, flip);
@@ -14878,12 +14912,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const lookKey = (l) => `${l.skin}${l.hair}${l.cloth}${l.cloth2}${l.hat ?? ""}${l.beard ? 1 : 0}${l.dress ? 1 : 0}`;
     const spec2 = (s) => s ? game2.content.items[s.id]?.icon : void 0;
     function player() {
-      const p = game2.state.player, it = game2.content.items, e = p.equip, hot2 = p.hotbar[p.activeHot], hd = hot2 ? it[hot2] : void 0;
+      const p = game2.state.player, it = game2.content.items, e = p.equip, hd = p.held ? it[p.held] : void 0;
       let weapon = spec2(e.arme);
       if (hd && (hd.tool || hd.light) && HELD[hd.icon.shape] && (p.anim !== "attack" || hd.tool)) weapon = hd.icon;
       const two = e.arme && it[e.arme.id]?.weapon?.twoHanded && weapon === spec2(e.arme), o = { weapon, shield: two || e.bouclier && it[e.bouclier.id]?.weapon ? void 0 : spec2(e.bouclier), off: !two && e.bouclier && it[e.bouclier.id]?.weapon ? spec2(e.bouclier) : void 0, swing: p.swing, helmet: spec2(e.tete), torso: spec2(e.torse), legs: spec2(e.jambes), boots: spec2(e.pieds), pack: spec2(e.dos), blocking: p.blocking };
       const key2 = lookKey(p.look) + [o.weapon, o.shield, o.off, o.helmet, o.torso, o.legs, o.boots, o.pack].map((i) => i ? i.shape + i.color + (i.color2 ?? "") + (i.form ?? 0) : "-").join() + (o.off ? p.swing ?? 1 : "");
-      human(p, key2, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.dodgeT > 0 ? 0.12 : 0);
+      human(p, key2, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.anim === "roll" ? Math.sin(clamp(p.animT / ROLL.time, 0, 1) * Math.PI) * 0.16 : p.dodgeT > 0 ? 0.12 : 0);
       if (p.dodgeT > 0 && !calm && Math.random() < 0.5) fx.emit(p.x, p.y, 1, ["#d9cba8"], 0.5, 0.4, 0.09, 0.4, 1, 0, 0.05);
     }
     function creature(e) {
@@ -15105,9 +15139,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         itemLight = 0;
         const it = g2.content.items;
         for (const e of Object.values(p.equip)) if (e) itemLight = Math.max(itemLight, it[e.id]?.light ?? 0);
-        p.hotbar.forEach((id) => {
-          const l = id ? it[id]?.light ?? 0 : 0;
-          if (l > itemLight && g2.count(id) > 0) itemLight = l;
+        p.bar.forEach((b2) => {
+          const l = b2?.k === "objet" ? it[b2.id]?.light ?? 0 : 0;
+          if (l > itemLight && g2.count(b2.id) > 0) itemLight = l;
         });
       }
       L2(p.x, p.y - 0.5, m.dark ? 4.2 : 3, "#b9b4b0", (m.dark ? 0.5 : 0.24) * f);
@@ -15266,7 +15300,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       }
       void dt;
     }
-    const label2 = (t2, x, y, z, col = "#fff1d0", weight = 600) => {
+    const label = (t2, x, y, z, col = "#fff1d0", weight = 600) => {
       ctx.font = `${weight} ${z * dpr}px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -15320,7 +15354,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const y = Y(e.y - topOf(d)) - 6 * dpr;
         if (e.boss || d.ai === "boss") {
           bar2(X(e.x), y, 92 * dpr, 8 * dpr, e.hp / e.hpMax, "#c23a2c");
-          label2(d.name, X(e.x), y - 12 * dpr, 14, "#ffd9a0", 700);
+          label(d.name, X(e.x), y - 12 * dpr, 14, "#ffd9a0", 700);
           statuses(e, y - 20 * dpr);
         } else {
           const h = e.hp < e.hpMax - 0.01;
@@ -15334,19 +15368,19 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         if (!d) return;
         const near = Math.hypot(n3.x - p.x, n3.y - p.y) < 5, k = marker(i), y = Y(n3.y - 1.62);
         if (near) {
-          label2(d.name, X(n3.x), y - 3 * dpr, 13);
-          if (Math.hypot(n3.x - p.x, n3.y - p.y) < 2.6) label2(d.title, X(n3.x), y - 17 * dpr, 11, "#dfc793", 500);
+          label(d.name, X(n3.x), y - 3 * dpr, 13);
+          if (Math.hypot(n3.x - p.x, n3.y - p.y) < 2.6) label(d.title, X(n3.x), y - 17 * dpr, 11, "#dfc793", 500);
         }
         if (k) {
           const by = y - (near ? Math.hypot(n3.x - p.x, n3.y - p.y) < 2.6 ? 45 : 27 : 10) * dpr + (calm ? 0 : Math.sin(time * 3.4 + i) * 2.5 * dpr);
-          label2(k === "!" ? "!" : "?", X(n3.x), by, 25, k === "a" ? "#b8ac96" : "#ffd34d", 800);
+          label(k === "!" ? "!" : "?", X(n3.x), by, 25, k === "a" ? "#b8ac96" : "#ffd34d", 800);
         }
       });
       for (const v of m.villagers) {
         if (!inV(v)) continue;
-        if (Math.hypot(v.x - p.x, v.y - p.y) < 3.5) label2(v.name, X(v.x), Y(v.y - 1.62), 12, "#cfe4f2");
+        if (Math.hypot(v.x - p.x, v.y - p.y) < 3.5) label(v.name, X(v.x), Y(v.y - 1.62), 12, "#cfe4f2");
         if (v.hp < v.hpMax - 0.01 && v.hp > 0) bar2(X(v.x), Y(v.y - 1.5), 34 * dpr, 4 * dpr, v.hp / v.hpMax, "#6fa3d8");
-        if (v.mood < 25 && Math.sin(time * 2 + v.id) > 0) label2("...", X(v.x) + 0.35 * S3, Y(v.y - 1.5), 16, "#f0a08a", 800);
+        if (v.mood < 25 && Math.sin(time * 2 + v.id) > 0) label("...", X(v.x) + 0.35 * S3, Y(v.y - 1.5), 16, "#f0a08a", 800);
       }
       for (const e of m.structs) {
         if (!inV(e, 5)) continue;
@@ -15358,7 +15392,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           bar2(X(e.x + d.w / 2), Y(e.y - 0.35), 34 * dpr, 4 * dpr, j.total ? clamp(j.t / j.total, 0, 1) : 0, "#8cb0d0");
         }
       }
-      for (const q of m.portals) if (inV(q) && lit(q) && Math.hypot(q.x - p.x, q.y - p.y) < 7 && !(hi2?.kind === "portal")) label2(q.label, X(TX(q.x) + 0.5), Y(TX(q.y) - (q.kind === "descente" ? 0.35 : 1.15)), 13, "#f0dcae");
+      for (const q of m.portals) if (inV(q) && lit(q) && Math.hypot(q.x - p.x, q.y - p.y) < 7 && !(hi2?.kind === "portal")) label(q.label, X(TX(q.x) + 0.5), Y(TX(q.y) - (q.kind === "descente" ? 0.35 : 1.15)), 13, "#f0dcae");
       if (p.hp > 0) statuses(p, Y(p.y - 1.5));
       if (hi2) highlight(m, hi2);
       fx.drawTexts(ctx, X, Y, dpr);
@@ -15418,7 +15452,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       screen();
       const z = 14 * dpr;
       ctx.font = `600 ${z}px ${FONT}`;
-      const tw = ctx.measureText(t2.label).width, kw = 20 * dpr, w3 = tw + kw + 20 * dpr, h = 26 * dpr, cx = clamp(X(x), w3 / 2 + 4, canvas.width - w3 / 2 - 4), cy = Math.max(h, Y(y - top) - (top < 0 ? -8 : 8) * dpr), l = cx - w3 / 2;
+      const tw = ctx.measureText(t2.label).width, kw = Math.max(20 * dpr, ctx.measureText(interactKey).width + 9 * dpr), w3 = tw + kw + 20 * dpr, h = 26 * dpr, cx = clamp(X(x), w3 / 2 + 4, canvas.width - w3 / 2 - 4), cy = Math.max(h, Y(y - top) - (top < 0 ? -8 : 8) * dpr), l = cx - w3 / 2;
       ctx.beginPath();
       ctx.roundRect(l, cy - h / 2, w3, h, 5 * dpr);
       ctx.fillStyle = "rgba(42,28,25,.9)";
@@ -15433,7 +15467,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = INK;
-      ctx.fillText("E", l + 5 * dpr + kw / 2 - 0.5 * dpr, cy + dpr * 0.5);
+      ctx.fillText(interactKey, l + 5 * dpr + kw / 2 - 0.5 * dpr, cy + dpr * 0.5);
       ctx.textAlign = "left";
       ctx.fillStyle = "#fbeecb";
       ctx.fillText(t2.label, l + kw + 12 * dpr, cy + dpr * 0.5);
@@ -15704,6 +15738,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         });
       },
       render,
+      get interactKey() {
+        return interactKey;
+      },
+      set interactKey(v) {
+        interactKey = v;
+      },
       get zoom() {
         return zoom;
       },
@@ -15803,7 +15843,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       g2.gain.exponentialRampToValueAtTime(Math.max(2e-4, peak), t2 + a);
       g2.gain.exponentialRampToValueAtTime(1e-4, t2 + a + d);
     };
-    function tone(type, f0, f1, t2, a, d, v, out2 = sfx, rev = 0) {
+    function tone(type, f0, f1, t2, a, d, v, out2 = sfx, rev2 = 0) {
       const o = ac.createOscillator(), g2 = ac.createGain();
       o.type = type;
       o.frequency.setValueAtTime(f0, t2);
@@ -15811,11 +15851,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       env(g2, t2, a, v, d);
       o.connect(g2);
       g2.connect(out2);
-      if (rev) send(g2, rev);
+      if (rev2) send(g2, rev2);
       o.start(t2);
       o.stop(t2 + a + d + 0.05);
     }
-    function hiss(type, f0, f1, q, t2, a, d, v, out2 = sfx, rev = 0) {
+    function hiss(type, f0, f1, q, t2, a, d, v, out2 = sfx, rev2 = 0) {
       const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g2 = ac.createGain();
       s.buffer = noise;
       f.type = type;
@@ -15826,7 +15866,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       s.connect(f);
       f.connect(g2);
       g2.connect(out2);
-      if (rev) send(g2, rev);
+      if (rev2) send(g2, rev2);
       s.start(t2, Math.random() * 1.5, a + d + 0.05);
     }
     function send(n3, k) {
@@ -15861,14 +15901,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       strings.set(m, b2);
       return b2;
     }
-    function pluck(m, t2, v, out2, rev = 0.25) {
+    function pluck(m, t2, v, out2, rev2 = 0.25) {
       const s = ac.createBufferSource(), g2 = ac.createGain();
       s.buffer = string(m);
       s.playbackRate.value = hz(m) * (Math.max(2, Math.floor(ac.sampleRate / hz(m) - 0.5)) + 0.44) / ac.sampleRate * (1 + (Math.random() - 0.5) * 4e-3);
       g2.gain.value = v;
       s.connect(g2);
       g2.connect(out2);
-      send(g2, rev);
+      send(g2, rev2);
       s.start(t2);
     }
     function sing(kind, m, t2, d, v, out2) {
@@ -16085,7 +16125,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         n3.connect(amb);
         return n3;
       };
-      const drop = (f, v, d, rev = 0.12) => tone("sine", f, f * (1.25 + Math.random() * 0.5), t2 + Math.random() * 0.05, 0.012, d, v, pan(Math.random() * 1.4 - 0.7), rev);
+      const drop = (f, v, d, rev2 = 0.12) => tone("sine", f, f * (1.25 + Math.random() * 0.5), t2 + Math.random() * 0.05, 0.012, d, v, pan(Math.random() * 1.4 - 0.7), rev2);
       if (near.eau > 0.05 && (waterT -= dt) <= 0) {
         waterT = 0.16 + Math.random() * 0.5;
         const n3 = Math.random() < 0.3 ? 2 : 1;
@@ -16321,6 +16361,140 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       }
     };
   }
+
+  // src/ui/touches.ts
+  var A3 = (id, label, a, b2 = null) => ({ id, label, def: [a, b2] });
+  var SLOTS2 = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal", "KeyQ", "KeyR", "KeyZ", "KeyX", "KeyC"];
+  var GROUPS = [
+    { name: "Se déplacer", actions: [A3("haut", "Vers le haut", "KeyW", "ArrowUp"), A3("bas", "Vers le bas", "KeyS", "ArrowDown"), A3("gauche", "Vers la gauche", "KeyA", "ArrowLeft"), A3("droite", "Vers la droite", "KeyD", "ArrowRight"), A3("courir", "Courir", "ShiftLeft", "ShiftRight"), A3("roulade", "Roulade d'esquive", "ControlLeft", "@v")] },
+    { name: "Combattre et agir", actions: [A3("main1", "Main 1 : frapper, récolter", "Mouse0"), A3("main2", "Main 2, ou case de combat", "Mouse2"), A3("garde", "Se garder, même sans bouclier", "@f"), A3("interagir", "Interagir, boire, ramasser", "@e"), A3("pouvoir", "Capacité d'un objet porté", "@y"), A3("pause", "Pause active", "Space"), A3("attendre", "Attendre une heure", "@t")] },
+    { name: "Barre d'accès rapide", actions: SLOTS2.map((c, i) => A3(`case${i + 1}`, `Case ${i + 1}`, c)) },
+    { name: "Fenêtres et vue", actions: [A3("inventaire", "Sac", "@i", "Tab"), A3("perso", "Personnage", "@p"), A3("competences", "Compétences", "@k"), A3("construction", "Construction", "@b"), A3("artisanat", "Artisanat", "@o"), A3("quetes", "Quêtes", "@j"), A3("domaine", "Domaine", "@l"), A3("carte", "Carte", "@m"), A3("menu", "Menu", "Escape"), A3("zoomPlus", "Rapprocher la vue", "WheelUp"), A3("zoomMoins", "Éloigner la vue", "WheelDown")] }
+  ];
+  var DEFS = new Map(GROUPS.flatMap((g2) => g2.actions).map((a) => [a.id, a]));
+  var PANELS = /* @__PURE__ */ new Set(["inventaire", "perso", "competences", "construction", "artisanat", "quetes", "domaine", "carte", "menu"]);
+  var actionLabel = (id) => DEFS.get(id)?.label ?? id;
+  var slotOfAction = (id) => id.startsWith("case") ? +id.slice(4) : 0;
+  var binds = /* @__PURE__ */ new Map();
+  var revision = 0;
+  var rev = () => revision;
+  var bindOf = (id) => binds.get(id) ?? [null, null];
+  var fresh = () => {
+    for (const [id, d] of DEFS) binds.set(id, [...d.def]);
+    revision++;
+  };
+  fresh();
+  var okBind = (v) => Array.isArray(v) && v.length === 2 && v.every((k) => k === null || typeof k === "string" && /^@?[\p{L}\d]{1,24}$/u.test(k));
+  function loadBinds(o) {
+    fresh();
+    if (o && typeof o === "object") {
+      for (const [id, v] of Object.entries(o)) if (DEFS.has(id) && okBind(v)) binds.set(id, [v[0], v[1]]);
+    }
+  }
+  function savedBinds() {
+    const o = {};
+    for (const [id, b2] of binds) {
+      const d = DEFS.get(id).def;
+      if (b2[0] !== d[0] || b2[1] !== d[1]) o[id] = [b2[0], b2[1]];
+    }
+    return o;
+  }
+  var resetBinds = fresh;
+  function rebind(id, i, tokens) {
+    const mine = binds.get(id);
+    if (!mine || !tokens.length) return null;
+    const prev2 = mine[i];
+    if (prev2 && tokens.includes(prev2)) return null;
+    let other = null;
+    for (const [o, b2] of binds) for (const j of [0, 1]) if (b2[j] && tokens.includes(b2[j]) && !(o === id && j === i)) {
+      b2[j] = other === null ? prev2 : null;
+      other = o;
+    }
+    mine[i] = tokens[0];
+    revision++;
+    return other;
+  }
+  function unbind(id, i) {
+    const b2 = binds.get(id);
+    if (b2) {
+      b2[i] = null;
+      revision++;
+    }
+  }
+  var tokensOf = (e) => [e.code, /^\p{L}$/u.test(e.key) ? "@" + e.key.toLowerCase() : ""].filter(Boolean);
+  function actionOf(tokens) {
+    for (const t2 of tokens) for (const [id, b2] of binds) if (b2[0] === t2 || b2[1] === t2) return id;
+    return null;
+  }
+  var printed = { KeyQ: "A", KeyW: "Z", KeyA: "Q", KeyZ: "W", KeyM: ",", Semicolon: "M", Comma: ";", Period: ":", Slash: "!", Quote: "ù", Backslash: "*", BracketLeft: "^", BracketRight: "$", Backquote: "²", IntlBackslash: "<", Digit1: "&", Digit2: "é", Digit3: '"', Digit4: "'", Digit5: "(", Digit6: "-", Digit7: "è", Digit8: "_", Digit9: "ç", Digit0: "à", Minus: ")", Equal: "=" };
+  var NAMED = {
+    Mouse0: ["Clic gauche", "Clic G"],
+    Mouse2: ["Clic droit", "Clic D"],
+    Mouse1: ["Clic molette", "Clic M"],
+    Mouse3: ["Souris 4", "S4"],
+    Mouse4: ["Souris 5", "S5"],
+    WheelUp: ["Molette haut", "Mol +"],
+    WheelDown: ["Molette bas", "Mol -"],
+    Space: ["Espace", "Esp"],
+    Tab: ["Tab"],
+    Escape: ["Échap"],
+    Enter: ["Entrée", "Entr"],
+    Backspace: ["Retour arrière", "Ret"],
+    CapsLock: ["Verr. maj", "Verr"],
+    ShiftLeft: ["Maj gauche", "Maj"],
+    ShiftRight: ["Maj droite", "Maj D"],
+    ControlLeft: ["Ctrl gauche", "Ctrl"],
+    ControlRight: ["Ctrl droite", "Ctrl D"],
+    AltLeft: ["Alt"],
+    AltRight: ["Alt Gr"],
+    ArrowUp: ["Flèche haut", "↑"],
+    ArrowDown: ["Flèche bas", "↓"],
+    ArrowLeft: ["Flèche gauche", "←"],
+    ArrowRight: ["Flèche droite", "→"],
+    Delete: ["Suppr"],
+    Insert: ["Inser"],
+    Home: ["Début"],
+    End: ["Fin"],
+    PageUp: ["Page haut", "PgH"],
+    PageDown: ["Page bas", "PgB"],
+    NumpadAdd: ["Pavé +", "P+"],
+    NumpadSubtract: ["Pavé -", "P-"],
+    NumpadMultiply: ["Pavé *", "P*"],
+    NumpadDivide: ["Pavé /", "P/"],
+    NumpadDecimal: ["Pavé .", "P."],
+    NumpadEnter: ["Pavé Entrée", "PEnt"]
+  };
+  function codeName(c, short = false) {
+    if (!c) return "";
+    if (c[0] === "@") return c.slice(1).toUpperCase();
+    const n3 = NAMED[c];
+    if (n3) return short && n3[1] || n3[0];
+    if (printed[c]) return printed[c];
+    if (/^Key[A-Z]$/.test(c)) return c[3];
+    if (/^Numpad\d$/.test(c)) return (short ? "P" : "Pavé ") + c[6];
+    return c;
+  }
+  var keyName = (id, short = false) => {
+    const b2 = bindOf(id);
+    return codeName(b2[0] ?? b2[1], short) || "?";
+  };
+  var slotKey = (i) => keyName(i ? `case${i}` : "main2", true);
+  var BAR_SLOTS = Array.from({ length: BAR }, (_, i) => i);
+  var CITED = { I: "inventaire", P: "perso", K: "competences", B: "construction", O: "artisanat", J: "quetes", L: "domaine", M: "carte", E: "interagir", Y: "pouvoir" };
+  var withKeys = (s) => s.replace(/\btouche ([IPKBOJLMEY])(?![\p{L}\d])/gu, (_, l) => "touche " + keyName(CITED[l]));
+  var learn = (code, key2) => {
+    if (!/^(Key|Digit|Minus|Equal|Semicolon|Comma|Period|Slash|Quote|Back|Bracket|Intl)/.test(code) || code === "Backspace" || [...key2].length !== 1 || !key2.trim()) return;
+    const v = /\p{L}/u.test(key2) && !code.startsWith("Digit") && code !== "Quote" ? key2.toUpperCase() : key2;
+    if (codeName(code) !== v) {
+      printed[code] = v;
+      revision++;
+    }
+  };
+  navigator.keyboard?.getLayoutMap?.().then((m) => m.forEach((k, c) => learn(c, k))).catch(() => {
+  });
+  addEventListener("keydown", (e) => {
+    if (!e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !e.getModifierState("CapsLock")) learn(e.code, e.key);
+  }, true);
 
   // src/ui/dom.ts
   var $ = (s, r = document) => r.querySelector(s);
@@ -16569,7 +16743,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (bonus) h += `<p class="sous tete">Bonus${s.rarity && s.rarity !== "commun" ? ` : ${RARITY[s.rarity].label.toLowerCase()}` : ""}</p>` + modsHtml(bonus);
     for (const id of s.powers ?? []) {
       const q = g2.content.powers[id];
-      if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: "active, touche Y", passif: "passive", declenche: "déclenchée" }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`;
+      if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(keyName("pouvoir"))}`, passif: "passive", declenche: "déclenchée" }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`;
     }
     h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value * RARITY[s.rarity ?? "commun"].value * (s.quality ?? 1))}${d.durability ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ""}</p>` + extra;
     if (compare && d.equip) {
@@ -16582,7 +16756,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const d = s && g2.content.items[s.id];
     return `<button class="slot ${s?.rarity ? "r-" + s.rarity : ""} ${o.sel ? "sel" : ""}" data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g2.itemName(s))}, ${s.qty}"` : `aria-label="${o.ghost ?? "Case vide"}"`}>${d ? img(d.icon) + (s.qty > 1 ? `<b>${s.qty}</b>` : "") + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s.dur ?? d.durability) / d.durability)}%"></i></i>` : "") : o.ghost ? `<span>${o.ghost}</span>` : ""}${o.price ? `<em>${o.price}</em>` : ""}</button>`;
   }
-  var bar = (v, max, cls, label2 = "") => `<div class="barre ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / (max || 1)))}%"></i>${label2 ? `<span>${label2}</span>` : ""}</div>`;
+  var bar = (v, max, cls, label = "") => `<div class="barre ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / (max || 1)))}%"></i>${label ? `<span>${label}</span>` : ""}</div>`;
 
   // src/ui/needs.ts
   var NEEDS = [
@@ -16591,26 +16765,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     { k: "energy", label: "Énergie", icon: { shape: "star", color: "#d9b44a", color2: "#8a6420" } },
     { k: "warmth", label: "Chaleur", icon: { shape: "fire", color: "#d9582b", color2: "#f0b74a" } }
   ];
-
-  // src/ui/touches.ts
-  var SKILL_KEYS = ["KeyQ", "KeyR", "KeyZ", "KeyX", "KeyC", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5"];
-  var ITEM_KEYS = ["Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal"];
-  var label = { KeyQ: "A", KeyR: "R", KeyZ: "W", KeyX: "X", KeyC: "C", Digit1: "&", Digit2: "é", Digit3: '"', Digit4: "'", Digit5: "(", Digit6: "-", Digit7: "è", Digit8: "_", Digit9: "ç", Digit0: "à", Minus: ")", Equal: "=" };
-  var learn = (code, key2) => {
-    if (code in label && key2.length === 1 && key2.trim()) label[code] = /[a-z]/i.test(key2) && code.startsWith("Key") ? key2.toUpperCase() : key2;
-  };
-  var skillKey = (i) => label[SKILL_KEYS[i]] ?? "";
-  var itemKey = (i) => label[ITEM_KEYS[i]] ?? "";
-  navigator.keyboard?.getLayoutMap?.().then((m) => {
-    for (const c in label) {
-      const k = m.get(c);
-      if (k) learn(c, k);
-    }
-  }).catch(() => {
-  });
-  addEventListener("keydown", (e) => {
-    if (!e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !e.getModifierState("CapsLock")) learn(e.code, e.key);
-  }, true);
 
   // src/ui/hud.ts
   var Hud = class {
@@ -16624,14 +16778,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       <div class="besoins">${NEEDS.map((n3) => `<div id="n-${n3.k}" title="${n3.label}">${img(n3.icon)}<i><i></i></i></div>`).join("")}</div>
       <div id="effets"></div>
     </section>
-    <section class="coin"><canvas id="minicarte" data-a="panel" data-p="carte" title="Ouvrir la carte (M)"></canvas><p id="h-temps"></p><p id="h-lieu"></p></section>
+    <section class="coin"><canvas id="minicarte" data-a="panel" data-p="carte"></canvas><p id="h-temps"></p><p id="h-lieu"></p></section>
     <section id="suivi"></section>
     <section id="boss" hidden><p></p><div class="barre vie"><i></i></div></section>
     <div id="banniere" hidden></div><div id="cap" hidden><i></i><span></span></div>
     <section class="bas">
       <div class="xp"><i id="b-xp"></i></div>
       <button id="choix-b" class="fort" data-a="panel" data-p="choix" hidden></button><div id="barres"></div>
-      <nav id="nav">${[["inventaire", "Sac", "I"], ["perso", "Perso", "P"], ["competences", "Compétences", "K"], ["construction", "Construire", "B"], ["artisanat", "Artisanat", "O"], ["quetes", "Quêtes", "J"], ["domaine", "Domaine", "L"], ["menu", "Menu", "Échap"]].map(([p, l, k]) => `<button data-a="panel" data-p="${p}" title="${l} (${k})"><span>${l}</span><kbd>${k}</kbd></button>`).join("")}</nav>
+      <nav id="nav">${[["inventaire", "Sac"], ["perso", "Perso"], ["competences", "Compétences"], ["construction", "Construire"], ["artisanat", "Artisanat"], ["quetes", "Quêtes"], ["domaine", "Domaine"], ["menu", "Menu"]].map(([p, l]) => `<button data-a="panel" data-p="${p}"><span>${l}</span><kbd></kbd></button>`).join("")}</nav>
     </section>
     <div id="tactile"><div id="manche"><i></i></div><div class="tb"><button data-t="dodge">Esquive</button><button data-t="block">Main 2</button><button data-t="inter">Agir</button><button data-t="pause">Pause</button><button data-t="attack" class="gros">Frapper</button></div></div>`;
     }
@@ -16639,6 +16793,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     root = $("#hud");
     last = /* @__PURE__ */ new Map();
     mapT = 0;
+    keyRev = -1;
     lookKey = "";
     set(id, prop, v) {
       const k = id + prop;
@@ -16651,7 +16806,19 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       else if (prop === "c") e.className = v;
       else e.innerHTML = v;
     }
+    /** Touches affichées en dehors de la barre, refaites quand le joueur en change une. */
+    keys() {
+      if (this.keyRev === rev()) return;
+      this.keyRev = rev();
+      this.root.querySelectorAll("#nav button").forEach((b2) => {
+        const k = keyName(b2.dataset.p);
+        b2.lastElementChild.textContent = k;
+        b2.title = `${b2.firstElementChild.textContent} (${k})`;
+      });
+      $("#minicarte", this.root).title = `Ouvrir la carte (${keyName("carte")})`;
+    }
     update(dt, mode2) {
+      this.keys();
       const g2 = this.app.game, s = g2.state, p = s.player, d = p.derived, pc = (a, b3) => (100 * Math.max(0, Math.min(1, a / (b3 || 1)))).toFixed(1) + "%";
       this.set("#h-nom", "t", p.name);
       this.set("#h-niv", "t", p.specs.length ? `${g2.className()} niv. ${p.level}` : `niv. ${p.level}`);
@@ -16678,8 +16845,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         return D3 ? `<article class="${q.status}"><h4>${esc(D3.name)}</h4>${q.status === "prete" ? `<p>Va voir ${esc(g2.content.npcs[D3.turnIn ?? D3.giver]?.name ?? "le commanditaire")}</p>` : D3.objectives.map((o, i) => {
           if (D3.ordered && D3.objectives.slice(0, i).some((x, k) => (q.counts[k] ?? 0) < ("qty" in x ? x.qty : "rank" in x ? x.rank : 1))) return "";
           const m = "qty" in o ? o.qty : 1, c = Math.min(m, q.counts[i] ?? 0);
-          return c >= m ? "" : `<p>${esc(o.text)}${m > 1 ? ` <b>${c}/${m}</b>` : ""}</p>`;
-        }).join("")}${q.id === "q01" && q.status === "active" ? `<p class="sous">${document.body.classList.contains("tactile") ? "Agir" : "Clic gauche ou E"} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ""}</article>` : "";
+          return c >= m ? "" : `<p>${esc(withKeys(o.text))}${m > 1 ? ` <b>${c}/${m}</b>` : ""}</p>`;
+        }).join("")}${q.id === "q01" && q.status === "active" ? `<p class="sous">${document.body.classList.contains("tactile") ? "Agir" : `${esc(keyName("main1"))} ou ${esc(keyName("interagir"))}`} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ""}</article>` : "";
       }).join(""));
       const pts = p.attrPoints || p.skillPoints;
       const own = (id) => Object.values(p.equip).find((e) => e?.id === id) ?? p.inv.find((e) => e?.id === id), usure = (id) => {
@@ -16688,19 +16855,25 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const v = Math.max(0, Math.min(100, Math.ceil(100 * (q.dur ?? m) / m)));
         return `<i class="dur ${v <= 20 ? "bas-d" : ""}" title="Solidité ${v} %"><i style="width:${v}%"></i></i>`;
       };
-      const main = (k) => {
-        const s2 = p.equip[k], two = k === "bouclier" && !s2 && p.equip.arme && g2.content.items[p.equip.arme.id]?.weapon?.twoHanded ? p.equip.arme : null, q = s2 ?? two;
-        return `<button class="slot main ${two ? "prise" : ""}" data-slot="eq" data-i="${two ? "arme" : k}" title="${k === "arme" ? "Main 1, clic gauche" : two ? "Main 2 prise par ton arme à deux mains" : "Main 2, clic droit"}"><kbd>${k === "arme" ? "Clic G" : "Clic D"}</kbd>${q ? img(g2.content.items[q.id].icon) + (two ? "" : usure(q.id)) : ""}</button>`;
+      const cell = (i) => {
+        const b3 = p.bar[i], it = b3?.k === "objet" ? g2.content.items[b3.id] : null, k = b3?.k === "don" ? g2.content.skills[b3.id] : null, key2 = `<kbd>${esc(slotKey(i))}</kbd>`, at2 = `data-slot="bar" data-i="${i}"`;
+        if (k) {
+          const q = resolveSkill(g2.content, p.skills, k), cd = k.kind !== "aura" ? p.cooldowns[k.id] ?? 0 : 0;
+          return `<button class="slot don ${i ? "" : "main"} ${q.mana > p.mana || q.stamina > p.stamina ? "vide" : ""} ${p.auras.includes(k.id) ? "allumee" : ""}" ${at2} title="${esc(k.name)}">${key2}${img(k.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
+        }
+        if (it) {
+          const c = g2.count(it.id) + Object.values(p.equip).filter((e) => e?.id === it.id).length;
+          return `<button class="slot ${it.id === p.held || !p.held && it.id === p.equip.arme?.id ? "sel" : ""} ${c ? "" : "vide"}" ${at2} title="${esc(it.name)}">${key2}${img(it.icon)}${usure(it.id)}${c > 1 ? `<b>${c}</b>` : ""}</button>`;
+        }
+        return `<button class="slot ${i ? "" : "main"}" ${at2} title="${i ? "Case libre : glisse ici un objet du sac ou une compétence" : "Case de combat : glisse ici une compétence. Vide, elle lève la garde."}">${key2}</button>`;
       };
-      this.set("#barres", "h", `<div class="hb">${main("arme")}${main("bouclier")}</div><div class="hb">${p.hotbar.map((id, i) => {
-        const it = id ? g2.content.items[id] : null, c = it ? g2.count(it.id) + Object.values(p.equip).filter((e) => e?.id === it.id).length : 0;
-        return `<button class="slot ${i === p.activeHot ? "sel" : ""} ${it && !c ? "vide" : ""}" data-slot="hot" data-i="${i}" title="${it ? esc(it.name) : "Case vide"}"><kbd>${esc(itemKey(i))}</kbd>${it ? img(it.icon) + usure(it.id) : ""}${it && c > 1 ? `<b>${c}</b>` : ""}</button>`;
-      }).join("")}</div><div class="sb">${p.skillbar.map((id, i) => {
-        const k = id ? g2.content.skills[id] : null, q = k ? resolveSkill(g2.content, p.skills, k) : null, cd = id && k?.kind !== "aura" ? p.cooldowns[id] ?? 0 : 0;
-        return `<button class="slot don ${q && (q.mana > p.mana || q.stamina > p.stamina) ? "vide" : ""} ${id && p.auras.includes(id) ? "allumee" : ""}" data-slot="don" data-i="${i}" title="${k ? esc(k.name) : "Aucune compétence placée (K)"}"><kbd>${esc(skillKey(i))}</kbd>${k ? img(k.icon) : ""}${cd > 0 ? `<u>${cd < 10 ? Math.ceil(cd) : Math.ceil(cd)}</u>` : ""}</button>`;
-      }).join("")}${g2.itemPowers().filter((q) => q.def.kind === "actif").map((q, i) => {
+      const main = (k) => {
+        const s2 = p.equip[k];
+        return `<button class="slot main" data-slot="eq" data-i="${k}" title="${k === "arme" ? "Main 1" : "Main 2"}, ${esc(keyName(k === "arme" ? "main1" : "main2").toLowerCase())}"><kbd>${esc(keyName(k === "arme" ? "main1" : "main2", true))}</kbd>${s2 ? img(g2.content.items[s2.id].icon) + usure(s2.id) : ""}</button>`;
+      };
+      this.set("#barres", "h", `<div class="hb">${main("arme")}${g2.twoHanded() ? cell(0) : main("bouclier")}${p.bar.slice(1).map((_, i) => cell(i + 1)).join("")}${g2.itemPowers().filter((q) => q.def.kind === "actif").map((q, i) => {
         const cd = p.cooldowns["objet:" + q.def.id] ?? 0, it = p.equip[q.slot];
-        return `<button class="slot don objet ${(q.def.mana ?? 0) > p.mana || (q.def.stamina ?? 0) > p.stamina ? "vide" : ""}" data-slot="objet" data-i="${q.def.id}" title="${esc(q.def.name)}"><kbd>${i ? "clic" : "Y"}</kbd>${it ? img(g2.content.items[it.id].icon) : ""}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
+        return `<button class="slot don objet ${(q.def.mana ?? 0) > p.mana || (q.def.stamina ?? 0) > p.stamina ? "vide" : ""}" data-slot="objet" data-i="${q.def.id}" title="${esc(q.def.name)}"><kbd>${i ? "clic" : esc(keyName("pouvoir", true))}</kbd>${it ? img(g2.content.items[it.id].icon) : ""}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
       }).join("")}</div>`);
       this.root.classList.toggle("points", !!pts);
       const ch = g2.pendingChoice(), cb = $("#choix-b", this.root);
@@ -16786,6 +16959,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         }
         if (t2.dataset.c === "vol-musique" || t2.dataset.c === "vol-effets") this.change(t2.dataset.c, t2);
       });
+      this.capture();
       let drag2 = null;
       r.addEventListener("pointerdown", (e) => {
         if (e.target.id === "grandecarte") drag2 = { x: e.clientX, y: e.clientY };
@@ -16835,10 +17009,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     line = 0;
     qsel = "";
     map = { x: 0, y: 0, z: 120 };
+    mtab = "partie";
+    bind = null;
     open(p, id = -1, station2) {
       this.cur = p;
       this.id = id;
       this.sel = null;
+      this.bind = null;
       this.topic = -1;
       this.tab = "parler";
       this.qty = 1;
@@ -16860,6 +17037,70 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     invalidate() {
       this.dirty = true;
+    }
+    /** Saisie d'une touche dans Menu, Touches : la prochaine touche, le prochain bouton de souris ou cran de molette est pris avant tout le reste du jeu. */
+    capture() {
+      let mute = false;
+      const eat = (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      };
+      const end2 = (tokens) => {
+        const { id, i } = this.bind;
+        this.bind = null;
+        const o = rebind(id, i, tokens), A4 = this.app;
+        A4.saveOptions();
+        A4.audio.play("click");
+        if (o && o !== id) {
+          const k = bindOf(o);
+          A4.toast(k[0] || k[1] ? `Touche échangée avec « ${this.actLabel(o)} » : ${codeName(k[0] ?? k[1])}.` : `« ${this.actLabel(o)} » n'a plus de touche.`, k[0] || k[1] ? "info" : "mauvais");
+        }
+        this.render();
+      };
+      const drop = () => {
+        this.bind = null;
+        this.render();
+      };
+      addEventListener("keydown", (e) => {
+        if (!this.bind) return;
+        eat(e);
+        if (e.repeat || e.key === "Meta" || !e.code) return;
+        if (e.code === "Escape" && this.bind.id !== "menu") return drop();
+        if (e.code === "Delete") {
+          unbind(this.bind.id, this.bind.i);
+          this.app.saveOptions();
+          return drop();
+        }
+        end2(tokensOf(e));
+      }, true);
+      addEventListener("pointerdown", (e) => {
+        if (!this.bind) return;
+        const on = e.target.closest?.(".attente");
+        if (e.pointerType === "touch" || !e.button && !on) return drop();
+        eat(e);
+        mute = true;
+        end2(["Mouse" + e.button]);
+      }, true);
+      addEventListener("pointerup", (e) => {
+        if (mute) {
+          eat(e);
+          setTimeout(() => {
+            mute = false;
+          }, 60);
+        }
+      }, true);
+      for (const t2 of ["mousedown", "mouseup", "click", "auxclick", "contextmenu"]) addEventListener(t2, (e) => {
+        if (mute) eat(e);
+      }, true);
+      addEventListener("wheel", (e) => {
+        if (this.bind && e.deltaY) {
+          eat(e);
+          end2([e.deltaY > 0 ? "WheelDown" : "WheelUp"]);
+        }
+      }, { capture: true, passive: false });
+    }
+    actLabel(id) {
+      return slotOfAction(id) ? `Case ${slotOfAction(id)}` : actionLabel(id);
     }
     update(dt) {
       if (!this.cur) return;
@@ -16883,10 +17124,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       this.qty = 1;
       this.render();
     }
-    render(fresh = false) {
+    render(fresh2 = false) {
       this.dirty = false;
       if (!this.cur) return;
-      const sc = fresh ? [] : [...this.root.querySelectorAll(".def")].map((e) => e.scrollTop), foc = document.activeElement?.dataset?.a ? document.activeElement : null, onWin = !!document.activeElement?.classList.contains("fenetre"), typed = document.activeElement?.id === "filtre" ? document.activeElement.selectionStart ?? 0 : -1, fk = foc && this.root.contains(foc) ? JSON.stringify(foc.dataset) : "";
+      const sc = fresh2 ? [] : [...this.root.querySelectorAll(".def")].map((e) => e.scrollTop), foc = document.activeElement?.dataset?.a ? document.activeElement : null, onWin = !!document.activeElement?.classList.contains("fenetre"), typed = document.activeElement?.id === "filtre" ? document.activeElement.selectionStart ?? 0 : -1, fk = foc && this.root.contains(foc) ? JSON.stringify(foc.dataset) : "";
       const g2 = this.app.game, npc = this.cur === "pnj" ? g2.state.map.npcs[this.id] : null, body = this[this.cur]();
       const title2 = npc ? esc(g2.content.npcs[npc.def].name) : this.cur === "coffre" ? esc(g2.content.builds[g2.state.map.structs.find((s) => s.sid === this.id)?.def ?? ""]?.name ?? "Coffre") : this.cur === "choix" ? g2.pendingChoice() === "arme" ? "Le coffre de Mahaut" : g2.state.player.specs.length ? "Seconde spécialisation" : "Première spécialisation" : TITRE[this.cur];
       this.root.innerHTML = `<div class="fenetre p-${this.cur}" role="dialog" tabindex="-1" aria-label="${title2}"><header><h2>${title2}</h2>${npc ? `<p>${esc(g2.content.npcs[npc.def].title)}</p>` : ""}<span class="or">${n0(g2.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
@@ -16932,11 +17173,19 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (k === "eq") return p.equip[i] ?? null;
       if (k === "shop") return g2.shopStock(this.id)[+i] ?? null;
       if (k === "box") return g2.state.map.structs.find((s) => s.sid === this.id)?.items?.[+i] ?? null;
-      if (k === "hot") {
-        const id = p.hotbar[+i];
-        return id ? p.inv.find((s) => s?.id === id) ?? { id, qty: 0 } : null;
+      if (k === "bar") {
+        const b2 = p.bar[+i];
+        return b2?.k === "objet" ? p.inv.find((s) => s?.id === b2.id) ?? Object.values(p.equip).find((s) => s?.id === b2.id) ?? { id: b2.id, qty: 0 } : null;
       }
       return null;
+    }
+    /** Une puce par case de la barre ; celle déjà occupée par autre chose est marquée. */
+    places(k, id) {
+      const B2 = this.app.game.state.player.bar, C2 = this.app.game.content;
+      return `<div class="rang places">${BAR_SLOTS.filter((i) => i || k === "don").map((i) => {
+        const b2 = B2[i], me = b2?.k === k && b2.id === id, n3 = b2 && (b2.k === "objet" ? C2.items[b2.id] : C2.skills[b2.id])?.name;
+        return `<button class="puce ${me ? "sel" : b2 ? "pris" : ""}" data-a="placer" data-k="${k}" data-id="${esc(id)}" data-i="${i}" title="${n3 ? esc(n3) : "Case libre"}">${esc(slotKey(i))}</button>`;
+      }).join("")}</div>`;
     }
     gauge() {
       const p = this.app.game.state.player;
@@ -16947,10 +17196,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       let a = "";
       if (s && d && this.sel.k === "inv") a = [d.equip && (d.weapon && !d.weapon.twoHanded ? b("equiper", "Main 1", "fort") + b("equiper2", "Main 2", "fort") : b("equiper", d.weapon ? "Équiper à deux mains" : d.cat === "bouclier" ? "Main 2" : "Équiper", "fort")), (d.use || d.seed) && !d.equip && b("utiliser", d.cat === "nourriture" ? "Consommer" : "Utiliser", "fort"), d.durability && (s.dur ?? d.durability) < d.durability && b("reparer", "Réparer"), s.qty > 1 && b("diviser", "Diviser"), b("jeter", "Jeter")].filter(Boolean).join("");
       else if (s && this.sel.k === "eq") a = b("desequiper", "Retirer", "fort") + (this.sel.i === "arme" || this.sel.i === "bouclier" ? b("changer-main", "Changer de main") : "");
-      const hot2 = d && this.sel.k === "inv" && (d.tool || d.weapon || d.use || d.seed || d.light) ? `<p class="sous">Barre rapide</p><div class="rang">${p.hotbar.map((h, i) => `<button class="puce ${h === s.id ? "sel" : ""}" data-a="hot" data-i="${i}">${esc(itemKey(i))}</button>`).join("")}</div>` : "";
+      const hot = d && this.sel.k === "inv" && (d.tool || d.weapon || d.use || d.seed || d.light) ? `<p class="sous">Barre rapide</p>${this.places("objet", s.id)}` : "";
       return `<div class="col equipement"><canvas id="poupee" width="240" height="240"></canvas><div class="grille eq">${Object.keys(SLOT).map((k) => k === "bouclier" && !p.equip.bouclier && p.equip.arme && g2.content.items[p.equip.arme.id].weapon?.twoHanded ? `<div class="slot prise" title="Ton arme à deux mains occupe aussi la main 2">${img(g2.content.items[p.equip.arme.id].icon)}</div>` : slotHtml(g2, p.equip[k], "eq", k, { ghost: SLOT[k], sel: this.sel?.k === "eq" && this.sel.i === k })).join("")}</div></div>
     <div class="col def">${this.gauge()}<p class="sous">${p.inv.filter(Boolean).length} cases prises sur ${p.inv.length}${p.equip.dos ? "" : ". Un sac porté dans le dos en ajoute."}</p>${this.grid(p.inv, "inv")}<div class="rang"><button data-a="trier">Trier</button></div><p class="sous">Glisse un objet pour le déplacer, ou vers la barre rapide. Double-clic pour l'équiper ou l'utiliser. Une arme à une main se glisse sur Main 1 ou Main 2.</p></div>
-    <aside class="col def detail">${s ? itemHtml(g2, s, "", true) + `<div class="rang">${a}</div>${hot2}` : '<p class="sous">Choisis un objet pour voir ses propriétés.</p>'}</aside>`;
+    <aside class="col def detail">${s ? itemHtml(g2, s, "", true) + `<div class="rang">${a}</div>${hot}` : '<p class="sous">Choisis un objet pour voir ses propriétés.</p>'}</aside>`;
     }
     coffre() {
       const g2 = this.app.game, st4 = g2.state.map.structs.find((s) => s.sid === this.id);
@@ -16958,15 +17207,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return `<div class="col def"><h3>Dedans</h3>${this.grid(st4.items, "box")}<div class="rang"><button data-a="tout-prendre">Tout prendre</button></div></div><div class="col def"><h3>Ton sac</h3>${this.gauge()}${this.grid(g2.state.player.inv, "inv")}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.</p></div>`;
     }
     perso() {
-      const g2 = this.app.game, p = g2.state.player, d = p.derived, A3 = [["str", "Mêlée et charge portée"], ["dex", "Tir, critique et vitesse"], ["int", "Sorts et mana"], ["vit", "Vie et endurance"], ["spi", "Régénération et résistances"]];
+      const g2 = this.app.game, p = g2.state.player, d = p.derived, A4 = [["str", "Mêlée et charge portée"], ["dex", "Tir, critique et vitesse"], ["int", "Sorts et mana"], ["vit", "Vie et endurance"], ["spi", "Régénération et résistances"]];
       const stuff = g2.gearMods(), part = (k) => {
         const s = Math.round(stuff[k] ?? 0), t2 = Math.round(d[k]);
         return s ? `<strong><small>${n0(t2 - s)} <i class="${s < 0 ? "neg" : ""}">${s > 0 ? "+" : "-"} ${n0(Math.abs(s))}</i> =</small> ${n0(t2)}</strong>` : `<strong>${n0(t2)}</strong>`;
       };
-      const keys2 = Object.keys(MOD).filter((k) => !SKIP.includes(k) && d[k]);
+      const keys = Object.keys(MOD).filter((k) => !SKIP.includes(k) && d[k]);
       return `<div class="col def"><h3>${esc(p.name)}</h3><p>${esc(g2.className())}, niveau ${p.level}, ${esc(g2.content.ranks[p.rank]?.title ?? "")}</p><p class="sous">${p.arms.length ? `Armes : ${p.arms.map((a) => g2.content.weapons[a].name.toLowerCase()).join(", ")}. ` : ""}${p.specs.map((x) => `${g2.content.specs[x].name} ${p.mastery[x] ?? 0}`).join(", ")}</p>${bar(p.xp, p.xpNext, "xpb", `${n0(p.xp)} / ${n0(p.xpNext)} expérience`)}
-      <h3>Attributs ${p.attrPoints ? `<em class="pts">${p.attrPoints} à répartir</em>` : ""}</h3><ul class="attributs">${A3.map(([k, t2]) => `<li><div><b>${MOD[k]}</b><span>${t2}</span></div>${part(k)}<button data-a="attr" data-k="${k}" ${p.attrPoints ? "" : "disabled"} aria-label="Augmenter ${MOD[k]}">+</button></li>`).join("")}</ul></div>
-    <div class="col def"><h3>Combat et corps</h3><dl><dt>Main 1, dégâts</dt><dd>${n0(d.minDmg)} à ${n0(d.maxDmg)}</dd><dt>Main 1, coups par seconde</dt><dd>${n1(1 / d.atkInterval)}</dd>${d.off ? `<dt>Main 2, dégâts</dt><dd>${n0(d.off.minDmg)} à ${n0(d.off.maxDmg)}</dd><dt>Main 2, coups par seconde</dt><dd>${n1(1 / d.off.atkInterval)}</dd><dt>Main 2, part des dégâts</dt><dd>${n0(Math.min(100, HAND2 * 100 + d.main2Pct))} %</dd>` : ""}<dt>Vitesse</dt><dd>${n1(d.moveSpeed)} m/s</dd>${keys2.map((k) => `<dt>${MOD[k]}</dt><dd>${n1(d[k])}${isPct(k) ? " %" : ""}${k === "armor" || k.startsWith("res") ? ` (-${n0(reduction(d[k]))} %)` : ""}</dd>`).join("")}</dl><p class="sous">${n0(p.kills)} ennemi${p.kills > 1 ? "s" : ""} vaincu${p.kills > 1 ? "s" : ""}, ${p.deaths} mort${p.deaths > 1 ? "s" : ""}</p></div>
+      <h3>Attributs ${p.attrPoints ? `<em class="pts">${p.attrPoints} à répartir</em>` : ""}</h3><ul class="attributs">${A4.map(([k, t2]) => `<li><div><b>${MOD[k]}</b><span>${t2}</span></div>${part(k)}<button data-a="attr" data-k="${k}" ${p.attrPoints ? "" : "disabled"} aria-label="Augmenter ${MOD[k]}">+</button></li>`).join("")}</ul></div>
+    <div class="col def"><h3>Combat et corps</h3><dl><dt>Main 1, dégâts</dt><dd>${n0(d.minDmg)} à ${n0(d.maxDmg)}</dd><dt>Main 1, coups par seconde</dt><dd>${n1(1 / d.atkInterval)}</dd>${d.off ? `<dt>Main 2, dégâts</dt><dd>${n0(d.off.minDmg)} à ${n0(d.off.maxDmg)}</dd><dt>Main 2, coups par seconde</dt><dd>${n1(1 / d.off.atkInterval)}</dd><dt>Main 2, part des dégâts</dt><dd>${n0(Math.min(100, HAND2 * 100 + d.main2Pct))} %</dd>` : ""}<dt>Vitesse</dt><dd>${n1(d.moveSpeed)} m/s</dd>${keys.map((k) => `<dt>${MOD[k]}</dt><dd>${n1(d[k])}${isPct(k) ? " %" : ""}${k === "armor" || k.startsWith("res") ? ` (-${n0(reduction(d[k]))} %)` : ""}</dd>`).join("")}</dl><p class="sous">${n0(p.kills)} ennemi${p.kills > 1 ? "s" : ""} vaincu${p.kills > 1 ? "s" : ""}, ${p.deaths} mort${p.deaths > 1 ? "s" : ""}</p></div>
     <div class="col def"><h3>Pratiques</h3><p class="sous">Elles montent à l'usage, ou contre paiement chez un maître.</p><ul class="pratiques">${Object.values(g2.content.profs).map((f) => {
         const v = p.profs[f.id];
         return `<li title="${esc(f.desc)} Par niveau : ${Object.entries(f.perLevel).map(([k, x]) => modText(k, x)).join(", ")}">${img(f.icon)}<span>${esc(f.name)}</span><b>${v.level}</b>${bar(v.xp, v.next, "fine")}</li>`;
@@ -16995,13 +17244,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         return `<line x1="${X(q.col)}" y1="${Y(q.row)}" x2="${X(k.col)}" y2="${Y(k.row)}" class="${p.skills[k.id] ? "on" : ""}"/>`;
       })).join("")}</svg>${L2.map((k) => {
         const r = p.skills[k.id] ?? 0;
-        return `<button class="noeud ${k.kind} ${r ? "on" : ""} ${g2.canLearn(k.id).ok ? "dispo" : ""} ${this.skill === k.id ? "sel" : ""}" style="left:${X(k.col)}%;top:${Y(k.row)}%" data-a="don" data-id="${k.id}" title="${esc(k.name)}" aria-label="${esc(k.name)}, rang ${r} sur ${k.maxRank}">${img(k.icon)}<b>${r}/${k.maxRank}</b></button>`;
+        return `<button class="noeud ${k.kind} ${r ? "on" : ""} ${g2.canLearn(k.id).ok ? "dispo" : ""} ${this.skill === k.id ? "sel" : ""}" style="left:${X(k.col)}%;top:${Y(k.row)}%" data-a="don" data-id="${k.id}" ${r && (k.kind === "actif" || k.kind === "aura") ? `data-slot="arbre" data-i="${k.id}"` : ""} title="${esc(k.name)}" aria-label="${esc(k.name)}, rang ${r} sur ${k.maxRank}">${img(k.icon)}<b>${r}/${k.maxRank}</b></button>`;
       }).join("")}</div></div></div>
     <aside class="col def detail">${arme2 ? "" : `<div class="barre-m"><p><b>Maîtrise ${m}/${MASTERY_MAX}</b></p><p class="sous">Ouvre les paliers. Par rang : ${Object.entries(c.specs[T2].bar).map(([k, v]) => modText(k, v)).join(", ")}.</p><div class="rang"><button data-a="maitrise" data-q="1" ${p.skillPoints && m < MASTERY_MAX ? "" : "disabled"}>Monter</button>${(() => {
         const n3 = L2.map((k) => k.need).filter((v) => v > m).sort((a, b2) => a - b2)[0];
         return n3 && n3 - m > 1 ? `<button data-a="maitrise" data-q="${n3 - m}" ${p.skillPoints >= n3 - m ? "" : "disabled"}>Jusqu'au palier ${n3}</button>` : "";
       })()}</div></div>`}
-    ${s ? skillHtml(g2, s, rk) + `<div class="rang agir"><button class="fort" data-a="apprendre" ${can.ok ? "" : "disabled"}>${rk ? "Améliorer" : "Apprendre"}</button>${s.kind === "aura" && rk ? `<button data-a="aura" data-id="${s.id}">${lit(s) ? "Éteindre" : "Allumer"}</button>` : ""}</div>${!can.ok && rk < s.maxRank ? `<p class="sous">${esc(can.msg ?? "")}</p>` : ""}` + ((s.kind === "actif" || s.kind === "aura") && rk ? `<p class="sous">Placer dans la barre</p><div class="rang">${p.skillbar.map((_, i) => `<button class="puce ${p.skillbar[i] === s.id ? "sel" : ""}" data-a="placer" data-i="${i}">${esc(skillKey(i))}</button>`).join("")}</div>` : "") : `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="legende"><li class="actif">Active, à placer dans la barre</li><li class="passif">Passive, toujours en action</li><li class="modif">Amélioration de l'active reliée</li><li class="aura">Aura, réserve du mana</li><li class="declenche">Déclenchée, part toute seule</li></ul>`}</aside>`;
+    ${s ? skillHtml(g2, s, rk) + `<div class="rang agir"><button class="fort" data-a="apprendre" ${can.ok ? "" : "disabled"}>${rk ? "Améliorer" : "Apprendre"}</button>${s.kind === "aura" && rk ? `<button data-a="aura" data-id="${s.id}">${lit(s) ? "Éteindre" : "Allumer"}</button>` : ""}</div>${!can.ok && rk < s.maxRank ? `<p class="sous">${esc(can.msg ?? "")}</p>` : ""}` + ((s.kind === "actif" || s.kind === "aura") && rk ? `<p class="sous">Placer dans la barre, ou glisser l'icône dessus. ${esc(keyName("main2"))} : avec une arme à deux mains.</p>${this.places("don", s.id)}` : "") : `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="legende"><li class="actif">Active, à placer dans la barre</li><li class="passif">Passive, toujours en action</li><li class="modif">Amélioration de l'active reliée</li><li class="aura">Aura, réserve du mana</li><li class="declenche">Déclenchée, part toute seule</li></ul>`}</aside>`;
     }
     armeHtml(id) {
       const c = this.app.game.content, f = c.weapons[id], k = c.items[f.start[0].id].weapon;
@@ -17031,8 +17280,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return h ? `<h3>En cours</h3><ul class="file">${h}</ul>` : "";
     }
     artisanat() {
-      const g2 = this.app.game, p = g2.state.player, near = g2.nearbyStations(), known = g2.content.recipes.filter((r) => r.known || p.recipes.includes(r.id)), q = plat(this.rq);
-      const L2 = known.filter((r) => (this.station === "tout" ? true : r.station === this.station) && (!q || plat(g2.content.items[r.out.id].name).includes(q))).map((r) => ({ r, ok: g2.canCraft(r.id).ok, near: near.includes(r.station) })).sort((a, b2) => Number(b2.ok) - Number(a.ok) || Number(b2.near) - Number(a.near) || g2.content.items[a.r.out.id].tier - g2.content.items[b2.r.out.id].tier);
+      const g2 = this.app.game, p = g2.state.player, near = g2.nearbyStations(), known2 = g2.content.recipes.filter((r) => r.known || p.recipes.includes(r.id)), q = plat(this.rq);
+      const L2 = known2.filter((r) => (this.station === "tout" ? true : r.station === this.station) && (!q || plat(g2.content.items[r.out.id].name).includes(q))).map((r) => ({ r, ok: g2.canCraft(r.id).ok, near: near.includes(r.station) })).sort((a, b2) => Number(b2.ok) - Number(a.ok) || Number(b2.near) - Number(a.near) || g2.content.items[a.r.out.id].tier - g2.content.items[b2.r.out.id].tier);
       const cur = L2.find((x) => x.r.id === this.rsel) ?? L2[0], tabs = ["tout", ...Object.keys(STATION)];
       let det = '<p class="sous">Aucune recette ici.</p>';
       if (cur) {
@@ -17060,7 +17309,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const b2 = g2.content.builds[q2.def];
         return `<li><b>${esc(b2.name)}</b><span>${b2.cost.map((c) => `${esc(g2.content.items[c.id].name)} ${q2.given[c.id] ?? 0}/${c.qty}`).join(", ")}</span><div class="rang"><button data-a="chantier" data-id="${q2.pid}">Apporter</button><button data-a="retirer-plan" data-id="${q2.pid}">Retirer</button></div></li>`;
       }).join("")}</ul>` : ""}<ul class="liste">${L2.map((x) => `<li><button data-a="plan" data-id="${x.id}" class="${x === d ? "sel" : ""} ${lock(x) || !aff(x) ? "non" : ""}">${img(x.icon)}<span>${esc(x.name)}</span><small>${(x.reqRank ?? 0) > p.rank ? esc(g2.content.ranks[x.reqRank]?.title ?? "") : (x.reqLevel ?? 0) > p.level ? "Niveau " + x.reqLevel : ""}</small></button></li>`).join("")}</ul>${L2.length ? "" : '<p class="sous">Aucune construction ne porte ce nom.</p>'}</div>
-    <aside class="col def detail">${d ? `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="faits">${F2.map((x) => `<li>${x}</li>`).join("")}</ul>${this.cost(d.cost)}${lock(d) ? `<p class="neg">${(d.reqRank ?? 0) > p.rank ? "Rang requis : " + esc(g2.content.ranks[d.reqRank]?.title ?? "") : "Niveau " + d.reqLevel + " requis"}</p>` : ""}<div class="rang"><button class="fort" data-a="poser" data-id="${d.id}" ${lock(d) ? "disabled" : ""}>${aff(d) ? "Choisir l'emplacement" : "Poser le plan"}</button></div>${aff(d) || lock(d) ? "" : '<p class="sous">Il te manque des matériaux : pose le plan, puis apporte-les au fur et à mesure avec E.</p>'}` : ""}</aside>`;
+    <aside class="col def detail">${d ? `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="faits">${F2.map((x) => `<li>${x}</li>`).join("")}</ul>${this.cost(d.cost)}${lock(d) ? `<p class="neg">${(d.reqRank ?? 0) > p.rank ? "Rang requis : " + esc(g2.content.ranks[d.reqRank]?.title ?? "") : "Niveau " + d.reqLevel + " requis"}</p>` : ""}<div class="rang"><button class="fort" data-a="poser" data-id="${d.id}" ${lock(d) ? "disabled" : ""}>${aff(d) ? "Choisir l'emplacement" : "Poser le plan"}</button></div>${aff(d) || lock(d) ? "" : '<p class="sous">Il te manque des matériaux : pose le plan, puis apporte-les au fur et à mesure avec la touche ' + esc(keyName("interagir")) + ".</p>"}` : ""}</aside>`;
     }
     rewards(D3) {
       const g2 = this.app.game, r = D3.rewards;
@@ -17069,7 +17318,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     objs(D3, counts) {
       return `<ul class="objectifs">${D3.objectives.map((o, i) => {
         const m = "qty" in o ? o.qty : 1, c = Math.min(m, counts?.[i] ?? 0);
-        return `<li class="${c >= m ? "fait" : ""}">${esc(o.text)}${m > 1 ? ` <b>${c}/${m}</b>` : ""}</li>`;
+        return `<li class="${c >= m ? "fait" : ""}">${esc(withKeys(o.text))}${m > 1 ? ` <b>${c}/${m}</b>` : ""}</li>`;
       }).join("")}</ul>`;
     }
     quetes() {
@@ -17079,7 +17328,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         return d ? `<li><button data-a="quete" data-id="${esc(q.id)}" class="${q === cur ? "sel" : ""}"><span>${esc(d.name)}</span><small>${q.status === "prete" ? "À rendre" : d.kind === "principale" ? "Acte " + ["", "I", "II", "III", "IV", "V"][d.act ?? 1] : d.period ? PERIOD[d.period] : ""}</small></button></li>` : "";
       };
       return `<div class="col def"><h3>En cours</h3><ul class="liste">${act.map(li).join("") || '<li class="sous">Aucune quête. Les comptoirs et les villes en proposent.</li>'}</ul>${fin2.length ? `<h3>Accomplies</h3><ul class="liste">${fin2.map(li).join("")}</ul>` : ""}</div>
-    <aside class="col def detail">${D3 ? `${D3.act ? `<p class="sous">Acte ${esc(ACTS[D3.act])}</p>` : D3.period ? `<p class="sous">${PERIOD[D3.period]}</p>` : ""}<h3>${esc(D3.name)}</h3><p>${esc(cur.status === "finie" ? D3.choices?.find((c) => c.id === cur.choice)?.outro ?? D3.outro : D3.progress || D3.intro)}</p>${this.objs(D3, cur.status === "finie" ? D3.objectives.map(() => 1e9) : cur.counts)}<h3>Récompense</h3>${this.rewards(D3)}${cur.status === "prete" ? `<p><b>Va voir ${esc(g2.content.npcs[D3.turnIn ?? D3.giver]?.name ?? "le commanditaire")}.</b></p>` : ""}${cur.status !== "finie" && D3.kind !== "principale" ? '<div class="rang"><button data-a="abandon" data-id="' + esc(cur.id) + '">Abandonner</button></div>' : ""}` : ""}</aside>`;
+    <aside class="col def detail">${D3 ? `${D3.act ? `<p class="sous">Acte ${esc(ACTS[D3.act])}</p>` : D3.period ? `<p class="sous">${PERIOD[D3.period]}</p>` : ""}<h3>${esc(D3.name)}</h3><p>${esc(cur.status === "finie" ? D3.choices?.find((c) => c.id === cur.choice)?.outro ?? D3.outro : withKeys(D3.progress || D3.intro))}</p>${this.objs(D3, cur.status === "finie" ? D3.objectives.map(() => 1e9) : cur.counts)}<h3>Récompense</h3>${this.rewards(D3)}${cur.status === "prete" ? `<p><b>Va voir ${esc(g2.content.npcs[D3.turnIn ?? D3.giver]?.name ?? "le commanditaire")}.</b></p>` : ""}${cur.status !== "finie" && D3.kind !== "principale" ? '<div class="rang"><button data-a="abandon" data-id="' + esc(cur.id) + '">Abandonner</button></div>' : ""}` : ""}</aside>`;
     }
     carte() {
       return `<div class="col carte-c"><canvas id="grandecarte"></canvas><div class="rang"><button data-a="zoom" data-id="-">Rapprocher</button><button data-a="zoom" data-id="+">Éloigner</button><button data-a="recentrer">Me retrouver</button></div></div>`;
@@ -17114,7 +17363,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const txt = this.topic >= 0 ? d.topics[this.topic].text : g2.npcLine(N5.def) ?? d.greeting[this.line % d.greeting.length];
         c = `<blockquote>${esc(txt)}</blockquote><div class="repliques">${d.id === "mahaut" && g2.pendingChoice() === "arme" ? `<button class="fort" data-a="choisir">Choisir l'arme qu'elle me donne</button>` : ""}${nq ? `<button class="fort" data-a="onglet" data-id="quetes">${Q.ready.length ? "C'est fait, voilà ce que tu m'avais demandé." : "Tu as du travail pour moi ?"}</button>` : ""}${d.shop ? '<button data-a="onglet" data-id="boutique">Montre-moi ta marchandise.</button>' : ""}${d.trains?.length ? '<button data-a="onglet" data-id="cours">Apprends-moi ton métier.</button>' : ""}${d.travel ? '<button data-a="onglet" data-id="route">Où mènent tes routes ?</button>' : ""}${d.inn ? `<button data-a="auberge">Une paillasse pour la nuit (${d.inn.price} deniers)</button>` : ""}${d.recruits ? `<button data-a="recruter">J'ai besoin de bras sur mon domaine (${n0(g2.recruitPrice())} deniers)</button>` : ""}${d.respec ? `<button data-a="oublier">Aide-moi à tout réapprendre (${n0(d.respec.price)} deniers)</button>` : ""}${(d.topics ?? []).map((t2, i) => `<button data-a="sujet" data-i="${i}" class="${this.topic === i ? "sel" : ""}">${esc(t2.label)}</button>`).join("")}<button data-a="fermer">Au revoir.</button></div>`;
       } else if (this.tab === "quetes") {
-        const card = (D3, m) => `<article class="contrat ${m}"><h3>${esc(D3.name)}</h3>${D3.act ? `<p class="sous">Acte ${esc(ACTS[D3.act])}</p>` : D3.period ? `<p class="sous">${PERIOD[D3.period]}</p>` : ""}<p>${esc(m === "offer" ? D3.intro : m === "ready" ? D3.outro : D3.progress)}</p>${this.objs(D3, m === "offer" ? void 0 : m === "ready" ? D3.objectives.map(() => 1e9) : g2.state.quests[D3.id]?.counts)}${this.rewards(D3)}${m === "active" ? '<p class="sous">En cours</p>' : m === "ready" && D3.choices ? `<div class="rang decision">${D3.choices.map((c2) => `<button class="fort" data-a="rendre" data-id="${esc(D3.id)}" data-choix="${c2.id}">${esc(c2.label)}${c2.unique ? ` <small>${esc(g2.content.uniques[c2.unique].name)}</small>` : ""}</button>`).join("")}</div>` : `<button class="fort" data-a="${m === "offer" ? "accepter" : "rendre"}" data-id="${esc(D3.id)}">${m === "offer" ? "Accepter" : "Terminer la quête"}</button>`}</article>`;
+        const card = (D3, m) => `<article class="contrat ${m}"><h3>${esc(D3.name)}</h3>${D3.act ? `<p class="sous">Acte ${esc(ACTS[D3.act])}</p>` : D3.period ? `<p class="sous">${PERIOD[D3.period]}</p>` : ""}<p>${esc(m === "offer" ? D3.intro : m === "ready" ? D3.outro : withKeys(D3.progress))}</p>${this.objs(D3, m === "offer" ? void 0 : m === "ready" ? D3.objectives.map(() => 1e9) : g2.state.quests[D3.id]?.counts)}${this.rewards(D3)}${m === "active" ? '<p class="sous">En cours</p>' : m === "ready" && D3.choices ? `<div class="rang decision">${D3.choices.map((c2) => `<button class="fort" data-a="rendre" data-id="${esc(D3.id)}" data-choix="${c2.id}">${esc(c2.label)}${c2.unique ? ` <small>${esc(g2.content.uniques[c2.unique].name)}</small>` : ""}</button>`).join("")}</div>` : `<button class="fort" data-a="${m === "offer" ? "accepter" : "rendre"}" data-id="${esc(D3.id)}">${m === "offer" ? "Accepter" : "Terminer la quête"}</button>`}</article>`;
         c = [...Q.ready.map((q) => card(q, "ready")), ...Q.offer.map((q) => card(q, "offer")), ...Q.active.map((q) => card(q, "active"))].join("") || `<p class="sous">Rien pour l'instant. Repasse plus tard.</p>`;
       } else if (this.tab === "boutique") {
         const S3 = g2.shopStock(this.id), k = this.sel?.k, s = k ? this.stackAt(k, this.sel.i) : null, buy2 = k === "shop", pr = s ? buy2 ? g2.buyPrice(this.id, s) : g2.sellPrice(this.id, s) : 0, can = s && (buy2 || d.shop.buys.includes(g2.content.items[s.id].cat)), q = [1, 5, s?.qty ?? 0].filter((v, i, a) => v > 0 && v <= (s?.qty ?? 0) && a.indexOf(v) === i);
@@ -17139,11 +17388,37 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     ${jobs.length ? "" : '<p class="sous">Les bâtiments de production donnent un métier à tes villageois.</p>'}</div>`;
     }
     menu() {
-      const { skillbar: p0, hotbar: h0 } = this.app.game.state.player;
-      const o = this.app.options, K5 = [["ZQSD, WASD ou flèches", "Se déplacer"], ["Clic gauche", "Main 1 : frapper, récolter"], ["Clic droit", "Main 2 : frapper, ou se garder avec un bouclier"], [p0.map((_, i) => esc(skillKey(i))).join(" "), "Compétences"], [h0.map((_, i) => esc(itemKey(i))).join(" "), "Objets"], ["Y", "Capacité d'un objet porté"], ["E", "Interagir, boire, ramasser"], ["Maj", "Courir"], ["F", "Se garder, même sans bouclier"], ["V ou Alt", "Esquiver"], ["Espace", "Pause active : prépare une compétence ou un objet, il part à la reprise"], ["Molette", "Zoom"], ["T", "Attendre une heure"]];
-      return `<div class="col def"><div class="empile"><button class="fort" data-a="fermer">Reprendre</button><button data-a="sauver">Sauvegarder</button><button data-a="exporter">Télécharger la sauvegarde</button><button data-a="quitter">Revenir au titre</button></div><p class="sous">La partie se sauvegarde seule chaque minute dans ce navigateur. Télécharge le fichier pour la garder ailleurs : il se recharge depuis l'écran de titre.</p>
-    <h3>Réglages</h3><label class="regle">Musique<input type="range" min="0" max="100" value="${o.musique * 100}" data-c="vol-musique"></label><label class="regle">Effets<input type="range" min="0" max="100" value="${o.effets * 100}" data-c="vol-effets"></label><label class="regle">Mettre en pause dans les fenêtres<input type="checkbox" data-c="pause" ${o.pauseAuto ? "checked" : ""}></label></div>
-    <div class="col def"><h3>Commandes</h3><dl class="touches">${K5.map(([a, b2]) => `<dt>${a}</dt><dd>${b2}</dd>`).join("")}</dl></div><div class="col def"><h3>Bon à savoir</h3><ul class="astuces">${this.app.game.content.tips.map((t2) => `<li>${esc(t2)}</li>`).join("")}</ul></div>`;
+      const o = this.app.options, T2 = [["partie", "Partie"], ["parametres", "Paramètres"], ["touches", "Touches"]], tabs = `<div class="onglets">${T2.map(([t2, l]) => `<button class="puce ${this.mtab === t2 ? "sel" : ""}" data-a="mtab" data-id="${t2}">${l}</button>`).join("")}</div>`;
+      if (this.mtab === "parametres") return `${tabs}<div class="col def"><h3>Son</h3><label class="regle">Musique<input type="range" min="0" max="100" value="${o.musique * 100}" data-c="vol-musique"></label><label class="regle">Effets<input type="range" min="0" max="100" value="${o.effets * 100}" data-c="vol-effets"></label><h3>Jeu</h3><label class="regle">Mettre en pause dans les fenêtres<input type="checkbox" data-c="pause" ${o.pauseAuto ? "checked" : ""}></label></div>
+    <div class="col def"><h3>Écran</h3><div class="rang"><button data-a="plein-ecran">${document.fullscreenElement ? "Quitter le plein écran" : "Plein écran"}</button></div><p>Dans une fenêtre, Ctrl et W pressés ensemble ferment l'onglet : c'est le navigateur qui décide, pas le jeu. Il te demandera confirmation, et la partie est sauvegardée avant de fermer.</p><p>En plein écran, les navigateurs qui le permettent, comme Chrome, laissent toutes les touches au jeu. Garde alors Échap enfoncé deux secondes pour en sortir.</p></div>`;
+      if (this.mtab === "touches") {
+        const key2 = (id, i) => {
+          const w3 = this.bind?.id === id && this.bind.i === i, k = codeName(bindOf(id)[i]);
+          return `<button class="touche ${w3 ? "attente" : ""} ${k ? "" : "sans"}" data-a="lier" data-id="${id}" data-i="${i}" aria-label="${esc(this.actLabel(id))}, touche ${i + 1} : ${esc(k || "aucune")}">${w3 ? "Appuie..." : esc(k || (i ? "+" : "Aucune"))}</button>`;
+        };
+        return `${tabs}<div class="col def touches-c"><div class="rang"><p>Clique sur une touche, puis presse la nouvelle : clavier, bouton de souris (sur la case elle-même pour le clic gauche) ou molette. Échap annule, Suppr efface. Une touche déjà prise est échangée.</p><button data-a="touches-origine">Touches d'origine</button></div><div class="groupes">${GROUPS.map((g2) => `<section><h3>${g2.name}</h3><ul>${g2.actions.map((a) => {
+          const b2 = bindOf(a.id);
+          return `<li class="${b2[0] || b2[1] ? "" : "orphelin"}"><span>${esc(a.label)}</span>${key2(a.id, 0)}${key2(a.id, 1)}</li>`;
+        }).join("")}</ul></section>`).join("")}</div></div>`;
+      }
+      return `${tabs}<div class="col def"><div class="empile"><button class="fort" data-a="fermer">Reprendre</button><button data-a="sauver">Sauvegarder</button><button data-a="exporter">Télécharger la sauvegarde</button><button data-a="quitter">Revenir au titre</button></div><p class="sous">La partie se sauvegarde seule chaque minute dans ce navigateur. Télécharge le fichier pour la garder ailleurs : il se recharge depuis l'écran de titre.</p></div>
+    <div class="col def"><h3>Bon à savoir</h3><ul class="astuces">${this.app.game.content.tips.map((t2) => `<li>${esc(t2)}</li>`).join("")}</ul></div>`;
+    }
+    /** Plein écran demandé par le jeu : seul cas où un navigateur peut lui laisser Ctrl+W et Échap (Keyboard Lock API). */
+    fullscreen() {
+      const kb = navigator.keyboard;
+      if (document.fullscreenElement) {
+        kb?.unlock?.();
+        document.exitFullscreen().then(() => this.render());
+        return;
+      }
+      const no = () => this.app.toast("Le plein écran est refusé ici.", "mauvais");
+      if (!document.documentElement.requestFullscreen) return no();
+      document.documentElement.requestFullscreen().then(() => {
+        kb?.lock?.().catch(() => {
+        });
+        this.render();
+      }, no);
     }
     change(c, t2) {
       const a = this.app, o = a.options;
@@ -17240,53 +17515,67 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       this.select(k, i);
     }
     action(a, d) {
-      const A3 = this.app, g2 = A3.game, i = this.sel ? +this.sel.i : -1, id = d.id ?? "";
-      A3.audio.play("click");
+      const A4 = this.app, g2 = A4.game, i = this.sel ? +this.sel.i : -1, id = d.id ?? "";
+      A4.audio.play("click");
       switch (a) {
         case "fermer":
-          A3.open(null);
+          A4.open(null);
           return;
         case "equiper":
-          if (A3.act(g2.equipItem(i))) this.sel = null;
+          if (A4.act(g2.equipItem(i))) this.sel = null;
           break;
         case "equiper2":
-          if (A3.act(g2.equipItem(i, 2))) this.sel = null;
+          if (A4.act(g2.equipItem(i, 2))) this.sel = null;
           break;
         case "changer-main":
-          A3.act(g2.swapHands());
+          A4.act(g2.swapHands());
           this.sel = null;
           break;
         case "utiliser":
-          A3.act(g2.useItem(i));
+          A4.act(g2.useItem(i));
           if (!g2.state.player.inv[i]) this.sel = null;
           break;
         case "reparer":
-          A3.act(g2.repairItem(i));
+          A4.act(g2.repairItem(i));
           break;
         case "diviser":
-          A3.act(g2.splitItem(i));
+          A4.act(g2.splitItem(i));
           break;
         case "jeter":
-          A3.act(g2.dropItem(i));
+          A4.act(g2.dropItem(i));
           this.sel = null;
           break;
         case "desequiper":
-          if (A3.act(g2.unequip(this.sel.i))) this.sel = null;
+          if (A4.act(g2.unequip(this.sel.i))) this.sel = null;
           break;
         case "trier":
           g2.sortInv();
           this.sel = null;
           break;
-        case "hot": {
-          const s = g2.state.player.inv[i];
-          if (s) g2.setHotbar(+d.i, g2.state.player.hotbar[+d.i] === s.id ? null : s.id);
+        case "placer": {
+          const k = d.k, b2 = g2.state.player.bar[+d.i];
+          A4.act(g2.setBar(+d.i, b2?.k === k && b2.id === id ? null : { k, id }));
           break;
         }
+        case "mtab":
+          this.mtab = id;
+          break;
+        case "lier":
+          this.bind = { id, i: +d.i };
+          break;
+        case "touches-origine":
+          resetBinds();
+          A4.saveOptions();
+          A4.toast("Touches d'origine remises.", "bon");
+          break;
+        case "plein-ecran":
+          this.fullscreen();
+          return;
         case "tout-prendre":
-          A3.act(g2.transferAll(this.id, "versSac"));
+          A4.act(g2.transferAll(this.id, "versSac"));
           break;
         case "tout-deposer":
-          A3.act(g2.transferAll(this.id, "versCoffre"));
+          A4.act(g2.transferAll(this.id, "versCoffre"));
           break;
         case "tout-ranger":
           g2.state.player.inv.forEach((s, k) => {
@@ -17294,19 +17583,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           });
           break;
         case "attr":
-          A3.act(g2.spendAttr(d.k));
+          A4.act(g2.spendAttr(d.k));
           break;
         case "don":
           this.skill = id;
           break;
         case "apprendre":
-          A3.act(g2.learnSkill(this.skill));
-          break;
-        case "placer":
-          g2.setSkillbar(+d.i, g2.state.player.skillbar[+d.i] === this.skill ? null : this.skill);
+          A4.act(g2.learnSkill(this.skill));
           break;
         case "apprendre-arme":
-          if (A3.act(g2.learnArm(this.pick))) {
+          if (A4.act(g2.learnArm(this.pick))) {
             this.tree = this.pick;
             this.skill = "";
           }
@@ -17317,28 +17603,28 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           this.skill = "";
           break;
         case "choisir":
-          A3.open("choix");
+          A4.open("choix");
           return;
         case "viser":
           this.pick = id;
           break;
         case "confirmer": {
           const arme2 = g2.pendingChoice() === "arme", r = arme2 ? g2.chooseWeapon(this.pick) : g2.chooseSpec(this.pick);
-          if (A3.act(r)) {
-            A3.save(false);
+          if (A4.act(r)) {
+            A4.save(false);
             this.tree = this.pick;
             this.skill = "";
-            A3.open("competences");
+            A4.open("competences");
             return;
           }
           break;
         }
         case "maitrise":
           for (let n3 = +d.q; n3 > 0; n3--) if (!g2.raiseMastery(this.tree).ok) break;
-          A3.audio.play("levelup");
+          A4.audio.play("levelup");
           break;
         case "aura":
-          A3.act(g2.toggleAura(id));
+          A4.act(g2.toggleAura(id));
           break;
         case "station":
           this.station = id;
@@ -17358,20 +17644,20 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           this.qty = +d.max;
           break;
         case "fabriquer":
-          A3.act(g2.craft(id, this.qty, this.grade));
+          A4.act(g2.craft(id, this.qty, this.grade));
           break;
         case "facture":
           this.grade = +d.i;
           this.qty = 1;
           break;
         case "rangement":
-          A3.open("coffre", +id);
+          A4.open("coffre", +id);
           return;
         case "chantier":
-          A3.act(g2.contribute(+id));
+          A4.act(g2.contribute(+id));
           break;
         case "retirer-plan":
-          A3.act(g2.removePlan(+id));
+          A4.act(g2.removePlan(+id));
           break;
         case "annuler":
           g2.cancelCraft(+d.i);
@@ -17385,10 +17671,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           this.bsel = id;
           break;
         case "poser":
-          A3.startPlacing(id);
+          A4.startPlacing(id);
           return;
         case "outil":
-          A3.startTool(id);
+          A4.startTool(id);
           return;
         case "quete":
           this.qsel = id;
@@ -17413,62 +17699,62 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           this.topic = +d.i;
           break;
         case "auberge":
-          if (A3.act(g2.sleepInn(this.id))) {
-            A3.save(false);
-            A3.open(null);
+          if (A4.act(g2.sleepInn(this.id))) {
+            A4.save(false);
+            A4.open(null);
             return;
           }
           break;
         case "recruter":
-          A3.act(g2.recruit(this.id));
+          A4.act(g2.recruit(this.id));
           break;
         case "oublier":
-          A3.act(g2.respec(this.id));
+          A4.act(g2.respec(this.id));
           break;
         case "accepter":
-          A3.act(g2.acceptQuest(this.id, id));
+          A4.act(g2.acceptQuest(this.id, id));
           break;
         case "rendre": {
           const r = g2.turnIn(this.id, id, d.choix);
-          if (A3.act(r) && g2.pendingChoice() === "arme") {
-            A3.open("choix");
+          if (A4.act(r) && g2.pendingChoice() === "arme") {
+            A4.open("choix");
             return;
           }
           break;
         }
         case "former":
-          A3.act(g2.train(this.id, id));
+          A4.act(g2.train(this.id, id));
           break;
         case "partir":
-          if (A3.act(g2.travel(this.id, id))) {
-            A3.open(null);
+          if (A4.act(g2.travel(this.id, id))) {
+            A4.open(null);
             return;
           }
           break;
         case "acheter":
-          A3.act(g2.buy(this.id, i, +d.q));
+          A4.act(g2.buy(this.id, i, +d.q));
           if (!this.stackAt("shop", i)) this.sel = null;
           break;
         case "vendre":
-          A3.act(g2.sell(this.id, i, +d.q));
+          A4.act(g2.sell(this.id, i, +d.q));
           if (!this.stackAt("inv", i)) this.sel = null;
           break;
         case "rang":
-          A3.act(g2.rankUp());
+          A4.act(g2.rankUp());
           break;
         case "renvoyer":
-          A3.act(g2.dismissVillager(+id));
+          A4.act(g2.dismissVillager(+id));
           break;
         case "sauver":
-          A3.save(true);
+          A4.save(true);
           break;
         case "quitter":
-          A3.save(false);
-          A3.quit();
+          A4.save(false);
+          A4.quit();
           return;
         case "exporter": {
           const P4 = g2.state.player;
-          download(`segnou-${plat(P4.name).replace(/[^a-z0-9]+/g, "-") || "partie"}-niveau-${P4.level}-jour-${g2.day()}.json`, g2.save()).then((r) => A3.toast(r === "fait" ? "Fichier de sauvegarde créé." : r === "refus" ? "Téléchargement annulé." : "Le téléchargement est bloqué ici. Ta partie reste sauvegardée dans ce navigateur.", r === "fait" ? "bon" : r === "refus" ? "info" : "mauvais"));
+          download(`segnou-${plat(P4.name).replace(/[^a-z0-9]+/g, "-") || "partie"}-niveau-${P4.level}-jour-${g2.day()}.json`, g2.save()).then((r) => A4.toast(r === "fait" ? "Fichier de sauvegarde créé." : r === "refus" ? "Téléchargement annulé." : "Le téléchargement est bloqué ici. Ta partie reste sauvegardée dans ce navigateur.", r === "fait" ? "bon" : r === "refus" ? "info" : "mauvais"));
           return;
         }
       }
@@ -17697,6 +17983,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var renderer = createRenderer(cv);
   var audio = createAudio();
   var options = { musique: 0.5, effets: 0.7, pauseAuto: true, zoom: 44, ...readOptions() };
+  loadBinds(options.touches);
   audio.setVolume("musique", options.musique);
   audio.setVolume("effets", options.effets);
   var touch = matchMedia("(pointer:coarse)").matches;
@@ -17715,8 +18002,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var autosave = 0;
   var acc = 0;
   var hudT = 0;
-  var keys = /* @__PURE__ */ new Set();
-  var mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false, down2: false };
+  var held2 = /* @__PURE__ */ new Map();
+  var mouse = {
+    x: innerWidth / 2,
+    y: innerHeight / 2,
+    down: false
+    /* pose d'une construction */
+  };
   var stick = { x: 0, y: 0 };
   var tbtn = { attack: false, block: false };
   var dodge = false;
@@ -17739,8 +18031,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       hideTip();
       panels.open(p, id, station2);
       document.body.classList.toggle("panneau-ouvert", !!p);
-      keys.clear();
-      mouse.down = mouse.down2 = false;
+      held2.clear();
+      mouse.down = false;
       syncPause();
       if (!p) cv.focus();
     },
@@ -17781,6 +18073,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return start2(() => loadGame(CONTENT, t2));
     },
     saveOptions() {
+      options.touches = savedBinds();
       store.set(OPT, JSON.stringify(options));
     }
   };
@@ -17790,6 +18083,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return s.map.npcs.some((n3) => n3.def === "mahaut" && Math.hypot(n3.x - s.player.x, n3.y - s.player.y) < 6);
   };
   function toast(msg, tone = "info") {
+    msg = withKeys(msg);
     const box2 = $("#messages"), last = box2.lastElementChild;
     if (last && last.dataset.m === msg) {
       const n3 = +(last.dataset.n ?? 1) + 1;
@@ -17961,6 +18255,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       panels?.open(null);
       stopMode();
       dead = true;
+      held2.clear();
       const g2 = game;
       setTimeout(() => {
         if (g2 !== game) return;
@@ -17980,56 +18275,64 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       });
     }
   }
-  var PK = { KeyI: "inventaire", Tab: "inventaire", KeyP: "perso", KeyK: "competences", KeyB: "construction", KeyO: "artisanat", KeyJ: "quetes", KeyM: "carte", KeyL: "domaine" };
-  var codeOf = (e) => /^[a-z]$/i.test(e.key) && !/^[wasd]$/i.test(e.key) && !/^Key[WASD]$/.test(e.code) ? "Key" + e.key.toUpperCase() : e.code;
+  var NAV = ["Tab", "Space", "Enter"];
+  var ctrl = false;
   addEventListener("keydown", (e) => {
+    ctrl = e.ctrlKey;
     if (!game || e.target.matches?.("input:not([type=range]):not([type=checkbox]),textarea,select") || e.metaKey) {
       if (e.code === "Escape" && panels?.cur) app.open(null);
       return;
     }
     if (dead || story2) return;
-    const c = codeOf(e);
-    if (!(panels.cur && e.target.matches?.("input")) && ["Space", "Tab", "AltLeft", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(c) || e.ctrlKey) {
-      if (!(panels.cur && c === "Tab") && !(panels.cur && c === "Space")) e.preventDefault();
-    }
+    const cur = panels.cur, a = actionOf(tokensOf(e)), field = !!cur && !!e.target.matches?.("input");
+    if ((a && !field || e.ctrlKey) && !(cur && NAV.includes(e.code))) e.preventDefault();
     if (e.repeat) return;
-    if (c === "Escape") {
-      if (panels.cur) app.open(null);
+    if (e.code === "Escape" && (cur || placing || tool2 || pause)) {
+      if (cur) app.open(null);
       else if (placing || tool2) stopMode();
-      else if (pause) togglePause();
-      else app.open("menu");
+      else togglePause();
       return;
     }
-    if (PK[c] && !(c === "Tab" && panels.cur)) {
-      app.open(panels.cur === PK[c] ? null : PK[c]);
+    if (!a) return;
+    if (cur) {
+      if (NAV.includes(e.code)) return;
+      if (PANELS.has(a)) run(a);
+      else if (a === "interagir") app.open(null);
       return;
     }
-    if (panels.cur) {
-      if (c === "KeyE") app.open(null);
-      return;
-    }
-    keys.add(c);
-    if (c === "Space") togglePause();
-    if (c === "KeyE") interact();
-    const s = SKILL_KEYS.indexOf(e.code), n3 = ITEM_KEYS.indexOf(e.code);
-    if (s >= 0 || n3 >= 0) e.preventDefault();
-    if (s >= 0) cast2(s);
-    if (n3 >= 0) hot(n3);
-    if (c === "AltLeft" || c === "KeyV") dodge = true;
-    if (c === "KeyY") app.act(game.usePower());
-    if (c === "KeyT") {
-      if (game.state.paused) return;
-      app.act(game.wait(1));
-    }
+    held2.set(e.code, a);
+    run(a);
   });
   addEventListener("keyup", (e) => {
-    keys.delete(codeOf(e));
-    keys.delete(e.code);
+    ctrl = e.ctrlKey;
+    held2.delete(e.code);
   });
   addEventListener("blur", () => {
-    keys.clear();
-    mouse.down = mouse.down2 = false;
+    ctrl = false;
+    held2.clear();
+    mouse.down = false;
   });
+  addEventListener("beforeunload", (e) => {
+    if (ctrl && game) e.preventDefault();
+  });
+  function run(a) {
+    const g2 = game;
+    if (!g2) return;
+    const n3 = slotOfAction(a);
+    if (PANELS.has(a)) app.open(panels.cur === a ? null : a);
+    else if (n3) slot(n3);
+    else if (a === "main2") {
+      if (combo()) slot(0);
+    } else if (a === "roulade") dodge = true;
+    else if (a === "pause") togglePause();
+    else if (a === "interagir") interact();
+    else if (a === "pouvoir") app.act(g2.usePower());
+    else if (a === "attendre") {
+      if (!g2.state.paused) app.act(g2.wait(1));
+    } else if (a === "zoomPlus") zoomBy(1.09);
+    else if (a === "zoomMoins") zoomBy(0.92);
+  }
+  var combo = () => !!game && game.twoHanded() && !!game.state.player.bar[0];
   function togglePause() {
     if (!game) return;
     pause = !pause;
@@ -18038,39 +18341,22 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const g2 = game;
       for (const o of orders) {
         g2.update(1e-3, { ...input(), aimX: o.x, aimY: o.y, attack: false });
-        app.act(o.hot ? g2.useHotbar(o.slot) : g2.castSkill(o.slot));
+        app.act(g2.useBar(o.slot));
       }
       orders = [];
     }
   }
-  function cast2(slot) {
+  function slot(i) {
     if (!game) return;
-    if (!game.state.player.skillbar[slot]) return toast("Aucune compétence à cet emplacement. Ouvre l'arbre avec K.");
-    if (pause) {
-      const a = aim();
-      orders = orders.filter((o) => o.hot || o.slot !== slot);
-      orders.push({ slot, ...a });
+    const b2 = game.state.player.bar[i];
+    if (!b2) return toast("Case vide : glisse ici un objet du sac ou une compétence.");
+    if (!pause) {
+      app.act(game.useBar(i));
       return;
     }
-    const r = game.castSkill(slot);
-    if (!r.ok) {
-      audio.play("error");
-      toast(r.msg, "mauvais");
-    }
-  }
-  function hot(i) {
-    if (game) {
-      if (pause) {
-        if (game.state.player.hotbar[i]) {
-          const n3 = orders.length;
-          orders = orders.filter((o) => !(o.hot && o.slot === i));
-          if (orders.length === n3) orders.push({ slot: i, ...aim(), hot: true });
-        }
-        return;
-      }
-      const r = game.useHotbar(i);
-      if (!r.ok && game.state.player.hotbar[i]) app.act(r);
-    }
+    const n3 = orders.length;
+    orders = orders.filter((o) => o.slot !== i);
+    if (b2.k === "don" || orders.length === n3) orders.push({ slot: i, ...aim() });
   }
   function interact() {
     if (!game || pause) return;
@@ -18096,15 +18382,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return renderer.screenToWorld(mouse.x, mouse.y);
   }
   function input() {
-    const k = (...a2) => a2.some((x) => keys.has(x)) ? 1 : 0, a = aim();
-    let mx = k("KeyD", "ArrowRight") - k("KeyA", "ArrowLeft") + stick.x, my = k("KeyS", "ArrowDown") - k("KeyW", "ArrowUp") + stick.y;
+    const on = [...held2.values()], k = (a2) => on.includes(a2) ? 1 : 0, a = aim();
+    let mx = k("droite") - k("gauche") + stick.x, my = k("bas") - k("haut") + stick.y;
     const m = Math.hypot(mx, my);
     if (m > 1) {
       mx /= m;
       my /= m;
     }
-    const busy = !!panels?.cur;
-    return { mx: busy ? 0 : mx, my: busy ? 0 : my, aimX: a.x, aimY: a.y, attack: !busy && !placing && !tool2 && (mouse.down || tbtn.attack), attack2: !busy && !placing && !tool2 && (mouse.down2 || tbtn.block), sprint: !!k("ShiftLeft", "ShiftRight") || m > 0.97 && touch, block: !!k("KeyF"), dodge };
+    const busy = !!panels?.cur, free2 = !busy && !placing && !tool2;
+    return { mx: busy ? 0 : mx, my: busy ? 0 : my, aimX: a.x, aimY: a.y, attack: free2 && (!!k("main1") || tbtn.attack), attack2: free2 && !combo() && (!!k("main2") || tbtn.block), sprint: !!k("courir") || m > 0.97 && touch, block: !!k("garde"), dodge };
   }
   function ghostTile() {
     const d = CONTENT.builds[placing], w3 = renderer.screenToWorld(mouse.x, mouse.y);
@@ -18132,6 +18418,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     else if (S3[0]) app.act(tool2 === "demolir" ? game.demolish(S3[0].sid) : game.repairStruct(S3[0].sid));
     else toast("Rien à cet endroit.");
   }
+  var swallow = false;
   cv.addEventListener("pointerdown", (e) => {
     audio.unlock();
     mouse.x = e.clientX;
@@ -18144,35 +18431,38 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return;
     }
     cv.focus();
-    if (e.button === 2) {
-      if (placing || tool2) stopMode();
-      else mouse.down2 = true;
+    if (placing || tool2) {
       swallow = true;
-      return;
-    }
-    if (e.button) return;
-    if (placing) {
-      lastPlace = "";
-      mouse.down = true;
-      tryPlace(true);
-    } else if (tool2) useTool();
-    else if (touch) {
+      if (e.button === 2) stopMode();
+      else if (!e.button) {
+        if (placing) {
+          lastPlace = "";
+          mouse.down = true;
+          tryPlace(true);
+        } else useTool();
+      }
+    } else if (touch) {
+      swallow = true;
       if (target2) interact();
-    } else mouse.down = true;
+    }
   });
-  var swallow = false;
   cv.addEventListener("mousedown", (e) => {
+    if (e.button) e.preventDefault();
     if (swallow) {
       swallow = false;
       return;
     }
     if (touch || !game || dead || story2 || panels.cur || placing || tool2) return;
-    if (e.button === 0) mouse.down = true;
-    if (e.button === 2) mouse.down2 = true;
+    const c = "Mouse" + e.button, a = actionOf([c]);
+    if (a) {
+      held2.set(c, a);
+      run(a);
+    }
   });
   addEventListener("mouseup", (e) => {
-    if (e.button === 0) mouse.down = false;
-    if (e.button === 2) mouse.down2 = false;
+    if (game && e.button > 2) e.preventDefault();
+    held2.delete("Mouse" + e.button);
+    if (!e.button) mouse.down = false;
   });
   addEventListener("pointermove", (e) => {
     if (touch && e.target !== cv) return;
@@ -18181,7 +18471,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (placing && mouse.down && game) tryPlace(false);
   });
   addEventListener("pointerup", () => {
-    mouse.down = mouse.down2 = false;
+    mouse.down = false;
+    for (const c of [...held2.keys()]) if (c.startsWith("Mouse")) held2.delete(c);
   });
   addEventListener("contextmenu", (e) => {
     if (!game) return;
@@ -18189,10 +18480,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const s = e.target.closest("[data-slot]");
     if (s && panels.cur === "coffre") panels.one(s.dataset.slot, +s.dataset.i);
   });
+  function zoomBy(f) {
+    renderer.zoom = options.zoom = Math.max(24, Math.min(72, renderer.zoom * f));
+    app.saveOptions();
+  }
   cv.addEventListener("wheel", (e) => {
     e.preventDefault();
-    renderer.zoom = options.zoom = Math.max(24, Math.min(72, renderer.zoom * (e.deltaY > 0 ? 0.92 : 1.09)));
-    app.saveOptions();
+    if (!game || dead || story2 || !e.deltaY) return;
+    const a = actionOf([e.deltaY > 0 ? "WheelDown" : "WheelUp"]);
+    if (a && (!panels.cur || PANELS.has(a))) run(a);
   }, { passive: false });
   addEventListener("pointerdown", () => audio.unlock());
   addEventListener("keydown", () => audio.unlock());
@@ -18211,10 +18507,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     tipEl = s;
     let h = "";
     const k = s.dataset.slot, i = s.dataset.i;
-    if (k === "don") {
-      const id = game.state.player.skillbar[+i];
-      if (id) h = skillHtml(game, CONTENT.skills[id]);
-    } else if (k === "objet") {
+    const b2 = k === "bar" ? game.state.player.bar[+i] : null;
+    if (b2?.k === "don") h = skillHtml(game, CONTENT.skills[b2.id]);
+    else if (k === "objet") {
       const q = game.itemPowers().find((q2) => q2.def.id === i), it = q && game.state.player.equip[q.slot];
       if (it) h = itemHtml(game, it, "", false);
     } else {
@@ -18240,7 +18535,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (s && e.button === 0) drag = { k: s.dataset.slot, i: s.dataset.i, x: e.clientX, y: e.clientY, el: null, src: s.querySelector("img")?.src ?? "" };
   });
   document.addEventListener("pointermove", (e) => {
-    if (!drag || !drag.src || drag.k === "shop" || drag.k === "don" || drag.k === "objet") return;
+    if (!drag || !drag.src || drag.k === "shop" || drag.k === "objet") return;
     if (!drag.el && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 7) {
       drag.el = document.createElement("div");
       drag.el.className = "fantome";
@@ -18262,8 +18557,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const t2 = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-slot]"), k = t2?.dataset.slot, i = t2?.dataset.i ?? "";
       if (d.k === "inv") {
         if (k === "inv") g2.moveItem(+d.i, +i);
-        else if (k === "hot") g2.setHotbar(+i, g2.state.player.inv[+d.i]?.id ?? null);
-        else if (k === "eq") app.act(g2.equipItem(+d.i, i === "bouclier" ? 2 : 1));
+        else if (k === "bar") {
+          const s = g2.state.player.inv[+d.i];
+          if (s) app.act(g2.setBar(+i, { k: "objet", id: s.id }));
+        } else if (k === "eq") app.act(g2.equipItem(+d.i, i === "bouclier" ? 2 : 1));
         else if (k === "box") {
           if (e.shiftKey) panels.askQty("inv", +d.i, (n3) => app.act(g2.transfer(panels.id, "versCoffre", +d.i, n3)));
           else app.act(g2.transfer(panels.id, "versCoffre", +d.i));
@@ -18276,24 +18573,21 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       else if (d.k === "box" && k === "inv") {
         if (e.shiftKey) panels.askQty("box", +d.i, (n3) => app.act(g2.transfer(panels.id, "versSac", +d.i, n3)));
         else app.act(g2.transfer(panels.id, "versSac", +d.i));
-      } else if (d.k === "hot") {
-        const a = g2.state.player.hotbar[+d.i];
-        if (k === "hot") {
-          const b2 = g2.state.player.hotbar[+i];
-          g2.setHotbar(+i, a);
-          g2.setHotbar(+d.i, b2);
-        } else if (!t2) g2.setHotbar(+d.i, null);
+      } else if (d.k === "arbre" && k === "bar") app.act(g2.setBar(+i, { k: "don", id: d.i }));
+      else if (d.k === "bar") {
+        const B2 = g2.state.player.bar, a = B2[+d.i];
+        if (k === "bar" && i !== d.i) {
+          const b2 = B2[+i];
+          if (app.act(g2.setBar(+i, a)) && !(b2?.k === "objet" && d.i === "0")) g2.setBar(+d.i, b2);
+        } else if (!t2) g2.setBar(+d.i, null);
       }
       panels?.invalidate();
       return;
     }
     const key2 = d.k + d.i, now = performance.now();
-    if (d.k === "hot") {
-      if (!panels.cur) hot(+d.i);
-      return;
-    }
-    if (d.k === "don") {
-      if (!panels.cur) cast2(+d.i);
+    if (d.k === "arbre") return;
+    if (d.k === "bar") {
+      if (!panels.cur) slot(+d.i);
       return;
     }
     if (d.k === "objet") {
@@ -18351,7 +18645,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     document.querySelectorAll("#tactile [data-t]").forEach((b2) => {
       const t2 = b2.dataset.t;
       b2.addEventListener("pointerdown", () => {
-        if (t2 === "attack" || t2 === "block") tbtn[t2] = true;
+        if (t2 === "block" && combo()) slot(0);
+        else if (t2 === "attack" || t2 === "block") tbtn[t2] = true;
         if (t2 === "dodge") dodge = true;
         if (t2 === "inter") interact();
         if (t2 === "pause") togglePause();
@@ -18414,6 +18709,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (hudT <= 0) {
       hudT = 0.1;
       hud.update(0.1, mode());
+      renderer.interactKey = keyName("interagir", true);
     }
     panels.update(dt);
     if (!g2.state.paused) {
@@ -18427,8 +18723,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var areaOf = -1;
   var areaT = 0;
   function station(dt) {
-    const g2 = game, w3 = renderer.screenToWorld(mouse.x, mouse.y), free = !touch && !panels.cur && !dead && !placing && !tool2 && g2.state.map === g2.state.world && document.elementFromPoint(mouse.x, mouse.y) === cv;
-    const s = free ? g2.state.map.structs.find((s2) => {
+    const g2 = game, w3 = renderer.screenToWorld(mouse.x, mouse.y), free2 = !touch && !panels.cur && !dead && !placing && !tool2 && g2.state.map === g2.state.world && document.elementFromPoint(mouse.x, mouse.y) === cv;
+    const s = free2 ? g2.state.map.structs.find((s2) => {
       const d = CONTENT.builds[s2.def];
       return d.station && w3.x >= s2.x && w3.y >= s2.y - 0.4 && w3.x < s2.x + d.w && w3.y < s2.y + d.h;
     }) : void 0;
@@ -18485,7 +18781,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   function mode() {
     if (placing) return `<b>${esc(CONTENT.builds[placing].name)}</b> ${touch ? "Touche la carte pour poser" : "Clic pour poser, glisser pour répéter, clic droit pour arrêter"} <button data-stop>Terminer</button>`;
     if (tool2) return `<b>${tool2 === "demolir" ? "Démolir" : "Réparer"}</b> Clique sur une construction <button data-stop>Terminer</button>`;
-    if (pause) return `<b>Pause</b> ${orders.length ? "À la reprise : " + orders.map((o) => esc((o.hot ? CONTENT.items[game.state.player.hotbar[o.slot]] : CONTENT.skills[game.state.player.skillbar[o.slot]])?.name ?? "")).join(", ") : "Vise, puis choisis une compétence ou une case de la barre rapide : elle partira à la reprise (Espace)"}`;
+    if (pause) return `<b>Pause</b> ${orders.length ? "À la reprise : " + orders.map((o) => {
+      const b2 = game.state.player.bar[o.slot];
+      return esc((b2?.k === "objet" ? CONTENT.items[b2.id] : b2 && CONTENT.skills[b2.id])?.name ?? "");
+    }).join(", ") : `Vise, puis choisis une case de la barre : elle partira à la reprise (${esc(keyName("pause"))})`}`;
     if (game.state.raidActive) return "<b>Raid en cours</b> Défends ton domaine";
     return "";
   }
