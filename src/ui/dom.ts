@@ -34,8 +34,13 @@ export function iconUrl(ic: IconSpec): string {
 export const img = (ic: IconSpec, cls = '') => `<img class="ic ${cls}" alt="" draggable="false" src="${iconUrl(ic)}">`;
 /** Texte d'un fichier choisi par le joueur ; vide s'il est illisible. */
 export const readFile = (f: File): Promise<string> => f.text().then(t => t.trim(), () => '');
-/** Enregistre un texte dans un fichier du dossier de téléchargement. */
-export function download(name: string, text: string) { const u = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); }
+/** Enregistre un texte dans un fichier. Sur la page Claude, le téléchargement passe par la fenêtre de confirmation de la plateforme ; ailleurs, par le navigateur. */
+type Saver = { save(r: { filename: string; data: string }): Promise<unknown> };
+let saver: Saver | null = null; const host = (window as unknown as { claude?: { use?(n: string): Promise<Saver | null> } }).claude; host?.use?.('downloads').then(s => { saver = s; }).catch(() => { /* indisponible : repli du navigateur */ });
+export async function download(name: string, text: string): Promise<'fait' | 'refus' | 'echec'> {
+  if (saver) try { await saver.save({ filename: name, data: text }); return 'fait'; } catch (e) { return (e as { code?: string })?.code === 'declined' ? 'refus' : 'echec'; }
+  const u = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); return 'fait';
+}
 export const n0 = (v: number) => Math.round(v).toLocaleString('fr-FR');
 export const n1 = (v: number) => (Math.round(v * 10) / 10).toLocaleString('fr-FR');
 

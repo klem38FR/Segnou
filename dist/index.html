@@ -16172,7 +16172,19 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
   var img = (ic, cls = "") => `<img class="ic ${cls}" alt="" draggable="false" src="${iconUrl(ic)}">`;
   var readFile = (f) => f.text().then((t2) => t2.trim(), () => "");
-  function download(name, text) {
+  var saver = null;
+  var host = window.claude;
+  host?.use?.("downloads").then((s) => {
+    saver = s;
+  }).catch(() => {
+  });
+  async function download(name, text) {
+    if (saver) try {
+      await saver.save({ filename: name, data: text });
+      return "fait";
+    } catch (e) {
+      return e?.code === "declined" ? "refus" : "echec";
+    }
     const u2 = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = document.createElement("a");
     a.href = u2;
     a.download = name;
@@ -16180,6 +16192,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(u2), 1e4);
+    return "fait";
   }
   var n0 = (v) => Math.round(v).toLocaleString("fr-FR");
   var n1 = (v) => (Math.round(v * 10) / 10).toLocaleString("fr-FR");
@@ -17285,8 +17298,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           return;
         case "exporter": {
           const P4 = g2.state.player;
-          download(`segnou-${plat(P4.name).replace(/[^a-z0-9]+/g, "-") || "partie"}-niveau-${P4.level}-jour-${g2.day()}.json`, g2.save());
-          A3.toast("Fichier de sauvegarde créé, dans tes téléchargements.", "bon");
+          download(`segnou-${plat(P4.name).replace(/[^a-z0-9]+/g, "-") || "partie"}-niveau-${P4.level}-jour-${g2.day()}.json`, g2.save()).then((r) => A3.toast(r === "fait" ? "Fichier de sauvegarde créé." : r === "refus" ? "Téléchargement annulé." : "Le téléchargement est bloqué ici. Ta partie reste sauvegardée dans ce navigateur.", r === "fait" ? "bon" : r === "refus" ? "info" : "mauvais"));
           return;
         }
       }

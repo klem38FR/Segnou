@@ -238,7 +238,7 @@ export class Panels {
       case 'acheter': A.act(g.buy(this.id, i, +d.q!)); if (!this.stackAt('shop', i)) this.sel = null; break; case 'vendre': A.act(g.sell(this.id, i, +d.q!)); if (!this.stackAt('inv', i)) this.sel = null; break;
       case 'rang': A.act(g.rankUp()); break; case 'renvoyer': A.act(g.dismissVillager(+id)); break;
       case 'sauver': A.save(true); break; case 'quitter': A.save(false); A.quit(); return;
-      case 'exporter': { const P = g.state.player; download(`segnou-${plat(P.name).replace(/[^a-z0-9]+/g, '-') || 'partie'}-niveau-${P.level}-jour-${g.day()}.json`, g.save()); A.toast('Fichier de sauvegarde créé, dans tes téléchargements.', 'bon'); return; }
+      case 'exporter': { const P = g.state.player; download(`segnou-${plat(P.name).replace(/[^a-z0-9]+/g, '-') || 'partie'}-niveau-${P.level}-jour-${g.day()}.json`, g.save()).then(r => A.toast(r === 'fait' ? 'Fichier de sauvegarde créé.' : r === 'refus' ? 'Téléchargement annulé.' : 'Le téléchargement est bloqué ici. Ta partie reste sauvegardée dans ce navigateur.', r === 'fait' ? 'bon' : r === 'refus' ? 'info' : 'mauvais')); return; }
     }
     this.render();
   }
