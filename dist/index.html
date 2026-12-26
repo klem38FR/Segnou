@@ -29,7 +29,7 @@ kbd{font:700 12px 'Alegreya Sans',sans-serif}.sous{color:var(--gris);font-size:1
 #banniere{position:absolute;left:50%;bottom:138px;transform:translateX(-50%);background:#26201bf0;border:1px solid var(--cadre);border-radius:3px;padding:7px 14px;max-width:92vw;text-align:center}#banniere b{color:var(--ocre);margin-right:6px}#banniere button{min-height:30px;padding:2px 10px;margin-left:8px}
 #messages{position:fixed;left:12px;bottom:128px;display:grid;gap:5px;z-index:9;pointer-events:none;max-width:min(360px,70vw);justify-items:start}#messages p{background:#26201bee;border-radius:3px;padding:5px 12px;transition:opacity .4s;animation:arrive .18s}#messages .bon{background:#3f5226f2}#messages .mauvais{background:#78291cf2}#messages .quete{background:#76551af2;font-weight:700}#messages .part{opacity:0}@keyframes arrive{from{transform:translateX(-14px);opacity:0}}
 @media(min-width:1100px){.panneau-ouvert #messages{bottom:8px;max-width:calc(50vw - 494px);min-width:138px;font-size:14px}.panneau-ouvert #messages p:nth-last-child(n+3){display:none}}
-#infobulle{position:fixed;z-index:20;width:290px;background:#1c1713f7;border:1px solid var(--cadre);border-radius:3px;padding:12px;pointer-events:none;display:grid;gap:5px;font-size:15px;line-height:1.35}#infobulle .compare{border-top:1px solid var(--cadre);padding-top:7px;display:grid;gap:4px}
+#infobulle{position:fixed;z-index:20;width:290px;background:#1c1713f7;border:1px solid var(--cadre);border-radius:3px;padding:12px;pointer-events:none;display:grid;gap:5px;font-size:15px;line-height:1.35}
 .r-magique:is(h3,li){color:var(--magique)}.r-rare:is(h3,li){color:var(--rare)}.r-epique:is(h3,li){color:var(--epique)}.r-unique:is(h3,li){color:var(--unique)}.mods li{color:var(--magique)}.mods.suiv{opacity:.65}.fantome{position:fixed;left:0;top:0;z-index:30;pointer-events:none}.fantome img{width:48px}
 #fondu{position:fixed;inset:0;z-index:4;background:#0c0a09;pointer-events:none}
 /* Fenêtres */
@@ -70,7 +70,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 .degats{font-size:20px;color:#ffd886}.special{color:#ffd9a0}.factures{display:flex;flex-wrap:wrap;gap:4px}.factures .puce{min-height:32px;padding:2px 9px;font-size:15px}.factures small{font-size:13px;opacity:.85}.chantiers{display:grid;gap:7px;margin-bottom:6px}.chantiers li{background:var(--bois2);border-radius:3px;padding:8px 11px;display:grid;gap:4px}.chantiers span{color:var(--gris);font-size:15px}.chantiers button{min-height:32px;padding:2px 11px}
 
 .mods.base li{color:var(--lin)}.sous.tete{margin:.5em 0 0;font-size:.85em}.capacite{border-left:3px solid var(--epique);padding-left:8px;margin:.5em 0}.capacite b{color:var(--epique)}.slot.objet{border-color:var(--epique)}
-#infobulle.large{width:600px;columns:2;column-gap:22px}#infobulle.large>*{break-inside:avoid}#infobulle.large .compare{break-inside:auto}
+#infobulle.large{width:600px;columns:2;column-gap:22px}#infobulle.large>*{break-inside:avoid}
 .decision{display:flex;flex-wrap:wrap;gap:8px}.decision small{display:block;opacity:.85;color:#ffe2b0}
 
 /* Mains, quantités, volumes */
@@ -84,7 +84,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 #barres .hb{flex-wrap:wrap;justify-content:center}.places .puce{display:inline-flex;align-items:center;gap:6px;min-width:36px;padding:4px 8px}.places .ic{width:22px;height:22px}
 .clavier{display:grid;gap:3px}.clavier>div{display:grid;grid-template-columns:repeat(55,minmax(0,1fr))}.clavier .touche{grid-column:span var(--l);position:relative;height:32px;min-height:0;min-width:0;margin-right:3px;padding:0;border:1px solid var(--cadre);border-radius:4px;display:grid;place-items:center;overflow:hidden}.clavier .touche kbd{font-size:15px;pointer-events:none}.clavier .touche .ic{position:absolute;right:1px;bottom:1px;width:21px;height:21px;pointer-events:none}.clavier .touche.pris kbd,.clavier .touche.sel:has(.ic) kbd{position:absolute;left:3px;top:0;font-size:13px;line-height:15px;z-index:1}.clavier .touche.pris kbd{text-shadow:0 0 3px #000,0 0 3px #000}.clavier .touche.sel{background:var(--ocre);border-color:var(--lin);color:#231a0c}.clavier span.touche{cursor:not-allowed}.clavier span.touche kbd{font-size:13px;font-weight:400}.clavier .touche.grise{background:#3a3835;border-color:#4a4743;color:#8f8a83}.clavier .touche.nue{background:none;border:1px dashed #4a4037;color:#8a7d6b}.clavier .touche.capa,.puce.capa{border-color:var(--epique)}.capas .puce.sel,.puce.capa.sel{color:#231a0c}.clavier .touche[data-slot]{touch-action:none}
 .p-inventaire{width:min(1140px,100%)}.p-inventaire .equipement{flex:0 0 200px;padding:16px 8px}.p-inventaire .col.def{flex:1 1 300px}.p-inventaire .detail{flex:1.1 1 330px}@media(min-width:1120px){.p-inventaire{width:min(1300px,100% - 72px)}.p-inventaire .col.def{flex:0 0 522px}.p-inventaire .detail{flex:1 1 390px}}
-.lat{overflow-y:auto}.fiche-l{flex:1 1 0;min-height:110px;display:flex;flex-direction:column;gap:8px}.lire{flex:1 1 0;min-height:0;padding-right:4px;container-type:inline-size}.lire>div{column-gap:20px;column-rule:1px solid #ffffff1c}.lire>div>*{margin-bottom:6px}.lire p,.lire li{line-height:1.3}.lire>div>:is(h3,h3+.sous,:only-child){column-span:all}.lire :is(.suivant,.compare,.capacite,li,p){break-inside:avoid}.lire .suivant{border:0;padding:0}@container (min-width:420px){.lire>div{columns:2}}.fiche-l>header{flex:none;display:flex;flex-wrap:wrap;align-items:start;gap:6px 12px}.fiche-l>header>div:first-child{flex:1 1 170px}.fiche-l>header .sous{line-height:1.25}.agir button{min-height:36px;padding:4px 14px}.racc{flex:none;display:grid;gap:7px;border-top:1px solid var(--cadre);padding-top:9px}.racc .sous{font-size:14px;line-height:1.25}.racc .sous b{color:var(--ocre)}.racc>.rang:first-child{flex-wrap:nowrap;gap:10px}.plier{flex:none;min-height:32px;padding:2px 12px;font-weight:700}.plier::after{content:'';display:inline-block;margin-left:9px;border:5px solid transparent;border-bottom-color:currentColor;transform:translateY(-3px)}.plier[aria-expanded=true]::after{transform:translateY(2px) scaleY(-1)}.capas .puce{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:2px 9px 2px 4px;font-size:15px}.capas .ic{width:22px;height:22px}
+.lat{overflow-y:auto}.fiche-l{flex:1 1 0;min-height:110px;display:flex;flex-direction:column;gap:8px}.lire{flex:1 1 0;min-height:0;padding-right:4px;container-type:inline-size}.lire>div{column-gap:20px;column-rule:1px solid #ffffff1c}.lire>div>*{margin-bottom:6px}.lire p,.lire li{line-height:1.3}.lire>div>:is(h3,h3+.sous,:only-child){column-span:all}.lire :is(.suivant,.capacite,li,p){break-inside:avoid}.lire .suivant{border:0;padding:0}@container (min-width:420px){.lire>div{columns:2}}.fiche-l>header{flex:none;display:flex;flex-wrap:wrap;align-items:start;gap:6px 12px}.fiche-l>header>div:first-child{flex:1 1 170px}.fiche-l>header .sous{line-height:1.25}.agir button{min-height:36px;padding:4px 14px}.racc{flex:none;display:grid;gap:7px;border-top:1px solid var(--cadre);padding-top:9px}.racc .sous{font-size:14px;line-height:1.25}.racc .sous b{color:var(--ocre)}.racc>.rang:first-child{flex-wrap:nowrap;gap:10px}.plier{flex:none;min-height:32px;padding:2px 12px;font-weight:700}.plier::after{content:'';display:inline-block;margin-left:9px;border:5px solid transparent;border-bottom-color:currentColor;transform:translateY(-3px)}.plier[aria-expanded=true]::after{transform:translateY(2px) scaleY(-1)}.capas .puce{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:2px 9px 2px 4px;font-size:15px}.capas .ic{width:22px;height:22px}
 .espace{border:1px solid var(--cadre);border-radius:4px;padding:8px;background:#0000001f}.espace h3{display:flex;align-items:center;gap:7px;margin-bottom:7px;font-size:16px}.espace h3 .ic{width:24px;height:24px}.espace h3 span{margin-left:auto;color:var(--gris);font-size:15px}.espace.sac{background:#4a351f66;border-color:#a37b45}.espace.sans{border-style:dashed;background:none}.espace h3 button{min-height:30px;padding:2px 10px;font-size:15px;font-weight:400}@media(max-width:640px){.grille.etal{grid-template-columns:repeat(5,minmax(0,var(--c)))}}@media(max-width:1119px){.grille:not(.eq){gap:3px}.grille:not(.eq) .slot{padding:1px}.grille:not(.eq) .slot>b{font-size:13px}.espace{padding:6px}}
 @media(max-height:760px){.racc{gap:4px;padding-top:6px}.clavier .touche{height:28px}.clavier{gap:2px}.clavier .touche .ic{width:18px;height:18px}.fiche-l{min-height:90px}}@media(max-width:640px){.fiche-l,.lire{overflow:visible;flex:none}.barre-m{flex-wrap:wrap}.barre-m p{flex:1 0 100%}.racc{margin-top:12px}.clavier .touche{height:36px}}
 .slot kbd{white-space:nowrap}
@@ -97,6 +97,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 /* Outils portés */
 .grille.outils{grid-template-columns:repeat(4,42px);gap:4px}.outils .slot{width:42px;height:42px}.ic.ombre{filter:grayscale(1);opacity:.22}.slot.en-main{border-color:var(--pre)}.equipement{gap:8px}.equipement h3{font-size:15px}.equipement .sous{font-size:13px;text-align:center;line-height:1.2}
 .slot.main.outil{border-color:var(--pre)}.slot .suite{left:auto;right:2px;top:auto;bottom:4px;color:var(--ocre)}.tb .large{grid-column:1/3}
+.poids{position:relative;display:inline-flex;align-items:center;gap:4px;padding:2px 2px 4px;font-size:14px;color:#e9c9b4;white-space:nowrap;border-bottom:2px solid #0004}.poids .ic{width:18px;height:18px}.poids>i{position:absolute;left:0;bottom:-2px;height:2px;background:#e9c9b4}.poids.trop,.poids.trop b{color:#ffb09a}.poids.trop>i{background:#ff7a5c}.espace h3 small{font-size:14px;font-weight:400;color:var(--gris)}
+/* Comparatif : ciblé, écarts, équipé */
+.duel{column-span:all;display:grid;gap:7px;font-size:15px;line-height:1.25}.duel .tetes,.duel li,.duel .contre{display:grid;grid-template-columns:minmax(0,1.15fr) calc(var(--e)*50px) repeat(var(--n),minmax(0,1fr));column-gap:12px}.duel .dem{display:flex;flex-wrap:wrap;gap:0 10px}.duel .textes>div:first-child{grid-column:span 2}.duel.serre{gap:4px;font-size:14px}.serre li:not(:has(.mieux,.pire)){display:none}.duel.serre .capacite{font-size:0}.serre .capacite :is(b,.sous){font-size:14px;margin-right:5px}.serre .capacite br~.sous{display:none}.serre::after{content:'Lignes identiques et détail des capacités masqués, faute de place.';color:var(--gris);font-size:13px}.duel .tetes>div{display:grid;gap:2px;align-content:start}.duel h3{font-size:17px;line-height:1.15}.duel .sous{font-size:14px}.duel .etiq{font-size:13px;font-weight:700;color:var(--ocre)}.duel ul{border-block:1px solid var(--cadre);padding:3px 0}.duel li{align-items:center;padding:2px 0}.duel li:nth-child(even){background:#ffffff0a}.duel .degats{font-size:17px}.duel .sans{color:var(--gris);opacity:.75}.ecarts{display:flex}.ecarts b{flex:1;text-align:right;white-space:nowrap;font-size:14px}.contre b{color:var(--gris);font-size:12px}.mieux{color:#9fd06a}.pire{color:#f08a72}.pareil{color:var(--gris);font-weight:400}.duel .capacite{margin:2px 0;font-size:14px}.detail .duel{font-size:14px}
+@media(max-width:640px){.duel{font-size:13px}.duel .tetes,.duel li,.duel .contre{column-gap:5px;grid-template-columns:minmax(0,1.1fr) calc(var(--e)*42px) repeat(var(--n),minmax(0,1fr))}.duel h3{font-size:15px}.ecarts b{font-size:13px}}
 
 </style>
 </head>
@@ -839,6 +843,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const d = { id: `${kind}_p${p}`, name: `${o.name} ${TM2[t2]}`, desc: p > 5 ? "Il travaille presque tout seul. Presque." : "Bon outil, bon ouvrage, mauvais dos.", cat: "outil", icon: { shape: o.shape, color: METAL[t2], color2: "#7a5230", form: form(t2) }, stack: 1, weight: r1(1 + o.metal * 0.6), value: Math.round(VAL2[t2] * 0.75), tier: t2, tool: { kind, power: p }, durability: [0, 60, 90, 160, 260, 420, 600, 800, 1e3, 1250, 1500][p], ...toolReq(kind, p) ? { req: toolReq(kind, p) } : {} };
       add2(d, [`lingot_cuivre:${o.metal} bois:1`, `lingot_fer:${o.metal} planche:1`, `lingot_acier:${o.metal} bois_dur:1`, `lingot_argent:${o.metal} bois_dur:1`, `lingot_runique:${o.metal} bois_dur:1`, `lingot_ancien:${o.metal} bois_dur:2`, ...HAUT.ingot.map((i) => `${i}:${o.metal} bois_dur:2`)][t2 - 1] + (wood2 ? " corde:2" : ""), "forge", "forge", t2);
     }
+    const ALLEGE = [(t2) => 4 + 2 * t2, (t2) => Math.round(3 + 1.5 * t2), (t2) => 2 + t2];
     const CASES = [4, 5, 6, 8, 10, 12, 14, 16, 18, 20], SM = ["de peau", "de cuir", "de cuir bouilli", "à boucles", "d'écailles", "runique", "des anciens", ...HAUT.mat], SC = KITS[1].colors;
     for (let t2 = 0; t2 < TIERS_N; t2++) for (const f of [0, 1, 2]) {
       if (!t2 && f) continue;
@@ -858,7 +863,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
             slot: "dos",
             reqLevel: REQ3[t2],
             ...t2 ? { reqAttr: { [["dex", "int", "str"][f]]: ATT2[t2] + (big ? 2 : 0) } } : {},
-            mods: clean(big ? { sac: Math.round(CASES[t2] * 1.5), carry: 12 + t2 * 8, vit: Math.round(t2 * 0.7), moveSpeedPct: -2 } : f ? { sac: CASES[t2], carry: 5 + t2 * 3, int: Math.round(t2 * 0.7), manaMax: 3 + t2 * 4 } : { sac: CASES[t2], carry: 5 + t2 * 3, dex: Math.round(t2 * 0.7), staMax: 3 + t2 * 3, moveSpeedPct: r1(t2 * 0.3) })
+            mods: clean(big ? { sac: Math.round(CASES[t2] * 1.5), allegePct: ALLEGE[f](t2), carry: 12 + t2 * 8, vit: Math.round(t2 * 0.7), moveSpeedPct: -2 } : f ? { sac: CASES[t2], allegePct: ALLEGE[f](t2), carry: 5 + t2 * 3, int: Math.round(t2 * 0.7), manaMax: 3 + t2 * 4 } : { sac: CASES[t2], allegePct: ALLEGE[f](t2), carry: 5 + t2 * 3, dex: Math.round(t2 * 0.7), staMax: 3 + t2 * 3, moveSpeedPct: r1(t2 * 0.3) })
           }
         },
         [`peau:${n3 + 1} fibre:8`, `cuir:${n3 + 1} corde:2`, `cuir_bouilli:${n3} corde:3`, `cuir_bouilli:${n3 + 1} lingot_acier:1 corde:3`, `cuir_bouilli:${n3} ecaille:${n3} lingot_argent:1`, `cuir_bouilli:${n3 + 1} eclat_rune:${n3} corde:4`, `cuir_bouilli:${n3 + 2} lingot_ancien:${n3 / 2} corde:4`][t2] ?? `cuir_bouilli:${n3 + 3} ${HAUT.ingot[t2 - 7]}:${n3 / 2} corde:5`,
@@ -6789,7 +6794,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 
   // src/sim/stats.ts
   var ATTRS = ["str", "dex", "int", "vit", "spi"];
-  var MODS = ["str", "dex", "int", "vit", "spi", "hpMax", "staMax", "manaMax", "hpRegen", "staRegen", "manaRegen", "armor", "resFeu", "resGivre", "resPoison", "letalite", "penPct", "penMagPct", "dmgFlat", "dmgPct", "meleePct", "rangedPct", "spellPct", "critPct", "critDmgPct", "atkSpeedPct", "cdrPct", "moveSpeedPct", "dodgePct", "blockPct", "lifestealPct", "harvestPct", "craftQualityPct", "carry", "xpPct", "goldPct", "pricePct", "feuPct", "givrePct", "poisonPct", "sacrePct", "epines", "invocPct", "soinPct", "sac", "main2Pct", "warmth", "hungerPct", "thirstPct"];
+  var MODS = ["str", "dex", "int", "vit", "spi", "hpMax", "staMax", "manaMax", "hpRegen", "staRegen", "manaRegen", "armor", "resFeu", "resGivre", "resPoison", "letalite", "penPct", "penMagPct", "dmgFlat", "dmgPct", "meleePct", "rangedPct", "spellPct", "critPct", "critDmgPct", "atkSpeedPct", "cdrPct", "moveSpeedPct", "dodgePct", "blockPct", "lifestealPct", "harvestPct", "craftQualityPct", "carry", "xpPct", "goldPct", "pricePct", "feuPct", "givrePct", "poisonPct", "sacrePct", "epines", "invocPct", "soinPct", "sac", "allegePct", "main2Pct", "warmth", "hungerPct", "thirstPct"];
   var LEVEL_MAX = 60;
   var PROF_MAX = 30;
   var gainActivity = (g2, base, own = 1, x, y) => {
@@ -6807,7 +6812,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         continue;
       }
       const v = num(def.equip.mods[k]);
-      out2[k] = v > 0 ? Math.round(v * q * 10) / 10 : v;
+      out2[k] = v > 0 && k !== "allegePct" ? Math.round(v * q * 10) / 10 : v;
     }
     if (s.mods) for (const k in s.mods) out2[k] = Math.round((num(out2[k]) + num(s.mods[k])) * 10) / 10;
     return out2;
@@ -6911,7 +6916,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   function recalc(g2) {
     const p = g2.state.player;
     let w3 = 0;
-    for (const s of p.inv) if (s) w3 += (g2.content.items[s.id]?.weight ?? 0) * s.qty;
+    const part = 1 - Math.max(0, Math.min(80, gearMods(g2).allegePct ?? 0)) / 100;
+    p.inv.forEach((s, i) => {
+      if (s) w3 += (g2.content.items[s.id]?.weight ?? 0) * s.qty * (i < INV_SIZE ? 1 : part);
+    });
     for (const s of [...Object.values(p.equip), ...Object.values(p.tools)]) if (s) w3 += (g2.content.items[s.id]?.weight ?? 0) * 0.5;
     p.weight = Math.round(w3 * 10) / 10;
     p.derived = computeDerived(g2);
@@ -16661,6 +16669,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     invocPct: "Force des invocations",
     soinPct: "Soins",
     sac: "Cases de sac",
+    allegePct: "Allègement du contenu",
     main2Pct: "Part des dégâts en main 2",
     letalite: "Létalité",
     penPct: "Pénétration d'armure",
@@ -16816,11 +16825,107 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (up) s += `<div class="suivant"><p class="sous">Rang suivant</p>${say(rank3 + 1)}</div>`;
     return s;
   }
+  function subHtml(g2, s) {
+    const d = g2.content.items[s.id];
+    return `<p class="sous">${CAT[d.cat]}${d.weapon || d.cat === "bouclier" ? ", " + (Object.values(g2.content.weapons).find((f) => f.shapes.includes(d.icon.shape))?.name.toLowerCase() ?? "") : d.equip ? ", " + SLOT[d.equip.slot].toLowerCase() : ""}${s.rarity && s.rarity !== "commun" ? ", " + RARITY[s.rarity].label.toLowerCase() : ""}${s.quality && Math.abs(s.quality - 1) > 0.04 ? `, qualité ${Math.round(s.quality * 100)} %` : ""}</p>`;
+  }
+  function reqHtml(g2, s) {
+    const d = g2.content.items[s.id];
+    let h = "";
+    if (d.req?.level) h += `<p class="${g2.state.player.level < d.req.level ? "neg" : "sous"}">Niveau ${d.req.level} requis</p>`;
+    if (d.req?.attr) h += Object.entries(d.req.attr).map(([k, v]) => `<p class="${g2.state.player.derived[k] < v ? "neg" : "sous"}">${MOD[k]} ${v} ${k === "spi" ? "requis" : "requise"}</p>`).join("");
+    const lv = s.lvl ?? d.equip?.reqLevel;
+    if (lv) h += `<p class="${g2.state.player.level < lv ? "neg" : "sous"}">Niveau ${lv} requis${s.lvl ? ` (${d.equip.reqLevel} pour la base, +${s.lvl - d.equip.reqLevel} pour ses bonus)` : ""}</p>`;
+    if (d.equip?.reqAttr) h += Object.entries(d.equip.reqAttr).map(([k, v]) => `<p class="${g2.state.player.derived[k] < v ? "neg" : "sous"}">${MOD[k]} ${v} ${k === "spi" ? "requis" : "requise"}</p>`).join("");
+    return h;
+  }
+  var powersHtml = (g2, s) => (s.powers ?? []).map((id) => {
+    const q = g2.content.powers[id];
+    return q ? `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(powerKey(g2, id))}`, passif: "passive", declenche: "déclenchée" }[q.kind]}</span><br>${powerText(q, Math.max(1, g2.content.items[s.id].tier))}</p>` : "";
+  }).join("");
+  function rivals(g2, s, d) {
+    const p = g2.state.player, E2 = p.equip;
+    if (Object.values(E2).includes(s) || Object.values(p.tools).includes(s)) return [];
+    if (d.tool) {
+      const e = p.tools[d.tool.kind];
+      return e ? [{ s: e, slot: "" }] : [];
+    }
+    if (!d.equip) return [];
+    const l = [], add2 = (k) => {
+      const e = E2[k];
+      if (e) l.push({ s: e, slot: k === "arme" || k === "bouclier" ? SLOT[k] : "" });
+    };
+    if (!d.weapon) add2(d.equip.slot);
+    else {
+      add2("arme");
+      if (E2.bouclier && (d.weapon.twoHanded || g2.content.items[E2.bouclier.id]?.weapon)) add2("bouclier");
+    }
+    return l;
+  }
+  function totals(g2, s, others) {
+    let m = g2.itemMods(s);
+    const rang = (o) => Math.max(1, g2.content.items[o.id]?.tier ?? 1);
+    for (const id of s.powers ?? []) {
+      const q = g2.content.powers[id];
+      if (q?.kind !== "passif" || !q.mods) continue;
+      const r = rang(s), o = Math.max(0, ...others.filter((x) => x.powers?.includes(id)).map(rang));
+      if (o >= r) continue;
+      m = plus(m, plus(q.mods, q.perRank, r - 1), 1);
+      if (o) m = plus(m, plus(q.mods, q.perRank, o - 1), -1);
+    }
+    return m;
+  }
+  function lines(g2, s, others) {
+    const L2 = /* @__PURE__ */ new Map(), d = g2.content.items[s.id], w3 = g2.weaponDamage(s), k = d.weapon, put = (id, v, txt, nom, sens = 1, pct = false) => {
+      if (v) L2.set(id, { v, txt, nom, sens, pct });
+    };
+    if (w3 && k) {
+      const n3 = k.hits ?? 1, moy = (w3[0] + w3[1]) / 2 * n3;
+      put("degats", moy, `<b class="degats">${n0(w3[0])} à ${n0(w3[1])}</b> dégâts ${DMG2[k.dmgType ?? "physique"]}${n3 > 1 ? `, ${n3} coups` : ""}`, "dégâts");
+      put("dps", moy / k.interval, `${n1(moy / k.interval)} dégâts par seconde`, "dégâts par seconde");
+      put("vitesse", 1 / k.interval, `${n1(1 / k.interval)} attaque${1 / k.interval >= 2 ? "s" : ""} par seconde`, "attaque par seconde");
+      put("portee", k.range, `Portée ${n1(k.range)} m`, "portée");
+      put("arc", k.arc ?? 0, `Ouverture ${k.arc}°`, "ouverture");
+      put("aoe", k.aoe ?? 0, `Explose sur ${n1(k.aoe ?? 0)} m`, "explosion");
+      put("shred", k.shred ?? 0, `Entame l'armure : -${k.shred} %`, "armure entamée", 1, true);
+    }
+    if (d.tool) put("outil", d.tool.power, `Puissance ${d.tool.power}`, "puissance");
+    const m = totals(g2, s, others);
+    for (const q of Object.keys(m)) put(q, m[q], modText(q, m[q]), MOD[q], q === "hungerPct" || q === "thirstPct" ? -1 : 1, isPct(q));
+    put("solidite", d.durability ?? 0, `Solidité ${d.durability}${s.dur !== void 0 && s.dur < d.durability ? ` (reste ${n0(s.dur)})` : ""}`, "solidité");
+    put("poids", d.weight, `Poids ${n1(d.weight)}`, "poids", -1);
+    return L2;
+  }
+  var gap = (v, sens, pct) => {
+    const e = Math.round(v * 10) / 10;
+    return e ? `<b class="${e * sens > 0 ? "mieux" : "pire"}">${e > 0 ? "+" : ""}${n1(e)}${pct ? " %" : ""}</b>` : '<b class="pareil">=</b>';
+  };
+  function duelHtml(g2, s, d, vs) {
+    const two = !!d.weapon?.twoHanded && vs.length > 1, worn2 = Object.values(g2.state.player.equip), hors = (l) => d.tool ? [] : worn2.filter((x) => !l.includes(x));
+    const groups = two ? [vs] : vs.map((v) => [v]), mine = groups.map((q) => lines(g2, s, hors(q.map((v) => v.s)))), his = vs.map((v, i) => lines(g2, v.s, hors(two ? vs.map((x) => x.s) : [vs[i].s])));
+    const keys = [.../* @__PURE__ */ new Set([...mine.flatMap((m) => [...m.keys()]), ...his.flatMap((m) => [...m.keys()])])], tail = ["solidite", "poids"], order = [...keys.filter((k) => !tail.includes(k)), ...tail.filter((k) => keys.includes(k))], fight = ["degats", "dps", "vitesse", "portee", "arc", "aoe", "shred", "solidite"];
+    const row2 = (k) => {
+      const a = mine[0].get(k), any = a ?? his.map((h) => h.get(k)).find((x) => x);
+      const e = groups.map((_, i) => {
+        const old = two ? fight.includes(k) ? his[0].get(k)?.v ?? 0 : his.reduce((n3, h) => n3 + (h.get(k)?.v ?? 0), 0) : his[i].get(k)?.v ?? 0;
+        return gap((mine[i].get(k)?.v ?? 0) - old, any.sens, any.pct);
+      }).join("");
+      return `<li><span class="${a ? "" : "sans"}">${a ? a.txt : any.nom.charAt(0).toUpperCase() + any.nom.slice(1)}</span><span class="ecarts">${e}</span>${his.map((h) => `<span class="${h.get(k) ? "" : "sans"}">${h.get(k)?.txt ?? "-"}</span>`).join("")}</li>`;
+    };
+    const cell = (x, tag) => `<div><p class="etiq">${tag}</p><h3 class="r-${x.rarity ?? "commun"}">${esc(g2.itemName(x))}</h3>${subHtml(g2, x)}${x.dur !== void 0 && x.dur <= 0 ? `<p class="neg">Hors d'usage</p>` : ""}<div class="dem">${reqHtml(g2, x)}</div></div>`;
+    const pow = [s, ...vs.map((v) => v.s)].map((x) => powersHtml(g2, x)), fam = (x) => {
+      const t2 = g2.content.items[x.id], f = t2.weapon && Object.values(g2.content.weapons).find((f2) => f2.shapes.includes(t2.icon.shape));
+      return f ? `<p class="special">Coup spécial : <b>${esc(f.special.name)}</b></p>${t2.weapon.twoHanded ? '<p class="sous">À deux mains</p>' : ""}${t2.weapon.status ? `<p>${statusText([t2.weapon.status]).trim()}</p>` : ""}` : "";
+    }, ex = [s, ...vs.map((v) => v.s)].map((x, i) => fam(x) + pow[i]);
+    return `<div class="duel" style="--n:${vs.length};--e:${groups.length}"><div class="tetes">${cell(s, "Ciblé")}<span></span>${vs.map((v) => cell(v.s, `Équipé${v.slot ? `, ${v.slot.toLowerCase()}` : ""}`)).join("")}</div>${groups.length > 1 ? `<div class="contre"><span></span><span class="ecarts">${vs.map((v) => `<b>${v.slot}</b>`).join("")}</span></div>` : ""}<ul>${order.map(row2).join("")}</ul>${ex.some(Boolean) ? `<div class="tetes textes"><div>${ex[0]}</div>${ex.slice(1).map((x) => `<div>${x}</div>`).join("")}</div>` : ""}<p class="sous">${two ? "À deux mains : les deux objets portés sont retirés. " : ""}${esc(d.desc)} Valeur ${n0(d.value * RARITY[s.rarity ?? "commun"].value * (s.quality ?? 1))}.</p></div>`;
+  }
   function itemHtml(g2, s, extra = "", compare = true) {
     const d = g2.content.items[s.id];
     if (!d) return `<h3>${esc(s.id)}</h3>`;
+    const vs = compare ? rivals(g2, s, d) : [];
+    if (vs.length) return duelHtml(g2, s, d, vs) + extra;
     const w3 = g2.weaponDamage(s), L2 = [];
-    let h = `<h3 class="r-${s.rarity ?? "commun"}">${esc(g2.itemName(s))}</h3><p class="sous">${CAT[d.cat]}${d.weapon || d.cat === "bouclier" ? ", " + (Object.values(g2.content.weapons).find((f) => f.shapes.includes(d.icon.shape))?.name.toLowerCase() ?? "") : d.equip ? ", " + SLOT[d.equip.slot].toLowerCase() : ""}${s.rarity && s.rarity !== "commun" ? ", " + RARITY[s.rarity].label.toLowerCase() : ""}${s.quality && Math.abs(s.quality - 1) > 0.04 ? `, qualité ${Math.round(s.quality * 100)} %` : ""}</p>`;
+    let h = `<h3 class="r-${s.rarity ?? "commun"}">${esc(g2.itemName(s))}</h3>${subHtml(g2, s)}`;
     const fam = Object.values(g2.content.weapons).find((f) => f.shapes.includes(d.icon.shape) && (d.weapon || d.equip?.slot === "bouclier"));
     if (w3 && d.weapon) {
       const k = d.weapon;
@@ -16858,24 +16963,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (c) L2.push(`Pousse en ${n1(c.days)} jours : ${c.seasons.map((x) => SEASON[x].toLowerCase()).join(", ")}`);
     }
     if (L2.length) h += `<ul class="faits">${L2.map((x) => `<li>${x}</li>`).join("")}</ul>`;
-    if (d.req?.level) h += `<p class="${g2.state.player.level < d.req.level ? "neg" : "sous"}">Niveau ${d.req.level} requis</p>`;
-    if (d.req?.attr) h += Object.entries(d.req.attr).map(([k, v]) => `<p class="${g2.state.player.derived[k] < v ? "neg" : "sous"}">${MOD[k]} ${v} ${k === "spi" ? "requis" : "requise"}</p>`).join("");
+    h += reqHtml(g2, s);
     if (d.loot) h += '<p class="sous">Se trouve en butin, ne se fabrique pas</p>';
-    const lv = s.lvl ?? d.equip?.reqLevel;
-    if (lv) h += `<p class="${g2.state.player.level < lv ? "neg" : "sous"}">Niveau ${lv} requis${s.lvl ? ` (${d.equip.reqLevel} pour la base, +${s.lvl - d.equip.reqLevel} pour ses bonus)` : ""}</p>`;
-    if (d.equip?.reqAttr) h += Object.entries(d.equip.reqAttr).map(([k, v]) => `<p class="${g2.state.player.derived[k] < v ? "neg" : "sous"}">${MOD[k]} ${v} ${k === "spi" ? "requis" : "requise"}</p>`).join("");
     const bonus = s.mods && Object.keys(s.mods).length ? s.mods : null, base = g2.itemMods(bonus ? { ...s, mods: void 0 } : s);
     if (Object.keys(base).length) h += (bonus ? '<p class="sous tete">Base</p>' : "") + modsHtml(base, "mods base");
     if (bonus) h += `<p class="sous tete">Bonus${s.rarity && s.rarity !== "commun" ? ` : ${RARITY[s.rarity].label.toLowerCase()}` : ""}</p>` + modsHtml(bonus);
-    for (const id of s.powers ?? []) {
-      const q = g2.content.powers[id];
-      if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(powerKey(g2, id))}`, passif: "passive", declenche: "déclenchée" }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`;
-    }
+    h += powersHtml(g2, s);
     h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value * RARITY[s.rarity ?? "commun"].value * (s.quality ?? 1))}${d.durability ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ""}</p>` + extra;
-    if (compare && (d.equip || d.tool)) {
-      const p = g2.state.player, e = d.tool ? p.tools[d.tool.kind] : p.equip[d.equip.slot];
-      if (e && e !== s) h += `<div class="compare"><p class="sous">Porté actuellement</p>${itemHtml(g2, e, "", false)}</div>`;
-    }
     return h;
   }
   function slotHtml(g2, s, kind, i, o = {}) {
@@ -17057,7 +17151,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var SKIP = ["main2Pct", "dmgFlat", "str", "dex", "int", "vit", "spi"];
   var fiche = (h, actions = "", note = "") => {
     const i = h.startsWith("<h3") && actions ? h.indexOf("</p>") + 4 : 0;
-    return `<div class="fiche-l">${i ? `<header><div>${h.slice(0, i)}</div><div class="rang agir">${actions}</div></header>` : ""}<div class="def lire"><div>${note}${h.slice(i)}</div></div></div>`;
+    return `<div class="fiche-l">${actions ? `<header>${i ? `<div>${h.slice(0, i)}</div>` : ""}<div class="rang agir">${actions}</div></header>` : ""}<div class="def lire"><div>${note}${h.slice(i)}</div></div></div>`;
   };
   var PERIOD = { jour: "Corvée du jour", quinzaine: "Contrat, renouvelé tous les deux jours", semaine: "Chasse de la semaine" };
   var Panels = class {
@@ -17274,7 +17368,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const sc = fresh2 ? [] : [...this.root.querySelectorAll(".def")].map((e) => e.scrollTop), foc = document.activeElement?.dataset?.a ? document.activeElement : null, onWin = !!document.activeElement?.classList.contains("fenetre"), typed = document.activeElement?.id === "filtre" ? document.activeElement.selectionStart ?? 0 : -1, fk = foc && this.root.contains(foc) ? JSON.stringify(foc.dataset) : "";
       const g2 = this.app.game, npc = this.cur === "pnj" ? g2.state.map.npcs[this.id] : null, body = this[this.cur]();
       const title2 = npc ? esc(g2.content.npcs[npc.def].name) : this.cur === "coffre" ? esc(g2.content.builds[g2.state.map.structs.find((s) => s.sid === this.id)?.def ?? ""]?.name ?? "Coffre") : this.cur === "choix" ? g2.pendingChoice() === "arme" ? "Le coffre de Mahaut" : g2.state.player.specs.length ? "Seconde spécialisation" : "Première spécialisation" : TITRE[this.cur];
-      this.root.innerHTML = `<div class="fenetre p-${this.cur}" role="dialog" tabindex="-1" aria-label="${title2}"><header><h2>${title2}</h2>${npc ? `<p>${esc(g2.content.npcs[npc.def].title)}</p>` : ""}<span class="or">${n0(g2.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
+      this.root.innerHTML = `<div class="fenetre p-${this.cur}" role="dialog" tabindex="-1" aria-label="${title2}"><header><h2>${title2}</h2>${this.cur === "inventaire" || this.cur === "coffre" ? this.gauge() : ""}${npc ? `<p>${esc(g2.content.npcs[npc.def].title)}</p>` : ""}<span class="or">${n0(g2.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
       this.root.querySelectorAll(".def").forEach((e, i) => {
         e.scrollTop = sc[i] ?? 0;
       });
@@ -17398,12 +17492,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const l = p.inv.slice(from, to);
         return { n: l.filter(Boolean).length, size: l.length, html: `<div class="grille">${l.map((s, i) => slotHtml(g2, s, "inv", from + i, { sel: this.sel?.k === "inv" && this.sel.i === from + i })).join("")}</div>` };
       };
-      const a = part(0, INV_SIZE), b2 = part(INV_SIZE, p.inv.length);
-      return `<section class="espace base"><h3>Inventaire de base <span>${a.n}/${a.size}</span></h3>${a.html}</section><section class="espace sac ${b2.size ? "" : "sans"}"><h3>${dos ? img(g2.content.items[dos.id].icon) + esc(g2.itemName(dos)) : "Sac"}${b2.size ? ` <span>${b2.n}/${b2.size}</span>` : ""}</h3>${b2.size ? b2.html : '<p class="sous">Aucun sac porté. Un sac mis dans le dos ajoute ses cases ici.</p>'}</section>`;
+      const alleg = dos ? g2.gearMods().allegePct ?? 0 : 0, a = part(0, INV_SIZE), b2 = part(INV_SIZE, p.inv.length);
+      return `<section class="espace base"><h3>Inventaire de base <span>${a.n}/${a.size}</span></h3>${a.html}</section><section class="espace sac ${b2.size ? "" : "sans"}"><h3>${dos ? img(g2.content.items[dos.id].icon) + esc(g2.itemName(dos)) : "Sac"}${b2.size ? ` <small title="Le contenu de ce sac ne pèse que ${100 - alleg} % de son poids.">${alleg ? `contenu -${alleg} % de poids` : ""}</small><span>${b2.n}/${b2.size}</span>` : ""}</h3>${b2.size ? b2.html : '<p class="sous">Aucun sac porté. Un sac mis dans le dos ajoute ses cases ici.</p>'}</section>`;
     }
+    /** Poids porté, en petit dans l'en-tête : le trait se remplit jusqu'au seuil de surcharge. */
     gauge() {
-      const p = this.app.game.state.player;
-      return bar(p.weight, p.derived.carry, p.weight > p.derived.carry ? "charge trop" : "charge", `Charge ${n1(p.weight)} / ${n0(p.derived.carry)}`);
+      const p = this.app.game.state.player, c = p.derived.carry, trop = p.weight > c;
+      return `<span class="poids ${trop ? "trop" : ""}" title="Poids porté. Au-delà de ${n0(c)}, tu ralentis.${trop ? " Tu es surchargé." : ""}">${img({ shape: "backpack", color: "#c08d58", color2: "#5e3f22" })}<b>${n1(p.weight)}</b> / ${n0(c)}<i style="width:${Math.min(100, 100 * p.weight / c)}%"></i></span>`;
     }
     inventaire() {
       const g2 = this.app.game, p = g2.state.player, s = this.sel ? this.stackAt(this.sel.k, this.sel.i) : null, d = s && g2.content.items[s.id];
@@ -17411,14 +17506,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (s && d && this.sel.k === "inv") a = [d.equip && (d.weapon && !d.weapon.twoHanded ? b("equiper", "Main 1", "fort") + b("equiper2", "Main 2", "fort") : b("equiper", d.weapon ? "Équiper à deux mains" : d.cat === "bouclier" ? "Main 2" : "Équiper", "fort")), d.tool && b("equiper", "Équiper", "fort"), (d.use || d.seed) && !d.equip && b("utiliser", d.cat === "nourriture" ? "Consommer" : "Utiliser", "fort"), d.durability && (s.dur ?? d.durability) < d.durability && b("reparer", "Réparer"), s.qty > 1 && b("diviser", "Diviser"), b("jeter", "Jeter")].filter(Boolean).join("");
       else if (s && this.sel.k === "eq") a = b("desequiper", "Retirer", "fort") + (this.sel.i === "arme" || this.sel.i === "bouclier" ? b("changer-main", "Changer de main") : "") + (d?.durability && (s.dur ?? d.durability) < d.durability ? b("reparer", "Réparer") : "");
       return `<div class="col equipement"><canvas id="poupee" width="240" height="240"></canvas><div class="grille eq">${Object.keys(SLOT).map((k) => k === "bouclier" && !p.equip.bouclier && p.equip.arme && g2.content.items[p.equip.arme.id].weapon?.twoHanded ? `<div class="slot prise" title="Ton arme à deux mains occupe aussi la main 2">${img(g2.content.items[p.equip.arme.id].icon)}</div>` : slotHtml(g2, p.equip[k], "eq", k, { ghost: SLOT[k], sel: this.sel?.k === "eq" && this.sel.i === k })).join("")}</div><h3>Outils</h3><div class="grille eq outils">${TOOL_KINDS.map((k) => slotHtml(g2, p.tools[k], "eq", k, { ghost: TOOL_SLOT[k], ghostIcon: Object.values(g2.content.items).find((d2) => d2.tool?.kind === k)?.icon, sel: this.sel?.k === "eq" && this.sel.i === k, on: !!p.held && p.tools[k]?.id === p.held })).join("")}</div><p class="sous">${esc(keyName("outil"))} : changer d'outil</p></div>
-    <div class="col def">${this.gauge()}${this.spaces()}<div class="rang"><button data-a="trier">Trier</button></div><p class="sous">Glisse un objet pour le déplacer, ou vers la barre rapide. Double-clic pour l'équiper ou l'utiliser. Une arme à une main se glisse sur Main 1 ou Main 2.</p></div>
+    <div class="col def">${this.spaces()}<div class="rang"><button data-a="trier">Trier</button></div><p class="sous">Glisse un objet pour le déplacer, ou vers la barre rapide. Double-clic pour l'équiper ou l'utiliser. Une arme à une main se glisse sur Main 1 ou Main 2.</p></div>
     <aside class="col detail lat">${fiche(s ? itemHtml(g2, s, "", true) : '<p class="sous">Choisis un objet pour voir ses propriétés.</p>', a)}${this.keyboard()}</aside>`;
     }
     coffre() {
       const g2 = this.app.game, st4 = g2.state.map.structs.find((s) => s.sid === this.id);
       if (!st4?.items) return "<p>Ce coffre a disparu.</p>";
       const d = g2.content.builds[st4.def];
-      return `<div class="col def"><section class="espace"><h3>${esc(d.name)} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.gauge()}${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.</p></div>`;
+      return `<div class="col def"><section class="espace"><h3>${esc(d.name)} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.</p></div>`;
     }
     perso() {
       const g2 = this.app.game, p = g2.state.player, d = p.derived, A4 = [["str", "Mêlée et charge portée"], ["dex", "Tir, critique et vitesse"], ["int", "Sorts et mana"], ["vit", "Vie et endurance"], ["spi", "Régénération et résistances"]];
@@ -18747,7 +18842,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     tip.innerHTML = h;
     tip.hidden = false;
     tip.classList.remove("large");
-    if (tip.offsetHeight > innerHeight - 12 && innerWidth > 640) tip.classList.add("large");
+    const duel = tip.querySelector(".duel");
+    tip.style.width = duel ? Math.min(innerWidth - 12, duel.style.getPropertyValue("--n") === "2" ? 780 : 580) + "px" : "";
+    if (duel && tip.offsetHeight > innerHeight - 12) duel.classList.add("serre");
+    if (!duel && tip.offsetHeight > innerHeight - 12 && innerWidth > 640) tip.classList.add("large");
     const r = s.getBoundingClientRect(), w3 = tip.offsetWidth, hh = tip.offsetHeight;
     tip.style.left = Math.max(6, Math.min(innerWidth - w3 - 6, r.right + 8 + w3 > innerWidth ? r.left - w3 - 8 : r.right + 8)) + "px";
     tip.style.top = Math.max(6, Math.min(innerHeight - hh - 6, r.top)) + "px";
@@ -19001,7 +19099,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const w3 = renderer.screenToWorld(mouse.x, mouse.y), u2 = touch ? target2?.kind === "npc" || target2?.kind === "villager" ? g2.unitAt(target2.x, target2.y - 0.5) : null : document.elementFromPoint(mouse.x, mouse.y) === cv && !panels?.cur && !dead && !placing ? g2.unitAt(w3.x, w3.y) : null;
     uEl.hidden = !u2;
     if (!u2) return;
-    const gap = u2.level - p.level, ton = u2.tone !== "ennemi" ? u2.tone : gap >= 4 ? "mortel" : gap >= 2 ? "dur" : "ennemi", h = `<b class="${ton}">${esc(u2.name)}</b><span>Niveau ${u2.level}</span><small>${esc(u2.sub)}${ton === "mortel" ? ", bien trop fort pour toi" : ton === "dur" ? ", dangereux" : ""}</small>${u2.hpMax ? `<i><i style="width:${Math.max(0, 100 * u2.hp / u2.hpMax)}%"></i></i><small>${Math.ceil(u2.hp)}/${u2.hpMax} vie</small>` : ""}`;
+    const gap2 = u2.level - p.level, ton = u2.tone !== "ennemi" ? u2.tone : gap2 >= 4 ? "mortel" : gap2 >= 2 ? "dur" : "ennemi", h = `<b class="${ton}">${esc(u2.name)}</b><span>Niveau ${u2.level}</span><small>${esc(u2.sub)}${ton === "mortel" ? ", bien trop fort pour toi" : ton === "dur" ? ", dangereux" : ""}</small>${u2.hpMax ? `<i><i style="width:${Math.max(0, 100 * u2.hp / u2.hpMax)}%"></i></i><small>${Math.ceil(u2.hp)}/${u2.hpMax} vie</small>` : ""}`;
     if (uEl.dataset.h !== h) {
       uEl.dataset.h = h;
       uEl.innerHTML = h;

@@ -34,7 +34,7 @@ export type ModKey =
   | 'harvestPct' | 'craftQualityPct' | 'carry' | 'xpPct' | 'goldPct' | 'pricePct' // pricePct : remise marchande
   | 'feuPct' | 'givrePct' | 'poisonPct' | 'sacrePct'                       // dégâts d'un élément
   | 'epines' | 'invocPct' | 'soinPct'                                      // dégâts renvoyés (plats), force des invocations, soins reçus des compétences
-  | 'sac' /* cases d'inventaire en plus */ | 'main2Pct' /* part des dégâts de la main 2, ajoutée à HAND2 */
+  | 'sac' /* cases d'inventaire en plus */ | 'allegePct' /* part du poids que le sac porté enlève à son contenu */ | 'main2Pct' /* part des dégâts de la main 2, ajoutée à HAND2 */
   | 'warmth' | 'hungerPct' | 'thirstPct';                                 // hungerPct/thirstPct négatif = consomme moins
 export type StatMods = Partial<Record<ModKey, number>>;
 

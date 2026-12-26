@@ -47,7 +47,7 @@ export const n1 = (v: number) => (Math.round(v * 10) / 10).toLocaleString('fr-FR
 
 export const MOD: Record<ModKey, string> = {
   str: 'Force', dex: 'Dextérité', int: 'Intelligence', vit: 'Vitalité', spi: 'Esprit', hpMax: 'Vie', staMax: 'Endurance', manaMax: 'Mana', hpRegen: 'Vie par seconde', staRegen: 'Endurance par seconde', manaRegen: 'Mana par seconde',
-  feuPct: 'Dégâts de feu', givrePct: 'Dégâts de givre', poisonPct: 'Dégâts de poison', sacrePct: 'Dégâts sacrés', epines: 'Épines', invocPct: 'Force des invocations', soinPct: 'Soins', sac: 'Cases de sac', main2Pct: 'Part des dégâts en main 2',
+  feuPct: 'Dégâts de feu', givrePct: 'Dégâts de givre', poisonPct: 'Dégâts de poison', sacrePct: 'Dégâts sacrés', epines: 'Épines', invocPct: 'Force des invocations', soinPct: 'Soins', sac: 'Cases de sac', allegePct: 'Allègement du contenu', main2Pct: 'Part des dégâts en main 2',
   letalite: 'Létalité', penPct: "Pénétration d'armure", penMagPct: 'Pénétration magique',
   armor: 'Armure', resFeu: 'Résistance au feu', resGivre: 'Résistance au givre', resPoison: 'Résistance au poison', dmgFlat: 'Dégâts', dmgPct: 'Dégâts', meleePct: 'Dégâts de mêlée', rangedPct: 'Dégâts à distance', spellPct: 'Dégâts des sorts',
   critPct: 'Chances de critique', critDmgPct: 'Dégâts critiques', atkSpeedPct: "Vitesse d'attaque", cdrPct: 'Réduction de recharge', moveSpeedPct: 'Vitesse de déplacement', dodgePct: "Chances d'esquive", blockPct: 'Dégâts bloqués', lifestealPct: 'Vol de vie',
@@ -118,10 +118,64 @@ export function skillHtml(g: IGame, d: SkillDef, rank = g.state.player.skills[d.
   return s;
 }
 export const specColor = (g: IGame, t: string) => (g.content.specs[t as SpecId] ?? g.content.weapons[t as 'epee']).color;
+/** Nature d'un objet : catégorie, famille, rareté, qualité. */
+function subHtml(g: IGame, s: ItemStack): string { const d = g.content.items[s.id]; return `<p class="sous">${CAT[d.cat]}${d.weapon || d.cat === 'bouclier' ? ', ' + (Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape))?.name.toLowerCase() ?? '') : d.equip ? ', ' + SLOT[d.equip.slot].toLowerCase() : ''}${s.rarity && s.rarity !== 'commun' ? ', ' + RARITY[s.rarity].label.toLowerCase() : ''}${s.quality && Math.abs(s.quality - 1) > .04 ? `, qualité ${Math.round(s.quality * 100)} %` : ''}</p>`; }
+/** Niveau et attributs demandés, en rouge quand le joueur ne les a pas. */
+function reqHtml(g: IGame, s: ItemStack): string {
+  const d = g.content.items[s.id]; let h = '';
+  if (d.req?.level) h += `<p class="${g.state.player.level < d.req.level ? 'neg' : 'sous'}">Niveau ${d.req.level} requis</p>`;
+  if (d.req?.attr) h += Object.entries(d.req.attr).map(([k, v]) => `<p class="${g.state.player.derived[k as ModKey] < v! ? 'neg' : 'sous'}">${MOD[k as ModKey]} ${v} ${k === 'spi' ? 'requis' : 'requise'}</p>`).join('');
+  const lv = s.lvl ?? d.equip?.reqLevel; if (lv) h += `<p class="${g.state.player.level < lv ? 'neg' : 'sous'}">Niveau ${lv} requis${s.lvl ? ` (${d.equip!.reqLevel} pour la base, +${s.lvl - d.equip!.reqLevel!} pour ses bonus)` : ''}</p>`;
+  if (d.equip?.reqAttr) h += Object.entries(d.equip.reqAttr).map(([k, v]) => `<p class="${g.state.player.derived[k as ModKey] < v! ? 'neg' : 'sous'}">${MOD[k as ModKey]} ${v} ${k === 'spi' ? 'requis' : 'requise'}</p>`).join('');
+  return h;
+}
+const powersHtml = (g: IGame, s: ItemStack) => (s.powers ?? []).map(id => { const q = g.content.powers[id]; return q ? `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(powerKey(g, id))}`, passif: 'passive', declenche: 'déclenchée' }[q.kind]}</span><br>${powerText(q, Math.max(1, g.content.items[s.id].tier))}</p>` : ''; }).join('');
+
+// ---------- Comparatif : l'objet ciblé à gauche, ce qu'il remplacerait à droite ----------
+interface Rival { s: ItemStack; slot: string }
+/** Une ligne chiffrée. `sens` : 1 si plus vaut mieux, -1 si moins vaut mieux. */
+interface Ligne { v: number; txt: string; nom: string; sens: 1 | -1; pct?: boolean }
+/** Objets portés que celui-ci remplacerait. Une arme à une main peut prendre la place de chacune des deux ; une arme à deux mains retire les deux. */
+function rivals(g: IGame, s: ItemStack, d: ItemDef): Rival[] {
+  const p = g.state.player, E = p.equip; if (Object.values(E).includes(s) || Object.values(p.tools).includes(s)) return [];
+  if (d.tool) { const e = p.tools[d.tool.kind]; return e ? [{ s: e, slot: '' }] : []; } if (!d.equip) return [];
+  const l: Rival[] = [], add = (k: keyof typeof SLOT) => { const e = E[k]; if (e) l.push({ s: e, slot: k === 'arme' || k === 'bouclier' ? SLOT[k] : '' }); };
+  if (!d.weapon) add(d.equip.slot); else { add('arme'); if (E.bouclier && (d.weapon.twoHanded || g.content.items[E.bouclier.id]?.weapon)) add('bouclier'); } return l;
+}
+/** Totaux d'un objet : base, bonus et capacités passives. Une passive déjà donnée par un autre objet porté ne compte que pour ce qu'elle ajoute. */
+function totals(g: IGame, s: ItemStack, others: ItemStack[]): StatMods {
+  let m = g.itemMods(s); const rang = (o: ItemStack) => Math.max(1, g.content.items[o.id]?.tier ?? 1);
+  for (const id of s.powers ?? []) { const q = g.content.powers[id]; if (q?.kind !== 'passif' || !q.mods) continue; const r = rang(s), o = Math.max(0, ...others.filter(x => x.powers?.includes(id)).map(rang)); if (o >= r) continue; m = plus(m, plus(q.mods, q.perRank, r - 1), 1); if (o) m = plus(m, plus(q.mods, q.perRank, o - 1), -1); }
+  return m;
+}
+function lines(g: IGame, s: ItemStack, others: ItemStack[]): Map<string, Ligne> {
+  const L = new Map<string, Ligne>(), d = g.content.items[s.id], w = g.weaponDamage(s), k = d.weapon, put = (id: string, v: number, txt: string, nom: string, sens: 1 | -1 = 1, pct = false) => { if (v) L.set(id, { v, txt, nom, sens, pct }); };
+  if (w && k) { const n = k.hits ?? 1, moy = (w[0] + w[1]) / 2 * n; put('degats', moy, `<b class="degats">${n0(w[0])} à ${n0(w[1])}</b> dégâts ${DMG[k.dmgType ?? 'physique']}${n > 1 ? `, ${n} coups` : ''}`, 'dégâts'); put('dps', moy / k.interval, `${n1(moy / k.interval)} dégâts par seconde`, 'dégâts par seconde'); put('vitesse', 1 / k.interval, `${n1(1 / k.interval)} attaque${1 / k.interval >= 2 ? 's' : ''} par seconde`, 'attaque par seconde'); put('portee', k.range, `Portée ${n1(k.range)} m`, 'portée'); put('arc', k.arc ?? 0, `Ouverture ${k.arc}°`, 'ouverture'); put('aoe', k.aoe ?? 0, `Explose sur ${n1(k.aoe ?? 0)} m`, 'explosion'); put('shred', k.shred ?? 0, `Entame l'armure : -${k.shred} %`, 'armure entamée', 1, true); }
+  if (d.tool) put('outil', d.tool.power, `Puissance ${d.tool.power}`, 'puissance');
+  const m = totals(g, s, others); for (const q of Object.keys(m) as ModKey[]) put(q, m[q]!, modText(q, m[q]!), MOD[q], q === 'hungerPct' || q === 'thirstPct' ? -1 : 1, isPct(q));
+  put('solidite', d.durability ?? 0, `Solidité ${d.durability}${s.dur !== undefined && s.dur < d.durability! ? ` (reste ${n0(s.dur)})` : ''}`, 'solidité'); put('poids', d.weight, `Poids ${n1(d.weight)}`, 'poids', -1); return L;
+}
+/** Écart du ciblé, signe compris ; vert s'il gagne au change, rouge s'il y perd. */
+const gap = (v: number, sens: number, pct?: boolean) => { const e = Math.round(v * 10) / 10; return e ? `<b class="${e * sens > 0 ? 'mieux' : 'pire'}">${e > 0 ? '+' : ''}${n1(e)}${pct ? ' %' : ''}</b>` : '<b class="pareil">=</b>'; };
+function duelHtml(g: IGame, s: ItemStack, d: ItemDef, vs: Rival[]): string {
+  const two = !!d.weapon?.twoHanded && vs.length > 1, worn = Object.values(g.state.player.equip), hors = (l: ItemStack[]) => d.tool ? [] : worn.filter(x => !l.includes(x));
+  // à deux mains, les deux objets partent ensemble : un seul écart, contre leur somme (l'attaque se compare à la main 1)
+  const groups = two ? [vs] : vs.map(v => [v]), mine = groups.map(q => lines(g, s, hors(q.map(v => v.s)))), his = vs.map((v, i) => lines(g, v.s, hors(two ? vs.map(x => x.s) : [vs[i].s])));
+  const keys = [...new Set([...mine.flatMap(m => [...m.keys()]), ...his.flatMap(m => [...m.keys()])])], tail = ['solidite', 'poids'], order = [...keys.filter(k => !tail.includes(k)), ...tail.filter(k => keys.includes(k))], fight = ['degats', 'dps', 'vitesse', 'portee', 'arc', 'aoe', 'shred', 'solidite'];
+  const row = (k: string) => {
+    const a = mine[0].get(k), any = a ?? his.map(h => h.get(k)).find(x => x)!;
+    const e = groups.map((_, i) => { const old = two ? (fight.includes(k) ? his[0].get(k)?.v ?? 0 : his.reduce((n, h) => n + (h.get(k)?.v ?? 0), 0)) : his[i].get(k)?.v ?? 0; return gap((mine[i].get(k)?.v ?? 0) - old, any.sens, any.pct); }).join('');
+    return `<li><span class="${a ? '' : 'sans'}">${a ? a.txt : any.nom.charAt(0).toUpperCase() + any.nom.slice(1)}</span><span class="ecarts">${e}</span>${his.map(h => `<span class="${h.get(k) ? '' : 'sans'}">${h.get(k)?.txt ?? '-'}</span>`).join('')}</li>`;
+  };
+  const cell = (x: ItemStack, tag: string) => `<div><p class="etiq">${tag}</p><h3 class="r-${x.rarity ?? 'commun'}">${esc(g.itemName(x))}</h3>${subHtml(g, x)}${x.dur !== undefined && x.dur <= 0 ? '<p class="neg">Hors d\'usage</p>' : ''}<div class="dem">${reqHtml(g, x)}</div></div>`;
+  const pow = [s, ...vs.map(v => v.s)].map(x => powersHtml(g, x)), fam = (x: ItemStack) => { const t = g.content.items[x.id], f = t.weapon && Object.values(g.content.weapons).find(f => f.shapes.includes(t.icon.shape)); return f ? `<p class="special">Coup spécial : <b>${esc(f.special.name)}</b></p>${t.weapon!.twoHanded ? '<p class="sous">À deux mains</p>' : ''}${t.weapon!.status ? `<p>${statusText([t.weapon!.status]).trim()}</p>` : ''}` : ''; }, ex = [s, ...vs.map(v => v.s)].map((x, i) => fam(x) + pow[i]);
+  return `<div class="duel" style="--n:${vs.length};--e:${groups.length}"><div class="tetes">${cell(s, 'Ciblé')}<span></span>${vs.map(v => cell(v.s, `Équipé${v.slot ? `, ${v.slot.toLowerCase()}` : ''}`)).join('')}</div>${groups.length > 1 ? `<div class="contre"><span></span><span class="ecarts">${vs.map(v => `<b>${v.slot}</b>`).join('')}</span></div>` : ''}<ul>${order.map(row).join('')}</ul>${ex.some(Boolean) ? `<div class="tetes textes"><div>${ex[0]}</div>${ex.slice(1).map(x => `<div>${x}</div>`).join('')}</div>` : ''}<p class="sous">${two ? 'À deux mains : les deux objets portés sont retirés. ' : ''}${esc(d.desc)} Valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}.</p></div>`;
+}
 export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): string {
   const d = g.content.items[s.id]; if (!d) return `<h3>${esc(s.id)}</h3>`;
+  const vs = compare ? rivals(g, s, d) : []; if (vs.length) return duelHtml(g, s, d, vs) + extra;
   const w = g.weaponDamage(s), L: string[] = [];
-  let h = `<h3 class="r-${s.rarity ?? 'commun'}">${esc(g.itemName(s))}</h3><p class="sous">${CAT[d.cat]}${d.weapon || d.cat === 'bouclier' ? ', ' + (Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape))?.name.toLowerCase() ?? '') : d.equip ? ', ' + SLOT[d.equip.slot].toLowerCase() : ''}${s.rarity && s.rarity !== 'commun' ? ', ' + RARITY[s.rarity].label.toLowerCase() : ''}${s.quality && Math.abs(s.quality - 1) > .04 ? `, qualité ${Math.round(s.quality * 100)} %` : ''}</p>`;
+  let h = `<h3 class="r-${s.rarity ?? 'commun'}">${esc(g.itemName(s))}</h3>${subHtml(g, s)}`;
   const fam = Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape) && (d.weapon || d.equip?.slot === 'bouclier'));
   if (w && d.weapon) {
     const k = d.weapon; L.push(`<b class="degats">${n0(w[0])} à ${n0(w[1])}</b> dégâts ${DMG[k.dmgType ?? 'physique']}${k.hits ? `, ${k.hits} coups par attaque` : ''}`, `${n1(1 / k.interval)} attaque${1 / k.interval >= 2 ? 's' : ''} par seconde, environ ${n1((w[0] + w[1]) / 2 * (k.hits ?? 1) / k.interval)} dégâts par seconde`, `Portée ${n1(k.range)} m${k.arc ? `, ouverture ${k.arc}°` : ''}${k.aoe ? `, explose sur ${n1(k.aoe)} m` : ''}`);
@@ -138,17 +192,13 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   }
   if (d.seed) { const c = g.content.crops[d.seed.crop]; if (c) L.push(`Pousse en ${n1(c.days)} jours : ${c.seasons.map(x => SEASON[x].toLowerCase()).join(', ')}`); }
   if (L.length) h += `<ul class="faits">${L.map(x => `<li>${x}</li>`).join('')}</ul>`;
-  if (d.req?.level) h += `<p class="${g.state.player.level < d.req.level ? 'neg' : 'sous'}">Niveau ${d.req.level} requis</p>`;
-  if (d.req?.attr) h += Object.entries(d.req.attr).map(([k, v]) => `<p class="${g.state.player.derived[k as ModKey] < v! ? 'neg' : 'sous'}">${MOD[k as ModKey]} ${v} ${k === 'spi' ? 'requis' : 'requise'}</p>`).join('');
+  h += reqHtml(g, s);
   if (d.loot) h += '<p class="sous">Se trouve en butin, ne se fabrique pas</p>';
-  const lv = s.lvl ?? d.equip?.reqLevel; if (lv) h += `<p class="${g.state.player.level < lv ? 'neg' : 'sous'}">Niveau ${lv} requis${s.lvl ? ` (${d.equip!.reqLevel} pour la base, +${s.lvl - d.equip!.reqLevel!} pour ses bonus)` : ''}</p>`;
-  if (d.equip?.reqAttr) h += Object.entries(d.equip.reqAttr).map(([k, v]) => `<p class="${g.state.player.derived[k as ModKey] < v! ? 'neg' : 'sous'}">${MOD[k as ModKey]} ${v} ${k === 'spi' ? 'requis' : 'requise'}</p>`).join('');
   // base (palier, qualité, rareté), puis bonus de rareté et de facture, puis capacités
   const bonus = s.mods && Object.keys(s.mods).length ? s.mods : null, base = g.itemMods(bonus ? { ...s, mods: undefined } : s);
   if (Object.keys(base).length) h += (bonus ? '<p class="sous tete">Base</p>' : '') + modsHtml(base, 'mods base'); if (bonus) h += `<p class="sous tete">Bonus${s.rarity && s.rarity !== 'commun' ? ` : ${RARITY[s.rarity].label.toLowerCase()}` : ''}</p>` + modsHtml(bonus);
-  for (const id of s.powers ?? []) { const q = g.content.powers[id]; if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(powerKey(g, id))}`, passif: 'passive', declenche: 'déclenchée' }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`; }
+  h += powersHtml(g, s);
   h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}${d.durability ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ''}</p>` + extra;
-  if (compare && (d.equip || d.tool)) { const p = g.state.player, e = d.tool ? p.tools[d.tool.kind] : p.equip[d.equip!.slot]; if (e && e !== s) h += `<div class="compare"><p class="sous">Porté actuellement</p>${itemHtml(g, e, '', false)}</div>`; }
   return h;
 }
 export function slotHtml(g: IGame, s: ItemStack | null | undefined, kind: string, i: number | string, o: { sel?: boolean; ghost?: string; ghostIcon?: IconSpec /* silhouette de l'emplacement vide */; on?: boolean /* en main */; price?: string } = {}): string {

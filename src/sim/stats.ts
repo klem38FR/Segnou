@@ -9,7 +9,7 @@ import { INV_SIZE, fitInv } from './inventory';
 import { announce, classOf, treeActive } from './progress';
 
 export const ATTRS: AttrKey[] = ['str', 'dex', 'int', 'vit', 'spi'];
-export const MODS: ModKey[] = ['str', 'dex', 'int', 'vit', 'spi', 'hpMax', 'staMax', 'manaMax', 'hpRegen', 'staRegen', 'manaRegen', 'armor', 'resFeu', 'resGivre', 'resPoison', 'letalite', 'penPct', 'penMagPct', 'dmgFlat', 'dmgPct', 'meleePct', 'rangedPct', 'spellPct', 'critPct', 'critDmgPct', 'atkSpeedPct', 'cdrPct', 'moveSpeedPct', 'dodgePct', 'blockPct', 'lifestealPct', 'harvestPct', 'craftQualityPct', 'carry', 'xpPct', 'goldPct', 'pricePct', 'feuPct', 'givrePct', 'poisonPct', 'sacrePct', 'epines', 'invocPct', 'soinPct', 'sac', 'main2Pct', 'warmth', 'hungerPct', 'thirstPct'];
+export const MODS: ModKey[] = ['str', 'dex', 'int', 'vit', 'spi', 'hpMax', 'staMax', 'manaMax', 'hpRegen', 'staRegen', 'manaRegen', 'armor', 'resFeu', 'resGivre', 'resPoison', 'letalite', 'penPct', 'penMagPct', 'dmgFlat', 'dmgPct', 'meleePct', 'rangedPct', 'spellPct', 'critPct', 'critDmgPct', 'atkSpeedPct', 'cdrPct', 'moveSpeedPct', 'dodgePct', 'blockPct', 'lifestealPct', 'harvestPct', 'craftQualityPct', 'carry', 'xpPct', 'goldPct', 'pricePct', 'feuPct', 'givrePct', 'poisonPct', 'sacrePct', 'epines', 'invocPct', 'soinPct', 'sac', 'allegePct', 'main2Pct', 'warmth', 'hungerPct', 'thirstPct'];
 export const LEVEL_MAX = 60, PROF_MAX = 30;
 export { profXpFor, xpFor } from '../core/xp';
 /** Gain d'une activité, à la hauteur du niveau du joueur. */
@@ -22,7 +22,7 @@ export function addMods(acc: Record<ModKey, number>, m: StatMods | undefined, k 
 export function itemMods(def: ItemDef | undefined, s: ItemStack): StatMods {
   const out: StatMods = {}, q = baseMult(s);
   if (def?.equip) for (const k in def.equip.mods) { if (k === 'sac') { out.sac = num(def.equip.mods.sac) + [0, 1, 2, 4, 5][rank(s.rarity)]; continue; } // les cases suivent la rareté, pas la qualité
-    const v = num(def.equip.mods[k as ModKey]); out[k as ModKey] = v > 0 ? Math.round(v * q * 10) / 10 : v; }
+    const v = num(def.equip.mods[k as ModKey]); out[k as ModKey] = v > 0 && k !== 'allegePct' ? Math.round(v * q * 10) / 10 : v; }
   if (s.mods) for (const k in s.mods) out[k as ModKey] = Math.round((num(out[k as ModKey]) + num(s.mods[k as ModKey])) * 10) / 10;
   return out;
 }
@@ -91,7 +91,8 @@ export function computeDerived(g: Sim): Derived {
 /** Recalcule poids, statistiques et bornes. */
 export function recalc(g: Sim) {
   const p = g.state.player; let w = 0;
-  for (const s of p.inv) if (s) w += (g.content.items[s.id]?.weight ?? 0) * s.qty;
+  const part = 1 - Math.max(0, Math.min(80, gearMods(g).allegePct ?? 0)) / 100; // les cases du sac porté viennent après l'inventaire de base
+  p.inv.forEach((s, i) => { if (s) w += (g.content.items[s.id]?.weight ?? 0) * s.qty * (i < INV_SIZE ? 1 : part); });
   for (const s of [...Object.values(p.equip), ...Object.values(p.tools)]) if (s) w += (g.content.items[s.id]?.weight ?? 0) * 0.5;
   p.weight = Math.round(w * 10) / 10;
   p.derived = computeDerived(g); const d = p.derived, old = p.hpMax; fitInv(p.inv, INV_SIZE + Math.floor(d.sac));

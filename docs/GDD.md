@@ -604,15 +604,20 @@ Sous l'armure, un emplacement par sorte d'outil : hache, pioche, faucille, canne
 
 Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute. Le coffre en a 30, le grand coffre 100. Toutes ces grilles, étals compris, ont 10 cases par ligne (5 pour l'étal sur un téléphone, où le prix cacherait l'objet). Les deux espaces ont chacun leur cadre et leur compte de cases, dans le Sac, les coffres et les boutiques.
 
-| Modèle | Exige | Cases, du palier 1 au palier 10 | Bonus |
-|---|---|---|---|
-| Besace | Dextérité | 4 (peau, sans attribut), 5, 6, 8, 10, 12, 14, 16, 18, 20 | Dextérité, endurance, vitesse, un peu de charge |
-| Sacoche | Intelligence | 5 à 20 | Intelligence, mana, un peu de charge |
-| Grand sac | Force, 2 points de plus | 8, 9, 12, 15, 18, 21, 24, 27, 30 | Vitalité, beaucoup de charge, -2 % de vitesse |
+| Modèle | Exige | Cases, du palier 1 au palier 10 | Allègement du contenu | Bonus |
+|---|---|---|---|---|
+| Besace | Dextérité | 4 (peau, sans attribut), 5, 6, 8, 10, 12, 14, 16, 18, 20 | 4 % à 22 %, 2 points par palier | Dextérité, endurance, vitesse, un peu de charge |
+| Sacoche | Intelligence | 5 à 20 | 5 % à 17 % | Intelligence, mana, un peu de charge |
+| Grand sac | Force, 2 points de plus | 8, 9, 12, 15, 18, 21, 24, 27, 30 | 3 % à 11 %, 1 point par palier | Vitalité, beaucoup de charge, -2 % de vitesse |
 
+- Allègement : le contenu des cases du sac porté pèse d'autant moins dans le poids du joueur. À 2 %, il compte pour 98 %. L'inventaire de base n'est pas allégé. Ni la rareté ni la qualité ne changent ce chiffre.
 - Rareté : +1 case en magique, +2 en rare, +4 en épique, +5 en unique, plus les bonus « vaste » et « immense ». La qualité ne change pas le nombre de cases.
 - La besace de peau se coud à la main au niveau 1 (5 peaux, 8 fibres) ; les autres à la tannerie. Tous se trouvent en butin, en récompense et chez les marchands.
 - Un sac ne se retire ni ne s'échange si son contenu ne tient plus : le jeu dit combien de cases libérer. Aucun objet n'est détruit. Un sac ne s'use pas.
+
+### Comparatif
+
+Survoler ou choisir un objet d'équipement le met à côté de celui qu'il remplacerait, une ligne par caractéristique. Les totaux réunissent base, bonus et capacités passives. L'écart est vert si le ciblé y gagne, rouge s'il y perd ; un poids plus faible est un gain. Une arme à une main se compare à chaque arme tenue, une arme à deux mains à la somme des deux mains.
 
 ### Rareté
 
