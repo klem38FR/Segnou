@@ -7,7 +7,7 @@ const parse = (s: string) => Object.fromEntries(s.trim().split(/\s+/).map(p => p
 const SHAPES = parse(`
   taille:slash moulinet:whirl assommoir:mace fracas:impact estoc:thrust grand_balayage:sweep tir_franc:arrow eventail_de_fleches:fan trait_lueur:bolt coup_de_tonnerre:lightning
   entaille:knife jet_de_lames:blades fente:waraxe lancer_de_hachette:axethrow heurt:shield mur_mobile:wall grand_fendant:greatsword tour_de_force:doublespin ecrasement:warhammer enclume:anvil
-  fendoir:greataxe abattage:timber fauchaison:scythe heure_des_moissons:hourglass lacerer:scratch bond_du_lynx:paw carreau_lourd:crossbow carreau_explosif:bomb page_arrachee:page chapitre_interdit:tome etincelle:wand arabesque:spiral
+  fendoir:greataxe abattage:timber fauchaison:scythe heure_des_moissons:hourglass lacerer:scratch bond_du_lynx:paw carreau_lourd:crossbow carreau_explosif:bomb double_detente:handbow salve_tournante:salve carreau_perdu:arrow ambidextrie:blades page_arrachee:page chapitre_interdit:tome etincelle:wand arabesque:spiral
   frappe_lourde:cleave cri_guerre:shout charge:bull tourbillon:tornado rage:angry fureur_froide:fist seisme:quake
   coup_bouclier:shieldbash tenir:tower ruee:dash coup_de_talon:boots banniere:banner second_souffle:breath forteresse:castle
   tir_ajuste:target appel_loup:wolf piege_machoires:trap volee:volley marque_du_gibier:eye pluie_de_fleches:arrowrain fleche_du_destin:comet
@@ -33,7 +33,7 @@ const TINT: Record<string, string> = { physique: '#e6d9c2', feu: '#f58a3c', givr
 /** Couleur d'après l'effet : on reconnaît le feu, le givre, le soin, avant de lire. */
 const tint = (s: SkillDef): string => { const e = s.effect ?? s.pulse ?? s.hit; return e && 'dmgType' in e && e.dmgType ? TINT[e.dmgType] : s.effect?.type === 'heal' ? '#8fd67a' : s.effect?.type === 'summon' ? '#c9b8e8' : '#e8cf9a'; };
 export function dressSkills(skills: Record<string, SkillDef>, specs: Record<SpecId, SpecDef>, weapons: Record<WeaponFam, WeaponFamDef>) {
-  const emblem = (t: string): IconShape => (specs[t as SpecId] ?? weapons[t as WeaponFam]).icon.shape;
+  const emblem = (t: string): IconShape => t === 'mains' ? 'hand' : (specs[t as SpecId] ?? weapons[t as WeaponFam]).icon.shape;
   for (const s of Object.values(skills)) { s.icon.shape = SHAPES[s.id] ?? s.icon.shape; s.icon.ground = s.icon.color; }
   for (const s of Object.values(skills)) {
     s.icon.color = tint(s.kind === 'modif' ? skills[s.of!] : s); if (s.kind === 'passif' || s.kind === 'declenche') s.icon.mark = emblem(s.tree); else if (s.kind === 'modif') s.icon.mark = skills[s.of!].icon.shape;

@@ -10,7 +10,7 @@ import type { Sim } from './game';
 /** Niveaux qui séparent un palier du suivant ; 0 pour le dernier. */
 export const span = (tier: number) => (GEAR_LEVEL[tier + 1] ?? GEAR_LEVEL[tier]) - GEAR_LEVEL[tier];
 /** Croissance d'un bonus écrit pour le palier `from` quand il paraît sur le palier `t`. */
-export const growth = (mod: string, from: number, t: number) => 1 + Math.max(0, t - from) * (mod.endsWith('Pct') ? 0.05 : 0.16);
+export const growth = (mod: string, from: number, t: number) => 1 + Math.max(0, t - from) * (mod.endsWith('Pct') || mod === 'sac' ? 0.05 : 0.16);
 /** Plus forte valeur ordinaire d'un bonus à ce palier, d'après la table des affixes. */
 function best(g: Sim, mod: ModKey, t: number): number { let v = 0; for (const a of g.content.affixes) if (a.mod === mod && a.tier <= t) v = Math.max(v, a.max * growth(mod, a.tier, t)); return v; }
 /** Score de bonus, de 0 (pièce de base) à 1 (chef-d'œuvre). */

@@ -157,7 +157,7 @@ Les mesures de début de partie ci-dessus datent d'avant cette refonte, avec les
 
 Instances : le banc oppose un personnage équipé en commun à son palier à chaque adversaire, sans esquive ni soin, à plusieurs niveaux. Un même maître demande un temps voisin du niveau 6 au niveau 35 (Connétable : 25 à 72 s ; Roi Creux : 46 à 152 s), plus long au niveau 50, où l'équipement ne progresse plus. Aucune instance ni l'histoire entière n'ont été jouées par une personne.
 
-Équilibrage : `npm run equilibrage` compare les dégâts des 8 spécialisations et des 15 armes principales contre des cibles immobiles. C'est un ordre de grandeur. Les 28 classes n'ont pas été comparées en jeu réel, et la progression au-delà des premiers niveaux n'a pas été jouée par un humain.
+Équilibrage : `npm run equilibrage` compare les dégâts des 8 spécialisations et des 16 armes principales contre des cibles immobiles. C'est un ordre de grandeur. Les 28 classes n'ont pas été comparées en jeu réel, et la progression au-delà des premiers niveaux n'a pas été jouée par un humain.
 
 ## Lot du 26 décembre 2026
 
@@ -172,3 +172,18 @@ Mains libres, touches, échanges, ateliers, échelle extérieure et instances, p
 Mesuré par `npm run equilibrage` : les maîtres d'instance demandent environ un quart de temps en plus qu'avant à partir du niveau 14, et le Roi Creux demande autant de temps ou moins aux niveaux 50 et 60 qu'au niveau 35, avec l'équipement du palier.
 
 Non vérifié : partie jouée par un humain, son écouté à l'oreille, Firefox, Safari et téléphone réel, équilibre des combinaisons de deux mains contre plusieurs ennemis, calcul de groupe à plusieurs joueurs réels (le jeu est solo).
+
+### Pistolet-arbalète, Ambidextrie, sacs
+
+`validate.ts` : 0 erreur, 893 objets, 553 recettes, 262 compétences. `npm test` : vert, 279 898 vérifications. `npm run test:ui` : vert, 25 parcours.
+
+Dégâts par seconde sur une cible, fer, niveau 8 (`npm run equilibrage`) :
+
+| Arme | Seule | Main 2 à 50 % | Main 2 à 100 % |
+|---|---|---|---|
+| Dague | 35 | 54 | 65 |
+| Épée courte | 27 | 44 | 55 |
+| Pistolet-arbalète | 23 | 38 | 47 |
+| Baguette | 30 | 48 | 61 |
+
+À comparer aux armes à deux mains du même banc : 25 à 41 sur une cible, 100 à 111 sur quatre. À surveiller : au rang 5, deux armes à une main dépassent nettement toute arme à deux mains sur une cible seule.

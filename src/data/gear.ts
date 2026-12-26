@@ -71,5 +71,14 @@ export function completeGear(have: Record<string, ItemDef>): { items: ItemDef[];
     const d: ItemDef = { id: `${kind}_p${p}`, name: `${o.name} ${TM2[t]}`, desc: p > 5 ? 'Il travaille presque tout seul. Presque.' : 'Bon outil, bon ouvrage, mauvais dos.', cat: 'outil', icon: { shape: o.shape, color: METAL[t], color2: '#7a5230', form: form(t) }, stack: 1, weight: r1(1 + o.metal * 0.6), value: Math.round(VAL[t] * 0.75), tier: t, tool: { kind, power: p }, durability: [0, 60, 90, 160, 260, 420, 600, 800, 1000, 1250, 1500][p], ...(toolReq(kind, p) ? { req: toolReq(kind, p) } : {}) };
     add(d, [`lingot_cuivre:${o.metal} bois:1`, `lingot_fer:${o.metal} planche:1`, `lingot_acier:${o.metal} bois_dur:1`, `lingot_argent:${o.metal} bois_dur:1`, `lingot_runique:${o.metal} bois_dur:1`, `lingot_ancien:${o.metal} bois_dur:2`, ...HAUT.ingot.map(i => `${i}:${o.metal} bois_dur:2`)][t - 1] + (wood ? ' corde:2' : ''), 'forge', 'forge', t);
   }
+  // sacs : sacoche (étoffe), besace (cuir), grand sac (Force : plus de cases, plus de charge, pas plus lourd)
+  const CASES = [4, 5, 6, 8, 10, 12, 14, 16, 18, 20], SM = ['de peau', 'de cuir', 'de cuir bouilli', 'à boucles', "d'écailles", 'runique', 'des anciens', ...HAUT.mat], SC = KITS[1].colors;
+  for (let t = 0; t < TIERS_N; t++) for (const f of [0, 1, 2] as const) {
+    if (!t && f) continue; const n = f === 2 ? 6 : 4, big = f === 2;
+    add({ id: `sac_${['besace', 'sacoche', 'grand'][f]}_${t}`, name: `${['Besace', 'Sacoche', 'Grand sac'][f]} ${SM[t]}`, desc: ["Bat contre la hanche et ne pèse presque rien.", "Trois soufflets pour les fioles, un pour les secrets.", "On y mettrait un mouton. Quelqu'un l'a fait."][f], cat: 'armure', icon: { shape: 'backpack', color: SC[t], color2: t > 4 ? ['#c9d6ff', '#fff0b8', '#e8fbff', '#fff2a0', '#f0cc4a'][t - 5] : '#d8c08a', form: f }, stack: 1, weight: big ? 3 : 1.2, value: Math.round(VAL[t] * (big ? 1 : 0.75)), tier: t,
+      equip: { slot: 'dos', reqLevel: REQ[t], ...(t ? { reqAttr: { [(['dex', 'int', 'str'] as const)[f]]: ATT[t] + (big ? 2 : 0) } } : {}),
+        mods: clean(big ? { sac: Math.round(CASES[t] * 1.5), carry: 12 + t * 8, vit: Math.round(t * 0.7), moveSpeedPct: -2 } : f ? { sac: CASES[t], carry: 5 + t * 3, int: Math.round(t * 0.7), manaMax: 3 + t * 4 } : { sac: CASES[t], carry: 5 + t * 3, dex: Math.round(t * 0.7), staMax: 3 + t * 3, moveSpeedPct: r1(t * 0.3) }) } },
+      [`peau:${n + 1} fibre:8`, `cuir:${n + 1} corde:2`, `cuir_bouilli:${n} corde:3`, `cuir_bouilli:${n + 1} lingot_acier:1 corde:3`, `cuir_bouilli:${n} ecaille:${n} lingot_argent:1`, `cuir_bouilli:${n + 1} eclat_rune:${n} corde:4`, `cuir_bouilli:${n + 2} lingot_ancien:${n / 2} corde:4`][t] ?? `cuir_bouilli:${n + 3} ${HAUT.ingot[t - 7]}:${n / 2} corde:5`, t ? 'tannerie' : 'main', 'couture', t);
+  }
   return { items, recipes };
 }

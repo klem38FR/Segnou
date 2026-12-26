@@ -3,6 +3,7 @@
  * actives, passives, améliorations d'actives, auras et effets déclenchés. Une arme : six compétences, ouvertes par le niveau du personnage.
  */
 import type { ActiveEffect, DamageType, IconShape, SkillDef, SkillKind, SkillMod, StatMods, StatusApply, TreeId } from '../core/types';
+import { COMMON } from '../core/skills';
 import { byId } from './util';
 import { specs } from './classes';
 import { weapons } from './weapons';
@@ -130,6 +131,13 @@ M(1, 0, 'carreau_lourd', 'pointe_carree', 'Pointe carrée', 'nail', { mult: 0.08
 P(1, 1, 'point_faible', 'Point faible', 'eye', { penPct: 3, critPct: 0.8 }, "Il y a toujours une couture.", { maxRank: 5 });
 D(2, 0, 'second_cran', 'Second cran', 'bolt', 'frappe', 0.12, 0.02, 3, tir('physique', 1, 0, 24, 11, 0.8, 0.1), "Tu l'avais armée deux fois.", { maxRank: 5 });
 A(3, 1, 'carreau_explosif', 'Carreau de poix', 'fire', { e: 28 }, 9, tir('feu', 1, 0, 18, 11, 2.2, 0.28, { aoe: 2, status: st('brulure', 0.9, 4, 6) }), "De la poix, une mèche, et beaucoup de confiance.", { maxRank: 5, style: 'tir' });
+tree = 'pistolet';
+A(0, 0, 'double_detente', 'Double détente', 'handbow', { e: 12 }, 2.4, tir('physique', 2, 10, 21, 8.5, 0.8, 0.09), "Deux crans, deux carreaux, une seule réponse.", { maxRank: 5, style: 'tir' });
+P(0, 1, 'ressort_huile', 'Ressort huilé', 'gear', { atkSpeedPct: 2, rangedPct: 3 }, "Il ne grince plus. Les autres, si.", { maxRank: 5 });
+M(1, 0, 'double_detente', 'troisieme_cran', 'Troisième cran', 'nail', { mult: 0.03, count: 0.34, spread: 3 }, "Un carreau de plus au troisième rang.", { maxRank: 5 });
+P(1, 1, 'pas_chasse', 'Pas chassé', 'boots', { moveSpeedPct: 1, dodgePct: 1.2 }, "Tirer en reculant, c'est encore avancer.", { maxRank: 5 });
+D(2, 0, 'carreau_perdu', 'Carreau perdu', 'star', 'frappe', 0.1, 0.02, 1.5, tir('physique', 1, 0, 21, 8, 0.8, 0.1), "Perdu pour toi. Pas pour lui.", { maxRank: 5 });
+A(3, 1, 'salve_tournante', 'Salve tournante', 'salve', { e: 28 }, 8, tir('physique', 10, 324, 18, 6.5, 0.9, 0.11), "Un tour sur soi-même, et plus personne debout autour.", { maxRank: 5, style: 'tir' });
 tree = 'grimoire';
 A(0, 0, 'page_arrachee', 'Page arrachée', 'tome', { m: 10 }, 3, tir('feu', 1, 0, 11, 8, 1.4, 0.15, { aoe: 1.5, status: st('brulure', 0.3, 3, 3) }), "Il en reste assez.", { maxRank: 5 });
 P(0, 1, 'lecture_du_soir', 'Lecture du soir', 'book', { spellPct: 3, manaMax: 5 }, "Une chandelle, une couverture, un pacte.", { maxRank: 5 });
@@ -327,5 +335,8 @@ P(4, 2, 'sang_vert', 'Sang vert', 'potion', { resPoison: 4, lifestealPct: 0.5, s
 A(5, 0, 'colere_de_la_foret', 'Colère de la forêt', 'log', { m: 44 }, 20, zone('poison', 3.8, 10, 0.95, 0.12, { ticks: 5, status: [st('gel', 1, 2), st('poison', 1, 5, 6)] }), "Elle avait prévenu.", { maxRank: 6 });
 M(5, 1, 'colere_de_la_foret', 'racines_mortes', 'Racines mortes', 'bone', { mult: 0.08, status: st('etourdi', 0.4, 0.9) }, "Certaines serrent plus fort que d'autres.", { maxRank: 5 });
 M(5, 2, 'gardien', 'vieux_moussu', 'Vieux moussu', 'heart', { power: 22, duration: 10, cdPct: 5 }, "Il se souvient d'avant les villages.", { maxRank: 5 });
+
+// ==================== COMMUN ====================
+out.push({ id: 'ambidextrie', tree: 'mains', name: 'Ambidextrie', kind: 'passif', maxRank: 5, row: 0, col: 0, need: 1, icon: { shape: 'blades', color: COMMON.color }, mods: { main2Pct: 10 }, desc: "La main 2 frappe à 50 % des dégâts. Chaque rang ajoute 10 points : 60, 70, 80, 90, puis 100 % au rang 5." });
 
 export const skills = byId<SkillDef>(out); out = [];

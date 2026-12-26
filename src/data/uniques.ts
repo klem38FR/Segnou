@@ -14,6 +14,8 @@ export const uniques = byId<UniqueDef>([
   U('bottes_passeur', 'bottes_cuir', 'Bottes du Passeur', { moveSpeedPct: 8, dodgePct: 4, thirstPct: -15 }, "Jamais sèches, jamais trouées, jamais expliquées."),
   U('ecu_des_communs', 'bouclier_fer', 'Écu des Communs', { armor: 20, blockPct: 6, vit: 4 }, "Chaque village y a mis un clou. Certains y ont mis leur nom."),
   U('anneau_promesse', 'anneau_or', 'Anneau de la Promesse', { hpMax: 25, xpPct: 8, pricePct: 6, spi: 4 }, "Gravé à l'intérieur : « À celui qui restera. »"),
+  U('hotte_du_colporteur', 'sac_grand_2', 'Hotte du Colporteur', { sac: 5, carry: 25, pricePct: 5 }, "Il vendait de tout, sauf la hotte."),
+  U('sac_sans_fond', 'sac_besace_5', 'Le Sac sans Fond', { sac: 8, moveSpeedPct: 5, dodgePct: 4, dex: 10 }, "Il a un fond. Personne n'a encore pris le temps de vérifier."),
   // ----- Donjons -----
   U('dernier_ordre', 'espadon_runique', 'Dernier Ordre', { dmgPct: 16, str: 12, atkSpeedPct: 8, armor: 40 }, "L'ordre était : tenez. Personne n'a précisé jusqu'à quand."),
   U('clef_de_garnison', 'marteau2_runique', 'Clef de Garnison', { penPct: 20, vit: 12, hpMax: 80 }, "Ouvre toutes les portes du Bastion. Une seule fois chacune."),

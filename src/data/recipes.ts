@@ -111,6 +111,7 @@ export const baseRecipes: RecipeDef[] = [
     ['greves_acier', 'lingot_acier:5 cuir_bouilli:2', 24, 13, 65],
     ['solerets_acier', 'lingot_acier:3 cuir_bouilli:1', 20, 12, 50],
     ['carreau:20', 'lingot_fer:1 planche:1', 8, 6, 10],
+    ['carreau:12', 'branche:3 silex:2', 5, 0, 4, 'carreau_silex'],
     ['gemme', 'cristal:2 silex:2', 12, 9, 24],
     ['anneau_argent', 'lingot_argent:1 gemme:1', 14, 10, 36],
     ['anneau_or', 'lingot_or:1 gemme:1', 18, 14, 56],

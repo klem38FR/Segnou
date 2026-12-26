@@ -1,9 +1,10 @@
 import type { AffixDef, EquipSlot, ModKey } from '../core/types';
 const ARMES: EquipSlot[] = ['arme'], CORPS: EquipSlot[] = ['bouclier', 'tete', 'torse', 'jambes', 'pieds'], BIJOUX: EquipSlot[] = ['anneau', 'amulette'];
-const TOUT: EquipSlot[] = [...ARMES, ...CORPS, ...BIJOUX];
+const TOUT: EquipSlot[] = [...ARMES, ...CORPS, ...BIJOUX, 'dos'];
 const A = (kind: AffixDef['kind'], id: string, name: string, mod: ModKey, min: number, max: number, tier: number, slots: EquipSlot[]): AffixDef => ({ id, name, kind, mod, min, max, tier, slots });
 /** Nom composé : « <objet> <préfixe en minuscules> <suffixe> ». Les préfixes sont des adjectifs invariables en genre ; au pluriel, ajouter « s ». */
 export const affixes: AffixDef[] = [
+  A('prefixe', 'vaste', 'vaste', 'sac', 1, 3, 0, ['dos']), A('prefixe', 'immense', 'immense', 'sac', 3, 5, 3, ['dos']),
   A('prefixe', 'rude', 'rude', 'dmgFlat', 1, 3, 0, ARMES),
   A('prefixe', 'feroce', 'féroce', 'dmgFlat', 4, 8, 3, ARMES),
   A('prefixe', 'terrible', 'terrible', 'dmgPct', 6, 14, 2, ARMES),
@@ -12,13 +13,13 @@ export const affixes: AffixDef[] = [
   A('prefixe', 'implacable', 'implacable', 'critDmgPct', 10, 25, 2, [...ARMES, 'amulette']),
   A('prefixe', 'solide', 'solide', 'armor', 4, 12, 0, CORPS),
   A('prefixe', 'inebranlable', 'inébranlable', 'armor', 16, 28, 3, CORPS),
-  A('prefixe', 'robuste', 'robuste', 'hpMax', 6, 14, 0, [...CORPS, ...BIJOUX]),
-  A('prefixe', 'increvable', 'increvable', 'hpMax', 18, 38, 3, [...CORPS, ...BIJOUX]),
-  A('prefixe', 'tenace', 'tenace', 'staMax', 6, 16, 0, [...CORPS, ...BIJOUX]),
+  A('prefixe', 'robuste', 'robuste', 'hpMax', 6, 14, 0, [...CORPS, ...BIJOUX, 'dos']),
+  A('prefixe', 'increvable', 'increvable', 'hpMax', 18, 38, 3, [...CORPS, ...BIJOUX, 'dos']),
+  A('prefixe', 'tenace', 'tenace', 'staMax', 6, 16, 0, [...CORPS, ...BIJOUX, 'dos']),
   A('prefixe', 'docte', 'docte', 'manaMax', 8, 22, 1, ['tete', 'torse', ...BIJOUX]),
   A('prefixe', 'confortable', 'confortable', 'warmth', 3, 8, 0, ['tete', 'torse', 'jambes', 'pieds']),
   A('prefixe', 'souple', 'souple', 'dodgePct', 1, 4, 1, ['tete', 'torse', 'jambes', 'pieds']),
-  A('prefixe', 'pratique', 'pratique', 'carry', 4, 14, 0, ['torse', 'jambes', 'anneau']),
+  A('prefixe', 'pratique', 'pratique', 'carry', 4, 14, 0, ['torse', 'jambes', 'anneau', 'dos']),
   A('prefixe', 'ignifuge', 'ignifuge', 'resFeu', 5, 15, 2, CORPS),
   A('prefixe', 'fidele', 'fidèle', 'blockPct', 3, 8, 1, ['bouclier']),
   A('suffixe', 'ours', "de l'Ours", 'str', 1, 5, 0, TOUT),
@@ -30,18 +31,18 @@ export const affixes: AffixDef[] = [
   A('suffixe', 'bretteur', 'du Bretteur', 'meleePct', 5, 14, 1, [...ARMES, ...BIJOUX]),
   A('suffixe', 'braconnier', 'du Braconnier', 'rangedPct', 5, 14, 1, [...ARMES, ...BIJOUX]),
   A('suffixe', 'lettre', 'du Lettré', 'spellPct', 5, 14, 1, [...ARMES, ...BIJOUX, 'torse']),
-  A('suffixe', 'lievre', 'du Lièvre', 'moveSpeedPct', 2, 7, 1, ['pieds', 'jambes', 'anneau']),
-  A('suffixe', 'source', 'de la Source', 'manaRegen', 1, 3, 2, ['tete', 'torse', ...BIJOUX]),
+  A('suffixe', 'lievre', 'du Lièvre', 'moveSpeedPct', 2, 7, 1, ['pieds', 'jambes', 'anneau', 'dos']),
+  A('suffixe', 'source', 'de la Source', 'manaRegen', 1, 3, 2, ['tete', 'torse', ...BIJOUX, 'dos']),
   A('suffixe', 'convalescent', 'du Convalescent', 'hpRegen', 1, 3, 2, ['torse', 'jambes', ...BIJOUX]),
   A('suffixe', 'frimas', 'des Frimas', 'resGivre', 5, 18, 1, [...CORPS, ...BIJOUX]),
   A('suffixe', 'paluds', 'des Paluds', 'resPoison', 5, 18, 1, [...CORPS, ...BIJOUX]),
-  A('suffixe', 'moissonneur', 'du Moissonneur', 'harvestPct', 4, 12, 0, ['torse', 'jambes', ...BIJOUX]),
+  A('suffixe', 'moissonneur', 'du Moissonneur', 'harvestPct', 4, 12, 0, ['torse', 'jambes', ...BIJOUX, 'dos']),
   A('suffixe', 'compagnon', 'du Compagnon', 'craftQualityPct', 3, 9, 1, ['tete', ...BIJOUX]),
-  A('suffixe', 'marchand', 'du Marchand', 'goldPct', 5, 18, 1, BIJOUX),
+  A('suffixe', 'marchand', 'du Marchand', 'goldPct', 5, 18, 1, [...BIJOUX, 'dos']),
   A('suffixe', 'sablier', 'du Sablier', 'cdrPct', 3, 9, 2, ['tete', ...BIJOUX]),
   // ----- Paliers runique et des anciens -----
   A('prefixe', 'devastateur', 'redoutable', 'dmgFlat', 12, 24, 5, ARMES),
-  A('prefixe', 'titanesque', 'titanesque', 'hpMax', 45, 95, 5, [...CORPS, ...BIJOUX]),
+  A('prefixe', 'titanesque', 'titanesque', 'hpMax', 45, 95, 5, [...CORPS, ...BIJOUX, 'dos']),
   A('prefixe', 'imprenable', 'imprenable', 'armor', 34, 64, 5, CORPS),
   A('prefixe', 'perfide', 'perfide', 'letalite', 6, 20, 4, ARMES),
   A('prefixe', 'insatiable', 'insatiable', 'lifestealPct', 4, 7, 5, [...ARMES, 'anneau']),

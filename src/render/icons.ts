@@ -32,6 +32,7 @@ export const HELD: Partial<Record<IconShape, Held>> = {
   fishingrod: { ext: [-0.95, 0.2], draw(c, a, b) { limb(c, [0, 0.16, 0.01, -0.4, 0.1, -0.92], 0.045, a); limb(c, [0, 0.16, 0, 0], 0.07, b); ln(c, [0.1, -0.92, 0.26, -0.6, 0.24, -0.3], 0.018, '#f0e8d0'); ell(c, 0.24, -0.28, 0.04, 0.055, DYE.garance, 0.7); } },
   bow: { ext: [-0.52, 0.52], draw(c, a, b) { ln(c, [-0.1, -0.5, -0.1, 0.5], 0.018, '#f0e8d0'); limb(c, [-0.1, -0.5, 0.34, 0, -0.1, 0.5], 0.06, a); limb(c, [0.11, -0.08, 0.11, 0.08], 0.07, b); } },
   crossbow: { ext: [-0.46, 0.3], draw(c, a, b) { limb(c, [0, 0.27, 0, -0.38], 0.09, b); limb(c, [-0.32, -0.16, 0, -0.46, 0.32, -0.16], 0.055, a); ln(c, [-0.32, -0.16, 0, -0.04, 0.32, -0.16], 0.018, '#f0e8d0'); ln(c, [0, -0.04, 0, -0.42], 0.03, '#e8dcc0'); } },
+  handbow: { ext: [-0.5, 0.24], draw(c, a, b) { limb(c, [0.03, 0.0, 0.06, 0.19], 0.11, shade(b, -0.12)); limb(c, [0, 0.02, 0, -0.34], 0.09, b); limb(c, [-0.23, -0.2, -0.12, -0.35, 0, -0.38, 0.12, -0.35, 0.23, -0.2], 0.05, a); ln(c, [-0.23, -0.2, 0, -0.08, 0.23, -0.2], 0.018, '#f0e8d0'); ln(c, [0, -0.08, 0, -0.44], 0.028, '#e8dcc0'); poly(c, [0, -0.5, 0.04, -0.42, -0.04, -0.42], a, 0.5); ell(c, 0.02, 0.0, 0.035, 0.035, DYE.laiton, 0.6); } },
   staff: { ext: [-0.98, 0.42], draw(c, a, b) { shaft(c, 0.38, -0.7, a, 0.065); limb(c, [0, -0.68, -0.17, -0.8, -0.06, -0.95], 0.045, a); limb(c, [0, -0.68, 0.17, -0.8, 0.06, -0.95], 0.045, a); ell(c, 0, -0.82, 0.09, 0.1, b); ell(c, -0.03, -0.86, 0.03, 0.03, shade(b, 0.7), 0); } },
   arrow: { ext: [-0.5, 0.42], draw(c, a, b) { limb(c, [0, 0.36, 0, -0.38], 0.03, b); poly(c, [0, -0.5, 0.07, -0.35, -0.07, -0.35], a); for (const s of [-1, 1]) poly(c, [0, 0.16, s * 0.09, 0.26, s * 0.09, 0.42, 0, 0.32], s < 0 ? '#ece2c8' : DYE.garance, 0.8); } },
   torch: { ext: [-0.72, 0.18], draw(c, a, b) { shaft(c, 0.15, -0.3, b, 0.08); box(c, -0.075, -0.42, 0.15, 0.17, DYE.charbon, 1, 0.03); flame(c, 0, -0.36, 0.4, 0.4, [shade(a, -0.15), a, '#ffe9a0']); } },
@@ -42,7 +43,7 @@ function axeHead(c: Ctx, a: string, y: number, w: number, h: number) {
 }
 const DEF2: Partial<Record<IconShape, string>> = { sword: DYE.laiton, greatsword: '#5a3a2a', staff: '#6fb3c9', bow: DYE.garance, torch: wood };
 /** Silhouettes : 1 = modèle léger (fin, élancé), 2 = modèle lourd (large, ferré). */
-const LIGHT = new Set<IconShape>(['sword', 'greatsword', 'knife', 'bow', 'crossbow']);
+const LIGHT = new Set<IconShape>(['sword', 'greatsword', 'knife', 'bow', 'crossbow', 'handbow']);
 function drawForm(c: Ctx, h: Held, ic: IconSpec, a: string, b: string) {
   if (!ic.form) return h.draw(c, a, b); const [y0, y1] = h.ext, w = lineW();
   c.save(); if (ic.form === 1) c.scale(LIGHT.has(ic.shape) ? 0.62 : 0.78, 1.07); else c.scale(LIGHT.has(ic.shape) ? 1.5 : 1.28, 1.03); h.draw(c, a, b); c.restore(); setLine(w);
@@ -143,8 +144,13 @@ const ICONS: Record<IconShape, Fn> = {
   summon(c, a, b) { ell(c, 16, 23, 13, 5.6, shade(a, -0.35)); ell(c, 16, 23, 9, 3.6, null, 0.8, 0); ln(c, [7, 23, 16, 26.4, 25, 23], 1, a); blob(c, [9, 23, 7, 12, 11, 4, 21, 4, 25, 12, 23, 23, 19, 20, 16, 24, 13, 20], b); ell(c, 12.8, 11.4, 1.8, 2.5, INK, 0); ell(c, 19.2, 11.4, 1.8, 2.5, INK, 0); hi(c, [9.6, 12, 10.6, 8, 12.6, 6.4], 1.3); },
   star(c, a) { star(c, 16, 17, 14, 0.46, 5, a); star(c, 15, 16, 7, 0.46, 5, shade(a, 0.45), 0); },
   gear(c, a, b) { for (let i = 0; i < 8; i++) { c.save(); c.translate(16, 16); c.rotate(i * TAU / 8); box(c, -2.9, -13.8, 5.8, 7, a, 1, 1); c.restore(); } ell(c, 16, 16, 9.6, 9.6, a); ell(c, 16, 16, 9, 9, a, 0); ell(c, 16, 16, 4, 4, b); hi(c, [9.6, 13, 11.6, 10, 14.4, 9], 1.4); },
+  backpack(c, a, b) {
+    for (const s of [-1, 1]) limb(c, [16 + s * 5, 7, 16 + s * 13, 13, 16 + s * 12, 24], 2.6, shade(a, -0.35));
+    limb(c, [12, 6, 13, 2.8, 19, 2.8, 20, 6], 2, shade(a, -0.35)); blob(c, [6, 12, 9, 6, 23, 6, 26, 12, 27, 27, 22, 30, 10, 30, 5, 27], a); box(c, 9, 20, 14, 8, shade(a, -0.16), 0.9, 2);
+    blob(c, [5.5, 13, 9, 5.5, 23, 5.5, 26.5, 13, 21, 17.5, 11, 17.5], shade(a, 0.16)); limb(c, [16, 12, 16, 21], 2.4, b, 0.8); box(c, 13.6, 17.4, 4.8, 3.6, b, 0.8, 1); hi(c, [10, 9, 15, 7.6], 1.2);
+  },
   // objets tenus : dessinés par HELD
-  torch: held, axe: held, pickaxe: held, sickle: held, hammer: held, hoe: held, fishingrod: held, knife: held, sword: held, greatsword: held, mace: held, spear: held, waraxe: held, bow: held, crossbow: held, staff: held, arrow: held, warhammer: held, greataxe: held, scythe: held, tome: held, wand: held, claws: held,
+  torch: held, axe: held, pickaxe: held, sickle: held, hammer: held, hoe: held, fishingrod: held, knife: held, sword: held, greatsword: held, mace: held, spear: held, waraxe: held, bow: held, crossbow: held, handbow: held, staff: held, arrow: held, warhammer: held, greataxe: held, scythe: held, tome: held, wand: held, claws: held,
 };
 function held() { /* traité dans drawIcon */ }
 /** Seconde couleur par défaut quand la donnée n'en fournit pas. */
@@ -165,7 +171,7 @@ function drawPlain(ctx: Ctx, icon: IconSpec, size: number): void {
   const prev = lineW(); ctx.save(); ctx.scale(size / 32, size / 32); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const h = HELD[icon.shape];
   if (h) {
-    const long = h.ext[1] - h.ext[0], bow = icon.shape === 'bow' || icon.shape === 'crossbow', k = (bow ? 31 : 37) / Math.max(0.62, long), mid = (h.ext[0] + h.ext[1]) / 2;
+    const long = h.ext[1] - h.ext[0], bow = icon.shape === 'bow' || icon.shape === 'crossbow' || icon.shape === 'handbow', k = (bow ? 31 : 37) / Math.max(0.62, long), mid = (h.ext[0] + h.ext[1]) / 2;
     ctx.translate(16, 16); ctx.rotate(Math.PI / 4); ctx.scale(k, k); ctx.translate(bow ? -0.04 : 0, -mid); setLine(1.5 / k);
     drawForm(ctx, h, icon, icon.color, icon.color2 ?? DEF2[icon.shape] ?? wood);
   } else if (icon.shape === 'shield') { ctx.translate(16, 15.4); setLine(1.5 / 44); ctx.scale(42, 42); drawShieldShape(ctx, icon.color, icon.color2 ?? DYE.lin, 1.02, false, icon.form); }
@@ -173,6 +179,7 @@ function drawPlain(ctx: Ctx, icon: IconSpec, size: number): void {
   // pièces ouvragées : liseré, puis plumet, épaulières ou clous selon la pièce
   const a = icon.color, b = icon.color2 ?? DYE.laiton, f = icon.form ?? 0;
   if (f && !h) switch (icon.shape) {
+    case 'backpack': if (f === 2) { limb(ctx, [3, 5.5, 29, 5.5], 6, shade(a, 0.3)); for (const x of [8, 24]) limb(ctx, [x, 2.6, x, 8.6], 1.8, b, 0.7); } else { ell(ctx, 16, 24, 3.2, 3.2, b, 0.8); star(ctx, 16, 24, 2.2, 0.45, 4, shade(a, -0.3), 0); } break;
     case 'helmet': if (f === 2) { blob(ctx, [16, 6, 14, 1, 20, 0.6, 28, 3, 29, 10, 24, 8, 20, 6], DYE.garance); box(ctx, 9, 15, 14, 3, '#1c1413', 0.6, 1); } ln(ctx, [16, 5, 16, 15], 1.6, b); break;
     case 'chest': for (const x of [6, 26]) ell(ctx, x, 10, f === 2 ? 5 : 3.6, f === 2 ? 4.4 : 3.2, shade(a, 0.22), 1); if (f === 2) star(ctx, 16, 14, 4, 0.45, 4, b, 0.7); break;
     case 'hood': ln(ctx, [9, 12, 16, 7.5, 23, 12], 1.6, b); if (f === 2) star(ctx, 16, 6, 3.4, 0.45, 4, b, 0.7); break;

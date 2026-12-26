@@ -1,6 +1,8 @@
 /** Calcul partagé par la simulation et l'interface : une compétence active et ses améliorations apprises. */
-import type { ActiveEffect, Content, ModKey, SkillDef, SkillMod, StatMods, Statuses, StatusApply, TreeId, WeaponFam } from './types';
+import type { ActiveEffect, Content, IconSpec, ModKey, SkillDef, SkillMod, StatMods, Statuses, StatusApply, TreeId, WeaponFam } from './types';
 
+/** Arbre commun : ouvert dès la première arme, il agit avec n'importe quelle arme. */
+export const COMMON: { id: 'mains'; name: string; color: string; icon: IconSpec; desc: string } = { id: 'mains', name: 'Deux mains', color: '#8a7a5a', icon: { shape: 'crossblades', color: '#e6d9c2', color2: '#b9964a' }, desc: "Ce que tout le monde peut apprendre, quelle que soit son arme." };
 export const isWeaponTree = (c: Content, t: TreeId): t is WeaponFam => t in c.weapons;
 export const plus = (a: StatMods, b: StatMods | undefined, k: number): StatMods => { const o = { ...a }; if (b) for (const m in b) o[m as ModKey] = Math.round(((o[m as ModKey] ?? 0) + (b[m as ModKey] ?? 0) * k) * 100) / 100; return o; };
 export const times = (m: StatMods | undefined, k: number): StatMods => plus({}, m, k);

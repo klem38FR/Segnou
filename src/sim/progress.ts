@@ -44,8 +44,8 @@ export function raiseMastery(g: Sim, s: SpecId): Result {
   p.skillPoints--; p.mastery[s] = (p.mastery[s] ?? 0) + 1; recalc(g); g.changed(); return { ok: true };
 }
 export function canLearn(g: Sim, id: string): Result {
-  const p = g.state.player, s: SkillDef | undefined = g.content.skills[id]; if (!s) return { ok: false, msg: 'Compétence inconnue.' }; const w = isWeaponTree(g.content, s.tree);
-  if (w ? !p.arms.includes(s.tree as WeaponFam) : !p.specs.includes(s.tree as SpecId)) return { ok: false, msg: 'Cette compétence ne fait pas partie de tes voies.' };
+  const p = g.state.player, s: SkillDef | undefined = g.content.skills[id]; if (!s) return { ok: false, msg: 'Compétence inconnue.' }; const w = isWeaponTree(g.content, s.tree) || s.tree === 'mains';
+  if (s.tree === 'mains' ? !p.weapon : w ? !p.arms.includes(s.tree as WeaponFam) : !p.specs.includes(s.tree as SpecId)) return { ok: false, msg: 'Cette compétence ne fait pas partie de tes voies.' };
   if ((p.skills[id] ?? 0) >= s.maxRank) return { ok: false, msg: 'Rang maximal atteint.' };
   if (w ? p.level < s.need : (p.mastery[s.tree as SpecId] ?? 0) < s.need) return { ok: false, msg: w ? `Niveau ${s.need} requis.` : `Maîtrise ${s.need} requise en ${g.content.specs[s.tree as SpecId].name}.` };
   const miss = s.requires?.find(r => !p.skills[r]); if (miss) return { ok: false, msg: `Il faut d'abord apprendre « ${g.content.skills[miss]?.name ?? miss} ».` };

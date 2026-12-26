@@ -64,8 +64,8 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   function player() {
     const p = game!.state.player, it = game!.content.items, e = p.equip, hot = p.hotbar[p.activeHot], hd = hot ? it[hot] : undefined; let weapon = spec(e.arme);
     if (hd && (hd.tool || hd.light) && HELD[hd.icon.shape] && (p.anim !== 'attack' || hd.tool)) weapon = hd.icon; // l'outil actif se voit en main
-    const two = e.arme && it[e.arme.id]?.weapon?.twoHanded && weapon === spec(e.arme), o: HumanOpts = { weapon, shield: two || (e.bouclier && it[e.bouclier.id]?.weapon) ? undefined : spec(e.bouclier), off: !two && e.bouclier && it[e.bouclier.id]?.weapon ? spec(e.bouclier) : undefined, swing: p.swing, helmet: spec(e.tete), torso: spec(e.torse), legs: spec(e.jambes), boots: spec(e.pieds), blocking: p.blocking };
-    const key = lookKey(p.look) + [o.weapon, o.shield, o.off, o.helmet, o.torso, o.legs, o.boots].map(i => i ? i.shape + i.color + (i.color2 ?? '') + (i.form ?? 0) : '-').join() + (o.off ? p.swing ?? 1 : ''); human(p, key, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.dodgeT > 0 ? 0.12 : 0);
+    const two = e.arme && it[e.arme.id]?.weapon?.twoHanded && weapon === spec(e.arme), o: HumanOpts = { weapon, shield: two || (e.bouclier && it[e.bouclier.id]?.weapon) ? undefined : spec(e.bouclier), off: !two && e.bouclier && it[e.bouclier.id]?.weapon ? spec(e.bouclier) : undefined, swing: p.swing, helmet: spec(e.tete), torso: spec(e.torse), legs: spec(e.jambes), boots: spec(e.pieds), pack: spec(e.dos), blocking: p.blocking };
+    const key = lookKey(p.look) + [o.weapon, o.shield, o.off, o.helmet, o.torso, o.legs, o.boots, o.pack].map(i => i ? i.shape + i.color + (i.color2 ?? '') + (i.form ?? 0) : '-').join() + (o.off ? p.swing ?? 1 : ''); human(p, key, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.dodgeT > 0 ? 0.12 : 0);
     if (p.dodgeT > 0 && !calm && Math.random() < 0.5) fx.emit(p.x, p.y, 1, ['#d9cba8'], 0.5, 0.4, 0.09, 0.4, 1, 0, 0.05);
   }
   function creature(e: CreatureState) {

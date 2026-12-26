@@ -301,7 +301,7 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 
 ### Armes
 
-16 familles, dix paliers chacune (rudimentaire, cuivre, fer, acier, argent, runique, des anciens, lunaire, solaire, des rois), en trois modèles : courant (fabriqué), léger et lourd (butin seulement). La première est donnée par Mahaut à la fin de la deuxième quête ; les autres s'apprennent ensuite contre 3 points de compétence. Une arme non apprise reste utilisable, avec son coup spécial, mais sans son arbre.
+17 familles, dix paliers chacune (rudimentaire, cuivre, fer, acier, argent, runique, des anciens, lunaire, solaire, des rois), en trois modèles : courant (fabriqué), léger et lourd (butin seulement). La première est donnée par Mahaut à la fin de la deuxième quête ; les autres s'apprennent ensuite contre 3 points de compétence. Une arme non apprise reste utilisable, avec son coup spécial, mais sans son arbre.
 
 | Arme | Façon de frapper | Fer : fourchette | Attaques/s | Portée | Mains | Coup spécial |
 |---|---|---|---|---|---|---|
@@ -589,8 +589,25 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 ### Deux mains
 
 - Main 1 : clic gauche. Main 2 : clic droit. Un bouclier se tient en main 2, et le clic droit lève la garde.
-- Une arme à une main va dans l'une ou l'autre : double épée, épée et grimoire, dague et baguette. La main 2 frappe à sa propre cadence, à 50 % des dégâts, sans récolter. L'arbre d'une arme agit quelle que soit la main qui la tient.
+- Une arme à une main va dans l'une ou l'autre : double épée, épée et grimoire, dague et baguette. La main 2 frappe à sa propre cadence, à 50 % des dégâts (jusqu'à 100 % avec Ambidextrie), sans récolter. L'arbre d'une arme agit quelle que soit la main qui la tient.
 - Une arme à deux mains (épée, marteau, hache à deux mains, faux, griffes, arc, arbalète) occupe les deux : la main 2 n'est plus disponible.
+
+- Pistolet-arbalète : tir rapide à une main (0,6 s, 8 cases), carreaux, moins de dégâts qu'un arc ou qu'une arbalète. Il se porte seul, avec un bouclier, un grimoire, une lame, ou par paire. Bâton, grimoire et baguette sont aussi à une main.
+- **Ambidextrie**, onglet « Deux mains » des compétences : passive ouverte à tous dès la première arme, un point par rang. La main 2 passe de 50 % à 60, 70, 80, 90 puis 100 % au rang 5. Elle vaut pour les coups et les compétences lancées de la main 2.
+
+### Sacs
+
+Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute.
+
+| Modèle | Exige | Cases, du palier 1 au palier 10 | Bonus |
+|---|---|---|---|
+| Besace | Dextérité | 4 (peau, sans attribut), 5, 6, 8, 10, 12, 14, 16, 18, 20 | Dextérité, endurance, vitesse, un peu de charge |
+| Sacoche | Intelligence | 5 à 20 | Intelligence, mana, un peu de charge |
+| Grand sac | Force, 2 points de plus | 8, 9, 12, 15, 18, 21, 24, 27, 30 | Vitalité, beaucoup de charge, -2 % de vitesse |
+
+- Rareté : +1 case en magique, +2 en rare, +4 en épique, +5 en unique, plus les bonus « vaste » et « immense ». La qualité ne change pas le nombre de cases.
+- La besace de peau se coud à la main au niveau 1 (5 peaux, 8 fibres) ; les autres à la tannerie. Tous se trouvent en butin, en récompense et chez les marchands.
+- Un sac ne se retire ni ne s'échange si son contenu ne tient plus : le jeu dit combien de cases libérer. Aucun objet n'est détruit. Un sac ne s'use pas.
 
 ### Rareté
 
@@ -612,7 +629,7 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 
 ### Butin
 
-58 affixes et 22 uniques. Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »). Le palier tiré suit le niveau de la source.
+60 affixes et 24 uniques. Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »). Le palier tiré suit le niveau de la source.
 
 | Source | Équipement |
 |---|---|

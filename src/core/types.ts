@@ -7,16 +7,16 @@
 
 // ---------- Icônes et sprites ----------
 /** Symboles réservés aux compétences, voir render/glyphs.ts. */
-export type GlyphShape = 'impact' | 'thrust' | 'sweep' | 'fan' | 'lightning' | 'blades' | 'axethrow' | 'doublespin' | 'anvil' | 'timber' | 'hourglass' | 'scratch' | 'paw' | 'bomb' | 'page' | 'spiral' | 'cleave' | 'bull' | 'tornado' | 'angry' | 'quake' | 'shieldbash' | 'tower' | 'banner' | 'breath' | 'castle' | 'target' | 'wolf' | 'volley' | 'arrowrain' | 'comet' | 'backstab' | 'footsteps' | 'shuriken' | 'cloud' | 'moon' | 'crossblades' | 'mask' | 'fireball' | 'firering' | 'sparks' | 'imp' | 'meteor' | 'explosion' | 'shard' | 'frostring' | 'icicles' | 'wind' | 'snow' | 'golem' | 'halo' | 'sunring' | 'candle' | 'pillar' | 'temple' | 'hand' | 'thorns' | 'treant' | 'bee' | 'sprout' | 'tree' | 'roots';
+export type GlyphShape = 'salve' | 'impact' | 'thrust' | 'sweep' | 'fan' | 'lightning' | 'blades' | 'axethrow' | 'doublespin' | 'anvil' | 'timber' | 'hourglass' | 'scratch' | 'paw' | 'bomb' | 'page' | 'spiral' | 'cleave' | 'bull' | 'tornado' | 'angry' | 'quake' | 'shieldbash' | 'tower' | 'banner' | 'breath' | 'castle' | 'target' | 'wolf' | 'volley' | 'arrowrain' | 'comet' | 'backstab' | 'footsteps' | 'shuriken' | 'cloud' | 'moon' | 'crossblades' | 'mask' | 'fireball' | 'firering' | 'sparks' | 'imp' | 'meteor' | 'explosion' | 'shard' | 'frostring' | 'icicles' | 'wind' | 'snow' | 'golem' | 'halo' | 'sunring' | 'candle' | 'pillar' | 'temple' | 'hand' | 'thorns' | 'treant' | 'bee' | 'sprout' | 'tree' | 'roots';
 export type IconShape = GlyphShape
   | 'log' | 'plank' | 'stick' | 'stone' | 'ore' | 'ingot' | 'coal' | 'fiber' | 'cloth' | 'hide' | 'leather' | 'bone' | 'feather'
   | 'clay' | 'brick' | 'rope' | 'nail' | 'gem' | 'coin' | 'herb' | 'flower' | 'mushroom' | 'berry' | 'apple' | 'wheat' | 'seed'
   | 'vegetable' | 'flour' | 'bread' | 'meat' | 'cookedmeat' | 'fish' | 'stew' | 'cheese' | 'egg' | 'waterskin' | 'mug'
   | 'potion' | 'bandage' | 'scroll' | 'book' | 'key' | 'relic' | 'torch'
   | 'axe' | 'pickaxe' | 'sickle' | 'hammer' | 'hoe' | 'fishingrod' | 'knife'
-  | 'sword' | 'greatsword' | 'mace' | 'spear' | 'waraxe' | 'bow' | 'crossbow' | 'staff' | 'arrow'
+  | 'sword' | 'greatsword' | 'mace' | 'spear' | 'waraxe' | 'bow' | 'crossbow' | 'handbow' | 'staff' | 'arrow'
   | 'warhammer' | 'greataxe' | 'scythe' | 'tome' | 'wand' | 'claws'
-  | 'shield' | 'helmet' | 'hood' | 'chest' | 'robe' | 'legs' | 'boots' | 'ring' | 'amulet'
+  | 'shield' | 'helmet' | 'hood' | 'chest' | 'robe' | 'legs' | 'boots' | 'ring' | 'amulet' | 'backpack'
   // compétences et effets
   | 'slash' | 'whirl' | 'shout' | 'heart' | 'bolt' | 'fire' | 'frost' | 'poison' | 'light' | 'dash' | 'trap' | 'eye' | 'fist' | 'wall' | 'summon' | 'star' | 'gear';
 export interface IconSpec { shape: IconShape; color: string; color2?: string; mark?: IconShape /* petit emblème en coin */; ground?: string /* fond du médaillon, compétences */; form?: 0 | 1 | 2 /* silhouette : modèle courant, léger ou ouvragé, lourd ou d'apparat */ }
@@ -34,6 +34,7 @@ export type ModKey =
   | 'harvestPct' | 'craftQualityPct' | 'carry' | 'xpPct' | 'goldPct' | 'pricePct' // pricePct : remise marchande
   | 'feuPct' | 'givrePct' | 'poisonPct' | 'sacrePct'                       // dégâts d'un élément
   | 'epines' | 'invocPct' | 'soinPct'                                      // dégâts renvoyés (plats), force des invocations, soins reçus des compétences
+  | 'sac' /* cases d'inventaire en plus */ | 'main2Pct' /* part des dégâts de la main 2, ajoutée à HAND2 */
   | 'warmth' | 'hungerPct' | 'thirstPct';                                 // hungerPct/thirstPct négatif = consomme moins
 export type StatMods = Partial<Record<ModKey, number>>;
 
@@ -52,7 +53,7 @@ export interface ProfDef { id: ProfId; name: string; desc: string; icon: IconSpe
 // ---------- Objets ----------
 export type ItemCat = 'ressource' | 'composant' | 'nourriture' | 'potion' | 'graine' | 'outil' | 'arme' | 'bouclier' | 'armure' | 'bijou' | 'munition' | 'quete' | 'livre';
 /** 'arme' : main 1. 'bouclier' : main 2, qui tient un bouclier ou une arme à une main (l'identifiant date des sauvegardes d'avant). */
-export type EquipSlot = 'arme' | 'bouclier' | 'tete' | 'torse' | 'jambes' | 'pieds' | 'anneau' | 'amulette';
+export type EquipSlot = 'arme' | 'bouclier' | 'tete' | 'torse' | 'jambes' | 'pieds' | 'anneau' | 'amulette' | 'dos' /* sac porté : agrandit l'inventaire */;
 export type ToolKind = 'hache' | 'pioche' | 'faucille' | 'marteau' | 'houe' | 'canne' | 'couteau';
 export type Rarity = 'commun' | 'magique' | 'rare' | 'epique' | 'unique'; // règles : core/rarity.ts
 export type WeaponStyle = 'melee' | 'tir' | 'magie';
@@ -117,11 +118,11 @@ export type SeasonId = 'printemps' | 'ete' | 'automne' | 'hiver';
 
 // ---------- Armes de prédilection, spécialisations, classes et compétences ----------
 /** Arme de prédilection : choisie à la fin de la première quête. Son petit arbre n'agit qu'avec une arme de la famille en main. */
-export type WeaponFam = 'dague' | 'epee' | 'hachette' | 'masse' | 'lance' | 'bouclier' | 'espadon' | 'marteau' | 'hache' | 'faux' | 'griffes' | 'arc' | 'arbalete' | 'baton' | 'grimoire' | 'baguette';
+export type WeaponFam = 'dague' | 'epee' | 'hachette' | 'masse' | 'lance' | 'bouclier' | 'espadon' | 'marteau' | 'hache' | 'faux' | 'griffes' | 'arc' | 'arbalete' | 'pistolet' | 'baton' | 'grimoire' | 'baguette';
 export const ARM_COST = 3; // points de compétence pour apprendre une nouvelle arme
 /** Spécialisation : la première au niveau 3, la seconde au niveau 10. Deux spécialisations forment une classe. */
 export type SpecId = 'guerre' | 'rempart' | 'chasse' | 'ombre' | 'braise' | 'givre' | 'foi' | 'sylve';
-export type TreeId = WeaponFam | SpecId;
+export type TreeId = WeaponFam | SpecId | 'mains' /* commun à tous, voir COMMON dans core/skills.ts */;
 export const SPEC_LEVELS = [3, 10] as const;
 export const SKILL_POINTS = 3;        // par niveau
 export const MASTERY_MAX = 24;        // rang maximal de la barre de maîtrise

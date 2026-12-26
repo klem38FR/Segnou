@@ -9,9 +9,9 @@ JRPG médiéval de survie PvE, en 2D vue de dessus, solo, jouable dans un naviga
 - Une histoire en cinq actes (26 quêtes), 28 quêtes uniques, des décisions, et des annonces du jour, de deux jours et de la semaine.
 - Un monde qui suit le niveau du joueur (de -3 à +2), et 14 instances plus rudes (de -1 à +7) : sous-boss, maître, coffres scellés.
 - Des villages lointains gardés : un niveau, un prestige ou l'histoire en ouvrent les portes.
-- 837 objets sur dix paliers, du niveau 1 au niveau 60, trois lignées d'armure, cinq raretés, bonus et capacités actives ou passives. Les bonus d'une pièce relèvent son niveau requis entre deux paliers.
+- 893 objets sur dix paliers, du niveau 1 au niveau 60, trois lignées d'armure, cinq raretés, bonus et capacités actives ou passives. Les bonus d'une pièce relèvent son niveau requis entre deux paliers. Un sac porté dans le dos agrandit l'inventaire de 4 à 30 cases.
 - Deux mains libres : épée et bouclier, deux épées, épée et grimoire, ou une arme à deux mains.
-- Départ avec un simple couteau, arme de prédilection offerte par Mahaut, au premier village, parmi 15 (16 familles en tout), puis deux spécialisations parmi 8 (niveaux 3 et 10) qui forment l'une des 28 classes. Pratiques qui progressent par l'usage.
+- Départ avec un simple couteau, arme de prédilection offerte par Mahaut, au premier village, parmi 16 (17 familles en tout), puis deux spécialisations parmi 8 (niveaux 3 et 10) qui forment l'une des 28 classes. Pratiques qui progressent par l'usage.
 - Domaine à développer : ateliers, cultures, villageois, défenses et raids.
 
 Version : 0.1.0, prototype en développement. Cette liste décrit le périmètre visé ; `docs/PRODUCTION.md` fixe les critères de validation.

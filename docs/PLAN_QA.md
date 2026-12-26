@@ -121,7 +121,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 |---|---|---|---|---|
 | CMP-01 | Gagner assez d'expérience pour plusieurs niveaux d'un coup | Tous les niveaux et points accordés, reliquat conservé | A | P1 |
 | CMP-02 | Apprendre sans points, niveau ou prérequis, ou au-delà de `maxRank` | Refus motivé, points inchangés | A | P1 |
-| CMP-03 | Apprendre et utiliser les 255 compétences (`npm test`) | Effet conforme au type, mana ou endurance et recharge appliqués | A | P1 |
+| CMP-03 | Apprendre et utiliser les 262 compétences (`npm test`) | Effet conforme au type, mana ou endurance et recharge appliqués | A | P1 |
 | CMP-04 | Relancer pendant la recharge ou sans ressource | Refus motivé, aucun coût | A | P1 |
 | CMP-05 | Passif et amélioration temporaire | `derived` modifié une fois, retour à l'état initial à la fin | A | P1 |
 | CMP-06 | `respec` | Or débité, points rendus exactement, barre de compétences cohérente | A | P2 |

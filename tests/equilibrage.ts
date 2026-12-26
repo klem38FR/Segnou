@@ -30,6 +30,14 @@ for (const f of Object.values(C.weapons)) {
   console.log(f.name.padEnd(24), '|', String(r[0]).padStart(3), '|', r[1]);
 }
 
+/** Deux armes identiques à une main : seule, puis en main 2 à 50 % et à 100 % (Ambidextrie rang 5). */
+console.log('\ndeux armes (fer, niveau 8), 1 cible | seule | main 2 à 50 % | main 2 à 100 %');
+for (const id of ['dague_fer', 'epee_fer', 'pistolet_fer', 'baguette_fer']) {
+  const fam = Object.values(C.weapons).find(f => f.shapes.includes(C.items[id].icon.shape))!, r = [0, 1, 2].map(k => { const g = newGame(C, { name: 'T', seed: 3, look, difficulty: 'normal' }) as Sim, p = g.state.player, m = g.state.map; m.creatures = []; for (let y = 128; y < 160; y++) for (let x = 128; x < 160; x++) { const i = y * m.w + x; g.ix.removeNode(i); m.tiles[i] = T.GRASS; g.ix.tile[i] = 0; } p.x = p.y = 144.5; g.state.quests.q02 = { id: 'q02', status: 'finie', counts: [1, 1] }; g.chooseWeapon(fam.id); p.level = 8; p.attrs[fam.stat] += 12; p.attrs.vit += 100; p.equip.arme = makeStack(g, id, 1, 1); if (k) p.equip.bouclier = makeStack(g, id, 1, 1); if (k === 2) p.skills.ambidextrie = 5; p.inv[21] = { id: 'carreau', qty: 400 }; g.recalc(); const e = g.spawn('ours', p.x + 1, p.y, 6)!; e.hp = e.hpMax = 1e6;
+    for (let t = 0; t < 60; t += DT) { p.hp = p.hpMax; p.stamina = p.derived.staMax; p.mana = p.derived.manaMax; p.hunger = p.thirst = p.energy = p.warmth = 100; g.update(DT, { mx: 0, my: 0, aimX: e.x, aimY: e.y, attack: true, attack2: !!k, sprint: false, block: false, dodge: false }); } return Math.round((1e6 - e.hp) / 60); });
+  console.log(fam.name.padEnd(35), '|', r.join(' | '));
+}
+
 /** Donjons : un personnage du niveau conseillé, équipé au palier de son niveau, face à un occupant, au gardien et au maître. Il frappe sans esquiver. */
 import { tierFor } from '../src/core/types';
 import { instanceGap } from '../src/core/scaling';

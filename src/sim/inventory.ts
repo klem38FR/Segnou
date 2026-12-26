@@ -5,7 +5,7 @@ import { RARITY, affinity, lineOf, rank } from '../core/rarity';
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
 import type { Dr } from './grid';
-import { gainXp, recalc } from './stats';
+import { gainXp, itemMods, recalc } from './stats';
 import { plantSeed } from './build';
 import { toolLock } from './combat';
 import { growth, reqLevel, setItemLevel, span } from './itemlevel';
@@ -13,6 +13,11 @@ import { stationsFor } from './craft';
 
 export const INV_SIZE = 40, CRAFT_RADIUS = 12;
 type Bag = (ItemStack | null)[];
+/** Ajuste le nombre de cases au sac porté. Rien n'est jamais perdu : une pile sans place garde sa case en trop. */
+export function fitInv(inv: Bag, n: number) {
+  while (inv.length < n) inv.push(null);
+  while (inv.length > n) { const s = inv[inv.length - 1]; if (s) { const f = inv.indexOf(null); if (f < 0) return; inv[f] = s; } inv.pop(); }
+}
 const plain = (s: ItemStack) => s.dur === undefined && !s.rarity && !s.mods && !s.name && (s.quality === undefined || s.quality === 1);
 const same = (a: ItemStack, b: ItemStack) => a.id === b.id && plain(a) && plain(b);
 export const slotOf = (d: ItemDef | undefined): EquipSlot | null => d?.equip?.slot ?? (d?.weapon ? 'arme' : null);
@@ -81,7 +86,7 @@ export function stackValue(g: Sim, s: ItemStack): number {
 export function genGear(g: Sim, level: number, rng: Rng, minRarity: Rarity = 'commun', luck = 0): ItemStack | null {
   const c = g.content, t = tierFor(level), low = t > 5 ? t - 1 : t - 2;
   const bases = Object.values(c.items).filter(d => (slotOf(d) || d.tool) && d.cat !== 'quete' && d.tier <= t && d.tier >= low); if (!bases.length) return null;
-  const kind = (d: ItemDef) => (d.tool ? 'outil' : slotOf(d)!), W: Record<string, number> = { arme: 34, bouclier: 9, tete: 11, torse: 12, jambes: 11, pieds: 11, anneau: 5, amulette: 4, outil: 8 }, kinds = [...new Set(bases.map(kind))], k0 = rng.weighted(kinds.map(k => ({ k, weight: W[k] ?? 1 })))!.k, pool0 = bases.filter(d => kind(d) === k0);
+  const kind = (d: ItemDef) => (d.tool ? 'outil' : slotOf(d)!), W: Record<string, number> = { arme: 34, bouclier: 9, tete: 11, torse: 12, jambes: 11, pieds: 11, anneau: 5, amulette: 4, dos: 7, outil: 8 }, kinds = [...new Set(bases.map(kind))], k0 = rng.weighted(kinds.map(k => ({ k, weight: W[k] ?? 1 })))!.k, pool0 = bases.filter(d => kind(d) === k0);
   // l'arme penche une fois sur trois vers une famille apprise par le joueur
   const mine = k0 === 'arme' && rng.next() < 0.34 ? pool0.filter(d => g.state.player.arms.some(a => c.weapons[a].shapes.includes(d.icon.shape))) : [], base = rng.weighted((mine.length ? mine : pool0).map(d => ({ d, weight: d.tier === t ? 4 : d.tier === t - 1 ? 2 : 1 })))!.d;
   const roll = rng.next() - luck; let rarity: Rarity = roll < 0.02 ? 'unique' : roll < 0.05 && t >= 2 ? 'epique' : roll < 0.15 ? 'rare' : roll < 0.45 ? 'magique' : 'commun'; if (rank(rarity) < rank(minRarity)) rarity = minRarity;
@@ -155,6 +160,7 @@ export function equipItem(g: Sim, i: number, fromHot = false, hand: 1 | 2 = 1): 
   const w = p.equip.arme; if (slot === 'bouclier' && w && g.content.items[w.id]?.weapon?.twoHanded) return g.fail(`${itemName(g, w)} occupe tes deux mains : la main 2 n'est pas disponible.`);
   const other: EquipSlot | null = slot === 'arme' && d.weapon?.twoHanded && p.equip.bouclier ? 'bouclier' : null;
   if (other && p.equip[slot] && !p.inv.includes(null)) return g.fail('Ton sac est plein.');
+  if (slot === 'dos') { const n = INV_SIZE + Math.floor((itemMods(d, s).sac ?? 0) + bagBonus(g)) - p.inv.filter(Boolean).length + (p.equip.dos ? 0 : 1); if (n < 0) return g.fail(`${itemName(g, s)} : trop petit pour tout reprendre. Libère d'abord ${-n} case${n < -1 ? 's' : ''}.`); }
   const old = p.equip[slot] ?? null; p.equip[slot] = s.qty > 1 ? { ...s, qty: 1 } : s;
   if (s.qty > 1) { s.qty--; if (old) give(g, old, true); } else p.inv[i] = old;
   if (other) { const o = p.equip[other]!; delete p.equip[other]; give(g, o, true); }
@@ -167,8 +173,10 @@ export function swapHands(g: Sim): Result {
   const p = g.state.player, a = p.equip.arme, b = p.equip.bouclier, one = (s: ItemStack | undefined) => !s || (!!g.content.items[s.id]?.weapon && !g.content.items[s.id].weapon!.twoHanded); if (!a && !b) return g.fail('Tes mains sont vides.');
   if (!one(a) || !one(b)) return g.fail('Seules deux armes à une main peuvent changer de main.'); delete p.equip.arme; delete p.equip.bouclier; if (b) { p.equip.arme = b; const h = p.hotbar[p.activeHot]; if (h && h === a?.id) p.hotbar[p.activeHot] = b.id; } if (a) p.equip.bouclier = a; g.sfx('open'); g.invChanged(); return { ok: true };
 }
+/** Cases qui ne viennent pas du sac porté lui-même. */
+const bagBonus = (g: Sim) => { const p = g.state.player, s = p.equip.dos; return Math.floor(p.derived.sac - (s ? itemMods(g.content.items[s.id], s).sac ?? 0 : 0)); };
 export function unequip(g: Sim, slot: EquipSlot): Result {
-  const p = g.state.player, s = p.equip[slot]; if (!s) return g.fail('Rien à retirer.'); const f = p.inv.indexOf(null); if (f < 0) return g.fail('Ton sac est plein.');
+  const p = g.state.player, s = p.equip[slot]; if (!s) return g.fail('Rien à retirer.'); if (slot === 'dos') { const n = p.inv.filter(Boolean).length + 1 - INV_SIZE - bagBonus(g); if (n > 0) return g.fail(`Sans ce sac, tout ne tient pas : libère d'abord ${n} case${n > 1 ? 's' : ''}.`); } const f = p.inv.indexOf(null); if (f < 0) return g.fail('Ton sac est plein.');
   p.inv[f] = s; delete p.equip[slot]; g.invChanged(); return { ok: true };
 }
 export function useItem(g: Sim, i: number): Result {

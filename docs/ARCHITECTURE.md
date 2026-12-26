@@ -64,3 +64,10 @@ Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `f
 ## Vers un rendu 3D
 
 Une tuile vaut 1 m et `dir` est en radians : la simulation ne change pas. Il faut écrire un second `IRenderer` qui associe chaque `sprite` (créature, nœud, construction) à un modèle glTF exporté de Blender, joue l'animation `anim` à l'instant `animT`, et place le tout en `(x, 0, y)`. Le relief visuel se déduit du type de tuile. `screenToWorld` devient un lancer de rayon sur le sol. Les événements `fx` et `sfx` restent les déclencheurs d'effets.
+
+## Sacs et main 2
+
+- `EquipSlot` `dos`, `ModKey` `sac`. `recalc` appelle `fitInv(p.inv, INV_SIZE + sac)` : le tableau grandit avec des cases vides et ne rétrécit qu'en recasant les piles. Une pile sans place garde une case en trop, rien n'est supprimé. `equipItem` et `unequip` refusent avant d'en arriver là.
+- `itemMods` traite `sac` à part : base + supplément de rareté, sans multiplicateur de qualité.
+- Main 2 : `min(1, HAND2 + main2Pct / 100)`. `ambidextrie` vit dans l'arbre commun `mains` (`COMMON`, `core/skills.ts`), qui n'appartient ni à une arme ni à une spécialisation.
+- Aucune nouvelle version de sauvegarde : une ancienne partie n'a pas de clé `dos` et garde 40 cases.

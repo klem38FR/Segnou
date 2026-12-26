@@ -1,7 +1,7 @@
 /**
  * Capacités portées par les objets rares (1), épiques (2) et uniques (la leur).
  * passif : agit tant que l'objet est porté ; declenche : part seul, sur un coup donné ou reçu ; actif : touche Y ou bouton.
- * Le rang d'une capacité est le palier de l'objet (1 à 6). slots vide : réservée à des objets uniques.
+ * Le rang d'une capacité est le palier de l'objet (1 à 9). slots vide : réservée à des objets uniques.
  */
 import type { EquipSlot, PowerDef, StatMods, ActiveEffect } from '../core/types';
 import type { Line } from '../core/rarity';
@@ -37,18 +37,20 @@ export const powers = byId<PowerDef>([
   // ----- Protections et bijoux, passives -----
   passif('peau_pierre', 'Peau de pierre', [...CORPS, 'bouclier'], { armor: 8, vit: 1 }, { armor: 5, vit: 1 }, ['str']),
   passif('ronces', 'Ronces', [...CORPS, 'bouclier'], { epines: 3 }, { epines: 3 }, ['str']),
-  passif('pas_leger', 'Pas léger', ['jambes', 'pieds', 'anneau'], { moveSpeedPct: 3, dodgePct: 1 }, { moveSpeedPct: 0.6, dodgePct: 0.4 }, ['dex']),
+  passif('pas_leger', 'Pas léger', ['jambes', 'pieds', 'anneau', 'dos'], { moveSpeedPct: 3, dodgePct: 1 }, { moveSpeedPct: 0.6, dodgePct: 0.4 }, ['dex']),
   passif('oeil_faucon', 'Œil du faucon', [...TETE, 'torse'], { critPct: 2, critDmgPct: 5 }, { critPct: 0.6, critDmgPct: 2 }, ['dex']),
   passif('esprit_clair', 'Esprit clair', [...TETE, 'torse', 'jambes'], { cdrPct: 3, manaRegen: 0.5 }, { cdrPct: 0.6, manaRegen: 0.3 }, ['int']),
-  passif('courants', 'Courants profonds', [...CORPS, ...BIJOU], { manaMax: 12, spellPct: 2 }, { manaMax: 7, spellPct: 1 }, ['int']),
-  passif('grand_marcheur', 'Grand marcheur', [...CORPS, ...BIJOU], { hungerPct: -8, thirstPct: -8, carry: 8 }, { carry: 4 }),
-  passif('coeur_vaillant', 'Cœur vaillant', [...CORPS, ...BIJOU, 'bouclier'], { hpMax: 10, hpRegen: 0.4 }, { hpMax: 9, hpRegen: 0.2 }),
+  passif('courants', 'Courants profonds', [...CORPS, ...BIJOU, 'dos'], { manaMax: 12, spellPct: 2 }, { manaMax: 7, spellPct: 1 }, ['int']),
+  passif('grand_marcheur', 'Grand marcheur', [...CORPS, ...BIJOU, 'dos'], { hungerPct: -8, thirstPct: -8, carry: 8 }, { carry: 4 }),
+  passif('coeur_vaillant', 'Cœur vaillant', [...CORPS, ...BIJOU, 'bouclier', 'dos'], { hpMax: 10, hpRegen: 0.4 }, { hpMax: 9, hpRegen: 0.2 }),
   // ----- Protections et bijoux, actives -----
   actif('barriere', 'Barrière', 40, { stamina: 20 }, GRAND, buff('Barrière', 6, { armor: 60, blockPct: 10 }, { armor: 22 }), ['str']),
   actif('eclipse', 'Éclipse', 35, { stamina: 18 }, GRAND, buff('Éclipse', 4, { dodgePct: 28, moveSpeedPct: 20 }, { critPct: 2 }), ['dex']),
   actif('surcharge', 'Surcharge', 35, { mana: 15 }, GRAND, buff('Surcharge', 6, { spellPct: 18, cdrPct: 15 }, { spellPct: 4 }), ['int']),
   actif('benediction', 'Bénédiction', 50, { mana: 14 }, GRAND, { type: 'heal', pct: 18, pctPerRank: 2 }),
   actif('ralliement', 'Cri de ralliement', 40, { stamina: 15 }, GRAND, buff('Cri de ralliement', 8, { dmgPct: 10, armor: 15 }, { dmgPct: 1.5, armor: 5 })),
+  // ----- Sacs -----
+  passif('fourre_tout', 'Fourre-tout', ['dos'], { carry: 15, harvestPct: 3 }, { carry: 5, harvestPct: 1 }), passif('poche_secrete', 'Poche secrète', ['dos'], { goldPct: 8, pricePct: 2 }, { goldPct: 2, pricePct: 0.5 }),
   // ----- Outils -----
   { id: 'abondance', name: 'Abondance', kind: 'passif', slots: OUTIL, tool: { doublePct: 10, doublePerRank: 3 } },
   { id: 'inlassable', name: 'Inlassable', kind: 'passif', slots: OUTIL, tool: { free: true } },
@@ -66,5 +68,6 @@ export const powers = byId<PowerDef>([
 /** Capacité de chaque objet unique. */
 export const UNIQUE_POWERS: Record<string, string[]> = {
   tranche_dime: ['cadence'], dernier_mot: ['jugement'], faux_du_beau_pere: ['moisson'], dent_de_guigard: ['morsure_gel'], murmure: ['oeil_faucon'], ligne_de_crete: ['volee'], chandelle: ['braise'], marge: ['resonance'], pelisse_vieille_griffe: ['represailles'], bottes_passeur: ['pas_leger'], ecu_des_communs: ['barriere'], anneau_promesse: ['promesse'],
+  hotte_du_colporteur: ['poche_secrete'], sac_sans_fond: ['fourre_tout'],
   dernier_ordre: ['ordre_dernier'], clef_de_garnison: ['fauchage'], oeil_ouvert: ['veille'], voile_abbesse: ['nova_givre'], couvert_du_marquis: ['invitation'], gants_de_reception: ['venin'], meridien: ['meridien'], table_des_distances: ['pluie_astres'], couronne_creuse: ['couronnement'], mur_du_royaume: ['rempart_royaume'],
 };
