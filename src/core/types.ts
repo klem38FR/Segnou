@@ -58,6 +58,8 @@ export type EquipSlot = 'arme' | 'bouclier' | 'tete' | 'torse' | 'jambes' | 'pie
 export const TOOL_KINDS = ['hache', 'pioche', 'faucille', 'canne', 'marteau', 'houe', 'couteau'] as const;
 export type ToolKind = typeof TOOL_KINDS[number];
 export type WornSlot = EquipSlot | ToolKind;
+/** Comparaison de puissance avec ce qui est porté. step : -2 à 2 ; ready : le personnage remplit niveau et attributs ; empty : rien à cet emplacement. */
+export interface Upgrade { mine: number; worn: number; step: -2 | -1 | 0 | 1 | 2; ready: boolean; empty: boolean }
 export type Rarity = 'commun' | 'magique' | 'rare' | 'epique' | 'unique'; // règles : core/rarity.ts
 export type WeaponStyle = 'melee' | 'tir' | 'magie';
 export interface ItemDef {
@@ -292,6 +294,7 @@ export interface IGame {
   count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: WornSlot): Result; sortInv(): void;
   setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; nextHand(): Result /* passe de l'arme à chaque outil porté, puis à l'arme */; twoHanded(): boolean /* arme à deux mains : le clic droit lance la case 0 */; repairItem(i: number | WornSlot): Result /* établi/forge à proximité, coûte des matériaux */;
   itemName(s: ItemStack): string; itemMods(s: ItemStack): StatMods /* base × qualité + affixes */; weaponDamage(s: ItemStack): [number, number] | null;
+  itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
   // conteneurs
   transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result; transferAll(sid: number, dir: 'versCoffre' | 'versSac'): Result;
   // artisanat (matériaux pris dans le sac et les coffres à moins de 10 tuiles de l'atelier ; à la main ou au chantier, à moins de 12 du joueur)

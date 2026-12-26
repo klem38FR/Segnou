@@ -5,6 +5,8 @@ import { generateWorld } from '../src/sim/worldgen';
 import { generateCave } from '../src/sim/cavegen';
 import { generateDungeon } from '../src/sim/dungeongen';
 import { addAffixes, climb, genGear, makeUnique, slotOf } from '../src/sim/inventory';
+import { MODS } from '../src/sim/stats';
+import { WEIGHT } from '../src/sim/score';
 import { setItemLevel } from '../src/sim/itemlevel';
 import { groupLevel, groupMight, instanceGap } from '../src/core/scaling';
 import { GEAR_LEVEL, tierFor } from '../src/core/types';
@@ -17,7 +19,7 @@ import { skip } from '../src/sim/survival';
 import { spawnWild } from '../src/sim/ai';
 import { lieu, makeContracts } from '../src/sim/quests';
 import { Rng } from '../src/sim/rng';
-import type { GameEvent, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
+import type { GameEvent, ItemStack, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
 import { BAR_GONE, T, TOOL_KINDS } from '../src/core/types';
 import { effective, multiplier } from '../src/core/damage';
 import { bestTool, hurtCreature, rollHit } from '../src/sim/combat';
@@ -436,6 +438,14 @@ test('sacs : le contenu du sac porté est allégé, pas l\'inventaire de base, y
   const g = make('guerrier', 8), p = g.state.player; calm(g); p.inv.fill(null); p.equip.dos = { id: 'sac_besace_5', qty: 1, quality: 1.4, rarity: 'epique' }; g.recalc(); const vide = p.weight, w = C.items.pierre.weight * 50, near = (a: number, b: number) => Math.abs(a - b) < 0.11; ok(p.derived.allegePct === 14, `besace runique : ${p.derived.allegePct}`);
   p.inv[0] = { id: 'pierre', qty: 50 }; g.recalc(); ok(near(p.weight - vide, w), 'base : plein poids'); g.moveItem(0, 40); ok(near(p.weight - vide, w * 0.86), `sac : ${p.weight - vide} pour ${w}`); const h = loadGame(C, g.save()).state.player; ok(h.weight === p.weight && h.derived.allegePct === 14, 'sauvegarde');
   for (const [k, l] of [['besace', [4, 6, 8, 10, 12, 14, 16, 18, 20, 22]], ['sacoche', [5, 6, 8, 9, 11, 12, 14, 15, 17]], ['grand', [3, 4, 5, 6, 7, 8, 9, 10, 11]]] as const) ok(Array.from({ length: 10 }, (_, t) => C.items[`sac_${k}_${t}`]).filter(Boolean).map(d => d.equip!.mods.allegePct).join() === l.join(), k);
+});
+test('score de puissance : poids complets, paliers croissants, verdict selon ce qui est porté', () => {
+  for (const k of MODS) ok(Number.isFinite(WEIGHT[k]), `poids manquant : ${k}`); const g = make('guerrier', 8), p = g.state.player; calm(g); p.level = 60; for (const a of ['str', 'dex', 'int', 'vit', 'spi'] as const) p.attrs[a] = 80; p.equip = {}; p.tools = {}; g.recalc(); const S = (id: string, x = {}) => ({ id, qty: 1, ...x });
+  for (const k of ['tissu_torse', 'cuir_torse', 'plaque_torse', 'sac_besace', 'sac_sacoche', 'sac_grand', 'anneau_rubis', 'amulette_opale']) { const l = Array.from({ length: 10 }, (_, t) => C.items[`${k}_${t}`]).filter(Boolean).map(d => g.itemScore(S(d.id))); ok(l.length > 5 && l.every((v, i) => !i || v > l[i - 1]), `${k} : ${l}`); }
+  ok(g.itemScore(S('bois')) === 0 && g.upgrade(S('bois')) === null, 'une ressource n\'a pas de score'); const a = S('plaque_torse_5'); ok(g.itemScore({ ...a, quality: 1.3 }) > g.itemScore(a) && g.itemScore({ ...a, mods: { hpMax: 50 } }) === g.itemScore(a) + 10 && g.itemScore({ ...a, powers: ['peau_pierre'] }) > g.itemScore(a), 'qualité, bonus et capacités comptent');
+  const v = (s: ItemStack) => g.upgrade(s)!.step; ok(g.upgrade(a)!.empty && v(a) === 2, 'emplacement vide'); p.equip.torse = { ...a }; g.recalc(); ok(v(a) === 0, 'identique : égal'); ok(v(S('plaque_torse_6')) === 1 && v(S('plaque_torse_9')) === 2 && v(S('plaque_torse_4')) === -1 && v(S('plaque_torse_1')) === -2, 'chevrons'); ok(g.upgrade(p.equip.torse) === null, 'pas de verdict sur l\'objet porté');
+  p.equip.arme = S('epee_runique'); p.equip.bouclier = S('epee_cuivre'); g.recalc(); ok(v(S('epee_fer')) > 0 && g.upgrade(S('epee_fer'))!.worn === g.itemScore(p.equip.bouclier), 'deux armes : contre la plus faible'); const u = g.upgrade(S('espadon_fer'))!; ok(u.worn > g.itemScore(p.equip.arme) && u.worn < g.itemScore(p.equip.arme) + g.itemScore(p.equip.bouclier) && u.step === -2, 'à deux mains : contre les deux, la main 2 comptée en partie');
+  delete p.equip.bouclier; p.equip.arme = S('espadon_fer'); g.recalc(); ok(g.upgrade(S('rondache')) === null, 'main 2 prise'); p.level = 1; g.recalc(); ok(!g.upgrade(S('plaque_torse_9'))!.ready, 'niveau insuffisant signalé'); p.tools.hache = S('hache_pierre'); ok(v(S('hache_cuivre')) === 2, 'outil');
 });
 test('sacs : cases selon le palier et la rareté, grand sac à la Force, rien de perdu', () => {
   const g = make('guerrier', 8), p = g.state.player; calm(g); p.level = 60; p.inv.fill(null); const by = (k: string) => Array.from({ length: 10 }, (_, t) => C.items[`sac_${k}_${t}`]).filter(Boolean);

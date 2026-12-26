@@ -123,7 +123,7 @@ export function hitNode(g: Sim, nd: NodeState): Result {
   const tool = d.tool ? bestTool(g, d.tool) : null; let power = tool?.power ?? 0;
   const locked = d.tool ? [...Object.values(g.state.player.tools), ...g.state.player.inv].find(s => s && g.content.items[s.id]?.tool?.kind === d.tool && (g.content.items[s.id].tool!.power) >= d.minPower && toolLock(g, s.id)) : null; if (locked && power < d.minPower && !(d.handAllowed && !tool)) { p.atkCd = 0.5; return g.fail(`${g.content.items[locked.id].name} : il te faut ${toolLock(g, locked.id)}.`); }
   if (d.tool && !tool && !d.handAllowed) { p.atkCd = 0.5; return g.fail(`${d.name} : il te faut ${TOOL_NAME[d.tool]}.`); }
-  if (d.tool && power < d.minPower && !(d.handAllowed && !tool)) { p.atkCd = 0.5; return g.fail(`${d.name} : outil trop faible (puissance ${d.minPower} requise).`); }
+  if (d.tool && power < d.minPower && !(d.handAllowed && !tool)) { p.atkCd = 0.5; return g.fail(`${d.name} : outil trop faible (efficacité ${d.minPower} requise).`); }
   if (!d.tool) { const f = bestTool(g, d.prof === 'cueillette' ? 'faucille' : 'pioche'); if (f && d.prof === 'cueillette') { power = f.power; wear(g, f.s, 0.5); } else power = 1; }
   p.dir = Math.atan2(nd.y + 0.5 - p.y, nd.x + 0.5 - p.x); p.anim = 'attack'; p.animT = 0; p.atkCd = d.tool === 'canne' ? 0.95 : 0.48; const gifts = (tool?.s.powers ?? []).map(i => g.content.powers[i]?.tool); if (!gifts.some(q => q?.free)) p.stamina = Math.max(0, p.stamina - 2.5);
   if (tool) wear(g, tool.s, gifts.some(q => q?.wearPct) ? 0.5 : 1); const tired = p.stamina <= 1 ? 0.5 : 1, dmg = (power > 0 ? 10 * power : 5) * (1 + (p.derived.harvestPct + (tool?.s.mods?.harvestPct ?? 0)) / 100) * tired;

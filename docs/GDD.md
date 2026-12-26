@@ -619,6 +619,23 @@ Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajou
 
 Survoler ou choisir un objet d'équipement le met à côté de celui qu'il remplacerait, une ligne par caractéristique. Les totaux réunissent base, bonus et capacités passives. L'écart est vert si le ciblé y gagne, rouge s'il y perd ; un poids plus faible est un gain. Une arme à une main se compare à chaque arme tenue, une arme à deux mains à la somme des deux mains.
 
+### Score de puissance
+
+Chaque pièce d'équipement a un score (`src/sim/score.ts`) : somme pondérée de sa base, de ses bonus et de ses capacités. Un point vaut environ 1 % de dégâts ou de résistance pour un personnage de milieu de partie. Il ne dépend que de l'objet.
+
+| Caractéristique | Points |
+|---|---|
+| Dégâts par seconde de l'arme | 1 |
+| Dégâts, mêlée, tir, sorts, vitesse d'attaque, esquive (1 %) | 1 |
+| Vol de vie (1 %) | 2 |
+| Force, Dextérité, Intelligence, Vitalité, Esprit | 1,6 ; 1,8 ; 1,8 ; 1,4 ; 0,8, d'après ce qu'ils donnent |
+| Vie, armure | 0,2 ; 0,4 |
+| Case de sac, charge portée, allègement (1 %) | 2 ; 0,1 ; 0,5 |
+
+Une capacité passive compte par ses bonus ; une active ou déclenchée par son effet moyen dans la durée. Un outil vaut 10 points par niveau d'efficacité, plus son rendement.
+
+Dans l'angle d'une case du Sac, d'un coffre ou d'un étal, le score est comparé à celui de l'objet porté : égal jaune à moins de 5 % d'écart, un chevron vert ou rouge au-delà, deux quand l'un vaut une fois et demie l'autre. Emplacement vide : deux chevrons verts. Deux armes en main : la plus faible sert de repère. Arme à deux mains : la somme des deux mains, une arme en main 2 ne comptant qu'à sa part de dégâts. L'icône est estompée tant que le personnage n'a pas le niveau ou les attributs.
+
 ### Rareté
 
 Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rarity.ts`.

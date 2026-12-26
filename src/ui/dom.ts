@@ -135,12 +135,12 @@ const powersHtml = (g: IGame, s: ItemStack) => (s.powers ?? []).map(id => { cons
 interface Rival { s: ItemStack; slot: string }
 /** Une ligne chiffrée. `sens` : 1 si plus vaut mieux, -1 si moins vaut mieux. */
 interface Ligne { v: number; txt: string; nom: string; sens: 1 | -1; pct?: boolean }
-/** Objets portés que celui-ci remplacerait. Une arme à une main peut prendre la place de chacune des deux ; une arme à deux mains retire les deux. */
-function rivals(g: IGame, s: ItemStack, d: ItemDef): Rival[] {
-  const p = g.state.player, E = p.equip; if (Object.values(E).includes(s) || Object.values(p.tools).includes(s)) return [];
-  if (d.tool) { const e = p.tools[d.tool.kind]; return e ? [{ s: e, slot: '' }] : []; } if (!d.equip) return [];
-  const l: Rival[] = [], add = (k: keyof typeof SLOT) => { const e = E[k]; if (e) l.push({ s: e, slot: k === 'arme' || k === 'bouclier' ? SLOT[k] : '' }); };
-  if (!d.weapon) add(d.equip.slot); else { add('arme'); if (E.bouclier && (d.weapon.twoHanded || g.content.items[E.bouclier.id]?.weapon)) add('bouclier'); } return l;
+const rivals = (g: IGame, s: ItemStack): Rival[] => g.rivals(s).map(v => ({ s: v.s, slot: v.slot === 'arme' || v.slot === 'bouclier' && g.content.items[s.id].weapon ? SLOT[v.slot] : '' }));
+/** Verdict de puissance : un ou deux chevrons verts ou rouges, ou un égal jaune ; estompé si le personnage ne peut pas encore porter l'objet. */
+export function verdict(g: IGame, s: ItemStack): string {
+  const u = g.upgrade(s); if (!u) return ''; const n = Math.abs(u.step), up = u.step > 0, t = `Puissance ${u.mine}, ${u.empty ? 'emplacement vide' : `porté ${u.worn}`} : ${n ? `${n > 1 ? 'bien ' : ''}${up ? 'plus fort' : 'plus faible'}` : 'équivalent'}${u.ready ? '' : ' ; pas encore utilisable'}`;
+  const lines = !n ? ['M2 4H10', 'M2 8H10'] : (n > 1 ? [2.5, 7] : [4.5]).map(y => up ? `M2 ${y + 3}L6 ${y - 1}L10 ${y + 3}` : `M2 ${y - 1}L6 ${y + 3}L10 ${y - 1}`), d = lines.join('');
+  return `<svg class="verdict ${n ? (up ? 'v-haut' : 'v-bas') : 'v-egal'} ${u.ready ? '' : 'pas-encore'}" data-pas="${u.step}" viewBox="0 0 12 12" role="img" aria-label="${t}"><path class="bord" d="${d}"/><path d="${d}"/></svg>`;
 }
 /** Totaux d'un objet : base, bonus et capacités passives. Une passive déjà donnée par un autre objet porté ne compte que pour ce qu'elle ajoute. */
 function totals(g: IGame, s: ItemStack, others: ItemStack[]): StatMods {
@@ -151,7 +151,8 @@ function totals(g: IGame, s: ItemStack, others: ItemStack[]): StatMods {
 function lines(g: IGame, s: ItemStack, others: ItemStack[]): Map<string, Ligne> {
   const L = new Map<string, Ligne>(), d = g.content.items[s.id], w = g.weaponDamage(s), k = d.weapon, put = (id: string, v: number, txt: string, nom: string, sens: 1 | -1 = 1, pct = false) => { if (v) L.set(id, { v, txt, nom, sens, pct }); };
   if (w && k) { const n = k.hits ?? 1, moy = (w[0] + w[1]) / 2 * n; put('degats', moy, `<b class="degats">${n0(w[0])} à ${n0(w[1])}</b> dégâts ${DMG[k.dmgType ?? 'physique']}${n > 1 ? `, ${n} coups` : ''}`, 'dégâts'); put('dps', moy / k.interval, `${n1(moy / k.interval)} dégâts par seconde`, 'dégâts par seconde'); put('vitesse', 1 / k.interval, `${n1(1 / k.interval)} attaque${1 / k.interval >= 2 ? 's' : ''} par seconde`, 'attaque par seconde'); put('portee', k.range, `Portée ${n1(k.range)} m`, 'portée'); put('arc', k.arc ?? 0, `Ouverture ${k.arc}°`, 'ouverture'); put('aoe', k.aoe ?? 0, `Explose sur ${n1(k.aoe ?? 0)} m`, 'explosion'); put('shred', k.shred ?? 0, `Entame l'armure : -${k.shred} %`, 'armure entamée', 1, true); }
-  if (d.tool) put('outil', d.tool.power, `Puissance ${d.tool.power}`, 'puissance');
+  const pts = g.itemScore(s); if (pts) L.set('puissance', { v: pts, txt: `<b class="puissance">Puissance ${pts}</b>`, nom: 'puissance', sens: 1 });
+  if (d.tool) put('outil', d.tool.power, `Efficacité ${d.tool.power}`, 'efficacité');
   const m = totals(g, s, others); for (const q of Object.keys(m) as ModKey[]) put(q, m[q]!, modText(q, m[q]!), MOD[q], q === 'hungerPct' || q === 'thirstPct' ? -1 : 1, isPct(q));
   put('solidite', d.durability ?? 0, `Solidité ${d.durability}${s.dur !== undefined && s.dur < d.durability! ? ` (reste ${n0(s.dur)})` : ''}`, 'solidité'); put('poids', d.weight, `Poids ${n1(d.weight)}`, 'poids', -1); return L;
 }
@@ -161,19 +162,19 @@ function duelHtml(g: IGame, s: ItemStack, d: ItemDef, vs: Rival[]): string {
   const two = !!d.weapon?.twoHanded && vs.length > 1, worn = Object.values(g.state.player.equip), hors = (l: ItemStack[]) => d.tool ? [] : worn.filter(x => !l.includes(x));
   // à deux mains, les deux objets partent ensemble : un seul écart, contre leur somme (l'attaque se compare à la main 1)
   const groups = two ? [vs] : vs.map(v => [v]), mine = groups.map(q => lines(g, s, hors(q.map(v => v.s)))), his = vs.map((v, i) => lines(g, v.s, hors(two ? vs.map(x => x.s) : [vs[i].s])));
-  const keys = [...new Set([...mine.flatMap(m => [...m.keys()]), ...his.flatMap(m => [...m.keys()])])], tail = ['solidite', 'poids'], order = [...keys.filter(k => !tail.includes(k)), ...tail.filter(k => keys.includes(k))], fight = ['degats', 'dps', 'vitesse', 'portee', 'arc', 'aoe', 'shred', 'solidite'];
+  const keys = [...new Set([...mine.flatMap(m => [...m.keys()]), ...his.flatMap(m => [...m.keys()])])], tail = ['solidite', 'poids'], order = ['puissance', ...keys.filter(k => k !== 'puissance' && !tail.includes(k)), ...tail.filter(k => keys.includes(k))], fight = ['degats', 'dps', 'vitesse', 'portee', 'arc', 'aoe', 'shred', 'solidite'];
   const row = (k: string) => {
     const a = mine[0].get(k), any = a ?? his.map(h => h.get(k)).find(x => x)!;
-    const e = groups.map((_, i) => { const old = two ? (fight.includes(k) ? his[0].get(k)?.v ?? 0 : his.reduce((n, h) => n + (h.get(k)?.v ?? 0), 0)) : his[i].get(k)?.v ?? 0; return gap((mine[i].get(k)?.v ?? 0) - old, any.sens, any.pct); }).join('');
+    const e = groups.map((_, i) => { const old = two ? k === 'puissance' ? g.upgrade(s)?.worn ?? 0 : (fight.includes(k) ? his[0].get(k)?.v ?? 0 : his.reduce((n, h) => n + (h.get(k)?.v ?? 0), 0)) : his[i].get(k)?.v ?? 0; return gap((mine[i].get(k)?.v ?? 0) - old, any.sens, any.pct); }).join('');
     return `<li><span class="${a ? '' : 'sans'}">${a ? a.txt : any.nom.charAt(0).toUpperCase() + any.nom.slice(1)}</span><span class="ecarts">${e}</span>${his.map(h => `<span class="${h.get(k) ? '' : 'sans'}">${h.get(k)?.txt ?? '-'}</span>`).join('')}</li>`;
   };
   const cell = (x: ItemStack, tag: string) => `<div><p class="etiq">${tag}</p><h3 class="r-${x.rarity ?? 'commun'}">${esc(g.itemName(x))}</h3>${subHtml(g, x)}${x.dur !== undefined && x.dur <= 0 ? '<p class="neg">Hors d\'usage</p>' : ''}<div class="dem">${reqHtml(g, x)}</div></div>`;
   const pow = [s, ...vs.map(v => v.s)].map(x => powersHtml(g, x)), fam = (x: ItemStack) => { const t = g.content.items[x.id], f = t.weapon && Object.values(g.content.weapons).find(f => f.shapes.includes(t.icon.shape)); return f ? `<p class="special">Coup spécial : <b>${esc(f.special.name)}</b></p>${t.weapon!.twoHanded ? '<p class="sous">À deux mains</p>' : ''}${t.weapon!.status ? `<p>${statusText([t.weapon!.status]).trim()}</p>` : ''}` : ''; }, ex = [s, ...vs.map(v => v.s)].map((x, i) => fam(x) + pow[i]);
-  return `<div class="duel" style="--n:${vs.length};--e:${groups.length}"><div class="tetes">${cell(s, 'Ciblé')}<span></span>${vs.map(v => cell(v.s, `Équipé${v.slot ? `, ${v.slot.toLowerCase()}` : ''}`)).join('')}</div>${groups.length > 1 ? `<div class="contre"><span></span><span class="ecarts">${vs.map(v => `<b>${v.slot}</b>`).join('')}</span></div>` : ''}<ul>${order.map(row).join('')}</ul>${ex.some(Boolean) ? `<div class="tetes textes"><div>${ex[0]}</div>${ex.slice(1).map(x => `<div>${x}</div>`).join('')}</div>` : ''}<p class="sous">${two ? 'À deux mains : les deux objets portés sont retirés. ' : ''}${esc(d.desc)} Valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}.</p></div>`;
+  return `<div class="duel" style="--n:${vs.length};--e:${groups.length}"><div class="tetes">${cell(s, `Ciblé ${verdict(g, s)}`)}<span></span>${vs.map(v => cell(v.s, `Équipé${v.slot ? `, ${v.slot.toLowerCase()}` : ''}`)).join('')}</div>${groups.length > 1 ? `<div class="contre"><span></span><span class="ecarts">${vs.map(v => `<b>${v.slot}</b>`).join('')}</span></div>` : ''}<ul>${order.map(row).join('')}</ul>${ex.some(Boolean) ? `<div class="tetes textes"><div>${ex[0]}</div>${ex.slice(1).map(x => `<div>${x}</div>`).join('')}</div>` : ''}<p class="sous">${two ? 'À deux mains : les deux objets portés sont retirés. ' : ''}${esc(d.desc)} Valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}.</p></div>`;
 }
 export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): string {
   const d = g.content.items[s.id]; if (!d) return `<h3>${esc(s.id)}</h3>`;
-  const vs = compare ? rivals(g, s, d) : []; if (vs.length) return duelHtml(g, s, d, vs) + extra;
+  const vs = compare ? rivals(g, s) : []; if (vs.length) return duelHtml(g, s, d, vs) + extra;
   const w = g.weaponDamage(s), L: string[] = [];
   let h = `<h3 class="r-${s.rarity ?? 'commun'}">${esc(g.itemName(s))}</h3>${subHtml(g, s)}`;
   const fam = Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape) && (d.weapon || d.equip?.slot === 'bouclier'));
@@ -182,7 +183,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
     L.push(k.twoHanded ? 'À deux mains' : 'À une main : main 1 ou main 2'); if (k.shred) L.push(`Entame l'armure : -${k.shred} % pendant 6 s`); if (k.ammo) L.push(`Munition : ${esc(g.content.items[k.ammo]?.name ?? '')}`); if (k.status) L.push(statusText([k.status]).trim());
   }
   if (fam) { L.push(`<span class="special">Coup spécial, ${fam.special.every ? `tous les ${fam.special.every} coups` : 'après une parade'} : <b>${esc(fam.special.name)}</b>. ${effectText('dmgType' in fam.special.effect && fam.special.effect.dmgType !== 'physique' && d.weapon?.dmgType ? { ...fam.special.effect, dmgType: d.weapon.dmgType } : fam.special.effect, 1)}</span>`); const p = g.state.player; L.push(p.arms.includes(fam.id) ? `${esc(fam.name)} : arme apprise` : `${esc(fam.name)} : arme non apprise, compétences d'arme indisponibles`); }
-  if (d.tool) L.push(`${TOOL[d.tool.kind]}, puissance ${d.tool.power}`);
+  if (d.tool) L.push(`${TOOL[d.tool.kind]}, efficacité ${d.tool.power}`); if (d.tool || d.equip) L.unshift(`<b class="puissance">Puissance ${g.itemScore(s)}</b> ${verdict(g, s)}`);
   if (d.use) {
     const u = d.use, f = (v: number | undefined, t: string) => v && L.push(`${v > 0 ? '+' : ''}${n0(v)} ${t}`);
     f(u.hunger, 'faim'); f(u.thirst, 'soif'); f(u.energy, 'énergie'); f(u.warmth, 'chaleur'); f(u.hp, 'vie'); f(u.mana, 'mana'); f(u.stamina, 'endurance'); f(u.xp, 'expérience');
@@ -203,6 +204,6 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
 }
 export function slotHtml(g: IGame, s: ItemStack | null | undefined, kind: string, i: number | string, o: { sel?: boolean; ghost?: string; ghostIcon?: IconSpec /* silhouette de l'emplacement vide */; on?: boolean /* en main */; price?: string } = {}): string {
   const d = s && g.content.items[s.id];
-  return `<button class="slot ${s?.rarity ? 'r-' + s.rarity : ''} ${o.sel ? 'sel' : ''} ${o.on ? 'en-main' : ''}" ${o.ghostIcon && !d ? `title="${o.ghost} : emplacement vide"` : ''} data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g.itemName(s!))}, ${s!.qty}"` : `aria-label="${o.ghost ?? 'Case vide'}"`}>${d ? img(d.icon) + (s!.qty > 1 ? `<b>${s!.qty}</b>` : '') + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s!.dur ?? d.durability) / d.durability)}%"></i></i>` : '') : o.ghostIcon ? img(o.ghostIcon, 'ombre') : o.ghost ? `<span>${o.ghost}</span>` : ''}${o.price ? `<em>${o.price}</em>` : ''}</button>`;
+  return `<button class="slot ${s?.rarity ? 'r-' + s.rarity : ''} ${o.sel ? 'sel' : ''} ${o.on ? 'en-main' : ''}" ${o.ghostIcon && !d ? `title="${o.ghost} : emplacement vide"` : ''} data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g.itemName(s!))}, ${s!.qty}"` : `aria-label="${o.ghost ?? 'Case vide'}"`}>${d ? img(d.icon) + (kind === 'eq' ? '' : verdict(g, s!)) + (s!.qty > 1 ? `<b>${s!.qty}</b>` : '') + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s!.dur ?? d.durability) / d.durability)}%"></i></i>` : '') : o.ghostIcon ? img(o.ghostIcon, 'ombre') : o.ghost ? `<span>${o.ghost}</span>` : ''}${o.price ? `<em>${o.price}</em>` : ''}</button>`;
 }
 export const bar = (v: number, max: number, cls: string, label = '') => `<div class="barre ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / (max || 1)))}%"></i>${label ? `<span>${label}</span>` : ''}</div>`;
