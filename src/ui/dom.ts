@@ -5,7 +5,7 @@ import { drawIcon } from '../render';
 import { isWeaponTree, resolveSkill, statusList, times, plus } from '../core/skills';
 import { reduction } from '../core/damage';
 import { keyName, slotKey, type Bind } from './touches';
-import type { BarSlot, SkillMod, SpecId, StatusApply, WeaponFam } from '../core/types';
+import type { BarSlot, ToolKind, SkillMod, SpecId, StatusApply, WeaponFam } from '../core/types';
 
 /** Contexte partagé par tous les écrans. */
 export interface App {
@@ -18,7 +18,7 @@ export interface App {
   save(manual: boolean): boolean; quit(): void; loadText(t: string): boolean;
   options: Options; saveOptions(): void;
 }
-export interface Options { musique: number; effets: number; pauseAuto: boolean; zoom: number; touches?: Record<string, Bind> /* seulement ce que le joueur a changé */ }
+export interface Options { musique: number; effets: number; pauseAuto: boolean; zoom: number; clavierReplie?: boolean /* bouton Raccourcis */; touches?: Record<string, Bind> /* seulement ce que le joueur a changé */ }
 
 export const $ = <E extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as E;
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -59,6 +59,7 @@ export const modsHtml = (m?: StatMods, cls = 'mods') => m && Object.keys(m).leng
 export const STATION: Record<StationId, string> = { main: 'À la main', feu: 'Feu de camp', etabli: 'Établi', fourneau: 'Fourneau', forge: 'Forge', tannerie: 'Tannerie', metier: 'Métier à tisser', cuisine: 'Cuisine', alambic: 'Alambic', moulin: 'Moulin' };
 export const CAT: Record<ItemDef['cat'], string> = { ressource: 'Ressource', composant: 'Composant', nourriture: 'Nourriture', potion: 'Remède', graine: 'Graine', outil: 'Outil', arme: 'Arme', bouclier: 'Bouclier', armure: 'Armure', bijou: 'Bijou', munition: 'Munition', quete: 'Objet de quête', livre: 'Livre' };
 export const SLOT = { arme: 'Main 1', bouclier: 'Main 2', tete: 'Tête', torse: 'Torse', jambes: 'Jambes', pieds: 'Pieds', anneau: 'Anneau', amulette: 'Amulette', dos: 'Sac' } as const;
+export const TOOL_SLOT: Record<ToolKind, string> = { hache: 'Hache', pioche: 'Pioche', faucille: 'Faucille', canne: 'Canne à pêche', marteau: 'Marteau', houe: 'Houe', couteau: 'Couteau' };
 export const DMG: Record<DamageType, string> = { physique: 'physiques', feu: 'de feu', givre: 'de givre', poison: 'de poison', sacre: 'sacrés' };
 export const STATUS: Record<StatusId, string> = { brulure: 'Brûlure', gel: 'Gel', poison: 'Poison', saignement: 'Saignement', etourdi: 'Étourdissement' };
 export const TOOL = { hache: 'Hache', pioche: 'Pioche', faucille: 'Faucille', marteau: 'Marteau', houe: 'Houe', canne: 'Canne à pêche', couteau: 'Couteau' } as const;
@@ -147,11 +148,11 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   if (Object.keys(base).length) h += (bonus ? '<p class="sous tete">Base</p>' : '') + modsHtml(base, 'mods base'); if (bonus) h += `<p class="sous tete">Bonus${s.rarity && s.rarity !== 'commun' ? ` : ${RARITY[s.rarity].label.toLowerCase()}` : ''}</p>` + modsHtml(bonus);
   for (const id of s.powers ?? []) { const q = g.content.powers[id]; if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(powerKey(g, id))}`, passif: 'passive', declenche: 'déclenchée' }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`; }
   h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}${d.durability ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ''}</p>` + extra;
-  if (compare && d.equip) { const e = g.state.player.equip[d.equip.slot]; if (e && e !== s) h += `<div class="compare"><p class="sous">Porté actuellement</p>${itemHtml(g, e, '', false)}</div>`; }
+  if (compare && (d.equip || d.tool)) { const p = g.state.player, e = d.tool ? p.tools[d.tool.kind] : p.equip[d.equip!.slot]; if (e && e !== s) h += `<div class="compare"><p class="sous">Porté actuellement</p>${itemHtml(g, e, '', false)}</div>`; }
   return h;
 }
-export function slotHtml(g: IGame, s: ItemStack | null | undefined, kind: string, i: number | string, o: { sel?: boolean; ghost?: string; price?: string } = {}): string {
+export function slotHtml(g: IGame, s: ItemStack | null | undefined, kind: string, i: number | string, o: { sel?: boolean; ghost?: string; ghostIcon?: IconSpec /* silhouette de l'emplacement vide */; on?: boolean /* en main */; price?: string } = {}): string {
   const d = s && g.content.items[s.id];
-  return `<button class="slot ${s?.rarity ? 'r-' + s.rarity : ''} ${o.sel ? 'sel' : ''}" data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g.itemName(s!))}, ${s!.qty}"` : `aria-label="${o.ghost ?? 'Case vide'}"`}>${d ? img(d.icon) + (s!.qty > 1 ? `<b>${s!.qty}</b>` : '') + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s!.dur ?? d.durability) / d.durability)}%"></i></i>` : '') : o.ghost ? `<span>${o.ghost}</span>` : ''}${o.price ? `<em>${o.price}</em>` : ''}</button>`;
+  return `<button class="slot ${s?.rarity ? 'r-' + s.rarity : ''} ${o.sel ? 'sel' : ''} ${o.on ? 'en-main' : ''}" ${o.ghostIcon && !d ? `title="${o.ghost} : emplacement vide"` : ''} data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g.itemName(s!))}, ${s!.qty}"` : `aria-label="${o.ghost ?? 'Case vide'}"`}>${d ? img(d.icon) + (s!.qty > 1 ? `<b>${s!.qty}</b>` : '') + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s!.dur ?? d.durability) / d.durability)}%"></i></i>` : '') : o.ghostIcon ? img(o.ghostIcon, 'ombre') : o.ghost ? `<span>${o.ghost}</span>` : ''}${o.price ? `<em>${o.price}</em>` : ''}</button>`;
 }
 export const bar = (v: number, max: number, cls: string, label = '') => `<div class="barre ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / (max || 1)))}%"></i>${label ? `<span>${label}</span>` : ''}</div>`;

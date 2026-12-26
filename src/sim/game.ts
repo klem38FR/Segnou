@@ -22,7 +22,7 @@ import * as Pg from './progress';
 import * as Gd from './guide';
 import * as Gt from './gates';
 import * as Br from './bar';
-import { BAR, ROLL, type BarSlot, type DamageType, type SpecId, type WeaponFam } from '../core/types';
+import { BAR, ROLL, type WornSlot, type ToolKind, type BarSlot, type DamageType, type SpecId, type WeaponFam } from '../core/types';
 import { SAVE_VERSION, applyDeltas, nodeDeltas, packBits, parse, serialize, unpackBits, type NodeDelta } from './save';
 
 interface CaveMemo { day: number; nodes: NodeDelta[]; dead: number[]; drops: Dr[]; explored: string }
@@ -46,7 +46,7 @@ export class Sim implements IGame {
   sfx(id: SfxId) { this.emit({ type: 'sfx', id }); }
   toast(msg: string, tone: 'info' | 'bon' | 'mauvais' | 'quete') { const t = this.lastToast.get(msg); if (t !== undefined && this.real - t < 2.5) return; if (this.lastToast.size > 60) this.lastToast.clear(); this.lastToast.set(msg, this.real); this.emit({ type: 'toast', msg, tone }); }
   changed() { if (this.inside) this.pending = true; else this.emit({ type: 'changed' }); }
-  invChanged() { const p = this.state.player; if (p.held && !p.inv.some(s => s?.id === p.held)) p.held = null; this.recalc(); Qu.refreshQuests(this); this.changed(); }
+  invChanged() { const p = this.state.player; if (p.held && !(this.content.items[p.held]?.tool ? Object.values(p.tools) : p.inv).some(s => s?.id === p.held)) p.held = null; this.recalc(); Qu.refreshQuests(this); this.changed(); }
   /** Échec d'une action : le message est renvoyé à l'UI ; pendant la boucle il devient un toast. */
   fail(msg: string): { ok: false; msg: string } { if (this.inside) this.toast(msg, 'mauvais'); return { ok: false, msg }; }
   nextId() { return this.priv.next++; }
@@ -265,12 +265,13 @@ export class Sim implements IGame {
   available(id: string, station?: StationId) { return Inv.availCount(this, id, Inv.stores(this, station)); }
   workArea(sid: number) { return Cf.workArea(this, sid); }
   gateOpen(place: string) { return Gt.gateOpen(this, place); }
-  unequip(s: EquipSlot) { return Inv.unequip(this, s); }
+  unequip(s: WornSlot) { return Inv.unequip(this, s); }
   sortInv() { Inv.sortInv(this); }
   setBar(slot: number, b: BarSlot | null) { return Br.setBar(this, slot, b); }
   useBar(slot: number) { return Br.useBar(this, slot); }
+  nextHand() { return Br.nextHand(this); }
   twoHanded() { return Br.twoHanded(this); }
-  repairItem(i: number) { return Inv.repairItem(this, i); }
+  repairItem(i: number | WornSlot) { return Inv.repairItem(this, i); }
   itemName(s: ItemStack) { return Inv.itemName(this, s); }
   itemMods(s: ItemStack) { return St.itemMods(this.content.items[s.id], s); }
   weaponDamage(s: ItemStack) { return St.weaponDamage(this.content.items[s.id], s); }
@@ -340,7 +341,7 @@ export class Sim implements IGame {
 export function newGame(content: Content, o: NewGameOpts): IGame {
   const seed = Math.floor(fin(o.seed)) >>> 0, g = new Sim(content, seed), { map, biomes } = generateWorld(content, seed), st0 = content.start; g.biomes = biomes; const c = map.w / 2 + 0.5;
   const profs = {} as PlayerState['profs']; for (const id in content.profs) profs[id as ProfId] = { level: 1, xp: 0, next: St.profXpFor(1) };
-  const p: PlayerState = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: 'idle', animT: 0, flash: 0, name: o.name || 'Sans-Nom', look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: St.xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, energy: 100, warmth: 75, gold: 10, inv: new Array(Inv.INV_SIZE).fill(null), equip: {}, bar: new Array(BAR).fill(null), held: null, skills: {}, cooldowns: {}, buffs: [], profs, recipes: [], rank: 0, rep: {}, derived: {} as Derived, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, kills: 0, deaths: 0 };
+  const p: PlayerState = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: 'idle', animT: 0, flash: 0, name: o.name || 'Sans-Nom', look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: St.xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, energy: 100, warmth: 75, gold: 10, inv: new Array(Inv.INV_SIZE).fill(null), equip: {}, tools: {}, bar: new Array(BAR).fill(null), held: null, skills: {}, cooldowns: {}, buffs: [], profs, recipes: [], rank: 0, rep: {}, derived: {} as Derived, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, kills: 0, deaths: 0 };
   g.state = { version: SAVE_VERSION, seed, time: 0, paused: false, player: p, map, world: map, quests: {}, flags: { 'visite:depart': true, portes: true, niveaux60: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map(r => r.minDay), 99)), raidActive: false, weather: 'clair', over: false, shops: {}, handCraft: [], difficulty: o.difficulty };
   map.npcs.forEach(n => (n.eid = g.nextId())); g.ix = g.wix = new MapIndex(map, content);
   for (const id of st0.equip) { const s = Inv.makeStack(g, id), sl = Inv.slotOf(content.items[id]); if (sl && !p.equip[sl]) p.equip[sl] = s; else Inv.addTo(g, p.inv, s); } for (const q of st0.items) if (content.items[q.id]) Inv.addTo(g, p.inv, Inv.makeStack(g, q.id, q.qty));
@@ -364,7 +365,7 @@ export function loadGame(content: Content, json: string): IGame {
     map.structs = d.world.structs.filter(s => content.builds[s.def]);
     const rendu = freeGround(content, map, d.world);
     for (const s of map.structs) { const n = content.builds[s.def].storage; if (n && !s.items) s.items = new Array(n).fill(null); if (s.items) { s.items = s.items.map(okItem); if (n) Inv.fitInv(s.items, n); /* capacité changée depuis la sauvegarde */ } } map.plans = (d.world.plans ?? []).filter(q => content.builds[q.def]); map.villagers = d.world.villagers; map.drops = d.world.drops.filter(q => !q.item || content.items[q.item.id]); map.creatures = d.world.creatures.filter(c => content.enemies[c.def]);
-    const p = { ...d.player, derived: {} as Derived } as PlayerState; p.inv = p.inv.map(okItem); for (const k in p.equip) if (!okItem(p.equip[k as EquipSlot] ?? null)) delete p.equip[k as EquipSlot]; for (const id in content.profs) p.profs[id as ProfId] ??= { level: 1, xp: 0, next: St.profXpFor(1) };
+    const p = { ...d.player, derived: {} as Derived } as PlayerState; p.inv = p.inv.map(okItem); for (const k in p.equip) if (!okItem(p.equip[k as EquipSlot] ?? null)) delete p.equip[k as EquipSlot]; p.tools ??= {}; for (const k in p.tools) if (!okItem(p.tools[k as ToolKind] ?? null)) delete p.tools[k as ToolKind]; for (const id in content.profs) p.profs[id as ProfId] ??= { level: 1, xp: 0, next: St.profXpFor(1) };
     g.state = { ...d.state, player: p, map, world: map } as GameState; g.ix = g.wix = new MapIndex(map, content); applyDeltas(map, g.wix, d.world.nodes); if (rendu) g.note = `Un donjon s'élève là où tu avais bâti : ${rendu} construction${rendu > 1 ? 's' : ''}, matériaux et contenu t'attendent au point de départ.`;
     const at = d.priv.cave, def = at && content.caves.find(c => c.id === at.id); if (d.cave && at && def) { at.level ??= Math.max(1, p.level); const x = p.x, y = p.y; g.loadCave(def, at.floor, 'haut'); g.state.map.creatures = d.cave.creatures.filter(c => content.enemies[c.def]); p.x = x; p.y = y; } else { if (at) { p.x = p.respawn.x; p.y = p.respawn.y; } g.priv.cave = null; if (g.ix.box(Math.floor(p.x), Math.floor(p.y), 'joueur')) { const f = g.ix.nearestFree(p.x, p.y); p.x = f.x; p.y = f.y; } }
     if (d.version === 1) { const up = (s: ItemStack | null | undefined) => { if (s?.mods?.armor) s.mods.armor *= 4; }; p.inv.forEach(up); Object.values(p.equip).forEach(up); for (const s of map.structs) s.items?.forEach(up); for (const q of map.drops) up(q.item); } // l'armure a changé d'échelle
@@ -373,6 +374,7 @@ export function loadGame(content: Content, json: string): IGame {
     for (const q of Object.values(p.profs)) { const n = St.profXpFor(q.level); if (q.next !== n) { q.xp = Math.floor((q.xp / Math.max(1, q.next)) * n); q.next = n; } }
     if (p.xpNext !== St.xpFor(p.level)) { p.xp = Math.floor((p.xp / Math.max(1, p.xpNext)) * St.xpFor(p.level)); p.xpNext = St.xpFor(p.level); } // la courbe a changé : même niveau, même part du niveau en cours
     const { hp, stamina, mana } = p; if (old) Pg.resetPoints(g); g.recalc(); p.hp = Math.min(hp, p.hpMax); p.stamina = Math.min(stamina, p.derived.staMax); p.mana = Math.min(mana, p.derived.manaMax); if (p.equip.arme && p.equip.bouclier && content.items[p.equip.arme.id]?.weapon?.twoHanded) { const s = p.equip.bouclier; delete p.equip.bouclier; Inv.give(g, s, true); g.recalc(); } // arcs et arbalètes prennent désormais les deux mains
+    if (d.version < 4) { const r = Br.adoptTools(g), c = r && (r.k === 'objet' ? content.items : r.k === 'don' ? content.skills : content.powers)[r.id]; if (c) g.note = [g.note, `La touche R change maintenant l'équipement en main, et ta barre est pleine : ${c.name} n'a plus de case. À replacer depuis le Sac ou les Compétences.`].filter(Boolean).join(' '); g.recalc(); }
     Gt.giftGates(g); g.state.flags.niveaux60 = true; g.arrive(); g.state.version = SAVE_VERSION; for (const k of Object.keys(g.state.flags)) if (k.startsWith('choix:')) delete g.state.flags[k]; return g;
   } catch (e) { throw new Error('Sauvegarde illisible : ' + (e instanceof Error ? e.message : String(e))); }
 }

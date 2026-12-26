@@ -600,6 +600,8 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 
 ### Sacs
 
+Sous l'armure, un emplacement par sorte d'outil : hache, pioche, faucille, canne à pêche, marteau, houe, couteau. Un outil porté quitte le sac, pèse moitié moins et garde son niveau et ses attributs requis. R passe de l'arme à chaque outil porté, en sautant les emplacements vides et les outils hors d'usage. Un outil resté dans le sac sert encore à la récolte.
+
 Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute. Le coffre en a 30, le grand coffre 100. Toutes ces grilles, étals compris, ont 10 cases par ligne (5 pour l'étal sur un téléphone, où le prix cacherait l'objet). Les deux espaces ont chacun leur cadre et leur compte de cases, dans le Sac, les coffres et les boutiques.
 
 | Modèle | Exige | Cases, du palier 1 au palier 10 | Bonus |
@@ -731,9 +733,13 @@ Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion 
 Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers la prochaine étape (y compris le matériau manquant le plus proche pendant la première quête). Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie.
 
 
-Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis dix-sept cases. Les deux clics montrent les armes équipées. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Le panneau latéral du Sac et celui des Compétences montrent toujours ces cases sur un clavier dessiné, même sans rien de choisi : cliquer une case occupée saisit son contenu, cliquer une autre case l'y pose, deux cases occupées échangent leur contenu, et on peut glisser un objet sur une touche. Le clavier suit les réglages de Menu, Touches : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
+Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis seize cases. Les deux clics montrent les armes équipées ; l'outil pris en main remplace l'arme dans la première. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Le panneau latéral du Sac et celui des Compétences montrent toujours ces cases sur un clavier dessiné, même sans rien de choisi : cliquer une case occupée saisit son contenu, cliquer une autre case l'y pose, deux cases occupées échangent leur contenu, et on peut glisser un objet sur une touche. Le clavier suit les réglages de Menu, Touches : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
 
 Roulade : 0,4 s, environ 4 m, 16 d'endurance, aucun dégât reçu pendant la roulade, 0,45 s de repos ensuite. Elle suit le déplacement, ou le curseur à l'arrêt.
+
+Dans Compétences et dans le Sac, le bouton « Raccourcis » ouvre et replie le clavier dessiné ; ce choix est retenu. Le titre et les actions de la fiche restent en tête, son texte se met en deux colonnes quand la place le permet.
+
+En haut à gauche : faim, soif, fatigue, chaleur, et le poids en pourcentage. 100 % est le seuil exact de la surcharge, au-delà duquel le pas ralentit.
 
 Toutes les commandes se changent dans Menu, Touches (deux touches par action, clavier, souris ou molette). Une touche déjà prise est échangée. Les réglages restent dans le navigateur, communs à toutes les parties. Par défaut, la barre et le déplacement suivent la position physique des touches (`e.code`), les panneaux la lettre tapée. Les étiquettes sont celles du clavier du joueur quand le navigateur les donne, AZERTY sinon.
 
@@ -744,7 +750,8 @@ Ctrl et W ensemble ferment l'onglet, et une page ne peut pas l'empêcher dans un
 | Se déplacer | ZQSD ou flèches |
 | Main 1 : frapper, récolter | Clic gauche |
 | Main 2 : frapper, garde au bouclier, ou case de combat avec une arme à deux mains | Clic droit |
-| Barre, objets et compétences mêlés | & é " ' ( - è _ ç à ) = A R W X C |
+| Barre, objets et compétences mêlés | & é " ' ( - è _ ç à ) = A W X C |
+| Changer d'équipement en main : l'arme, puis chaque outil porté | R |
 | Capacité d'un objet porté | Y |
 | Interagir | E |
 | Courir | Maj |
