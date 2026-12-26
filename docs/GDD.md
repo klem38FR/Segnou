@@ -604,15 +604,37 @@ Sous l'armure, un emplacement par sorte d'outil : hache, pioche, faucille, canne
 
 Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute. Le coffre en a 30, le grand coffre 100. Toutes ces grilles, étals compris, ont 10 cases par ligne (5 pour l'étal sur un téléphone, où le prix cacherait l'objet). Les deux espaces ont chacun leur cadre et leur compte de cases, dans le Sac, les coffres et les boutiques.
 
-| Modèle | Exige | Cases, du palier 1 au palier 10 | Bonus |
-|---|---|---|---|
-| Besace | Dextérité | 4 (peau, sans attribut), 5, 6, 8, 10, 12, 14, 16, 18, 20 | Dextérité, endurance, vitesse, un peu de charge |
-| Sacoche | Intelligence | 5 à 20 | Intelligence, mana, un peu de charge |
-| Grand sac | Force, 2 points de plus | 8, 9, 12, 15, 18, 21, 24, 27, 30 | Vitalité, beaucoup de charge, -2 % de vitesse |
+| Modèle | Exige | Cases, du palier 1 au palier 10 | Allègement du contenu | Bonus |
+|---|---|---|---|---|
+| Besace | Dextérité | 4 (peau, sans attribut), 5, 6, 8, 10, 12, 14, 16, 18, 20 | 4 % à 22 %, 2 points par palier | Dextérité, endurance, vitesse, un peu de charge |
+| Sacoche | Intelligence | 5 à 20 | 5 % à 17 % | Intelligence, mana, un peu de charge |
+| Grand sac | Force, 2 points de plus | 8, 9, 12, 15, 18, 21, 24, 27, 30 | 3 % à 11 %, 1 point par palier | Vitalité, beaucoup de charge, -2 % de vitesse |
 
+- Allègement : le contenu des cases du sac porté pèse d'autant moins dans le poids du joueur. À 2 %, il compte pour 98 %. L'inventaire de base n'est pas allégé. Ni la rareté ni la qualité ne changent ce chiffre.
 - Rareté : +1 case en magique, +2 en rare, +4 en épique, +5 en unique, plus les bonus « vaste » et « immense ». La qualité ne change pas le nombre de cases.
 - La besace de peau se coud à la main au niveau 1 (5 peaux, 8 fibres) ; les autres à la tannerie. Tous se trouvent en butin, en récompense et chez les marchands.
 - Un sac ne se retire ni ne s'échange si son contenu ne tient plus : le jeu dit combien de cases libérer. Aucun objet n'est détruit. Un sac ne s'use pas.
+
+### Comparatif
+
+Survoler ou choisir un objet d'équipement le met à côté de celui qu'il remplacerait, une ligne par caractéristique. Les totaux réunissent base, bonus et capacités passives. L'écart est vert si le ciblé y gagne, rouge s'il y perd ; un poids plus faible est un gain. Une arme à une main se compare à chaque arme tenue, une arme à deux mains à la somme des deux mains.
+
+### Score de puissance
+
+Chaque pièce d'équipement a un score (`src/sim/score.ts`) : somme pondérée de sa base, de ses bonus et de ses capacités. Un point vaut environ 1 % de dégâts ou de résistance pour un personnage de milieu de partie. Il ne dépend que de l'objet.
+
+| Caractéristique | Points |
+|---|---|
+| Dégâts par seconde de l'arme | 1 |
+| Dégâts, mêlée, tir, sorts, vitesse d'attaque, esquive (1 %) | 1 |
+| Vol de vie (1 %) | 2 |
+| Force, Dextérité, Intelligence, Vitalité, Esprit | 1,6 ; 1,8 ; 1,8 ; 1,4 ; 0,8, d'après ce qu'ils donnent |
+| Vie, armure | 0,2 ; 0,4 |
+| Case de sac, charge portée, allègement (1 %) | 2 ; 0,1 ; 0,5 |
+
+Une capacité passive compte par ses bonus ; une active ou déclenchée par son effet moyen dans la durée. Un outil vaut 10 points par niveau d'efficacité, plus son rendement.
+
+Dans l'angle d'une case du Sac, d'un coffre ou d'un étal, le score est comparé à celui de l'objet porté : égal jaune à moins de 5 % d'écart, un chevron vert ou rouge au-delà, deux quand l'un vaut une fois et demie l'autre. Emplacement vide : deux chevrons verts. Deux armes en main : la plus faible sert de repère. Arme à deux mains : la somme des deux mains, une arme en main 2 ne comptant qu'à sa part de dégâts. L'icône est estompée tant que le personnage n'a pas le niveau ou les attributs.
 
 ### Rareté
 

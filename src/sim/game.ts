@@ -8,6 +8,7 @@ import { generateCave } from './cavegen';
 import { adapt, extraFoes, groupLevel, groupMight, instanceGap, topGap } from '../core/scaling';
 import { generateDungeon } from './dungeongen';
 import * as St from './stats';
+import * as Sc from './score';
 import * as Inv from './inventory';
 import * as Cf from './craft';
 import * as Bd from './build';
@@ -274,6 +275,9 @@ export class Sim implements IGame {
   repairItem(i: number | WornSlot) { return Inv.repairItem(this, i); }
   itemName(s: ItemStack) { return Inv.itemName(this, s); }
   itemMods(s: ItemStack) { return St.itemMods(this.content.items[s.id], s); }
+  itemScore(s: ItemStack) { return Sc.itemScore(this, s); }
+  upgrade(s: ItemStack) { return Sc.upgrade(this, s); }
+  rivals(s: ItemStack) { return Sc.rivals(this, s); }
   weaponDamage(s: ItemStack) { return St.weaponDamage(this.content.items[s.id], s); }
   transfer(sid: number, dir: 'versCoffre' | 'versSac', i: number, qty?: number) { return Inv.transfer(this, sid, dir, i, qty); }
   transferAll(sid: number, dir: 'versCoffre' | 'versSac') { return Inv.transferAll(this, sid, dir); }
