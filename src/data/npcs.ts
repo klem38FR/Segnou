@@ -58,9 +58,10 @@ export const npcs = byId<NpcDef>([
     topics: [
       t("Parlez-moi du métier.", "Quarante-deux fils au pouce, jeune personne. Pas quarante et un. À quarante et un, c'est un filet à poissons, et à quarante on le vend à Barnabé."),
       t("Le lin pousse-t-il bien ici ?", "Printemps, été, terre fraîche, dos solide. Le lin ne demande rien d'extraordinaire. C'est pour cela que personne ne lui dit merci."),
+      t("Que faire de mes vieilles pièces ?", "Apportez-m'en trois du même genre. Je les découds, je garde le meilleur point de chacune, et il en sort une seule, à votre mesure. Les deux autres ? Elles sont dedans."),
     ],
     shop: { buys: ['ressource', 'composant', 'armure'], gearTier: 1, stock: costs('toile:8 capuche_toile:2 tunique_toile:2 braies_toile:2 bottes_cuir:1 jambieres_cuir:1 bonnet_fourrure:1 chaperon_lettre:1 sac_besace_1:1 sac_sacoche_1:1 sac_grand_1:1 graine_lin:12 corde:6 livre_etoffe:1') },
-    trains: [{ prof: 'couture', max: 14, pricePerLevel: 28 }], quests: ['s04'] },
+    trains: [{ prof: 'couture', max: 14, pricePerLevel: 28 }], quests: ['s04'], fuses: 'couture' },
   { id: 'jacquemin', name: 'Jacquemin', title: 'Aubergiste de la Navette', look: L('#e2ae88', '#9a5a2c', '#b98a3c', '#efe6cf', { beard: true }),
     greeting: ["Entrez, entrez ! On ne mord pas, on facture !", "Vous avez une tête à dormir debout. Ce serait dommage, j'ai des lits."],
     topics: [t("Quelles nouvelles ?", "Un drapier a vu son grand-père hier soir. Rien d'étonnant, sauf que le grand-père est au cimetière depuis onze ans. Il demandait l'heure.")],
@@ -114,9 +115,10 @@ export const npcs = byId<NpcDef>([
     topics: [
       t("Comment fait-on l'acier ?", "Deux fers, trois houilles, et tu surveilles la couleur. Cerise, trop froid. Paille, trop tard. Entre les deux, tu as le temps d'un juron court. C'est là."),
       t("Quelle est votre plus belle pièce ?", "Une épée. Pour Sire Guigard. Je l'ai livrée la veille du soir où il a fermé sa porte. Jamais payé. Et le pire, c'est qu'elle doit encore couper."),
+      t("Et le vieux fer, tu le reprends ?", "Trois lames fatiguées, un bon feu, et il en sort une. Le fer se souvient. Dis-moi ce que tu veux qu'il garde. PLUS FORT !"),
     ],
     shop: { buys: ['ressource', 'composant', 'outil', 'arme'], gearTier: 3, stock: costs('hache_fer:1 pioche_fer:1 marteau_fer:1 couteau_fer:1 faucille_fer:1 houe_fer:1 lingot_fer:10 charbon:30 clous:80 livre_acier:1') },
-    trains: [{ prof: 'forge', max: 20, pricePerLevel: 42 }], quests: ['s13'] },
+    trains: [{ prof: 'forge', max: 20, pricePerLevel: 42 }], quests: ['s13'], fuses: 'forge' },
   { id: 'brunehilde', name: 'Brunehilde', title: 'Armurière', look: L('#e4b592', '#d9b45a', '#5c6b7a', '#b3563a', { dress: true }),
     greeting: ["Tourne-toi. Bras levés. Tu prends du quarante-quatre et tu protèges mal ton flanc gauche.", "Je n'habille pas les morts. Reviens vivant, je ferai un prix. Petit, le prix."],
     topics: [t("Cuir ou mailles ?", "Le cuir si tu bouges, les mailles si tu restes. Si tu ne sais pas, c'est que tu cours. Prends le cuir.")],

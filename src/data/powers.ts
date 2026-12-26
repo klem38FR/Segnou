@@ -1,10 +1,11 @@
 /**
- * Capacités portées par les objets rares (1), épiques (2) et uniques (la leur).
+ * Capacités portées par les objets rares (1), épiques (2) et uniques (la leur). Une arme ou un bouclier porte déjà la compétence de sa famille (armskills.ts) : sa rareté n'en ajoute qu'une.
  * passif : agit tant que l'objet est porté ; declenche : part seul, sur un coup donné ou reçu ; actif : touche Y ou bouton.
- * Le rang d'une capacité est le palier de l'objet (1 à 9). slots vide : réservée à des objets uniques.
+ * Le rang d'une capacité est le palier de l'objet (1 à 9), un peu plus sur une arme rare (powerRank). slots vide : réservée à des objets uniques.
  */
-import type { EquipSlot, PowerDef, StatMods, ActiveEffect } from '../core/types';
+import type { EquipSlot, ModKey, PowerDef, StatMods, ActiveEffect } from '../core/types';
 import type { Line } from '../core/rarity';
+import { armSkills } from './armskills';
 import { byId } from './util';
 type S = EquipSlot | 'outil';
 const ARME: S[] = ['arme'], CORPS: S[] = ['tete', 'torse', 'jambes', 'pieds'], TETE: S[] = ['tete', 'anneau', 'amulette'], BIJOU: S[] = ['anneau', 'amulette'], GRAND: S[] = ['torse', 'bouclier', 'amulette'], OUTIL: S[] = ['outil'];
@@ -64,7 +65,15 @@ export const powers = byId<PowerDef>([
   actif('couronnement', 'Couronnement', 60, { stamina: 25 }, [], buff('Couronnement', 10, { dmgPct: 15, armor: 40, hpRegen: 6 }, { dmgPct: 2 })),
   actif('rempart_royaume', 'Dernier rempart', 60, { stamina: 25 }, [], { type: 'summon', enemy: 'golem_allie', count: 1, duration: 30, power: 60 }),
   passif('promesse', 'Promesse tenue', [], { hpRegen: 1.5, dmgPct: 3 }, { hpRegen: 0.4 }),
+  ...armSkills,
 ]);
+/** Sur une arme, la seconde compétence répond aux bonus tirés avec elle : une lame torride a plus de chances de porter Braise vive. */
+const LIKES: Record<string, ModKey[]> = {
+  braise: ['feuPct', 'dmgFlat'], morsure_gel: ['givrePct', 'spi'], jugement: ['sacrePct', 'penPct'], venin: ['poisonPct', 'letalite'], soif: ['lifestealPct', 'vit'], cadence: ['atkSpeedPct', 'dex'], resonance: ['spellPct', 'cdrPct'],
+  fauchage: ['dmgPct', 'meleePct', 'str'], volee: ['rangedPct', 'dmgPct'], pluie_astres: ['int', 'penMagPct'], pas_ombre: ['critPct', 'critDmgPct'],
+  rempart_reflexe: ['str', 'armor'], represailles: ['blockPct'], second_souffle: ['spi'], peau_pierre: ['armor', 'resFeu'], ronces: ['epines'], coeur_vaillant: ['hpMax', 'vit'], barriere: ['blockPct', 'armor'], eclipse: ['dex'], surcharge: ['int'], benediction: ['spi', 'staMax'], ralliement: ['str', 'hpMax'],
+};
+for (const id in LIKES) powers[id].likes = LIKES[id];
 /** Capacité de chaque objet unique. */
 export const UNIQUE_POWERS: Record<string, string[]> = {
   tranche_dime: ['cadence'], dernier_mot: ['jugement'], faux_du_beau_pere: ['moisson'], dent_de_guigard: ['morsure_gel'], murmure: ['oeil_faucon'], ligne_de_crete: ['volee'], chandelle: ['braise'], marge: ['resonance'], pelisse_vieille_griffe: ['represailles'], bottes_passeur: ['pas_leger'], ecu_des_communs: ['barriere'], anneau_promesse: ['promesse'],

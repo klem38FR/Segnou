@@ -1,7 +1,7 @@
 /** Progression du personnage : arme de prédilection, spécialisations, classe, maîtrise et compétences. */
 import type { Result, SkillDef, SpecId, WeaponFam } from '../core/types';
-import { ARM_COST, MASTERY_MAX, SKILL_POINTS, SPEC_LEVELS } from '../core/types';
-import { familyOf, isWeaponTree, resolveSkill } from '../core/skills';
+import { MASTERY_MAX, SKILL_POINTS, SPEC_LEVELS } from '../core/types';
+import { familyOf, gripOf, isWeaponTree, natureCap, natureId, natureLevel, natureRank, opensAt, resolveSkill } from '../core/skills';
 import type { Sim } from './game';
 import { offWeapon, recalc, shieldOf } from './stats';
 import { give, makeStack, slotOf } from './inventory';
@@ -26,14 +26,26 @@ export function announce(g: Sim) { const k = pendingChoice(g); if (!k) return; c
 
 export function chooseWeapon(g: Sim, f: WeaponFam): Result {
   const p = g.state.player, d = g.content.weapons[f]; if (!d) return g.fail('Arme inconnue.'); if (d.secondary) return g.fail('Le bouclier se tient en main 2 : apprends-le ensuite, en plus de ton arme.'); if (pendingChoice(g) !== 'arme') return g.fail(p.weapon ? 'Ton arme de prédilection est déjà choisie.' : 'Va d\'abord voir Mahaut, au Gué-Perdu.');
-  p.weapon = f; p.arms = [f]; p.skills[d.starter] = 1; toBar(p, 'don', d.starter); let first = true;
+  p.weapon = f; p.arms = [f]; p.skills[natureId(f)] = 1; syncArm(g, f); let first = true;
   for (const c of d.start) { const it = makeStack(g, c.id, c.qty); if (first) { first = false; const old = p.equip.arme; if (slotOf(g.content.items[c.id]) === 'arme' && (!old || g.content.start.equip.includes(old.id))) { p.equip.arme = it; p.held = null; if (old) give(g, old, true); if (p.equip.bouclier && g.content.items[c.id].weapon?.twoHanded) { give(g, p.equip.bouclier, true); delete p.equip.bouclier; } continue; } } give(g, it, true); }
   recalc(g); g.sfx('quest'); g.emit({ type: 'fx', kind: 'levelup', x: p.x, y: p.y, r: 1.6 }); g.invChanged(); announce(g); return { ok: true, msg: `Mahaut te tend ton arme : ${d.name}. ${g.content.items[d.start[0].id].name} ${p.equip.arme?.id === d.start[0].id ? 'en main' : 'dans ton sac'}.` };
 }
-/** Apprendre une nouvelle arme : coûte des points, ouvre son arbre et offre sa première compétence. */
-export function learnArm(g: Sim, f: WeaponFam): Result {
-  const p = g.state.player, d = g.content.weapons[f]; if (!d) return g.fail('Arme inconnue.'); if (!p.weapon) return g.fail("Choisis d'abord ton arme de prédilection."); if (p.arms.includes(f)) return g.fail('Tu sais déjà manier cette arme.'); if (p.skillPoints < ARM_COST) return g.fail(`Il faut ${ARM_COST} points de compétence.`);
-  p.skillPoints -= ARM_COST; p.arms.push(f); p.skills[d.starter] = 1; toBar(p, 'don', d.starter); recalc(g); g.sfx('levelup'); g.changed(); return { ok: true, msg: `Nouvelle arme apprise : ${d.name}.` };
+const armSkills = (g: Sim, f: WeaponFam) => Object.values(g.content.skills).filter(s => s.tree === f);
+/** Cale les quatre compétences d'une arme sur le rang de sa nature ; renvoie celles qui viennent de s'ouvrir. */
+function syncArm(g: Sim, f: WeaponFam): SkillDef[] {
+  const k = g.state.player.skills, r = k[natureId(f)] ?? 0, open: SkillDef[] = []; for (const s of armSkills(g, f)) { const n = natureRank(s, r); if (n && !k[s.id]) open.push(s); if (n) k[s.id] = n; else delete k[s.id]; } return open;
+}
+/**
+ * Avant la version 5, chaque arme avait son arbre, payé compétence par compétence, plus 3 points par arme ajoutée ; en version 5, la nature montait plus vite.
+ * Les points restent dans la nature de l'arme jusqu'au rang permis par le niveau ; tout le reste est rendu. La compétence de départ est désormais portée par l'arme.
+ */
+export function adoptArms(g: Sim, version: number): { back: number; open: SkillDef[] } {
+  const p = g.state.player, k = p.skills, o = { back: 0, open: [] as SkillDef[] };
+  for (const f of p.arms) {
+    const own = [...armSkills(g, f).map(s => s.id), ...(g.content.powers[gripOf(f)]?.was ?? [])], sum = own.reduce((n, id) => n + (k[id] ?? 0), 0), spent = version < 5 ? Math.max(0, sum - 1) + (f === p.weapon ? 0 : 3) : (k[natureId(f)] ?? 1) - (f === p.weapon ? 1 : 0);
+    for (const id of own) delete k[id]; const free = f === p.weapon ? 1 : 0, r = Math.max(1, Math.min(natureCap(p.level), free + spent)); k[natureId(f)] = r; o.back += Math.max(0, spent - (r - free)); o.open.push(...syncArm(g, f).filter(s => s.kind === 'actif'));
+  }
+  p.skillPoints += o.back; return o;
 }
 export function chooseSpec(g: Sim, s: SpecId): Result {
   const p = g.state.player, d = g.content.specs[s]; if (!d) return g.fail('Spécialisation inconnue.'); if (p.specs.includes(s)) return g.fail('Tu as déjà cette spécialisation.'); if (pendingChoice(g) !== 'spec') return g.fail(p.weapon ? `Prochaine spécialisation au niveau ${SPEC_LEVELS[p.specs.length] ?? '-'}.` : "Choisis d'abord ton arme de prédilection.");
@@ -44,10 +56,13 @@ export function raiseMastery(g: Sim, s: SpecId): Result {
   p.skillPoints--; p.mastery[s] = (p.mastery[s] ?? 0) + 1; recalc(g); g.changed(); return { ok: true };
 }
 export function canLearn(g: Sim, id: string): Result {
-  const p = g.state.player, s: SkillDef | undefined = g.content.skills[id]; if (!s) return { ok: false, msg: 'Compétence inconnue.' }; const w = isWeaponTree(g.content, s.tree) || s.tree === 'mains';
-  if (s.tree === 'mains' ? !p.weapon : w ? !p.arms.includes(s.tree as WeaponFam) : !p.specs.includes(s.tree as SpecId)) return { ok: false, msg: 'Cette compétence ne fait pas partie de tes voies.' };
+  const p = g.state.player, s: SkillDef | undefined = g.content.skills[id]; if (!s) return { ok: false, msg: 'Compétence inconnue.' }; const w = s.tree === 'armes';
+  if (isWeaponTree(g.content, s.tree)) return { ok: false, msg: `Elle suit le rang de « ${g.content.weapons[s.tree].name} » : rang ${opensAt(s)} pour l'ouvrir.` };
+  if (w && !p.weapon) return { ok: false, msg: "Choisis d'abord ton arme de prédilection." };
+  if (!w && !p.specs.includes(s.tree as SpecId)) return { ok: false, msg: 'Cette compétence ne fait pas partie de tes voies.' };
   if ((p.skills[id] ?? 0) >= s.maxRank) return { ok: false, msg: 'Rang maximal atteint.' };
-  if (w ? p.level < s.need : (p.mastery[s.tree as SpecId] ?? 0) < s.need) return { ok: false, msg: w ? `Niveau ${s.need} requis.` : `Maîtrise ${s.need} requise en ${g.content.specs[s.tree as SpecId].name}.` };
+  const next = (p.skills[id] ?? 0) + 1, lvl = s.nature ? natureLevel(next) : s.type ? next : 1; if (p.level < lvl) return { ok: false, msg: `Niveau ${lvl} requis pour le rang ${next}.` };
+  if (!w && (p.mastery[s.tree as SpecId] ?? 0) < s.need) return { ok: false, msg: `Maîtrise ${s.need} requise en ${g.content.specs[s.tree as SpecId].name}.` };
   const miss = s.requires?.find(r => !p.skills[r]); if (miss) return { ok: false, msg: `Il faut d'abord apprendre « ${g.content.skills[miss]?.name ?? miss} ».` };
   if (p.skillPoints <= 0) return { ok: false, msg: 'Aucun point de compétence disponible.' };
   return { ok: true };
@@ -55,13 +70,25 @@ export function canLearn(g: Sim, id: string): Result {
 export function learnSkill(g: Sim, id: string): Result {
   const r = canLearn(g, id); if (!r.ok) return g.fail(r.msg);
   const p = g.state.player, s = g.content.skills[id]; p.skillPoints--; p.skills[id] = (p.skills[id] ?? 0) + 1;
-  if (s.kind === 'actif' || s.kind === 'aura') toBar(p, 'don', id);
-  recalc(g); g.sfx('levelup'); g.changed(); return { ok: true, msg: `${s.name} : rang ${p.skills[id]}.` };
+  if (s.kind === 'actif' || s.kind === 'aura') toBar(p, 'don', id); let more = '';
+  if (s.nature) { if (!p.arms.includes(s.nature)) p.arms.push(s.nature); const l = syncArm(g, s.nature).filter(k => k.kind !== 'passif'); for (const k of l) if (k.kind === 'actif') toBar(p, 'don', k.id); if (l.length) more = ` Nouveau : ${l.map(k => k.name).join(', ')}.`; }
+  recalc(g); g.sfx('levelup'); g.changed(); return { ok: true, msg: `${s.name} : rang ${p.skills[id]}.${more}` };
 }
-/** Rend tous les points de compétence et d'attribut. L'arme de prédilection et les spécialisations restent. */
+/** Points de compétence placés : armes, compétences et maîtrises. */
+export const placed = (g: Sim) => { const p = g.state.player; return Math.max(0, (p.level - 1) * SKILL_POINTS - p.skillPoints); };
+/** Rend tous les points de compétence. L'arme de prédilection garde son premier rang, offert, et chaque spécialisation aussi. La barre ne perd que ce qui n'est plus appris ; les recharges continuent. */
+export function resetSkills(g: Sim) {
+  const p = g.state.player; p.skills = {}; p.mastery = {}; p.auras = []; for (const s of p.specs) p.mastery[s] = 1; p.arms = p.weapon ? [p.weapon] : [];
+  if (p.weapon) { p.skills[natureId(p.weapon)] = 1; syncArm(g, p.weapon); } p.bar = p.bar.map(b => (b?.k === 'don' && !p.skills[b.id] ? null : b));
+  p.skillPoints = (p.level - 1) * SKILL_POINTS; recalc(g);
+}
+/** Bouton « Réinitialiser » des Compétences : gratuit, attributs intacts. */
+export function respecSkills(g: Sim): Result {
+  const n = placed(g); if (!n) return g.fail('Aucun point à rendre.'); resetSkills(g); g.sfx('holy'); g.changed(); return { ok: true, msg: `${n} point${n > 1 ? 's' : ''} de compétence rendu${n > 1 ? 's' : ''}. Tes spécialisations restent.` };
+}
+/** Rend aussi les points d'attribut (maître payant, et reprise des sauvegardes d'avant les spécialisations). */
 export function resetPoints(g: Sim) {
-  const p = g.state.player; p.skills = {}; p.mastery = {}; p.auras = []; p.cooldowns = {}; p.bar = p.bar.map(b => (b?.k === 'don' ? null : b)); for (const s of p.specs) p.mastery[s] = 1; p.arms = p.weapon ? [p.weapon] : []; if (p.weapon) { const st = g.content.weapons[p.weapon].starter; p.skills[st] = 1; toBar(p, 'don', st); }
-  p.skillPoints = (p.level - 1) * SKILL_POINTS; p.attrs = { ...g.content.start.attrs }; p.attrPoints = (p.level - 1) * 3; recalc(g);
+  const p = g.state.player; resetSkills(g); p.attrs = { ...g.content.start.attrs }; p.attrPoints = (p.level - 1) * 3; recalc(g);
 }
 export function toggleAura(g: Sim, s: SkillDef): Result {
   const p = g.state.player; if (p.auras.includes(s.id)) { p.auras = p.auras.filter(a => a !== s.id); recalc(g); g.sfx('close'); g.changed(); return { ok: true, msg: `${s.name} : éteinte.` }; }

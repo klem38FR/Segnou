@@ -4,7 +4,7 @@
  * Le score ne dépend que de l'objet : il est le même pour tous les personnages, quelle que soit leur arme.
  */
 import { HAND2, type EquipSlot, type ItemDef, type ItemStack, type ModKey, type PowerDef, type StatMods, type ToolKind, type Upgrade } from '../core/types';
-import { plus, statusList } from '../core/skills';
+import { plus, powerRank, statusList } from '../core/skills';
 import type { Sim } from './game';
 import { itemMods, weaponDamage } from './stats';
 import { toolLock } from './combat';
@@ -40,7 +40,7 @@ function powerValue(q: PowerDef, r: number): number {
 /** Score d'un objet en bon état ; 0 pour ce qui ne s'équipe pas. */
 export function itemScore(g: Sim, s: ItemStack): number { return Math.round(raw(g, s)); }
 function raw(g: Sim, s: ItemStack, part = 1): number {
-  const c = g.content, d = c.items[s.id]; if (!d || !d.equip && !d.tool) return 0; const r = Math.max(1, d.tier), m = itemMods(d, s), P = (s.powers ?? []).map(id => c.powers[id]).filter(q => !!q);
+  const c = g.content, d = c.items[s.id]; if (!d || !d.equip && !d.tool) return 0; const r = powerRank(c, s), m = itemMods(d, s), P /* la compétence de famille n'y est pas : toutes les armes en ont une */ = (s.powers ?? []).map(id => c.powers[id]).filter(q => !!q);
   if (d.tool) return 10 * d.tool.power * (1 + ((m.harvestPct ?? 0) + P.reduce((n, q) => n + (q.tool?.doublePct ? q.tool.doublePct + (q.tool.doublePerRank ?? 0) * (r - 1) : q.tool ? 5 : 0), 0)) / 100);
   const w = weaponDamage(d, s), k = d.weapon; let n = sum(m); for (const q of P) n += powerValue(q, r);
   if (w && k) n += (w[0] + w[1]) / 2 * (k.hits ?? 1) / k.interval * part + (k.shred ?? 0) * 0.4 + statusList(k.status).reduce((v, x) => v + (x.dps ?? 0) * x.chance, 0); // un point par dégât par seconde
