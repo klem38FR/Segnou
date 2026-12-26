@@ -1964,7 +1964,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     B("lit", "Lit", "habitat", "bed", 1, 2, "planche:8 toile:2 fibre:8", 120, 3, 14, "On s'y lève moins cassé que la veille.", { beds: 1, ic: ["cloth", "#b5564a"] }),
     B("chaumiere", "Chaumière", "habitat", "house", 4, 3, "bois:24 planche:16 roseau:20 pierre:12", 700, 10, 60, "Deux couchages pour des villageois. Le toit fume, c'est normal.", { beds: 2, reqRank: 1, light: 3, ic: ["wall", "#c2a569"] }),
     B("maison_longue", "Maison longue", "habitat", "longhouse", 6, 4, "bois:40 planche:40 pierre:40 clous:30 roseau:30", 1300, 22, 120, "Cinq couchages, une grande table, des disputes de famille.", { beds: 5, reqRank: 2, light: 4, ic: ["wall", "#8a6238"] }),
-    B("logis", "Logis", "habitat", "logis", 6, 4, "bois:30 planche:24 pierre:30 corde:4", 1e3, 12, 80, "Ta porte à toi. Derrière, une grande maison vide et son jardin clos, les mêmes dans tous tes mondes. Un seul par monde. S'il tombe, rien n'est perdu : rebâtis-le.", { home: true, reqLevel: 3, light: 4, ic: ["wall", "#b3563a"] }),
+    B("logis", "Logis", "habitat", "logis", 6, 4, "bois:40 planche:40 pierre:40 clous:30 roseau:30", 1e3, 12, 80, "Ta porte à toi. Derrière, une grande maison vide et son jardin clos, les mêmes dans tous tes mondes. Un seul par monde. S'il tombe, rien n'est perdu : rebâtis-le.", { home: true, reqLevel: 3, light: 4, ic: ["wall", "#b3563a"] }),
     B("manoir", "Manoir", "habitat", "manor", 7, 5, "pierre:160 bois_dur:20 brique:60 clous:60 etoffe:4 lingot_acier:8", 3500, 70, 400, "Des fenêtres. Des vraies. Quatre couchages et une place pour ton nom.", { beds: 4, reqRank: 4, light: 6, heat: 10, ic: ["wall", "#b3563a"] }),
     // ----- Production -----
     B("champ", "Parcelle", "production", "farmplot", 2, 2, "branche:4 pierre:2", 60, 1, 6, "Une graine, de l'eau chaque jour, et de la patience.", { solid: false, farm: true, ic: ["wheat", "#d9b44a"] }),
@@ -5133,12 +5133,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     y = Math.floor(y);
     if (!g2.atHome) return no("On ne bâtit pas sous terre.");
     if (s.over) return no("Tu es à terre.");
-    const gift = g2.gift(id);
     if (d.home) {
       if (s.map !== s.world) return no(`${d.name} : à bâtir dehors, dans le monde.`);
       if (g2.myLogis() || s.world.plans?.some((q) => q.def === id)) return no(`${d.name} : un seul par monde.`);
     }
-    if (!gift && d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
+    if (d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
     if (d.reqRank && p.rank < d.reqRank) return no(`Rang requis : ${g2.content.ranks.find((r) => r.rank === d.reqRank)?.title ?? d.reqRank}.`);
     if (Math.hypot(x + d.w / 2 - p.x, y + d.h / 2 - p.y) > BUILD_RANGE) return no("Trop loin.");
     if (s.map === s.world && neutralZone(g2, x + d.w / 2, y + d.h / 2)) return no("Construction interdite près des lieux neutres.");
@@ -5172,10 +5171,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const d = g2.content.builds[id];
     x = Math.floor(x);
     y = Math.floor(y);
-    if (g2.gift(id)) {
-      delete g2.state.flags.logisOffert;
-      return raise(g2, id, x, y);
-    }
     if (d.cost.every((c) => availCount(g2, c.id) >= c.qty)) {
       for (const c of d.cost) takeAvail(g2, c.id, c.qty);
       return raise(g2, id, x, y);
@@ -9721,9 +9716,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     get atHome() {
       return this.state.map === this.state.world || this.state.map === this.state.logis;
     }
-    gift(id) {
-      return !!this.content.builds[id]?.home && !!this.state.flags.logisOffert;
-    }
     words(t2) {
       return words(this.state.world, t2);
     }
@@ -10518,10 +10510,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       giftGates(g2);
       g2.state.flags.niveaux60 = true;
       g2.arrive();
-      if (d.version < 7) g2.state.flags.logisOffert = true;
+      delete g2.state.flags.logisOffert;
       if (d.arrivee) resumeStory(g2);
       if (d.perdues) g2.note = [g2.note, `Te voici dans « ${g2.monde} ». Les quêtes en cours sont à reprendre auprès de qui les donne.`].filter(Boolean).join(" ");
-      if (g2.state.flags.logisOffert) g2.note = [g2.note, "Un Logis vide t'est offert : place-le où tu veux depuis Construction, rayon Habitat."].filter(Boolean).join(" ");
       g2.state.version = SAVE_VERSION;
       for (const k of Object.keys(g2.state.flags)) if (k.startsWith("choix:")) delete g2.state.flags[k];
       return g2;
@@ -18884,14 +18875,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     <aside class="col def detail">${det}<div id="file">${this.queue()}</div>${g2.state.map.structs.filter((s) => s.items && g2.content.builds[s.def].station && Math.hypot(s.x + 0.5 - p.x, s.y + 0.5 - p.y) < 6).map((s) => `<button data-a="rangement" data-id="${s.sid}">Rangement : ${esc(g2.content.builds[s.def].name)} (${s.items.filter(Boolean).length}/${s.items.length})</button>`).join("")}</aside>`;
     }
     construction() {
-      const g2 = this.app.game, p = g2.state.player, q = plat(this.bq), L2 = Object.values(g2.content.builds).filter((x) => q ? plat(`${x.name} ${BCAT[x.cat]} ${x.job?.name ?? ""} ${x.station ? STATION[x.station] : ""}`).includes(q) : x.cat === this.bcat), d = L2.find((x) => x.id === this.bsel) ?? L2[0], lock = (x) => !g2.gift(x.id) && ((x.reqLevel ?? 0) > p.level || (x.reqRank ?? 0) > p.rank), aff = (x) => g2.gift(x.id) || x.cost.every((c) => avail(g2, c.id) >= c.qty);
+      const g2 = this.app.game, p = g2.state.player, q = plat(this.bq), L2 = Object.values(g2.content.builds).filter((x) => q ? plat(`${x.name} ${BCAT[x.cat]} ${x.job?.name ?? ""} ${x.station ? STATION[x.station] : ""}`).includes(q) : x.cat === this.bcat), d = L2.find((x) => x.id === this.bsel) ?? L2[0], lock = (x) => (x.reqLevel ?? 0) > p.level || (x.reqRank ?? 0) > p.rank, aff = (x) => x.cost.every((c) => avail(g2, c.id) >= c.qty);
       const F2 = d ? [`${d.w} x ${d.h} m`, `Solidité ${d.hp}`, d.storage && `${d.storage} cases de stockage`, d.beds && `${d.beds} lit${d.beds > 1 ? "s" : ""}`, d.heat && "Réchauffe les environs", d.light && "Éclaire la nuit", d.water && "Donne de l'eau", d.station && `Atelier : ${STATION[d.station]}`, d.tower && `Tire à ${d.tower.range} m`, d.spikes && `Blesse les assaillants (${d.spikes.dmg})`, d.job && `Métier : ${d.job.name}, chaque jour ${d.job.perDay.map((c) => c.qty + " " + g2.content.items[c.id].name.toLowerCase()).join(", ")}${d.job.needs?.length ? ` contre ${d.job.needs.map((c) => c.qty + " " + g2.content.items[c.id].name.toLowerCase()).join(", ")}` : ""}`, d.prestige && `+${d.prestige} prestige`].filter(Boolean) : [];
       return `<div class="onglets">${Object.keys(BCAT).map((c) => `<button class="puce ${c === this.bcat && !q ? "sel" : ""}" data-a="bcat" data-id="${c}">${BCAT[c]}</button>`).join("")}<button data-a="outil" data-id="reparer">Réparer</button><button data-a="outil" data-id="demolir">Démolir</button></div>
     <div class="col def"><input id="filtre" type="search" placeholder="Chercher une construction" aria-label="Chercher une construction" value="${esc(this.bq)}">${(g2.state.map.plans ?? []).length ? `<h3>Chantiers en cours</h3><ul class="chantiers">${g2.state.map.plans.map((q2) => {
         const b2 = g2.content.builds[q2.def];
         return `<li><b>${esc(b2.name)}</b><span>${b2.cost.map((c) => `${esc(g2.content.items[c.id].name)} ${q2.given[c.id] ?? 0}/${c.qty}`).join(", ")}</span><div class="rang"><button data-a="chantier" data-id="${q2.pid}">Apporter</button><button data-a="retirer-plan" data-id="${q2.pid}">Retirer</button></div></li>`;
-      }).join("")}</ul>` : ""}<ul class="liste">${L2.map((x) => `<li><button data-a="plan" data-id="${x.id}" class="${x === d ? "sel" : ""} ${lock(x) || !aff(x) ? "non" : ""}">${img(x.icon)}<span>${esc(x.name)}</span><small>${g2.gift(x.id) ? "Offert" : (x.reqRank ?? 0) > p.rank ? esc(g2.content.ranks[x.reqRank]?.title ?? "") : (x.reqLevel ?? 0) > p.level ? "Niveau " + x.reqLevel : ""}</small></button></li>`).join("")}</ul>${L2.length ? "" : '<p class="sous">Aucune construction ne porte ce nom.</p>'}</div>
-    <aside class="col def detail">${d ? `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="faits">${F2.map((x) => `<li>${x}</li>`).join("")}</ul>${g2.gift(d.id) ? "<p><b>Le premier est offert.</b> Choisis où le poser.</p>" : this.cost(d.cost)}${lock(d) ? `<p class="neg">${(d.reqRank ?? 0) > p.rank ? "Rang requis : " + esc(g2.content.ranks[d.reqRank]?.title ?? "") : "Niveau " + d.reqLevel + " requis"}</p>` : ""}<div class="rang"><button class="fort" data-a="poser" data-id="${d.id}" ${lock(d) ? "disabled" : ""}>${aff(d) ? "Choisir l'emplacement" : "Poser le plan"}</button></div>${aff(d) || lock(d) ? "" : '<p class="sous">Il te manque des matériaux : pose le plan, puis apporte-les au fur et à mesure avec la touche ' + esc(keyName("interagir")) + ".</p>"}` : ""}</aside>`;
+      }).join("")}</ul>` : ""}<ul class="liste">${L2.map((x) => `<li><button data-a="plan" data-id="${x.id}" class="${x === d ? "sel" : ""} ${lock(x) || !aff(x) ? "non" : ""}">${img(x.icon)}<span>${esc(x.name)}</span><small>${(x.reqRank ?? 0) > p.rank ? esc(g2.content.ranks[x.reqRank]?.title ?? "") : (x.reqLevel ?? 0) > p.level ? "Niveau " + x.reqLevel : ""}</small></button></li>`).join("")}</ul>${L2.length ? "" : '<p class="sous">Aucune construction ne porte ce nom.</p>'}</div>
+    <aside class="col def detail">${d ? `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="faits">${F2.map((x) => `<li>${x}</li>`).join("")}</ul>${this.cost(d.cost)}${lock(d) ? `<p class="neg">${(d.reqRank ?? 0) > p.rank ? "Rang requis : " + esc(g2.content.ranks[d.reqRank]?.title ?? "") : "Niveau " + d.reqLevel + " requis"}</p>` : ""}<div class="rang"><button class="fort" data-a="poser" data-id="${d.id}" ${lock(d) ? "disabled" : ""}>${aff(d) ? "Choisir l'emplacement" : "Poser le plan"}</button></div>${aff(d) || lock(d) ? "" : '<p class="sous">Il te manque des matériaux : pose le plan, puis apporte-les au fur et à mesure avec la touche ' + esc(keyName("interagir")) + ".</p>"}` : ""}</aside>`;
     }
     rewards(D3) {
       const g2 = this.app.game, r = D3.rewards;

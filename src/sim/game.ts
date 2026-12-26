@@ -197,7 +197,6 @@ export class Sim implements IGame {
   // ---------- Logis ----------
   /** Là où l'on peut bâtir, ranger et produire : dehors, ou chez soi. */
   get atHome() { return this.state.map === this.state.world || this.state.map === this.state.logis; }
-  gift(id: string) { return !!this.content.builds[id]?.home && !!this.state.flags.logisOffert; }
   words(t: string) { return words(this.state.world, t); }
   /** Le logis de ce personnage dans ce monde, s'il est debout. */
   myLogis() { return this.state.world.structs.find(s => this.content.builds[s.def]?.home && s.owner?.id === this.ids.perso); }
@@ -422,8 +421,8 @@ export function loadGame(content: Content, json: string): IGame {
     const { hp, stamina, mana } = p; const arms = !old && d.version < 6 && p.weapon ? Pg.adoptArms(g, d.version) : null; if (d.version < 6) g.grip = ''; if (old) Pg.resetPoints(g); g.recalc(); p.hp = Math.min(hp, p.hpMax); p.stamina = Math.min(stamina, p.derived.staMax); p.mana = Math.min(mana, p.derived.manaMax); if (p.equip.arme && p.equip.bouclier && content.items[p.equip.arme.id]?.weapon?.twoHanded) { const s = p.equip.bouclier; delete p.equip.bouclier; Inv.give(g, s, true); g.recalc(); } // arcs et arbalètes prennent désormais les deux mains
     if (d.version < 4) { const r = Br.adoptTools(g), c = r && (r.k === 'objet' ? content.items : r.k === 'don' ? content.skills : content.powers)[r.id]; if (c) g.note = [g.note, `La touche R change maintenant l'équipement en main, et ta barre est pleine : ${c.name} n'a plus de case. À replacer depuis le Sac ou les Compétences.`].filter(Boolean).join(' '); g.recalc(); }
     if (arms) { arms.open.forEach(s => Br.toBar(p, 'don', s.id)); p.bar = p.bar.map(b => (b?.k === 'don' && !p.skills[b.id] ? null : b)); g.note = [g.note, `Chaque arme porte maintenant sa propre compétence, et la page « Armes » renforce celles que tu manies. Tes points y sont repris${arms.back ? `, et ${arms.back} te ${arms.back > 1 ? 'sont rendus' : 'est rendu'}` : ''}.`].filter(Boolean).join(' '); }
-    Gt.giftGates(g); g.state.flags.niveaux60 = true; g.arrive(); if (d.version < 7) g.state.flags.logisOffert = true; // cadeau de la mise à jour : un premier logis
-    if (d.arrivee) Qu.resumeStory(g); if (d.perdues) g.note = [g.note, `Te voici dans « ${g.monde} ». Les quêtes en cours sont à reprendre auprès de qui les donne.`].filter(Boolean).join(' '); if (g.state.flags.logisOffert) g.note = [g.note, 'Un Logis vide t\'est offert : place-le où tu veux depuis Construction, rayon Habitat.'].filter(Boolean).join(' ');
+    Gt.giftGates(g); g.state.flags.niveaux60 = true; g.arrive(); delete g.state.flags.logisOffert; // ancien droit à un logis gratuit : retiré, le logis se paie toujours
+    if (d.arrivee) Qu.resumeStory(g); if (d.perdues) g.note = [g.note, `Te voici dans « ${g.monde} ». Les quêtes en cours sont à reprendre auprès de qui les donne.`].filter(Boolean).join(' ');
     g.state.version = SAVE_VERSION; for (const k of Object.keys(g.state.flags)) if (k.startsWith('choix:')) delete g.state.flags[k]; return g;
   } catch (e) { throw new Error('Sauvegarde illisible : ' + (e instanceof Error ? e.message : String(e))); }
 }

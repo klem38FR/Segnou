@@ -189,7 +189,7 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Lit | habitat | 1x2 | 8 Planche, 2 Toile de lin, 8 Fibres végétales | 120 | 3 | - |
 | Chaumière | habitat | 4x3 | 24 Bûche, 16 Planche, 20 Roseau, 12 Pierre | 700 | 10 | rang 1 |
 | Maison longue | habitat | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1300 | 22 | rang 2 |
-| Logis | habitat | 6x4 | 30 Bûche, 24 Planche, 30 Pierre, 4 Corde | 1000 | 12 | niveau 3, un par monde |
+| Logis | habitat | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1000 | 12 | niveau 3, un par monde |
 | Manoir | habitat | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | rang 4 |
 | Parcelle | production | 2x2 | 4 Branche, 2 Pierre | 60 | 1 | - |
 | Cabane de bûcheron | production | 3x2 | 20 Bûche, 8 Planche | 400 | 6 | rang 1 |
@@ -729,7 +729,7 @@ Le personnage et le monde se sauvegardent à part. Trois personnages et cinq mon
 ### Logis
 Bâtiment de 6x4, sans couchage de villageois, dont la porte ouvre sur l'intérieur personnel du personnage : une maison en L (une aile de 60 sur 20, une aile de 20 sur 20) autour d'un jardin clos de 39 sur 19 pour les cultures. L'intérieur est vide et tout s'y bâtit, sauf un autre Logis. Il est le même dans tous les mondes du personnage : c'est là que l'on range ce que l'on veut emporter.
 
-- Un par monde et par personnage. Le bâtiment se paie dans chaque monde ; le premier est offert aux parties commencées avant la mise à jour.
+- Un par monde et par personnage. Il se paie dans chaque monde, au prix de la maison longue ; il n'est jamais offert.
 - Détruit ou démoli, il ne perd rien : l'intérieur reste fermé jusqu'à sa reconstruction.
 - Le temps, la saison et la pluie y sont ceux du monde d'où l'on entre. Aucun ennemi, et pas d'entrée pendant un assaut.
 - Les ateliers de l'intérieur puisent dans les coffres de l'intérieur, jamais dans ceux du dehors. Rien de ce qu'il contient ne compte pour le prestige.
