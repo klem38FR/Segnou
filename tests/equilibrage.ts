@@ -5,8 +5,10 @@ import { natureId, typeOf } from '../src/core/skills';
 import { makeStack } from '../src/sim/inventory';
 import { T, type InputState, type SpecId, type WeaponFam } from '../src/core/types';
 const ARME: Record<SpecId, [WeaponFam, string, 'str' | 'dex' | 'int']> = { guerre: ['epee', 'epee_fer', 'str'], rempart: ['masse', 'masse_fer', 'str'], chasse: ['arc', 'arc_composite', 'dex'], ombre: ['dague', 'dague_fer', 'dex'], braise: ['baton', 'baton_resine', 'int'], givre: ['baton', 'baton_givre', 'int'], foi: ['baton', 'baton_resine', 'int'], sylve: ['baton', 'baton_resine', 'int'] };
-/** Dépense les points à parts égales : chaque tour, un rang dans chaque compétence de la voie, puis l'arme et son type, au même coût que l'ancien arbre d'arme (six rangs par tour). */
+/** Dépense les points à parts égales : chaque tour, un rang dans chaque compétence de la voie, puis l'arme et son type, six rangs par tour. */
 function depense(g: Sim, spec: SpecId, fam: WeaponFam, tours: number) { const w = C.items[C.weapons[fam].start[0].id].weapon!, L = Object.values(C.skills).filter(s => s.tree === spec).sort((a, b) => a.row - b.row); for (let k = 0; k < tours && g.state.player.skillPoints > 0; k++) { for (let n = 0; n < 4; n++) g.learnSkill(natureId(fam)); for (let n = 0; n < 2; n++) g.learnSkill(`type_${typeOf(w)}`); for (const s of L) g.learnSkill(s.id); } }
+/** Lance la première compétence prête : apprises, puis portées par les armes. */
+function lance(g: Sim, bar: string[]) { const p = g.state.player; if (p.atkCd > 0.15) return; for (const id of bar) if (!(p.cooldowns[id] > 0) && g.castSkill(id).ok) return; for (const { def: q } of g.itemPowers()) if (q.grip && !(p.cooldowns['objet:' + q.id] > 0) && g.usePower(q.id).ok) return; }
 const look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' }, DT = 1 / 30;
 export function banc(spec: SpecId, lvl: number, foes: number) {
   let tot = 0, taken = 0; const N = 3;
@@ -16,7 +18,7 @@ export function banc(spec: SpecId, lvl: number, foes: number) {
     p.attrs[at] += lvl * 1.5; p.attrs.vit += lvl; p.attrs.spi += lvl * 0.5; p.skillPoints = (lvl - 1) * 3; while (p.skillPoints > (lvl - 1) * 1.8 && g.raiseMastery(spec).ok); p.equip.arme = makeStack(g, arme); if (spec === 'rempart') p.equip.bouclier = makeStack(g, 'rondache');
     depense(g, spec, fam, 40); p.inv[20] = { id: 'fleche', qty: 200 }; g.recalc(); p.hp = p.hpMax; p.mana = p.derived.manaMax; p.stamina = p.derived.staMax;
     const bar = Object.keys(p.skills).filter(i => C.skills[i].kind === 'actif'); const es = Array.from({ length: foes }, (_, i) => { const e = g.spawn('ours', p.x + 1.5 + (i % 2) * 0.5, p.y - 1 + i * 0.8, 6)!; e.hp = e.hpMax = 1e6; return e; }); let hits = 0; g.on(e => { if (e.type === 'damage' && e.on === 'joueur') hits += e.amount; });
-    for (let t = 0; t < 30; t += DT) { const e = es[0]; g.state.player.hunger = p.thirst = p.energy = p.warmth = 100; p.hp = p.hpMax; g.aim = { x: e.x, y: e.y }; for (const id of bar) if (!(p.cooldowns[id] > 0) && p.atkCd <= 0.15) { if (g.castSkill(id).ok) break; } es.forEach(c => { c.x = Math.min(c.x, p.x + 2.2); }); g.update(DT, { mx: 0, my: 0, aimX: e.x, aimY: e.y, attack: true, sprint: false, block: false, dodge: false } as InputState); }
+    for (let t = 0; t < 30; t += DT) { const e = es[0]; g.state.player.hunger = p.thirst = p.energy = p.warmth = 100; p.hp = p.hpMax; g.aim = { x: e.x, y: e.y }; lance(g, bar); es.forEach(c => { c.x = Math.min(c.x, p.x + 2.2); }); g.update(DT, { mx: 0, my: 0, aimX: e.x, aimY: e.y, attack: true, sprint: false, block: false, dodge: false } as InputState); }
     tot += es.reduce((a, e) => a + 1e6 - e.hp, 0) / 30; taken += hits / 30 / p.hpMax * 100;
   }
   return { dps: Math.round(tot / N), pris: Math.round(taken / N * 10) / 10 };
@@ -50,6 +52,15 @@ for (const [fam, id, deux] of [['epee', 'epee_fer', 1], ['dague', 'dague_fer', 1
   console.log(`${C.weapons[fam].name}${deux ? ' x2' : ''}`.padEnd(39), '|', r[0][0], '|', r[0][1], '|', r[1][1]);
 }
 
+/** Compétence portée par l'arme, seule : chacun des trois modèles, au fer et au palier royal, lancée dès qu'elle est prête, avec les coups simples. */
+console.log("\ncompétence d'arme, 1 cible        | fer, niv. 8 : sans, courant, léger, lourd | royal, niv. 60 : sans, courant, léger, lourd");
+for (const f of Object.values(C.weapons)) {
+  if (f.secondary) continue; const r: number[] = []; for (const [t, L] of [[2, 8], [9, 60]]) for (const [form, on] of [[0, 0], [0, 1], [1, 1], [2, 1]]) {
+    const it = Object.values(C.items).find(d => d.weapon && d.tier === t && f.shapes.includes(d.icon.shape) && (d.icon.form ?? 0) === form)!, g = newGame(C, { name: 'T', seed: 3, look, difficulty: 'normal' }) as Sim, p = g.state.player, m = g.state.map; m.creatures = []; for (let y = 134; y < 154; y++) for (let x = 134; x < 158; x++) { const i = y * m.w + x; g.ix.removeNode(i); m.tiles[i] = T.GRASS; g.ix.tile[i] = 0; } p.x = p.y = 144.5; p.level = L; p.attrs[f.stat] += L * 1.5; p.attrs.vit += 100; p.equip.arme = makeStack(g, it.id, 1, 1); p.inv[20] = { id: 'fleche', qty: 400 }; p.inv[21] = { id: 'carreau', qty: 400 }; g.recalc(); const e = g.spawn('ours', p.x + 1, p.y, 6)!; e.hp = e.hpMax = 1e7;
+    for (let s = 0; s < 30; s += DT) { p.hp = p.hpMax; p.stamina = p.derived.staMax; p.mana = p.derived.manaMax; p.hunger = p.thirst = p.energy = p.warmth = 100; g.aim = { x: e.x, y: e.y }; if (on) lance(g, []); g.update(DT, { mx: 0, my: 0, aimX: e.x, aimY: e.y, attack: true, sprint: false, block: false, dodge: false }); } r.push(Math.round((1e7 - e.hp) / 30)); }
+  console.log(f.name.padEnd(33), '|', r.slice(0, 4).join(' '), '|', r.slice(4).join(' '));
+}
+
 /** Donjons : un personnage du niveau conseillé, équipé au palier de son niveau, face à un occupant, au gardien et au maître. Il frappe sans esquiver. */
 import { tierFor } from '../src/core/types';
 import { instanceGap } from '../src/core/scaling';
@@ -61,7 +72,7 @@ for (const [did, L] of essai) { const d = C.caves.find(c => c.id === did)!; for 
     p.attrs[at] += (L - 1) * 1.8; p.attrs.vit += (L - 1) * 1.2; p.skillPoints = (L - 1) * 3; for (let k = 0; k < Math.min(22, L); k++) g.raiseMastery(spec); depense(g, spec, fam, 30);
     const arm = Object.values(C.items).find(i => i.weapon && !i.loot && i.tier === t && C.weapons[fam].shapes.includes(i.icon.shape)); if (arm) p.equip.arme = makeStack(g, arm.id); for (const s of ['tete', 'torse', 'jambes', 'pieds'] as const) { const id = Object.values(C.items).find(i => i.equip?.slot === s && i.tier === t && (i.equip.reqAttr?.[at] || (t === 0 && kit !== 'plaque')))?.id; if (id) p.equip[s] = makeStack(g, id); } p.inv[20] = { id: 'fleche', qty: 400 }; g.recalc();
     const boss = foe === d.boss, e = g.spawn(foe, p.x + 1.6, p.y, Math.max(1, L + instanceGap(boss ? 'maitre' : foe === d.enemies[0].id ? 'commun' : 'gardien', L, 0.5, d.plus)), boss, true)!; let hits = 0, s = 0; g.on(q => { if (q.type === 'damage' && q.on === 'joueur') hits += q.amount; }); const bar = Object.keys(p.skills).filter(i => C.skills[i].kind === 'actif');
-    for (; s < 240 && e.hp > 0; s += DT) { p.hunger = p.thirst = p.energy = p.warmth = 100; p.hp = p.hpMax; m.creatures = m.creatures.filter(c => c === e || c.ally); g.aim = { x: e.x, y: e.y }; for (const id of bar) if (!(p.cooldowns[id] > 0) && p.atkCd <= 0.15) { if (g.castSkill(id).ok) break; } const D = Math.hypot(e.x - p.x, e.y - p.y) || 1, go = fam === 'espadon' && D > p.derived.range * 0.8; g.update(DT, { mx: go ? (e.x - p.x) / D : 0, my: go ? (e.y - p.y) / D : 0, aimX: e.x, aimY: e.y, attack: true, sprint: go, block: false, dodge: false }); }
+    for (; s < 240 && e.hp > 0; s += DT) { p.hunger = p.thirst = p.energy = p.warmth = 100; p.hp = p.hpMax; m.creatures = m.creatures.filter(c => c === e || c.ally); g.aim = { x: e.x, y: e.y }; lance(g, bar); const D = Math.hypot(e.x - p.x, e.y - p.y) || 1, go = fam === 'espadon' && D > p.derived.range * 0.8; g.update(DT, { mx: go ? (e.x - p.x) / D : 0, my: go ? (e.y - p.y) / D : 0, aimX: e.x, aimY: e.y, attack: true, sprint: go, block: false, dodge: false }); }
     out.push(`${foe} ${s.toFixed(0)} s, ${(hits / Math.max(1, s) / p.hpMax * 100).toFixed(1)} %`);
   } console.log(`${d.name} (${L}, ${t}) ${spec}`.padEnd(46), '|', out.join(' | '));
 } }

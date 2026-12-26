@@ -82,7 +82,7 @@ export const tierFor = (level: number) => { let t = 0; GEAR_LEVEL.forEach((l, i)
 export interface AffixDef { id: string; name: string; kind: 'prefixe' | 'suffixe'; mod: ModKey; min: number; max: number; tier: number; slots: EquipSlot[] }
 export interface UniqueDef { id: string; base: string; name: string; lore: string; mods: StatMods; powers?: string[] }
 /** Capacité portée par un objet. Rang = palier de l'objet (1 à 9). */
-export interface PowerDef { id: string; name: string; kind: 'passif' | 'declenche' | 'actif'; slots: (EquipSlot | 'outil')[]; line?: ('str' | 'dex' | 'int')[] /* lignées admises, absent = toutes */; mods?: StatMods; perRank?: StatMods; proc?: { on: 'frappe' | 'blesse'; chance: number }; effect?: ActiveEffect; cooldown?: number; mana?: number; stamina?: number; tool?: { doublePct?: number; doublePerRank?: number; free?: boolean; wearPct?: number } }
+export interface PowerDef { id: string; name: string; kind: 'passif' | 'declenche' | 'actif'; slots: (EquipSlot | 'outil')[]; icon?: IconSpec /* absent = celle de l'objet */; grip?: WeaponFam /* compétence portée par toutes les armes de cette famille */; was?: string[] /* compétences d'arbre qu'elle remplace */; likes?: ModKey[] /* bonus qui l'attirent sur une arme */; line?: ('str' | 'dex' | 'int')[] /* lignées admises, absent = toutes */; mods?: StatMods; perRank?: StatMods; proc?: { on: 'frappe' | 'blesse'; chance: number }; effect?: ActiveEffect; cooldown?: number; mana?: number; stamina?: number; tool?: { doublePct?: number; doublePerRank?: number; free?: boolean; wearPct?: number } }
 /** Instance réelle dans un inventaire. */
 export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; powers?: string[] /* capacités : ids de PowerDef */; grade?: number /* facture 0..4, voir core/grades.ts */; lvl?: number /* niveau requis quand ses bonus le relèvent, voir sim/itemlevel.ts */ }
 
@@ -142,7 +142,7 @@ export interface BarSlot { k: 'objet' | 'don' | 'pouvoir'; id: string }
 export const ROLL = { cost: 16, time: 0.4, speed: 10.5, rest: 0.45 } as const; // roulade : endurance, durée sans dégâts, tuiles par seconde, repos ensuite
 export const HAND2 = 0.5;             // part des dégâts d'un coup de base de la main 2
 export const WORK_RADIUS = 10;        // tuiles : coffres rattachés à un atelier, et présence nécessaire du joueur
-export interface WeaponFamDef { id: WeaponFam; name: string; desc: string; icon: IconSpec; color: string; shapes: IconShape[] /* armes concernées */; start: Cost[] /* arme de base d'abord */; starter: string /* compétence offerte */; secondary?: boolean /* main secondaire : pas proposée comme première arme */; stat: AttrKey /* attribut favorisé par la facture */; traits: string /* façon de frapper, en une ligne */;
+export interface WeaponFamDef { id: WeaponFam; name: string; desc: string; icon: IconSpec; color: string; shapes: IconShape[] /* armes concernées */; start: Cost[] /* arme de base d'abord */; secondary?: boolean /* main secondaire : pas proposée comme première arme */; stat: AttrKey /* attribut favorisé par la facture */; traits: string /* façon de frapper, en une ligne */;
   special: { every: number /* tous les n coups d'arme ; 0 = après une parade */; name: string; effect: ActiveEffect } }
 export interface SpecDef { id: SpecId; name: string; title: string /* titre tant qu'on n'a qu'une spécialisation */; desc: string; style: string /* façon de jouer, en une ligne */; icon: IconSpec; color: string; bar: StatMods /* par rang de maîtrise */ }
 export interface ClassDef { a: SpecId; b: SpecId; name: string; desc: string; mods: StatMods }
@@ -162,7 +162,7 @@ export type SkillKind = 'actif' | 'passif' | 'modif' /* améliore une active */ 
 export interface SkillDef {
   id: string; tree: TreeId; name: string; desc: string; icon: IconSpec; kind: SkillKind; maxRank: number;
   row: number; col: number; // position : row 0..5 (haut vers bas), col 0..3
-  need: number; // spécialisation : rang de maîtrise requis ; arme : niveau du personnage requis
+  need: number; // spécialisation : rang de maîtrise requis ; arme : niveau du personnage
   requires?: string[]; // ids, rang 1 minimum
   mana?: number; stamina?: number; cooldown?: number; effect?: ActiveEffect; style?: WeaponStyle /* type d'arme exigé */; shield?: boolean /* bouclier exigé */;
   mods?: StatMods /* passif et aura : par rang */;

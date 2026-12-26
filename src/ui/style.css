@@ -62,7 +62,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 .degats{font-size:20px;color:#ffd886}.special{color:#ffd9a0}.factures{display:flex;flex-wrap:wrap;gap:4px}.factures .puce{min-height:32px;padding:2px 9px;font-size:15px}.factures small{font-size:13px;opacity:.85}.chantiers{display:grid;gap:7px;margin-bottom:6px}.chantiers li{background:var(--bois2);border-radius:3px;padding:8px 11px;display:grid;gap:4px}.chantiers span{color:var(--gris);font-size:15px}.chantiers button{min-height:32px;padding:2px 11px}
 
 .mods.base li{color:var(--lin)}.sous.tete{margin:.5em 0 0;font-size:.85em}.capacite{border-left:3px solid var(--epique);padding-left:8px;margin:.5em 0}.capacite b{color:var(--epique)}.slot.objet{border-color:var(--epique)}
-#infobulle.large{width:600px;columns:2;column-gap:22px}#infobulle.large>*{break-inside:avoid}
+#infobulle.large{display:block;width:600px;columns:2;column-gap:22px}#infobulle.large>*{break-inside:avoid;margin-bottom:5px}
 .decision{display:flex;flex-wrap:wrap;gap:8px}.decision small{display:block;opacity:.85;color:#ffe2b0}
 
 /* Mains, quantités, volumes */

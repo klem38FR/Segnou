@@ -111,12 +111,13 @@ export function addAffixes(g: Sim, s: ItemStack, rarity: Rarity, rng: Rng, up = 
   }
   if (!used.size) return s;
   if (pre && /^\S+s\b/.test(d.name) && !/[sx]$/.test(pre)) pre += 's'; // bottes solides, braies souples
-  s.rarity = rarity; s.mods = mods; const w = rollPowers(g, d, R.powers, rng); if (w.length) s.powers = w; s.name = [d.name, pre, suf].filter(Boolean).join(' '); return s;
+  s.rarity = rarity; s.mods = mods; const w = rollPowers(g, d, R.powers, rng, mods); if (w.length) s.powers = w; s.name = [d.name, pre, suf].filter(Boolean).join(' '); return s;
 }
-/** Capacités tirées au sort selon l'emplacement et la lignée ; à partir de deux, la première est active si l'emplacement le permet. */
-export function rollPowers(g: Sim, d: ItemDef, n: number, rng: Rng): string[] {
+/** Capacités tirées au sort selon l'emplacement et la lignée ; à partir de deux, la première est active si l'emplacement le permet. Une arme ou un bouclier porte déjà la compétence de sa famille : une seule de plus, attirée par ses bonus. */
+export function rollPowers(g: Sim, d: ItemDef, n: number, rng: Rng, mods: StatMods = {}): string[] {
+  const arm = !!d.weapon || slotOf(d) === 'bouclier'; if (arm) n = Math.min(1, n);
   const slot = d.tool ? 'outil' : slotOf(d)!, line = lineOf(d), pool = Object.values(g.content.powers).filter(q => q.slots.includes(slot) && (!q.line || !line || q.line.includes(line))), out: string[] = [];
-  while (out.length < n) { const l = pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind === 'actif' === (out.length === 0))), m = l.length ? l : pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind !== 'actif')); if (!m.length) break; out.push(rng.pick(m).id); } return out;
+  while (out.length < n) { const l = pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind === 'actif' === (out.length === 0))), m = l.length ? l : pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind !== 'actif')); if (!m.length) break; out.push(arm ? rng.weighted(m.map(q => ({ q, weight: 1 + 5 * (q.likes ?? []).filter(k => (mods[k] ?? 0) > 0).length })))!.q.id : rng.pick(m).id); } return out;
 }
 /** Objet unique. Trouvé plus haut que son palier d'origine, il est refondu sur la base du niveau et ses bonus grandissent : il ne se démode pas. */
 export function makeUnique(g: Sim, uid: string, level = 0): ItemStack {
@@ -128,7 +129,7 @@ export function makeUnique(g: Sim, uid: string, level = 0): ItemStack {
 export function giftOld(g: Sim, s: ItemStack | null | undefined) {
   if (s && !g.state.flags.niveaux60 && !s.lvl && g.content.items[s.id]?.tier === 6 && g.content.items[s.id].equip) s.lvl = 27; // le palier des anciens est passé de 27 à 30
   if (!s || s.powers || rank(s.rarity) < 2) return; const d = g.content.items[s.id]; if (!d) return; const u = Object.values(g.content.uniques).find(u => u.name === s.name); if (u && s.rarity === 'unique') { if (u.powers) s.powers = [...u.powers]; return; }
-  s.powers = rollPowers(g, d, 1, new Rng(strSeed(s.id + JSON.stringify(s.mods ?? {}), 7)));
+  s.powers = rollPowers(g, d, 1, new Rng(strSeed(s.id + JSON.stringify(s.mods ?? {}), 7)), s.mods);
 }
 
 // ---------- API ----------

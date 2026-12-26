@@ -1,7 +1,8 @@
 import { tierFor } from '../core/types';
 import { RARES } from '../core/scaling';
 const LEVEL_MAX = 60;
-import type { Content, Cost } from '../core/types';
+import type { Content, Cost, WeaponFam } from '../core/types';
+import { gripOf } from '../core/skills';
 import { CONTENT } from './index';
 
 const LAYOUT_OK = /^[#r_.,=~DPFTW0-9]+$/;
@@ -46,16 +47,17 @@ export function validate(c: Content): string[] {
   for (const f of Object.values(c.weapons)) {
     cost(f.start, `arme ${f.id}`); portable(f.start[0].id, `arme ${f.id}`); if (!f.shapes.includes(c.items[f.start[0].id]?.icon.shape)) E(`arme ${f.id} : arme de base d'une autre famille`);
     for (const x of f.shapes) { if (shapes.has(x)) E(`arme ${f.id} : forme ${x} en double`); shapes.add(x); }
-    const st = c.skills[f.starter]; if (!st || st.tree !== f.id || st.kind !== 'actif' || st.requires?.length || st.need > 1) E(`arme ${f.id} : compétence de départ`); if (arbre(f.id).length !== 6) E(`arme ${f.id} : ${arbre(f.id).length} compétences`);
+    const L = arbre(f.id).sort((a, b) => a.row - b.row); if (L.map(s => s.kind).join() !== 'passif,passif,declenche,actif') E(`arme ${f.id} : arbre ${L.map(s => s.kind).join()}`);
+    for (const form of [0, 1, 2]) { const q = c.powers[gripOf(f.id, form)]; if (q?.kind !== 'actif' || q.grip !== f.id || !q.icon || (!q.mana && !q.stamina)) E(`arme ${f.id} : compétence portée, modèle ${form}`); } if (Object.values(c.powers).some(q => q.grip === f.id && q.was?.some(id => c.skills[id]))) E(`arme ${f.id} : compétence à la fois portée et apprise`);
   }
   for (const i of Object.values(c.items)) if (i.weapon && !shapes.has(i.icon.shape)) E(`arme ${i.id} : aucune famille de prédilection`);
   for (const s of Object.values(c.specs)) { const l = arbre(s.id); if (l.length < 18) E(`spécialisation ${s.id} : ${l.length} compétences`); for (const k of ['actif', 'passif', 'modif', 'aura', 'declenche']) if (!l.some(x => x.kind === k)) E(`spécialisation ${s.id} : aucune compétence ${k}`); }
   for (const t of [...Object.keys(c.weapons), ...Object.keys(c.specs)]) uniq(arbre(t).map(s => `${s.row}/${s.col}`), `arbre ${t}`);
   { const ids = Object.keys(c.specs), key = (a: string, b: string) => [a, b].sort().join('+'), want = new Set(ids.flatMap((a, i) => ids.slice(i + 1).map(b => key(a, b)))); for (const k of c.classes) { if (!want.delete(key(k.a, k.b))) E(`classe ${k.name} : paire inconnue ou en double`); } for (const w of want) E(`classe absente : ${w}`); uniq(c.classes.map(k => k.name), 'classes'); }
   { const A = arbre('armes'); for (const f of Object.keys(c.weapons)) if (A.filter(s => s.nature === f).length !== 1) E(`page Armes : nature ${f}`); for (const t of ['cac1', 'cac2', 'distance', 'magie']) if (A.filter(s => s.type === t).length !== 1) E(`page Armes : type ${t}`); }
-  uniq(dons.map(s => s.name), 'noms de compétences');
+  const port = Object.values(c.powers).filter(q => q.grip); uniq([...dons, ...port].map(s => s.name), 'noms de compétences');
   // icônes : reconnaissables sans lire le nom
-  uniq(dons.filter(s => s.kind === 'actif' || s.kind === 'aura').map(s => s.icon.shape), 'symboles de la barre'); uniq(dons.map(s => `${s.icon.shape}+${s.icon.mark ?? ''}`), 'icônes de compétences');
+  uniq([...dons.filter(s => s.kind === 'actif' || s.kind === 'aura').map(s => s.icon.shape), ...Object.keys(c.weapons).map(f => c.powers[gripOf(f as WeaponFam)]?.icon?.shape ?? f)], 'symboles de la barre'); uniq(dons.map(s => `${s.icon.shape}+${s.icon.mark ?? ''}`), 'icônes de compétences');
   for (const t of [...Object.keys(c.weapons), ...Object.keys(c.specs)]) uniq(arbre(t).map(s => s.icon.shape), `symboles de l'arbre ${t}`);
   for (const s of dons) {
     const w = `compétence ${s.id}`, arme = s.tree in c.weapons || s.tree === 'armes'; if (!arme && !(s.tree in c.specs)) E(`${w} : arbre ${s.tree}`); if (s.row < 0 || s.row > (arme ? 3 : 5) || s.col < 0 || s.col > (arme ? 1 : 3)) E(`${w} : hors arbre`); if (s.maxRank < 1 || s.need < 1) E(`${w} : rangs`);
@@ -70,7 +72,7 @@ export function validate(c: Content): string[] {
   for (const e of Object.values(c.enemies)) { drop(e.loot, `créature ${e.id}`); if (e.dmg[0] > e.dmg[1] || e.gold[0] > e.gold[1] || e.hp <= 0) E(`créature ${e.id} : bornes`); if (e.ai === 'boss' && !e.boss) E(`créature ${e.id} : bloc boss absent`); if (e.boss?.summons && !c.enemies[e.boss.summons]) E(`créature ${e.id} : invocation`); if (e.ai === 'tireur' && !e.projectileSpeed) E(`créature ${e.id} : vitesse de projectile`); }
   for (const u of Object.values(c.uniques)) if (!c.items[u.base]?.equip) E(`unique ${u.id} : base ${u.base}`);
   for (const u of Object.values(c.uniques)) if (!u.powers?.length || u.powers.some(p => !c.powers[p])) E(`unique ${u.id} : capacité`);
-  for (const q of Object.values(c.powers)) { if (q.kind !== 'passif' && (!q.effect || !q.cooldown)) E(`capacité ${q.id} : effet`); if (q.kind === 'declenche' && !q.proc) E(`capacité ${q.id} : déclencheur`); if (!q.slots.length && !Object.values(c.uniques).some(u => u.powers?.includes(q.id))) E(`capacité ${q.id} : jamais portée`); if (q.effect?.type === 'summon' && !c.enemies[q.effect.enemy]) E(`capacité ${q.id} : invocation`); }
+  for (const q of Object.values(c.powers)) { if (q.kind !== 'passif' && (!q.effect || !q.cooldown)) E(`capacité ${q.id} : effet`); if (q.kind === 'declenche' && !q.proc) E(`capacité ${q.id} : déclencheur`); if (!q.slots.length && !q.grip && !Object.values(c.uniques).some(u => u.powers?.includes(q.id))) E(`capacité ${q.id} : jamais portée`); if (q.effect?.type === 'summon' && !c.enemies[q.effect.enemy]) E(`capacité ${q.id} : invocation`); for (const m of q.likes ?? []) if (!c.affixes.some(a => a.mod === m && a.slots.some(x => q.slots.includes(x)))) E(`capacité ${q.id} : aucun bonus ${m}`); }
   for (const s of ['arme', 'bouclier', 'tete', 'torse', 'jambes', 'pieds', 'anneau', 'amulette', 'dos'] as const) for (const l of ['str', 'dex', 'int'] as const) if (Object.values(c.powers).filter(q => q.slots.includes(s) && (!q.line || q.line.includes(l))).length < 2) E(`capacités : moins de deux pour ${s} ${l}`);
   for (const a of c.affixes) if (a.min > a.max || !a.slots.length) E(`affixe ${a.id} : bornes`);
   // ----- PNJ et lieux -----

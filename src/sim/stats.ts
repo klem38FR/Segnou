@@ -3,7 +3,8 @@ import type { EquipSlot, PowerDef, AttrKey, Derived, ItemDef, ItemStack, ModKey,
 import { HAND2, SKILL_POINTS } from '../core/types';
 import { activityXp, profXpFor, xpFor } from '../core/xp';
 import { baseMult, rank } from '../core/rarity';
-import { plus, typeOf } from '../core/skills';
+import { plus, powerRank, powersOf, typeOf } from '../core/skills';
+import { syncGrip } from './bar';
 import type { Sim } from './game';
 import { INV_SIZE, fitInv } from './inventory';
 import { announce, classOf, treeActive } from './progress';
@@ -33,7 +34,7 @@ export function weaponDamage(def: ItemDef | undefined, s: ItemStack): [number, n
 
 /** Capacités de l'équipement porté et en état. Une même capacité ne se cumule pas : le meilleur rang l'emporte. */
 export function itemPowers(g: Sim): { def: PowerDef; rank: number; slot: EquipSlot }[] {
-  const out = new Map<string, { def: PowerDef; rank: number; slot: EquipSlot }>(), eq = g.state.player.equip; for (const k in eq) { const s = eq[k as EquipSlot]; if (!s?.powers || (s.dur !== undefined && s.dur <= 0)) continue; const r = Math.max(1, g.content.items[s.id]?.tier ?? 1); for (const id of s.powers) { const def = g.content.powers[id], o = out.get(id); if (def && (!o || o.rank < r)) out.set(id, { def, rank: r, slot: k as EquipSlot }); } } return [...out.values()];
+  const out = new Map<string, { def: PowerDef; rank: number; slot: EquipSlot }>(), eq = g.state.player.equip; for (const k in eq) { const s = eq[k as EquipSlot]; if (!s || (s.dur !== undefined && s.dur <= 0)) continue; const r = powerRank(g.content, s); for (const id of powersOf(g.content, s)) { const def = g.content.powers[id], o = out.get(id); if (def && (!o || o.rank < r)) out.set(id, { def, rank: r, slot: k as EquipSlot }); } } return [...out.values()];
 }
 export const FIST: NonNullable<ItemDef['weapon']> = { style: 'melee', min: 2, max: 4, interval: 0.6, range: 1.3, arc: 90 };
 /** Bouclier tenu en main 2 et en état ; une arme en main 2 n'en est pas un. */
@@ -101,7 +102,7 @@ export function recalc(g: Sim) {
   p.derived = computeDerived(g); const d = p.derived, old = p.hpMax; fitInv(p.inv, INV_SIZE + Math.floor(d.sac));
   p.hpMax = d.hpMax; if (old > 0 && d.hpMax > old && p.hp > 0) p.hp *= d.hpMax / old;
   if (p.auras.length && d.manaMax <= 0) { p.auras.pop(); recalc(g); return; } // plus assez de mana pour porter toutes les auras
-  p.hp = Math.min(p.hp, p.hpMax); p.stamina = Math.min(p.stamina, d.staMax); p.mana = Math.min(p.mana, d.manaMax);
+  p.hp = Math.min(p.hp, p.hpMax); p.stamina = Math.min(p.stamina, d.staMax); p.mana = Math.min(p.mana, d.manaMax); syncGrip(g);
 }
 
 export function gainXp(g: Sim, n: number, x?: number, y?: number) {
