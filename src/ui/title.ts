@@ -2,48 +2,86 @@ import type { Content, Difficulty, NewGameOpts, SpriteLook } from '../core/types
 import { $, esc, readFile } from './dom';
 import type { Options } from './dom';
 import { drawCharacter } from '../render';
+import { MAX_MONDES, MAX_PERSOS, mondeDe, type Saves } from './saves';
 const SKIN = ['#f0cfae', '#dcae84', '#b98258', '#7d5236'], HAIR = ['#2c211b', '#5d3a20', '#9a5a2b', '#c9a35a', '#8d8a85'], CLOTH = ['#8e3b2e', '#355f73', '#5f6b36', '#8a6a3a', '#5b4560', '#4a4640'];
-const st = { name: '', skin: 1, hair: 1, cloth: 0, beard: false, dress: false, diff: 'normal' as Difficulty, seed: '' };
+const st = { name: '', skin: 1, hair: 1, cloth: 0, beard: false, dress: false, diff: 'normal' as Difficulty, seed: '', monde: '' /* emplacement choisi, vide pour un monde neuf */, nom: '' };
 const look = (): SpriteLook => ({ skin: SKIN[st.skin], hair: HAIR[st.hair], cloth: CLOTH[st.cloth], cloth2: '#3a2c20', beard: st.beard, dress: st.dress, hat: 'none' });
+const SAISON: Record<string, string> = { printemps: 'printemps', ete: 'été', automne: 'automne', hiver: 'hiver' };
 let raf = 0;
+const graine = (t: string) => { t = t.trim(); let seed = 0; if (/^\d+$/.test(t)) return Number(t) >>> 0; if (!t) return Math.floor(Math.random() * 1e9); for (const ch of t) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0; return seed; };
 
-export function showTitle(content: Content, saves: { key: string; label: string }[], cb: { load(k: string): void; create(o: NewGameOpts): void; importText(t: string): boolean; options: Options; volume(k: 'musique' | 'effets', v: number): void }) {
-  const root = $('#ecran'); root.hidden = false;
+export interface TitleCb {
+  /** Reprend un personnage, dans le monde donné ou dans le sien. */ play(perso: string, monde?: string): boolean;
+  /** Revient à la sauvegarde demandée au menu. */ point(perso: string): boolean;
+  /** Commence une partie : monde neuf, ou emplacement `monde`. */ create(o: NewGameOpts, monde?: string): void;
+  addMonde(o: { nom: string; seed: number; difficulty: Difficulty }, look: SpriteLook): string | null /* emplacement créé */;
+  /** Texte d'erreur ; `ask` : ce que l'import remplacerait, à confirmer. */ importText(t: string, sure: boolean): { err?: string; ask?: string };
+  options: Options; volume(k: 'musique' | 'effets', v: number): void;
+}
+export function showTitle(content: Content, saves: Saves, anciens: string[], cb: TitleCb) {
+  const root = $('#ecran'); root.hidden = false; let perso = '', monde = '', sure = '' /* suppression ou retour en attente de confirmation */;
   const home = () => {
+    const c = saves.courant, jouable = c && c.monde, vide = !saves.persos().length;
     root.innerHTML = `<canvas id="decor"></canvas><div class="titre"><h1>Sègnou</h1><p>Tu arrives sans terre, sans toit et sans nom. Le reste se bâtit.</p>
-    <div class="choix">${saves.map(s => `<button class="fort" data-load="${s.key}">${esc(s.label)}</button>`).join('')}<button class="${saves.length ? '' : 'fort'}" id="neuf">Nouvelle partie</button><button id="imp">Importer une sauvegarde</button></div>
-    <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg"></p>
+    <div class="choix">${jouable ? `<button class="fort" id="continuer">Continuer, ${esc(c.nom)} niv. ${c.niveau}<small>${esc(c.lieu)}</small></button>` : ''}${vide ? '' : `<button class="${jouable ? '' : 'fort'}" id="choisir">Personnages et mondes</button>`}<button class="${vide ? 'fort' : ''}" id="neuf">Nouvelle partie</button><button id="imp">Importer une sauvegarde</button></div>
+    <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg" role="status">${anciens.length ? "Une ancienne partie n'a pas pu être reprise. Elle reste dans ce navigateur, intacte." : ''}</p>
     <div class="sons"><label class="regle">Musique<input type="range" min="0" max="100" value="${cb.options.musique * 100}" data-vol="musique"></label><label class="regle">Sons<input type="range" min="0" max="100" value="${cb.options.effets * 100}" data-vol="effets"></label></div></div>`;
-    scene($<HTMLCanvasElement>('#decor'));
-    root.querySelectorAll<HTMLElement>('[data-load]').forEach(b => b.onclick = () => cb.load(b.dataset.load!));
-    $('#neuf').onclick = create; $('#imp').onclick = () => $('#fic-imp').click();
-    $<HTMLInputElement>('#fic-imp').onchange = async e => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; const t = await readFile(f); if (!cb.importText(t)) { const p = $('#err-imp'); if (p) p.textContent = "Ce fichier n'est pas une sauvegarde lisible de Sègnou."; $<HTMLInputElement>('#fic-imp').value = ''; } };
+    scene($<HTMLCanvasElement>('#decor')); const err = (t: string) => { const p = $('#err-imp'); if (p) p.textContent = t; };
+    if (jouable) $('#continuer').onclick = () => { if (!cb.play(c.id)) err('Cette sauvegarde est illisible.'); }; if (!vide) $('#choisir').onclick = () => { perso = c?.id ?? ''; monde = c?.monde ?? ''; sure = ''; choose(); };
+    $('#neuf').onclick = () => { if (saves.persos().length >= MAX_PERSOS) return err(`Il y a déjà ${MAX_PERSOS} personnages. Ouvre « Personnages et mondes » pour en supprimer un, ou emmène l'un d'eux dans un monde neuf.`); st.monde = saves.mondes().length >= MAX_MONDES ? saves.mondes()[0].id : ''; create(home); };
+    $('#imp').onclick = () => $('#fic-imp').click();
+    $<HTMLInputElement>('#fic-imp').onchange = async e => {
+      const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; const t = await readFile(f), r = cb.importText(t, false), i = $<HTMLInputElement>('#fic-imp'); if (i) i.value = '';
+      if (r.err) err(r.err); else if (r.ask) { const p = $('#err-imp'); p.innerHTML = `Ce fichier remplacera ${esc(r.ask)}. <button id="imp-oui">Remplacer</button> <button id="imp-non">Annuler</button>`; $('#imp-non').onclick = () => err(''); $('#imp-oui').onclick = () => { const q = cb.importText(t, true); if (q.err) err(q.err); }; }
+    };
     root.querySelectorAll<HTMLInputElement>('[data-vol]').forEach(i => { i.oninput = () => cb.volume(i.dataset.vol as 'musique', +i.value / 100); });
   };
-  const create = () => {
-    const sw = (l: string, k: 'skin' | 'hair' | 'cloth', a: string[]) => `<div class="ligne"><span>${l}</span>${a.map((x, i) => `<button type="button" class="nuance ${st[k] === i ? 'sel' : ''}" style="background:${x}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join('')}</div>`;
+  /** Qui joue, et où : un personnage à gauche, un monde à droite. */
+  const choose = (msg = '') => {
+    const ps = saves.persos(), ms = saves.mondes(); if (!ps.length) return home(); const p = ps.find(x => x.id === perso) ?? ps[0]; perso = p.id; if (!ms.some(m => m.id === monde)) monde = p.monde || ms[0]?.id || ''; const m = ms.find(x => x.id === monde), part = !!m && p.monde !== m.id;
+    const del = (k: string, id: string, nom: string) => sure === k + id ? `<span class="rang"><button type="button" class="danger" data-oui="${k}" data-id="${id}">Supprimer ${esc(nom)}</button><button type="button" data-non>Garder</button></span>` : `<button type="button" class="discret" data-del="${k}" data-id="${id}" aria-label="Supprimer ${esc(nom)}">Supprimer</button>`;
+    root.innerHTML = `<canvas id="decor"></canvas><div class="creation emplacements"><header><h2>Qui joue, et où ?</h2></header>
+      <div class="deux"><section><h3>Personnages <small>${ps.length}/${MAX_PERSOS}</small></h3><ul>${ps.map(x => `<li class="${x.id === perso ? 'sel' : ''}"><button type="button" data-perso="${x.id}" aria-pressed="${x.id === perso}"><b>${esc(x.nom)}</b><span>Niveau ${x.niveau}${x.lieu ? `, dans ${esc(x.lieu)}` : ', sans monde'}</span></button>${del('p', x.id, x.nom)}</li>`).join('')}</ul>${ps.length < MAX_PERSOS ? '<button type="button" id="n-perso">Nouveau personnage</button>' : ''}</section>
+      <section><h3>Mondes <small>${ms.length}/${MAX_MONDES}</small></h3><ul>${ms.map(x => `<li class="${x.id === monde ? 'sel' : ''}"><button type="button" data-monde="${x.id}" aria-pressed="${x.id === monde}"><b>${esc(x.nom)}</b><span>Jour ${x.jour}, ${SAISON[x.saison]}, ${x.difficulte}. Graine ${x.graine}. ${x.batis} construction${x.batis > 1 ? 's' : ''}</span></button>${del('m', x.id, x.nom)}</li>`).join('')}</ul>${ms.length < MAX_MONDES ? '<button type="button" id="n-monde">Nouveau monde</button>' : ''}</section></div>
+      <p id="suite-choix">${sure.startsWith('m') ? 'Tout ce qui est bâti dans ce monde disparaîtra, coffres et villageois compris. Les personnages et leur Logis restent.' : sure.startsWith('p') ? 'Le personnage, son sac et son Logis disparaîtront. Les mondes restent.' : sure === 'point' ? `${esc(p.nom)} et le monde de cette sauvegarde reviendront tels qu'ils étaient. Ce qui a été fait depuis sera perdu.` : !m ? 'Crée un monde pour y jouer.' : part ? `${esc(p.nom)} part pour ${esc(m.nom)} avec son sac, ses niveaux et son Logis.${p.quetes ? ` ${p.quetes === 1 ? 'Sa quête en cours sera perdue' : `Ses ${p.quetes} quêtes en cours seront perdues`}, à reprendre auprès de qui les donne. Les quêtes accomplies le restent.` : ''}` : `${esc(p.nom)} reprend là où il en était.`}</p><p id="err-choix" class="neg" role="status">${esc(msg)}</p>
+      <footer><button type="button" id="retour">Retour</button><span class="rang">${p.point ? sure === 'point' ? '<button type="button" class="danger" id="point-oui">Revenir en arrière</button><button type="button" data-non>Annuler</button>' : `<button type="button" id="point">Reprendre ma sauvegarde${p.point > 1 ? ` du ${new Date(p.point).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</button>` : ''}<button type="button" class="fort" id="jouer" ${m && !sure ? '' : 'disabled'}>Jouer</button></span></footer></div>`;
+    scene($<HTMLCanvasElement>('#decor')); const box = $('.emplacements');
+    box.onclick = e => {
+      const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b) return; const d = b.dataset, top = box.scrollTop, again = (m = '') => { choose(m); const n = $('.emplacements'); if (n) n.scrollTop = top; };
+      if (b.id === 'retour') return home(); if (b.id === 'jouer') { if (!cb.play(perso, monde)) again('Cette sauvegarde est illisible.'); return; } if (b.id === 'point') { sure = 'point'; return again(); } if (b.id === 'point-oui') { if (!cb.point(perso)) { sure = ''; again('Cette sauvegarde est illisible, ou la place manque pour son monde.'); } return; }
+      if (b.id === 'n-perso') { st.monde = monde; return create(choose); } if (b.id === 'n-monde') return world();
+      if (d.perso) { perso = d.perso; monde = ps.find(x => x.id === perso)?.monde || monde; sure = ''; } else if (d.monde) { monde = d.monde; sure = ''; } else if (d.del) sure = d.del + d.id; else if (d.non !== undefined) sure = ''; else if (d.oui) { if (d.oui === 'p') saves.delPerso(d.id!); else saves.delMonde(d.id!); sure = ''; } again();
+    };
+  };
+  const mondeForm = () => `<div class="ligne"><label for="nom-monde">Nom du monde</label><input id="nom-monde" maxlength="24" value="${esc(st.nom)}" placeholder="au choix" autocomplete="off"></div>
+      <div class="ligne"><span>Difficulté</span>${(['paisible', 'normal', 'rude'] as const).map(d => `<button type="button" class="puce ${st.diff === d ? 'sel' : ''}" data-diff="${d}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>
+      <div class="ligne"><label for="graine">Graine du monde</label><input id="graine" value="${esc(st.seed)}" placeholder="au hasard" inputmode="numeric" autocomplete="off"></div>`;
+  const keep = () => { const v = (s: string, k: 'name' | 'seed' | 'nom') => { const i = $<HTMLInputElement>(s); if (i) st[k] = i.value; }; v('#nom', 'name'); v('#graine', 'seed'); v('#nom-monde', 'nom'); };
+  const world = () => {
+    root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Un autre monde</h2></header><p>La graine décide du relief et de la place des villages. Leurs habitants, eux, sont partout les mêmes. Coffres, maîtres et ressources t'y attendent, au complet.</p>${mondeForm()}<p id="err-choix" class="neg" role="status"></p><footer><button type="button" id="retour">Retour</button><button class="fort">Créer ce monde</button></footer></form>`;
+    scene($<HTMLCanvasElement>('#decor')); const f = $<HTMLFormElement>('.creation');
+    f.onclick = e => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.type === 'submit') return; keep(); if (b.id === 'retour') return choose(); if (b.dataset.diff) { st.diff = b.dataset.diff as Difficulty; world(); } };
+    f.onsubmit = e => { e.preventDefault(); keep(); const id = cb.addMonde({ nom: st.nom.trim() || saves.libre('Nouveau monde'), seed: graine(st.seed), difficulty: st.diff }, look()); if (!id) { $('#err-choix').textContent = "Ce navigateur n'a plus de place pour un monde de plus."; return; } st.nom = st.seed = ''; monde = id; choose(); };
+  };
+  const create = (back: () => void) => {
+    const ms = saves.mondes(), sw = (l: string, k: 'skin' | 'hair' | 'cloth', a: string[]) => `<div class="ligne"><span>${l}</span>${a.map((x, i) => `<button type="button" class="nuance ${st[k] === i ? 'sel' : ''}" style="background:${x}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join('')}</div>`; if (!ms.some(m => m.id === st.monde)) st.monde = '';
     root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
       <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>Un couteau, des sabots, un baluchon. Personne ne t'a rien appris : une femme du premier village te donnera ton arme, ta voie viendra en chemin.</p><p class="sous">Arme de prédilection au premier village, spécialisations aux niveaux 3 et 10. Les deux ensemble donnent ta classe.</p></div></div>
       <div class="ligne"><label for="nom">Nom</label><input id="nom" maxlength="18" value="${esc(st.name)}" placeholder="Ton nom" autocomplete="off"></div>
       ${sw('Peau', 'skin', SKIN)}${sw('Cheveux', 'hair', HAIR)}${sw('Habit', 'cloth', CLOTH)}
       <div class="ligne"><span>Allure</span><button type="button" class="puce ${st.beard ? 'sel' : ''}" data-tog="beard">Barbe</button><button type="button" class="puce ${st.dress ? 'sel' : ''}" data-tog="dress">Robe longue</button></div>
-      <div class="ligne"><span>Difficulté</span>${(['paisible', 'normal', 'rude'] as const).map(d => `<button type="button" class="puce ${st.diff === d ? 'sel' : ''}" data-diff="${d}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>
-      <div class="ligne"><label for="graine">Graine du monde</label><input id="graine" value="${esc(st.seed)}" placeholder="au hasard" inputmode="numeric" autocomplete="off"></div>
+      ${ms.length ? `<div class="ligne"><label for="monde">Monde</label><select id="monde">${ms.length < MAX_MONDES ? '<option value="">Un monde neuf</option>' : ''}${ms.map(m => `<option value="${m.id}" ${m.id === st.monde ? 'selected' : ''}>${esc(m.nom)}, jour ${m.jour}</option>`).join('')}</select></div>` : ''}${st.monde ? '' : mondeForm()}
       <footer><button type="button" id="retour">Retour</button><button class="fort">Commencer</button></footer></form>`;
     scene($<HTMLCanvasElement>('#decor'));
     const x = $<HTMLCanvasElement>('#perso').getContext('2d')!; const w = content.start.equip.map(i => content.items[i]).find(i => i?.weapon);
     drawCharacter(x, look(), 320, { dir: Math.PI / 2, weapon: w?.icon });
-    const keep = () => { st.name = $<HTMLInputElement>('#nom').value; st.seed = $<HTMLInputElement>('#graine').value; };
-    const f = $<HTMLFormElement>('.creation');
+    const f = $<HTMLFormElement>('.creation'), again = () => { const top = f.scrollTop; create(back); $('.creation').scrollTop = top; }, sel = $<HTMLSelectElement>('#monde'); if (sel) sel.onchange = () => { keep(); st.monde = sel.value; again(); };
     f.onclick = e => {
-      const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.type === 'submit') return; keep(); const d = b.dataset, top = f.scrollTop;
-      if (b.id === 'retour') return home();
-      if (d.k) st[d.k as 'skin'] = +d.v!; if (d.tog) st[d.tog as 'beard'] = !st[d.tog as 'beard']; if (d.diff) st.diff = d.diff as Difficulty; create(); $('.creation').scrollTop = top;
+      const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.type === 'submit') return; keep(); const d = b.dataset;
+      if (b.id === 'retour') return back();
+      if (d.k) st[d.k as 'skin'] = +d.v!; if (d.tog) st[d.tog as 'beard'] = !st[d.tog as 'beard']; if (d.diff) st.diff = d.diff as Difficulty; again();
     };
-    f.onsubmit = e => {
-      e.preventDefault(); keep(); let seed = 0; const t = st.seed.trim(); if (/^\d+$/.test(t)) seed = Number(t) >>> 0; else if (t) for (const ch of t) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0; else seed = Math.floor(Math.random() * 1e9);
-      cb.create({ name: st.name.trim() || 'Sans-Terre', look: look(), difficulty: st.diff, seed });
-    };
+    f.onsubmit = e => { e.preventDefault(); keep(); const name = st.name.trim() || 'Sans-Terre', o = { name, look: look(), difficulty: st.diff, seed: graine(st.seed), monde: st.nom.trim() || saves.libre(mondeDe(name)) }, m = st.monde || undefined; st.name = st.nom = st.seed = st.monde = ''; cb.create(o, m); };
   };
   home();
 }

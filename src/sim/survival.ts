@@ -17,7 +17,7 @@ const NEED = { paisible: 0.6, normal: 1, rude: 1.3 };
 /** Chaleur d'équilibre (0..100) vers laquelle tend le joueur. */
 export function warmthTarget(g: Sim): number {
   const s = g.state, p = s.player; let v = 62 + p.derived.warmth;
-  if (s.map.kind === 'monde') {
+  if (s.map.kind !== 'grotte') {
     const night = 1 - g.daylight(); v += (g.content.biomes[g.biomeAt(p.x, p.y)]?.warmth ?? 0) + SEASON_WARM[g.season()] - 12 * night;
     const i = Math.floor(p.y) * s.map.w + Math.floor(p.x), t = s.map.tiles[i], shelter = t === T.WOODFLOOR || g.ix.floor[i] > 0 || s.map.structs.some(x => (g.content.builds[x.def]?.beds ?? 0) > 0 && g.content.builds[x.def].solid && g.distStruct(x) < 2);
     if (shelter) v += 12; else if (s.weather === 'pluie') v -= 7; else if (s.weather === 'neige') v -= 9;
@@ -51,7 +51,7 @@ export function onHour(g: Sim) {
     if (ix.sid[nid] || ix.floor[nid] || (m === s.map && Math.hypot(nd.x + 0.5 - s.player.x, nd.y + 0.5 - s.player.y) < 1.5)) continue;
     nd.respawnAt = null; nd.hp = g.content.nodes[nd.def].hp; ix.syncNode(nd);
   }
-  for (const st of w.structs) if (st.crop) {
+  for (const st of [...w.structs, ...s.logis.structs]) if (st.crop) { // le logis pousse au rythme du monde où l'on joue
     const c = g.content.crops[st.crop.id]; if (!c) { st.crop = undefined; continue; }
     if (s.weather === 'pluie') st.crop.watered = true;
     if (st.crop.growth < 1 && c.seasons.includes(sea)) { st.crop.growth = Math.min(1, st.crop.growth + (st.crop.watered ? 1 : 0.4) / (c.days * 24)); if (st.crop.growth >= 1) g.toast(`${c.name} : prêt à récolter.`, 'bon'); }
@@ -87,7 +87,9 @@ export function skip(g: Sim, hours: number, mode: 'sommeil' | 'attente' | 'voyag
 }
 /** Dort en (x, y) dans la couche dont le centre est `bed`. Le retour est fixé même de jour ; le repère de carte ne bouge que si l'on dort vraiment. */
 export function sleep(g: Sim, x: number, y: number, bed: { x: number; y: number }): Result {
-  const p = g.state.player; if (threat(g)) return g.fail('Impossible de dormir : le danger rôde.'); p.respawn = { x, y };
+  const p = g.state.player; if (threat(g)) return g.fail('Impossible de dormir : le danger rôde.');
+  if (g.state.map === g.state.logis) { const d = g.logisDoor(); if (d) { ({ x, y } = d.front); bed = d.center; } else { ({ x, y } = p.respawn); bed = p.bed ?? p.respawn; } } // couche du logis : on revient devant sa porte
+  p.respawn = { x, y };
   const h = g.hour(), night = h >= 18.5 || h < 6; if (!night && p.energy > 45) return { ok: true, msg: 'Point de retour fixé. Il est trop tôt pour dormir.' };
   p.bed = { ...bed }; g.emit({ type: 'map' });
   const until = night ? (h >= 18.5 ? 30.5 - h : 6.5 - h) : Math.min(8, (100 - p.energy) / 12);

@@ -7,16 +7,19 @@ import { App, Options, $, avail, esc, itemHtml, powerHtml, skillHtml } from './u
 import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
 import { showTitle, hideTitle } from './ui/title';
+import { Saves } from './ui/saves';
+import { newMonde, newPerso } from './sim/docs';
 import { PANELS, actionOf, keyName, loadBinds, savedBinds, slotOfAction, tokensOf, withKeys } from './ui/touches';
 
-const store = { get(k: string) { try { return localStorage.getItem(k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
-const PREC = 'segnou.precedente', AUTO = 'segnou.auto', MANUEL = 'segnou.manuel', OPT = 'segnou.options', LIVE: PanelId[] = ['artisanat', 'construction', 'coffre'];
+const store = { get(k: string) { try { return localStorage.getItem(k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k: string) { try { localStorage.removeItem(k); } catch { /* stockage refusé */ } }, keys() { try { return Object.keys(localStorage); } catch { return []; } } };
+const OPT = 'segnou.options', LIVE: PanelId[] = ['artisanat', 'construction', 'coffre'];
 function readOptions(): Partial<Options> { try { const o = JSON.parse(store.get(OPT) ?? '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } }
 const cv = $<HTMLCanvasElement>('#vue'), renderer = createRenderer(cv), audio = createAudio();
 const options: Options = { musique: .5, effets: .7, pauseAuto: true, zoom: 44, ...readOptions() }; loadBinds(options.touches);
 audio.setVolume('musique', options.musique); audio.setVolume('effets', options.effets);
 const touch = matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('tactile', touch);
 
+const saves = new Saves(store, CONTENT);
 let game: IGame | null = null, hud: Hud | null = null, panels: Panels | null = null, off: (() => void) | null = null;
 let pause = false, dead = false, story = false, orders: { slot: number; x: number; y: number }[] = [], placing: string | null = null, tool: 'demolir' | 'reparer' | null = null, lastPlace = '', autosave = 0, acc = 0, hudT = 0;
 /** Touches tenues, avec l'action qu'elles avaient quand on les a pressées. */ const held = new Map<string, string>(), mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false /* pose d'une construction */ }, stick = { x: 0, y: 0 }, tbtn = { attack: false, block: false }; let dodge = false, target: InteractTarget | null = null, targT = 0;
@@ -26,7 +29,7 @@ const app: App = {
   open(p: PanelId | null, id?: number, station?: StationId) { if (!game || dead || story) return; if (p === 'choix' && game.pendingChoice() === 'arme' && !nearMahaut()) return toast('Mahaut a ton arme : va la voir au Gué-Perdu.', 'quete'); if (p) { stopMode(); audio.play('open'); } else if (panels!.cur) audio.play('close'); hideTip(); panels!.open(p, id, station); document.body.classList.toggle('panneau-ouvert', !!p); held.clear(); mouse.down = false; syncPause(); if (!p) cv.focus(); },
   toast, act(r) { if (r.msg) toast(r.msg, r.ok ? 'bon' : 'mauvais'); if (!r.ok) audio.play('error'); return r.ok; },
   refresh() { panels?.invalidate(); }, startPlacing(d) { app.open(null); placing = d; lastPlace = ''; }, startTool(t) { app.open(null); tool = t; },
-  save(manual) { if (!game || dead) return false; let ok = false; try { ok = store.set(manual ? MANUEL : AUTO, game.save()); } catch (e) { console.error(e); } if (manual || !ok) toast(ok ? 'Partie sauvegardée.' : "Ce navigateur refuse d'enregistrer. Télécharge la sauvegarde depuis le menu.", ok ? 'bon' : 'mauvais'); return ok; },
+  save(manual) { if (!game || dead) return false; let ok = false; try { ok = saves.write(game.save(), manual); } catch (e) { console.error(e); } if (manual || !ok) toast(ok ? 'Partie sauvegardée.' : "Ce navigateur refuse d'enregistrer. Télécharge la sauvegarde depuis le menu.", ok ? 'bon' : 'mauvais'); return ok; },
   quit() { end(); title(); }, loadText(t) { return start(() => loadGame(CONTENT, t)); }, saveOptions() { options.touches = savedBinds(); store.set(OPT, JSON.stringify(options)); },
 } as App;
 Object.assign(window, { SEGNOU: app }); // accès pour les tests automatisés
@@ -40,10 +43,21 @@ function toast(msg: string, tone = 'info') {
 }
 function syncPause() { game?.setPaused(pause || dead || story || (!!panels?.cur && (options.pauseAuto && !LIVE.includes(panels.cur) || panels.cur === 'menu'))); }
 function stopMode() { placing = null; tool = null; renderer.setGhost(null); }
-function info(s: { key: string; label: string }) { const t = store.get(s.key); if (!t) return null; let n = ''; try { const o = JSON.parse(t); const p = o.player ?? o.state?.player ?? o.p; if (p?.name) n = `, ${p.name} niv. ${p.level}`; } catch { return null; } return { key: s.key, label: s.label + n }; }
+/** Une partie qui vient de commencer est rangée aussitôt : le personnage n'est plus dans le monde qu'il quitte. */
+const range = (ok: boolean) => { if (ok) app.save(false); return ok; };
 function title() {
   document.body.classList.remove('enjeu'); audio.setMood('titre');
-  showTitle(CONTENT, [{ key: AUTO, label: 'Continuer' }, { key: MANUEL, label: 'Reprendre ma sauvegarde' }, { key: PREC, label: 'Partie précédente' }].map(info).filter(x => x !== null), { load: k => { if (!start(() => loadGame(CONTENT, store.get(k)!))) toast('Cette sauvegarde est illisible.', 'mauvais'); }, create: o => { const old = store.get(AUTO); if (old) store.set(PREC, old); if (start(() => newGame(CONTENT, o))) intro(); }, importText: t => app.loadText(t), options, volume: (k, v) => { options[k] = v; audio.unlock(); audio.setVolume(k, v); app.saveOptions(); if (k === 'effets') audio.play('click'); } });
+  showTitle(CONTENT, saves, anciens, {
+    play: (p, m) => range(start(() => loadGame(CONTENT, saves.load(p, m)))), options,
+    point: p => { const t = saves.point(p); try { if (!t || saves.room(t).plein) return false; } catch { return false; } return range(start(() => loadGame(CONTENT, t))); },
+    create: (o, m) => { if (start(() => m ? loadGame(CONTENT, saves.drop(newPerso(CONTENT, o), m)) : newGame(CONTENT, o))) intro(); },
+    addMonde: (o, look) => { const m = newMonde(CONTENT, o, look); return saves.addMonde(m) ? m.id : null; },
+    importText: (t, sure) => { // une sauvegarde d'avant la séparation n'a pas d'identité : elle prend deux emplacements neufs
+      let json: string; try { json = loadGame(CONTENT, t).save(); } catch { return { err: "Ce fichier n'est pas une sauvegarde lisible de Sègnou." }; }
+      const r = saves.room(json); if (r.plein) return { err: r.plein }; if (r.remplace.length && !sure) return { ask: r.remplace.join(' et ') }; if (!start(() => loadGame(CONTENT, json))) return { err: 'Cette sauvegarde est illisible.' }; app.save(false); return {};
+    },
+    volume: (k, v) => { options[k] = v; audio.unlock(); audio.setVolume(k, v); app.saveOptions(); if (k === 'effets') audio.play('click'); },
+  });
 }
 function end() { off?.(); game = null; panels?.open(null); $('#hud').hidden = true; stopMode(); pause = dead = story = false; }
 function start(make: () => IGame): boolean {
@@ -54,7 +68,7 @@ function start(make: () => IGame): boolean {
 }
 function intro() {
   story = true; syncPause(); let i = 0; const r = $('#ecran'), L = CONTENT.intro; r.hidden = false;
-  const show = () => { r.innerHTML = `<div class="recit"><p>${esc(L[i])}</p><div class="rang"><button id="passer">Passer</button><button class="fort" id="suite">${i < L.length - 1 ? 'Suite' : 'Se mettre au travail'}</button></div></div>`; $('#suite').focus(); $('#suite').onclick = () => { if (++i < L.length) show(); else fin(); }; $('#passer').onclick = fin; };
+  const show = () => { r.innerHTML = `<div class="recit"><p>${esc(game!.words(L[i]))}</p><div class="rang"><button id="passer">Passer</button><button class="fort" id="suite">${i < L.length - 1 ? 'Suite' : 'Se mettre au travail'}</button></div></div>`; $('#suite').focus(); $('#suite').onclick = () => { if (++i < L.length) show(); else fin(); }; $('#passer').onclick = fin; };
   const fin = () => { r.hidden = true; r.innerHTML = ''; story = false; syncPause(); cv.focus(); app.save(false); }; if (L.length) show(); else fin();
 }
 /** Fondu au noir quand le décor change d'un coup : le noir est peint avant l'image qui redessine tout le terrain (0,25 s environ). */
@@ -163,7 +177,7 @@ function frame(now: number) {
 /** Souris posée deux secondes sur un atelier : sa zone de travail apparaît en vert. */
 let areaOf = -1, areaT = 0;
 function station(dt: number) {
-  const g = game!, w = renderer.screenToWorld(mouse.x, mouse.y), free = !touch && !panels!.cur && !dead && !placing && !tool && g.state.map === g.state.world && document.elementFromPoint(mouse.x, mouse.y) === cv;
+  const g = game!, w = renderer.screenToWorld(mouse.x, mouse.y), free = !touch && !panels!.cur && !dead && !placing && !tool && g.state.map.kind !== 'grotte' && document.elementFromPoint(mouse.x, mouse.y) === cv;
   const s = free ? g.state.map.structs.find(s => { const d = CONTENT.builds[s.def]; return d.station && w.x >= s.x && w.y >= s.y - 0.4 && w.x < s.x + d.w && w.y < s.y + d.h; }) : undefined; const id = s?.sid ?? -1;
   if (id !== areaOf) { areaOf = id; areaT = 0; renderer.setArea(null); } else if (id >= 0 && areaT < 2) { areaT += dt; if (areaT >= 2) renderer.setArea(id); }
 }
@@ -183,6 +197,6 @@ function mode() {
 }
 document.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('[data-stop]')) stopMode(); });
 addEventListener('visibilitychange', () => { if (document.hidden && game && !dead && !story) { app.save(false); if (!pause && !game.state.paused) togglePause(); } }); addEventListener('pagehide', () => { if (game) app.save(false); });
-title(); requestAnimationFrame(frame);
+const anciens = saves.migrate(); title(); requestAnimationFrame(frame);
 type Hot = { snapshot(f: () => unknown): void; ready?(f: (d: { save?: string }) => void): void }; const hotApi = (window as unknown as { claude?: { hot?: Hot } }).claude?.hot;
 hotApi?.snapshot(() => ({ save: game && !dead ? game.save() : undefined })); hotApi?.ready?.(d => { if (d?.save) app.loadText(d.save); });

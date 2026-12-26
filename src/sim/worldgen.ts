@@ -11,7 +11,12 @@ const NATURAL = new Set<number>([T.SAND, T.GRASS, T.FOREST, T.MARSH, T.ROCK, T.S
 export const isNatural = (t: number) => NATURAL.has(t);
 export interface World { map: MapState; biomes: Uint8Array }
 
-export function generateWorld(c: Content, seed: number): World {
+/**
+ * Version du placement des lieux. 1 : angles fixes des fiches, d'où la même disposition dans tous les mondes ; gardée pour les mondes déjà commencés.
+ * 2 : la distance au départ vient de la fiche, la direction vient de la graine, dans un terrain qui ressemble au lieu.
+ */
+export const GEN = 2;
+export function generateWorld(c: Content, seed: number, gen = GEN): World {
   const W = WORLD, H = WORLD, N = W * H, mid = W / 2;
   const tiles = new Uint8Array(N), biomes = new Uint8Array(N);
   const elev = fbm(seed + 11, 46), moist = fbm(seed + 77, 40), temp = fbm(seed + 131, 60, 3), fine = fbm(seed + 200, 9, 2);
@@ -78,6 +83,17 @@ export function generateWorld(c: Content, seed: number): World {
     }
     const a = (angle * Math.PI) / 180; return { x: Math.round(mid + Math.cos(a) * base * 0.8), y: Math.round(mid + Math.sin(a) * base * 0.8) };
   };
+  /** Placement 2 : parmi 28 directions tirées de la graine, celle dont le terrain convient le mieux ; le tirage départage. */
+  const seek = (name: string, ring: number, near: number, far: number, r: number, biome: BiomeId | null) => {
+    if (gen < 2) return null; const h = strSeed('lieu:' + name, seed), base = near + Math.max(0, Math.min(1, ring)) * (far - near); let best: { x: number; y: number } | null = null, bs = -1e9;
+    for (let k = 0; k < 28; k++) {
+      const a = hash2(h, k, 1) * Math.PI * 2, dist = base * (0.96 + 0.08 * hash2(h, k, 2)), x = Math.round(mid + Math.cos(a) * dist), y = Math.round(mid + Math.sin(a) * dist);
+      if (x < 12 + r || y < 12 + r || x > W - 13 - r || y > H - 13 - r || !taken.every(t => Math.hypot(t.x - x, t.y - y) > t.r + r + 9)) continue; let fit = 0, wet = 0, n = 0;
+      for (let j = -r; j <= r; j += 3) for (let i = -r; i <= r; i += 3) { const q = id(x + i, y + j); n++; if (biome && biomes[q] === B(biome)) fit++; if (tiles[q] === T.DEEP || tiles[q] === T.WATER || tiles[q] === T.MOUNTAIN) wet++; }
+      const s = fit / n - 0.6 * (wet / n) + 0.45 * hash2(h, k, 3); if (s > bs) { bs = s; best = { x, y }; }
+    }
+    return best;
+  };
   const flatten = (x0: number, y0: number, r: number, biome: BiomeId | null) => {
     for (let y = -r - 6; y <= r + 6; y++) for (let x = -r - 6; x <= r + 6; x++) {
       const X = x0 + x, Y = y0 + y; if (X < 6 || Y < 6 || X >= W - 6 || Y >= H - 6) continue;
@@ -89,7 +105,7 @@ export function generateWorld(c: Content, seed: number): World {
   const targets: number[] = [], guards: Npc[] = [];
   const placeSettlement = (s: SettlementDef) => {
     const lh = s.layout.length, lw = Math.max(...s.layout.map(l => l.length)), r = Math.ceil(Math.hypot(lw, lh) / 2);
-    const p = spot(s.ring, s.angle, 34 + r * 0.6, 122 - r * 0.5, r); taken.push({ ...p, r });
+    const p = seek(s.id, s.ring, 34 + r * 0.6, 122 - r * 0.5, r, s.biome) ?? spot(s.ring, s.angle, 34 + r * 0.6, 122 - r * 0.5, r); taken.push({ ...p, r });
     flatten(p.x, p.y, r, s.biome);
     const x0 = p.x - (lw >> 1), y0 = p.y - (lh >> 1);
     let ci = -1, cd = 1e9;
@@ -132,7 +148,7 @@ export function generateWorld(c: Content, seed: number): World {
   };
   /** Donjon : façade de 9 tuiles, toit derrière, porte au milieu, cour pavée devant. */
   const placeDungeon = (d: CaveDef) => {
-    const p = spot(d.ring, d.angle, 24, 124, 8); taken.push({ ...p, r: 8 }); flatten(p.x, p.y, 7, null);
+    const p = seek(d.id, d.ring, 24, 124, 8, null) ?? spot(d.ring, d.angle, 24, 124, 8); taken.push({ ...p, r: 8 }); flatten(p.x, p.y, 7, null);
     for (let y = -7; y <= 4; y++) for (let x = -6; x <= 6; x++) { const i = id(p.x + x, p.y + y); zone[i] = 1; if (Math.abs(x) <= 4 && y >= -6 && y <= 0) tiles[i] = y < -1 ? T.ROOF : T.HOUSEWALL; else if (Math.abs(x) <= 4 && y > 0 && y <= 3) tiles[i] = T.COBBLE; }
     tiles[id(p.x, p.y)] = T.COBBLE; targets.push(id(p.x, p.y + 3));
     map.portals.push({ x: p.x + 0.5, y: p.y + 0.5, kind: 'cave', cave: d.id, floor: 1, label: d.name });
@@ -140,7 +156,7 @@ export function generateWorld(c: Content, seed: number): World {
     for (const x of [-2, 2]) map.decor.push({ kind: 'torch', x: p.x + x + 0.5, y: p.y + 1.5 }); for (const x of [-4, 4]) map.decor.push({ kind: d.theme === 'abbaye' ? 'grave' : 'statue', x: p.x + x + 0.5, y: p.y + 2.5 });
   };
   const placeCave = (d: CaveDef) => {
-    const p = spot(d.ring, d.angle, 24, 124, 4); taken.push({ ...p, r: 4 });
+    const p = seek(d.id, d.ring, 24, 124, 4, d.terrain ?? null) ?? spot(d.ring, d.angle, 24, 124, 4); taken.push({ ...p, r: 4 });
     flatten(p.x, p.y, 3, null);
     for (let y = -3; y <= 2; y++) for (let x = -3; x <= 3; x++) {
       const i = id(p.x + x, p.y + y); zone[i] = 1;

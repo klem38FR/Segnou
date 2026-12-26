@@ -114,13 +114,13 @@ export interface BiomeDef { id: BiomeId; name: string; danger: number; warmth: n
 
 // ---------- Constructions ----------
 export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone'
-  | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor'
+  | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
   | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector';
 export type BuildCat = 'survie' | 'atelier' | 'habitat' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec; w: number; h: number; cost: Cost[];
   hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
-  storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean;
+  storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */;
   job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[] }; // production d'un villageois affecté
   tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
 }
@@ -226,7 +226,7 @@ export interface QuestDef {
   choices?: { id: string; label: string; outro: string; unique?: string; items?: Cost[]; gold?: number; rep?: { place: string; n: number } }[] /* décision à la remise */; when?: { quest: string; choice: string } /* suite d'une décision */;
   rewards: { xp: number; part?: number /* + part du niveau en cours */; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number; gear?: { level: number /* 0 : ton niveau */; rarity: Rarity }[] /* équipement tiré au sort */ };
 }
-export interface CaveDef { id: string; name: string; theme: 'grotte' | 'crypte' | 'mine' | 'antre' | 'bastion' | 'abbaye' | 'manoir' | 'tour' | 'citadelle'; donjon?: { guard: string /* gardien d'étage : sa mort ouvre l'escalier */ }; level: number /* niveau d'origine des occupants ; en jeu, celui du joueur */; plus?: number /* écart voulu avec le joueur */; guard?: string /* sous-boss des étages intermédiaires */; clues?: { node: string; qty: number }[] /* indices de quête, répartis sur les étages */; ring: number; angle: number; floors: number; size: number; enemies: { id: string; weight: number }[]; nodes: { id: string; density: number }[]; boss: string; desc: string; reqItem?: string }
+export interface CaveDef { id: string; name: string; theme: 'grotte' | 'crypte' | 'mine' | 'antre' | 'bastion' | 'abbaye' | 'manoir' | 'tour' | 'citadelle'; donjon?: { guard: string /* gardien d'étage : sa mort ouvre l'escalier */ }; level: number /* niveau d'origine des occupants ; en jeu, celui du joueur */; plus?: number /* écart voulu avec le joueur */; guard?: string /* sous-boss des étages intermédiaires */; clues?: { node: string; qty: number }[] /* indices de quête, répartis sur les étages */; ring: number; angle: number; floors: number; size: number; enemies: { id: string; weight: number }[]; nodes: { id: string; density: number }[]; boss: string; desc: string; reqItem?: string; terrain?: BiomeId /* sol recherché par la génération, là où un texte le nomme */ }
 export interface RankDef { rank: number; title: string; desc: string; needs: { prestige: number; level: number; villagers: number; quest?: string }; mods: StatMods; villagerCap: number }
 
 // ---------- Contenu complet, exporté par src/data/index.ts sous le nom CONTENT ----------
@@ -252,21 +252,21 @@ export interface CreatureState extends Actor { def: string; level: number; home:
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
-export interface StructState { sid: number; def: string; name?: string /* coffre renommé par le joueur */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; hitT: number }
+export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; hitT: number }
 export interface CraftJob { recipe: string; qty: number; t: number; total: number; grade?: number }
 /** Chantier : plan posé, matériaux apportés peu à peu. Sans collision ni effet tant qu'il n'est pas fini. */
 export interface PlanState { pid: number; def: string; x: number; y: number; given: Record<string, number> }
 export interface DropState { did: number; x: number; y: number; item: ItemStack | null; gold?: number; t: number }
 export interface ProjectileState { pid: number; x: number; y: number; vx: number; vy: number; life: number; from: 'joueur' | 'ennemi'; kind: 'arrow' | 'fire' | 'frost' | 'poison' | 'holy' | 'bolt'; r: number }
 export interface MapState {
-  id: string /* 'monde' ou 'cave:<caveId>:<étage>' */; kind: 'monde' | 'grotte'; name: string; w: number; h: number; tiles: Uint8Array; explored: Uint8Array; dark: boolean; theme?: CaveDef['theme'];
+  id: string /* 'monde', 'logis' ou 'cave:<caveId>:<étage>' */; kind: 'monde' | 'grotte' | 'logis'; name: string; w: number; h: number; tiles: Uint8Array; explored: Uint8Array; dark: boolean; theme?: CaveDef['theme'];
   nodes: Map<number, NodeState>; creatures: CreatureState[]; npcs: NpcState[]; villagers: VillagerState[]; structs: StructState[]; plans?: PlanState[]; drops: DropState[]; projectiles: ProjectileState[];
   gates?: { place: string; tiles: { x: number; y: number }[]; dir: 'h' | 'v' }[];
   portals: { x: number; y: number; kind: 'cave' | 'sortie' | 'descente'; cave: string; floor: number; label: string }[]; places: { id: string; name: string; kind: 'ville' | 'comptoir' | 'cave' | 'depart'; x: number; y: number; r: number; known: boolean }[]; decor: { kind: 'torch' | 'well' | 'crate' | 'cart' | 'sign' | 'grave' | 'candles' | 'pillar' | 'shelf' | 'table' | 'barrel' | 'rack' | 'statue' | 'carpet' | 'bench'; x: number; y: number }[];
 }
 export interface QuestState { id: string; status: 'active' | 'prete' | 'finie'; counts: number[]; contract?: QuestDef /* contrats générés */; choice?: string /* décision prise */ }
 export interface GameState {
-  version: number; seed: number; time: number /* heures de jeu écoulées depuis le début, départ 8h jour 1 */; paused: boolean; player: PlayerState; map: MapState; world: MapState /* carte extérieure toujours conservée ; === map quand dehors */;
+  version: number; seed: number; gen: number /* version du placement des lieux, voir sim/worldgen.ts */; time: number /* heures de jeu écoulées depuis le début, départ 8h jour 1 */; paused: boolean; player: PlayerState; map: MapState; world: MapState /* carte extérieure toujours conservée ; === map quand dehors */; logis: MapState /* intérieur du personnage, le même dans tous ses mondes */;
   quests: Record<string, QuestState>; flags: Record<string, boolean | number>; nextRaidDay: number; raidActive: boolean; weather: 'clair' | 'pluie' | 'neige' | 'brume'; over: boolean /* mort en cours */; shops: Record<string, { stock: ItemStack[]; day: number }>; handCraft: CraftJob[]; difficulty: Difficulty;
 }
 export type Difficulty = 'paisible' | 'normal' | 'rude';
@@ -285,7 +285,7 @@ export type GameEvent =
   | { type: 'open'; panel: PanelId; id?: number /* npc: index dans map.npcs ; struct: sid */; station?: StationId }
   | { type: 'map' } | { type: 'death' } | { type: 'levelup'; level: number } | { type: 'raid'; name: string; on: boolean } | { type: 'rank'; rank: number } | { type: 'changed' /* inventaire/quêtes/etc. : rafraîchir l'UI */ } | { type: 'victory' } | { type: 'choice'; kind: 'arme' | 'spec' } /* un choix de progression attend */;
 export type SfxId = 'swing' | 'hit' | 'hurt' | 'chop' | 'mine' | 'pick' | 'pickup' | 'eat' | 'drink' | 'craft' | 'build' | 'break' | 'coin' | 'quest' | 'levelup' | 'open' | 'close' | 'arrow' | 'fire' | 'frost' | 'holy' | 'death' | 'horn' | 'splash' | 'error' | 'door' | 'click';
-export interface NewGameOpts { name: string; seed: number; look: SpriteLook; difficulty: Difficulty }
+export interface NewGameOpts { name: string; seed: number; look: SpriteLook; difficulty: Difficulty; monde?: string /* nom du monde */ }
 
 export interface QuestTarget { quest: string; name: string; label: string; x: number; y: number; main: boolean }
 export interface UnitInfo { key: string; name: string; sub: string; level: number; hp?: number; hpMax?: number; tone: 'ennemi' | 'neutre' | 'ami'; x: number; y: number }
@@ -295,7 +295,8 @@ export interface IGame {
   on(fn: (e: GameEvent) => void): () => void;
   update(dt: number, input: InputState): void; // no-op si state.paused ; dt plafonné à 0.1 par l'appelant
   setPaused(p: boolean): void;
-  save(): string; // JSON ; load via loadGame()
+  save(): string; // JSON, personnage et monde ensemble ; load via loadGame() ; séparés par sim/docs.ts
+  readonly ids: { perso: string; monde: string }; readonly monde: string /* nom du monde */; words(t: string): string /* remplace les directions, voir sim/words.ts */;
   // horloge
   hour(): number; day(): number /* 1.. */; season(): SeasonId; daylight(): number /* 0 nuit..1 plein jour */; biomeAt(x: number, y: number): BiomeId; isSolid(x: number, y: number): boolean;
   // interaction contextuelle (touche E)
@@ -311,7 +312,7 @@ export interface IGame {
   available(id: string, station?: StationId): number; workArea(sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null /* surbrillance d'un atelier */;
   nearbyStations(): StationId[]; canCraft(recipeId: string, qty?: number, grade?: number): { ok: boolean; reasons: string[] }; craft(recipeId: string, qty: number, grade?: number): Result; gradePreview(recipeId: string, grade: number): ItemStack; gradeLevel(recipeId: string, grade: number): number | null /* pratique requise ; null = sans objet */; cancelCraft(index: number): void;
   // construction
-  canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; prestige(): number;
+  gift(defId: string): boolean /* offert : ni coût ni niveau */; canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; prestige(): number;
   // personnage
   spendAttr(a: AttrKey): Result; learnSkill(id: string): Result; canLearn(id: string): Result; castSkill(id: string): Result; itemPowers(): { def: PowerDef; rank: number; slot: EquipSlot }[] /* capacités de l'équipement porté */; usePower(id?: string): Result /* sans id : la première prête, d'abord parmi celles qui ne sont pas dans la barre */; wait(hours: number): Result;
   pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; respecSkills(): Result /* rend tous les points de compétence */; skillsPlaced(): number; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;

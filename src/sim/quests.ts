@@ -99,6 +99,8 @@ export function turnIn(g: Sim, npc: number, id: string, pick?: string): Result {
   const choice = d.choices?.find(c => c.id === pick); if (d.choices && !choice) return g.fail('Il faut trancher.');
   for (const o of d.objectives) if (o.type === 'collect') takeFrom(g.state.player.inv, o.id, o.qty); finishQuest(g, d, q, choice); return { ok: true, msg: choice?.outro ?? d.outro };
 }
+/** Arrivée dans un autre monde : les deux premières quêtes n'ont pas de donneur, elles se relancent seules. */
+export function resumeStory(g: Sim) { const Q = g.state.quests, d = !Q.q01 ? g.content.quests.q01 : Q.q01.status === 'finie' && !Q.q02 ? g.content.quests.q02 : null; if (d) startQuest(g, d, true); }
 export function abandonQuest(g: Sim, id: string) {
   const q = g.state.quests[id]; if (!q || q.status === 'finie') return; const d = questDef(g, id);
   if (d.kind === 'principale') { g.toast('Une quête principale ne s\'abandonne pas.', 'mauvais'); return; } delete g.state.quests[id]; delete g.state.flags['assaut:' + id]; g.state.world.creatures = g.state.world.creatures.filter(c => c.quest !== id); g.toast(`Quête abandonnée : ${d.name}.`, 'info'); g.changed();

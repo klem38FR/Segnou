@@ -47,6 +47,6 @@ export const intro = [
   "Les gens d'ici se débrouillent. Ils tissent, ils forgent, ils pêchent, ils se méfient. Ils ne t'attendent pas. C'est déjà mieux que l'endroit d'où tu viens.",
   "Tu n'as ni terre, ni nom, ni toit. Seulement deux mains, un peu d'eau, et l'habitude du travail. Il en a fallu moins pour commencer un village.",
   "Les vieux ont un mot pour celui dont le feu tient quand les autres s'éteignent. Un mot simple, qu'on ne donne plus à personne : Sègnou.",
-  "Un roulier t'a pris dans sa charrette pour la dernière lieue. En te déposant, il a montré l'est du menton : « Fais d'abord un feu, qu'on te voie. Ensuite, va trouver Mahaut, au Gué-Perdu. Elle inscrit ceux qui restent, et elle a toujours une arme de trop pour eux. »",
+  "Un roulier t'a pris dans sa charrette pour la dernière lieue. En te déposant, il a montré {le:gue} du menton : « Fais d'abord un feu, qu'on te voie. Ensuite, va trouver Mahaut, au Gué-Perdu. Elle inscrit ceux qui restent, et elle a toujours une arme de trop pour eux. »",
   "Ramasse du bois. La nuit tombe tôt.",
 ];

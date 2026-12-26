@@ -25,6 +25,9 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `survival.ts` | horloge, saisons, météo, besoins, sommeil et attente, événements horaires |
 | `npc.ts`, `quests.ts`, `villagers.ts` | commerce et services ; quêtes, contrats, rangs, victoire ; villageois |
 | `save.ts` | format de sauvegarde et validation |
+| `docs.ts` | coupe une sauvegarde en un personnage et un monde, remet un personnage dans un monde |
+| `logis.ts` | intérieur du Logis : carte rattachée au personnage, la même dans tous ses mondes |
+| `words.ts` | directions des textes (`{au:gue}`), traduites selon la place des lieux dans ce monde |
 
 ## Flux d'une image
 
@@ -36,7 +39,7 @@ Performance : une collision est une lecture de tableau. Seules les créatures à
 
 ## Génération
 
-Relief, humidité et température donnent tuiles et biomes, puis rivières avec gués, mare de départ, lieux posés selon `ring` et `angle` sur terrain aplani. Un Dijkstra unique depuis le départ relie lieux, PNJ et grottes : tout est atteignable par construction, l'eau devient pont, la montagne est percée. Un nœud a pour identifiant sa case (`nid = y * largeur + x`). Les grottes sont refaites à l'identique depuis `graine + id + étage`.
+Relief, humidité et température donnent tuiles et biomes, puis rivières avec gués, mare de départ, lieux posés sur terrain aplani. `ring` donne la distance au départ ; la direction vient de la graine : `seek` compare 28 directions tirées au sort et garde celle dont le terrain ressemble le plus au lieu. `GameState.gen` retient la version du placement : 1 pour les mondes d'avant (angle fixe des fiches, disposition inchangée), 2 pour les nouveaux. Changer ce placement demande une version de plus, jamais une retouche : `tests/anciennes/mondes-v1.json` le vérifie. Un texte ne dit donc jamais « à l'est » en dur, il écrit `{au:gue}` ou `{au:balme_renards:gue}` (depuis un autre lieu). Un Dijkstra unique depuis le départ relie lieux, PNJ et grottes : tout est atteignable par construction, l'eau devient pont, la montagne est percée. Un nœud a pour identifiant sa case (`nid = y * largeur + x`). Les grottes sont refaites à l'identique depuis `graine + id + étage`.
 
 ## Formules
 
@@ -60,7 +63,17 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 
 ## Sauvegarde
 
-JSON versionné (`version: 6` : `adoptArms` passe les points des anciens arbres d'armes dans la nature de l'arme, dans la limite du niveau, et rend le reste ; l'ancienne compétence de départ devient celle que porte l'arme ; la version 4 ajoutait les outils portés `player.tools` ; avant elle, `adoptTools` range le meilleur outil de chaque sorte et déplace le contenu de la case 14 ; la version 2 avait deux barres, `skillbar` et `hotbar`, réunies par `adoptBar` sans changer une touche ; la version 1, d'avant les spécialisations, est reprise : points rendus, choix d'arme et de voies proposés), racine `player` (dont `name`, `level`). Le monde est régénéré par la graine ; seuls sont écrits : nœuds entamés, nœuds supprimés, constructions, villageois, objets au sol, créatures, exploration en bits. En grotte, `priv.caves` garde les écarts de chaque étage et `cave` les créatures présentes. Environ 40 Ko en début de partie. Les champs ajoutés depuis (portes, niveau des pièces) sont complétés au chargement : un village déjà visité reste ouvert, une pièce des anciens garde son niveau 27. Le menu télécharge la partie dans un fichier, que l'écran de titre recharge. Toute modification de la génération ou du format demande d'augmenter `SAVE_VERSION`. `loadGame` lève une `Error` en français si le fichier est corrompu ou inconnu.
+La simulation connaît une seule sauvegarde, complète : `save()` et `loadGame()`, aussi utilisée pour le fichier à télécharger. `docs.ts` la coupe en deux documents pour les emplacements du navigateur (`src/ui/saves.ts` : trois personnages, cinq mondes).
+
+| Au personnage | Au monde | Au personnage, pour chaque monde (`Sejour`) |
+|---|---|---|
+| nom, apparence, niveau, sac, équipement, compétences, pratiques, réputation, rang, quêtes, décisions, Logis | graine, heure, saison, météo, constructions, coffres, villageois, carte découverte, boutiques, annonces, raids, difficulté | position, couche, lieux visités, maîtres vaincus, portes ouvertes, annonces remplies |
+
+`joinSave` avec le monde où se trouve déjà le personnage redonne la partie à l'identique. Avec un autre monde, les quêtes en cours tombent, celles accomplies restent, `resumeStory` relance q01 ou q02 qui n'ont pas de donneur. Les compagnons et les assaillants de quête ne restent pas dans un monde quitté. Un monde qui sert à plusieurs personnages garde `hote`, le dernier à y avoir joué. Clés : `segnou.perso.<id>`, `segnou.monde.<id>`, `segnou.point.<id>` (sauvegarde demandée au menu), `segnou.courant`. Les clés d'avant (`segnou.auto`, `segnou.manuel`, `segnou.precedente`) sont converties une fois et laissées en place.
+
+Le Logis est une troisième carte, `state.logis`, avec son index `lix`. `state.map` vaut `world`, `logis` ou un étage de grotte ; `atHome` dit si l'on peut bâtir. Bâtir, ranger et produire agissent sur la carte où l'on se trouve ; villageois, prestige, raids et tours ne regardent que `world`. Les cultures du Logis avancent dans `onHour` par ajout, jamais d'après une date : changer d'horloge ne les fait ni reculer ni bondir.
+
+JSON versionné (`version: 7` ajoute `ids`, `nom`, `gen`, `logis` et `sejours`, et offre un premier Logis aux parties d'avant ; la version 6 : `adoptArms` passe les points des anciens arbres d'armes dans la nature de l'arme, dans la limite du niveau, et rend le reste ; l'ancienne compétence de départ devient celle que porte l'arme ; la version 4 ajoutait les outils portés `player.tools` ; avant elle, `adoptTools` range le meilleur outil de chaque sorte et déplace le contenu de la case 14 ; la version 2 avait deux barres, `skillbar` et `hotbar`, réunies par `adoptBar` sans changer une touche ; la version 1, d'avant les spécialisations, est reprise : points rendus, choix d'arme et de voies proposés), racine `player` (dont `name`, `level`). Le monde est régénéré par la graine ; seuls sont écrits : nœuds entamés, nœuds supprimés, constructions, villageois, objets au sol, créatures, exploration en bits. En grotte, `priv.caves` garde les écarts de chaque étage et `cave` les créatures présentes. Environ 40 Ko en début de partie. Les champs ajoutés depuis (portes, niveau des pièces) sont complétés au chargement : un village déjà visité reste ouvert, une pièce des anciens garde son niveau 27. Le menu télécharge la partie dans un fichier, que l'écran de titre recharge. Toute modification de la génération ou du format demande d'augmenter `SAVE_VERSION`. `loadGame` lève une `Error` en français si le fichier est corrompu ou inconnu.
 
 Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `freeGround` rend constructions, chantiers et contenu au point de départ. Les objets rares et uniques d'avant les capacités en reçoivent une, toujours la même pour un même objet (`giftOld`).
 

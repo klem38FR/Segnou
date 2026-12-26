@@ -2,8 +2,13 @@
 import type { Content, GameState, MapState } from '../core/types';
 import type { Sim } from './game';
 import type { MapIndex } from './grid';
+import type { LogisData } from './logis';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
+/** Identité d'un personnage ou d'un monde. Hors du tirage du jeu : deux parties de même graine restent distinctes. */
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
+/** Ce qu'un personnage laisse de lui dans un monde qu'il quitte. */
+export interface Sejour { x: number; y: number; respawn: { x: number; y: number }; bed: { x: number; y: number } | null; flags: Record<string, boolean | number>; quests: GameState['quests'] }
 export function packBits(a: Uint8Array): string { let s = ''; for (let i = 0; i < a.length; i += 8) { let b = 0; for (let k = 0; k < 8; k++) if (a[i + k]) b |= 1 << k; s += String.fromCharCode(b); } return btoa(s); }
 export function unpackBits(str: string, out: Uint8Array) { const s = atob(str); for (let i = 0; i < s.length; i++) { const b = s.charCodeAt(i); for (let k = 0; k < 8 && i * 8 + k < out.length; k++) out[i * 8 + k] = (b >> k) & 1; } }
 export type NodeDelta = [number, number, number | null];
@@ -13,16 +18,20 @@ export function applyDeltas(m: MapState, ix: MapIndex, d: NodeDelta[]) { for (co
 
 const round = (k: string, v: unknown) => (typeof v === 'number' && !Number.isInteger(v) && k !== 'time' ? Math.round(v * 1000) / 1000 : v);
 export function serialize(g: Sim): string {
-  const s = g.state, w = s.world; if (s.map !== w) g.rememberCave(); const { map: _m, world: _w, player, ...rest } = s; const { derived: _d, ...pl } = player;
-  return JSON.stringify({ jeu: 'segnou', version: SAVE_VERSION, player: pl, state: { ...rest, paused: false }, rng: g.rng.s, priv: g.priv,
+  const s = g.state, w = s.world; if (s.map !== w) g.rememberCave(); const { map: _m, world: _w, logis: l, player, ...rest } = s; const { derived: _d, ...pl } = player;
+  return JSON.stringify({ jeu: 'segnou', version: SAVE_VERSION, ids: g.ids, nom: g.monde, player: pl, state: { ...rest, paused: false }, rng: g.rng.s, priv: g.priv,
     world: { explored: packBits(w.explored), nodes: nodeDeltas(g.content, w), structs: w.structs, plans: w.plans ?? [], villagers: w.villagers, drops: w.drops, creatures: w.creatures.filter(c => c.hp > 0), known: w.places.filter(p => p.known).map(p => p.id) },
-    cave: s.map !== w ? { creatures: s.map.creatures.filter(c => c.hp > 0) } : null }, round);
+    logis: { structs: l.structs, plans: l.plans ?? [], drops: l.drops }, sejours: g.sejours, ...(s.map === l ? { lieu: 'logis', out: g.out } : {}),
+    cave: g.priv.cave && s.map !== w && s.map !== l ? { creatures: s.map.creatures.filter(c => c.hp > 0) } : null }, round);
 }
-export interface SaveData { version: number; player: Omit<GameState['player'], 'derived'>; state: Omit<GameState, 'map' | 'world' | 'player'>; rng: number; priv: Sim['priv']; world: { explored: string; nodes: NodeDelta[]; structs: MapState['structs']; plans?: MapState['plans']; villagers: MapState['villagers']; drops: MapState['drops']; creatures: MapState['creatures']; known: string[] }; cave: { creatures: MapState['creatures'] } | null }
+/** Sauvegarde complète, telle qu'on l'exporte : un personnage et le monde où il se trouve. docs.ts la coupe en deux pour les emplacements. */
+export interface SaveData {
+  ids?: { perso: string; monde: string }; nom?: string /* du monde */; logis?: LogisData; sejours?: Record<string, Sejour>; lieu?: 'logis'; out?: { x: number; y: number } | null; arrivee?: boolean /* premier pas dans ce monde, ou retour */; perdues?: number /* quêtes en cours abandonnées en changeant de monde */;
+  version: number; player: Omit<GameState['player'], 'derived'>; state: Omit<GameState, 'map' | 'world' | 'player'>; rng: number; priv: Sim['priv']; world: { explored: string; nodes: NodeDelta[]; structs: MapState['structs']; plans?: MapState['plans']; villagers: MapState['villagers']; drops: MapState['drops']; creatures: MapState['creatures']; known: string[] }; cave: { creatures: MapState['creatures'] } | null }
 export function parse(json: string): SaveData {
   let d: SaveData & { jeu?: string }; try { d = JSON.parse(json); } catch { throw new Error('Sauvegarde illisible : le fichier est corrompu.'); }
   if (!d || typeof d !== 'object' || d.jeu !== 'segnou') throw new Error("Ce fichier n'est pas une sauvegarde de Sègnou.");
-  if (![1, 2, 3, 4, 5, SAVE_VERSION].includes(d.version)) throw new Error(`Version de sauvegarde inconnue (${d.version}) : cette partie ne peut pas être chargée.`);
-  const st = d.state, p = d.player, w = d.world; if (!p || !st || !w || !d.priv || typeof d.rng !== 'number' || typeof st.seed !== 'number' || typeof st.time !== 'number' || typeof p.x !== 'number' || typeof p.level !== 'number' || !Array.isArray(p.inv) || !p.attrs || !p.profs || !Array.isArray(w.structs) || !Array.isArray(w.nodes) || !Array.isArray(w.creatures) || !Array.isArray(w.villagers) || !Array.isArray(w.drops) || !st.quests) throw new Error('Sauvegarde incomplète : le fichier est corrompu.');
+  if (![1, 2, 3, 4, 5, 6, SAVE_VERSION].includes(d.version)) throw new Error(`Version de sauvegarde inconnue (${d.version}) : cette partie ne peut pas être chargée.`);
+  const st = d.state, p = d.player, w = d.world; if (!p || !st || !w || !d.priv || typeof d.rng !== 'number' || typeof st.seed !== 'number' || typeof st.time !== 'number' || typeof p.x !== 'number' || typeof p.level !== 'number' || !Array.isArray(p.inv) || !p.attrs || !p.profs || !Array.isArray(w.structs) || !Array.isArray(w.nodes) || !Array.isArray(w.creatures) || !Array.isArray(w.villagers) || !Array.isArray(w.drops) || !st.quests || (d.version >= 7 && (!d.ids?.perso || !d.ids.monde || !Array.isArray(d.logis?.structs) || !Array.isArray(d.logis.drops)))) throw new Error('Sauvegarde incomplète : le fichier est corrompu.');
   return d;
 }

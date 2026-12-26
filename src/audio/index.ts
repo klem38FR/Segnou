@@ -84,7 +84,7 @@ export function createAudio(): IAudio {
   }
   // ---- ambiances
   function ambience(dt: number) {
-    const g = forced === 'auto' ? game : null; if (!g) return; const s = g.state, m = s.map, p = s.player, out = m.kind === 'monde', t = ac!.currentTime;
+    const g = forced === 'auto' ? game : null; if (!g) return; const s = g.state, m = s.map, p = s.player, out = m.kind !== 'grotte', t = ac!.currentTime;
     if ((scanT -= dt) <= 0) { scanT = 0.6; let w = 99, f = 99; const px = p.x | 0, py = p.y | 0; for (let y = Math.max(0, py - 7); y <= Math.min(m.h - 1, py + 7); y++) for (let x = Math.max(0, px - 7); x <= Math.min(m.w - 1, px + 7); x++) { const k = m.tiles[y * m.w + x]; if (k === T.WATER || k === T.DEEP) w = Math.min(w, Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y)); } for (const e of m.structs) { const d = g.content.builds[e.def]; if (d && (d.heat || d.sprite === 'campfire' || d.sprite === 'forge' || d.sprite === 'torchpost')) f = Math.min(f, Math.hypot(e.x + d.w / 2 - p.x, e.y + d.h / 2 - p.y)); } for (const d of m.decor) if (d.kind === 'torch') f = Math.min(f, Math.hypot(d.x - p.x, d.y - p.y) + 1.5); near.eau = Math.max(0, 1 - w / 8); near.feu = Math.max(0, 1 - f / 6);
       windy = out ? ((b => b === 'montagne' || b === 'neige')(g.biomeAt(px, py)) ? 1 : 0.35) * (s.weather === 'clair' ? 1 : 1.5) : 0; }
     const dl = g.daylight(), sea = g.season(), pan = (v: number) => { if (!ac!.createStereoPanner) return amb as AudioNode; const n = ac!.createStereoPanner(); n.pan.value = v; n.connect(amb); return n as AudioNode; };
