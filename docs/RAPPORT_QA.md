@@ -214,4 +214,4 @@ Dégâts par seconde, fer, niveau 20, nature au rang 20, coups simples et effets
 | Hache à deux mains | 62 | 75 | 226 |
 | Faux | 39 | 47 | 193 |
 
-Le bonus de type plus fort à deux mains réduit l'avantage des deux armes à une main sur une cible (épées contre épée à deux mains : de 1,67 à 1,48 fois), pour 5 points de plus dépensés. Il ne l'annule pas. Les 8 spécialisations restent proches des mesures d'avant (4 dégâts par seconde d'écart au plus sur une cible, niveaux 6 à 18). Instances non rejouées par une personne ; Firefox, Safari et téléphone réel non testés.
+Le bonus de type plus fort à deux mains réduit l'avantage des deux armes à une main sur une cible (épées contre épée à deux mains : de 1,67 à 1,48 fois), pour 5 points de plus dépensés. Il ne l'annule pas. Les 8 spécialisations restent proches des mesures d'avant (6 dégâts par seconde d'écart au plus sur une cible, niveaux 6 à 18). Instances non rejouées par une personne ; Firefox, Safari et téléphone réel non testés.
