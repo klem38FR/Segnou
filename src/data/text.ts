@@ -1,5 +1,6 @@
 export const villagerNames = ['Aubin', 'Gersende', 'Thomas', 'Berthe', 'Clovis', 'Perrine', 'Martin', 'Isabeau', 'Guillot', 'Alix', 'Robin', 'Jehanne', 'Colas', 'Mathilde', 'Renaud', 'Blanche', 'Hubert', 'Agnès', 'Simon', 'Hersende', 'Gilles', 'Marion', 'Lambert', 'Denise', 'Fulbert', 'Aénor', 'Baudouin', 'Sibylle', 'Philibert', 'Yvette'];
 export const tips = [
+  "Trop de vieilles lames ? Vends-les en lot, démantèle-les à l'atelier, ou fais-en fondre trois en une chez Ferréol, à Fontforge. Pour le cuir et le tissu, vois Anselme, à Tisseranges.",
   "Espace met le jeu en pause. Réfléchis, choisis ta compétence, puis reprends.",
   "Les buissons et les cailloux se ramassent à mains nues. Les arbres préfèrent une hache.",
   "Une viande crue nourrit mal et rend malade. Un feu de camp règle les deux problèmes.",

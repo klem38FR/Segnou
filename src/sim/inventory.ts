@@ -20,7 +20,7 @@ export function fitInv(inv: Bag, n: number) {
   while (inv.length < n) inv.push(null);
   while (inv.length > n) { const s = inv[inv.length - 1]; if (s) { const f = inv.indexOf(null); if (f < 0) return; inv[f] = s; } inv.pop(); }
 }
-const plain = (s: ItemStack) => s.dur === undefined && !s.rarity && !s.mods && !s.name && (s.quality === undefined || s.quality === 1);
+const plain = (s: ItemStack) => s.dur === undefined && !s.rarity && !s.mods && !s.name && !s.lock && (s.quality === undefined || s.quality === 1);
 const same = (a: ItemStack, b: ItemStack) => a.id === b.id && plain(a) && plain(b);
 export const slotOf = (d: ItemDef | undefined): EquipSlot | null => d?.equip?.slot ?? (d?.weapon ? 'arme' : null);
 
@@ -97,26 +97,29 @@ export function genGear(g: Sim, level: number, rng: Rng, minRarity: Rarity = 'co
 }
 /** Position d'un niveau entre un palier et le suivant, de 0 à 1. */
 export const climb = (tier: number, level: number) => { const n = span(tier); return n > 0 ? Math.max(0, Math.min(1, (level - GEAR_LEVEL[tier]) / n)) : 0; };
-/** Donne à un objet sa rareté : bonus dans sa lignée, à l'échelle de son palier, puis capacités. Règles : core/rarity.ts. */
-export function addAffixes(g: Sim, s: ItemStack, rarity: Rarity, rng: Rng, up = 0): ItemStack {
+/** Bonus possibles sur une base : chacun existe en plusieurs forces, seule la meilleure permise par le palier reste en lice. */
+const affixesOf = (g: Sim, d: ItemDef) => { const slot = slotOf(d), all = g.content.affixes.filter(a => a.slots.includes(slot!) && a.tier <= d.tier); return all.filter(a => !all.some(b => b.mod === a.mod && b.tier > a.tier)); };
+export const affixFor = (g: Sim, d: ItemDef, mod: ModKey) => affixesOf(g, d).find(a => a.mod === mod);
+/** Donne à un objet sa rareté : bonus dans sa lignée, à l'échelle de son palier, puis capacités. `keep` : bonus ou capacité imposé par une fusion. Règles : core/rarity.ts. */
+export function addAffixes(g: Sim, s: ItemStack, rarity: Rarity, rng: Rng, up = 0, keep: { mod?: { mod: ModKey; f: number /* force, de 0 à 1 */ }; power?: string } = {}): ItemStack {
   const d = g.content.items[s.id], slot = slotOf(d), R = RARITY[rarity], t = d.tier; if (rarity === 'commun' || rarity === 'unique') return s;
   if (d.tool) { s.rarity = rarity; s.mods = { harvestPct: Math.round((rng.int(6, 10) + t * 3) * (1 + rank(rarity) * 0.25) * R.power) }; s.powers = rollPowers(g, d, R.powers, rng); s.name = `${d.name} ${rarity === 'epique' ? 'du Maître-Récolteur' : 'du Moissonneur'}`; return s; }
-  // chaque bonus existe en plusieurs forces : seule la meilleure permise par le palier reste en lice
-  const all = g.content.affixes.filter(a => a.slots.includes(slot!) && a.tier <= t), pool = all.filter(a => !all.some(b => b.mod === a.mod && b.tier > a.tier)).map(a => ({ a, weight: affinity(d, a.mod) })).filter(q => q.weight > 0);
+  const pool = affixesOf(g, d).map(a => ({ a, weight: affinity(d, a.mod) })).filter(q => q.weight > 0);
   const n = rng.int(R.affixes[0], R.affixes[1]), mods: StatMods = {}, used = new Set<ModKey>(), cap = rarity === 'epique' ? 3 : rarity === 'rare' ? 2 : 1; let pre = '', suf = '', np = 0, ns = 0;
+  const first = keep.mod && pool.find(q => q.a.mod === keep.mod!.mod);
   for (let k = 0; k < 80 && np + ns < n && pool.length; k++) {
-    const { a } = rng.weighted(pool)!; if (used.has(a.mod) || (a.kind === 'prefixe' ? np : ns) >= cap) continue;
+    const fixed = k === 0 && first, { a } = fixed || rng.weighted(pool)!; if (used.has(a.mod) || (a.kind === 'prefixe' ? np : ns) >= cap) continue;
     if (a.kind === 'prefixe') { np++; pre ||= a.name; } else { ns++; suf ||= a.name; }
-    const v = rng.range(a.min, a.max) * R.power * growth(a.mod, a.tier, t) * (1 + 0.3 * up); used.add(a.mod); mods[a.mod] = Number.isInteger(a.min) && Number.isInteger(a.max) ? Math.max(1, Math.round(v)) : Math.round(v * 10) / 10;
+    const v = (fixed ? Math.max(a.min, a.max * Math.min(1, keep.mod!.f)) : rng.range(a.min, a.max)) * R.power * growth(a.mod, a.tier, t) * (1 + 0.3 * up); used.add(a.mod); mods[a.mod] = Number.isInteger(a.min) && Number.isInteger(a.max) ? Math.max(1, Math.round(v)) : Math.round(v * 10) / 10;
   }
   if (!used.size) return s;
   if (pre && /^\S+s\b/.test(d.name) && !/[sx]$/.test(pre)) pre += 's'; // bottes solides, braies souples
-  s.rarity = rarity; s.mods = mods; const w = rollPowers(g, d, R.powers, rng); if (w.length) s.powers = w; s.name = [d.name, pre, suf].filter(Boolean).join(' '); return s;
+  s.rarity = rarity; s.mods = mods; const w = rollPowers(g, d, R.powers, rng, keep.power); if (w.length) s.powers = w; s.name = [d.name, pre, suf].filter(Boolean).join(' '); return s;
 }
 /** Capacités tirées au sort selon l'emplacement et la lignée ; à partir de deux, la première est active si l'emplacement le permet. */
-export function rollPowers(g: Sim, d: ItemDef, n: number, rng: Rng): string[] {
-  const slot = d.tool ? 'outil' : slotOf(d)!, line = lineOf(d), pool = Object.values(g.content.powers).filter(q => q.slots.includes(slot) && (!q.line || !line || q.line.includes(line))), out: string[] = [];
-  while (out.length < n) { const l = pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind === 'actif' === (out.length === 0))), m = l.length ? l : pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind !== 'actif')); if (!m.length) break; out.push(rng.pick(m).id); } return out;
+export function rollPowers(g: Sim, d: ItemDef, n: number, rng: Rng, keep?: string): string[] {
+  const slot = d.tool ? 'outil' : slotOf(d)!, line = lineOf(d), pool = Object.values(g.content.powers).filter(q => q.slots.includes(slot) && (!q.line || !line || q.line.includes(line))), out: string[] = keep && n > 0 ? [keep] : [], actif = () => out.some(id => g.content.powers[id].kind === 'actif');
+  while (out.length < n) { const l = pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind === 'actif' === !actif())), m = l.length ? l : pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind !== 'actif')); if (!m.length) break; out.push(rng.pick(m).id); } return out;
 }
 /** Objet unique. Trouvé plus haut que son palier d'origine, il est refondu sur la base du niveau et ses bonus grandissent : il ne se démode pas. */
 export function makeUnique(g: Sim, uid: string, level = 0): ItemStack {
@@ -143,7 +146,7 @@ export function splitItem(g: Sim, i: number): Result {
   const n = Math.floor(s.qty / 2); s.qty -= n; inv[f] = { ...s, qty: n }; g.invChanged(); return { ok: true };
 }
 export function dropItem(g: Sim, i: number, qty?: number): Result {
-  const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); if (g.content.items[s.id]?.cat === 'quete') return g.fail('Cet objet est trop précieux pour être abandonné.');
+  const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); if (g.content.items[s.id]?.cat === 'quete') return g.fail('Cet objet est trop précieux pour être abandonné.'); if (s.lock) return g.fail(`${itemName(g, s)} : objet protégé. Retire d'abord la protection.`);
   const n = Math.max(1, Math.min(s.qty, Math.floor(qty ?? s.qty))); dropAt(g, p.x, p.y, { ...s, qty: n }, true); s.qty -= n; if (s.qty <= 0) p.inv[i] = null; g.invChanged(); return { ok: true };
 }
 const CATS = ['arme', 'bouclier', 'armure', 'bijou', 'munition', 'outil', 'potion', 'nourriture', 'livre', 'quete', 'graine', 'composant', 'ressource'];

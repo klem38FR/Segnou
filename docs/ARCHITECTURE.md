@@ -18,6 +18,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `worldgen.ts`, `cavegen.ts`, `dungeongen.ts` | monde 288 x 288, étages de grottes, étages de donjons (pièces par divisions successives) |
 | `stats.ts` | statistiques dérivées, XP, pratiques, apprentissage |
 | `score.ts` | puissance d'une pièce d'équipement (poids par caractéristique), objets qu'elle remplacerait, verdict |
+| `recycle.ts` | protection (`ItemStack.lock`), pièces trop faibles, démantèlement, fusion ; `ItemStack.bought` marque les pièces achetées |
 | `bar.ts` | barre d'accès rapide : `PlayerState.bar` (18 cases, dont la 14 retirée quand R a changé de rôle, d'objets, de compétences ou de capacités d'objet, la 0 pour le clic droit à deux mains), outil en main `held` (R : `nextHand`), reprise des anciennes barres |
 | `inventory.ts`, `craft.ts`, `build.ts` | sac, butin, coffres ; files d'artisanat ; construction, cultures, prestige |
 | `combat.ts`, `ai.ts`, `raid.ts` | attaque, récolte, sorts, projectiles ; comportements, apparitions, tours ; raids |

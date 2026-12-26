@@ -4,14 +4,15 @@ import { loadGame, newGame, Sim } from '../src/sim/index';
 import { generateWorld } from '../src/sim/worldgen';
 import { generateCave } from '../src/sim/cavegen';
 import { generateDungeon } from '../src/sim/dungeongen';
-import { addAffixes, climb, genGear, makeUnique, slotOf } from '../src/sim/inventory';
+import { addAffixes, affixFor, climb, genGear, makeUnique, slotOf, stackValue } from '../src/sim/inventory';
 import { MODS } from '../src/sim/stats';
 import { WEIGHT } from '../src/sim/score';
 import { setItemLevel } from '../src/sim/itemlevel';
 import { groupLevel, groupMight, instanceGap } from '../src/core/scaling';
 import { GEAR_LEVEL, tierFor } from '../src/core/types';
 import { activityXp, foeXp, profXpFor, scaledFoeXp, xpFor } from '../src/core/xp';
-import { RARITIES } from '../src/core/rarity';
+import { RARITIES, RARITY, rank } from '../src/core/rarity';
+import { growth, reqLevel } from '../src/sim/itemlevel';
 import { MapIndex } from '../src/sim/grid';
 import { startRaid } from '../src/sim/raid';
 import { give, makeStack } from '../src/sim/inventory';
@@ -490,5 +491,48 @@ test('équipement 60 : un palier tous les dix niveaux, bonus qui relèvent le ni
   const m = g.gradePreview('epee_ancien', 4), o = g.gradePreview('epee_ancien', 0); ok(!o.lvl && m.lvl! > 30, `main de maître : ${m.lvl}`); const u = makeUnique(g, 'tranche_dime', 55); ok(C.items[u.id].tier === 8 && u.name === 'Tranche-Dîme' && u.mods!.dmgFlat! > 4, `unique refondu : ${u.id}`);
   for (const f of ['tete', 'torse', 'jambes', 'pieds', 'anneau', 'amulette', 'bouclier', 'arme'] as const) for (const t of [7, 8, 9]) ok(Object.values(C.items).filter(d => slotOf(d) === f && d.tier === t).length >= 3, `${f} palier ${t}`);
   const d = JSON.parse(g.save()); delete d.state.flags.niveaux60; d.player.inv[1] = { id: 'dague_ancien', qty: 1, dur: 50 }; const h = loadGame(C, JSON.stringify(d)) as Sim; ok(h.state.player.inv[1]!.lvl === 27, 'ancien objet : niveau 27 gardé'); return `niveau requis le plus haut trouvé au niveau ${per.join(', ')}`;
+});
+/** Artisan de fusion devant soi, niveau et bourse choisis, sac vide. */
+const artisan = (who: 'anselme' | 'ferreol', lvl = 25, seed = 71) => { const g = make('guerrier', seed), p = g.state.player; p.level = lvl; p.gold = 1e6; g.recalc(); const n = npcIndex(g, d => d.id === who); goNpc(g, n); calm(g); p.inv.fill(null); return { g, p, n }; };
+const piece = (g: Sim, id: string, o: Partial<ItemStack> = {}): ItemStack => ({ ...makeStack(g, id, 1, 1), ...o });
+test('protection : ni vente, ni abandon, ni démantèlement, ni fusion ; gardée au rechargement', () => {
+  const { g, p, n } = artisan('ferreol'); for (let k = 0; k < 3; k++) p.inv[k] = piece(g, 'epee_fer'); p.inv[5] = makeStack(g, 'bois', 5); good(g.lockItem(0), 'protéger'); ok(p.inv[0]!.lock && !g.lockItem(5).ok, 'seul l\'équipement se protège');
+  const avant = JSON.stringify(p.inv), or = p.gold; ok(!g.sell(n, 0, 1).ok && !g.sellMany(n, [1, 0]).ok && !g.dropItem(0).ok && !g.salvage([0]).ok && !g.fuse(n, [0, 1, 2]).ok, 'refus'); ok(JSON.stringify(p.inv) === avant && p.gold === or, 'état intact');
+  g.sortInv(); ok(p.inv.filter(s => s?.lock).length === 1, 'gardée après le tri'); const h = loadGame(C, g.save()) as Sim, i = h.state.player.inv.findIndex(s => s?.lock); ok(i >= 0, 'gardée après rechargement'); good(h.lockItem(i), 'lever'); ok(!h.state.player.inv[i]!.lock, 'levée');
+  p.equip.arme = piece(g, 'epee_acier'); good(g.lockItem('arme'), 'pièce portée'); good(g.unequip('arme'), 'retirer'); ok(p.inv.filter(s => s?.lock).length === 2, 'suit la pièce dans le sac');
+});
+test('vente groupée : seulement les pièces plus faibles, exceptions expliquées, total exact, tout ou rien', () => {
+  const { g, p, n } = artisan('ferreol'); p.equip.arme = piece(g, 'epee_acier'); delete p.equip.bouclier; delete p.equip.tete; p.tools = {}; p.arms = ['epee', 'arc']; p.bar.fill(null); p.bar[3] = { k: 'objet', id: 'masse_cuivre' }; g.state.quests = { s25: { id: 's25', status: 'active', counts: [] } }; const ask = C.quests.s25.objectives.flatMap(o => o.type === 'livrer' ? [o.id] : [])[0]; ok(C.items[ask].tool, 's25 demande un outil'); p.tools[C.items[ask].tool!.kind] = piece(g, C.items[ask].tool!.kind === 'hache' ? 'hache_fer' : 'pioche_fer');
+  const L = [piece(g, 'epee_cuivre'), piece(g, 'epee_runique'), piece(g, 'arc_court'), piece(g, 'arc_long'), piece(g, 'masse_cuivre'), piece(g, 'casque_fer'), makeUnique(g, 'tranche_dime'), makeStack(g, 'bois', 9), piece(g, ask), piece(g, 'dague_cuivre', { lock: true })]; L[6] = { ...piece(g, 'epee_ebrechee'), rarity: 'unique', name: 'Relique' }; L.forEach((s, i) => { p.inv[i] = s; });
+  const w = new Map(g.weakItems().map(x => [x.i, x.why])); ok(w.get(0) === null && w.get(2) === null, 'cochées d\'office'); ok(!w.has(1) && !w.has(5) && !w.has(7) && !w.has(9), 'plus forte, sans rivale, matière ou protégée : absentes'); for (const i of [3, 4, 6, 8]) ok(w.get(i), `exception ${C.items[L[i].id].name}`);
+  const pr = g.sellPrice(n, L[0]) + g.sellPrice(n, L[2]), or = p.gold; ok(!g.sellMany(n, [0, 0]).ok && !g.sellMany(n, []).ok && !g.sellMany(n, [0, 5]).ok && p.gold === or && p.inv[0], 'lot refusé : rien ne part'); good(g.sellMany(n, [0, 2]), 'vente'); ok(p.gold === or + pr && !p.inv[0] && !p.inv[2] && p.inv[1], 'total exact');
+});
+test('démantèlement : à l\'atelier, une partie seulement des matériaux, jamais une pièce achetée', () => {
+  const { g, p, n } = artisan('ferreol', 60); for (const k in p.profs) p.profs[k as 'forge'].level = 30; let top = 0, count = 0;
+  const price = (m: { id: string; min: number; max: number }[]) => m.reduce((v, c) => v + (c.min + c.max) / 2 * C.items[c.id].value, 0);
+  for (const d of Object.values(C.items)) { if (d.cat === 'quete' || !slotOf(d) && !d.tool) continue; for (const R of RARITIES) { p.inv[0] = piece(g, d.id, { rarity: R.id }); const f = g.salvageInfo(p.inv[0]!), y = g.salvageYield([0]); ok(f.rate > 0 && f.rate <= 0.5, `${d.id} : ${f.rate}`); ok(y.length, `${d.id} : rien`); const r = C.recipes.find(r => r.out.id === d.id); if (r) for (const c of r.in) { const x = y.find(o => o.id === c.id)!; ok(x.min <= c.qty / 2, `${d.id} rend trop de ${c.id}`); ok(c.qty < 2 || x.max < c.qty, `${d.id} rend tout son ${c.id}`); } if (R.id === 'commun') top = Math.max(top, price(y) / d.value); count++; } }
+  p.inv.fill(null); p.inv[0] = piece(g, 'epee_fer'); ok(!g.salvage([0]).ok && p.inv[0], 'sans forge : refus'); p.inv[1] = piece(g, 'braies_toile');
+  const shop = g.shopStock(n), i = shop.findIndex(s => C.items[s.id].tool); good(g.buy(n, i, 1), 'achat'); const b = p.inv.findIndex(s => s?.bought); ok(b >= 0 && /marchand/.test(g.salvageInfo(p.inv[b]!).why ?? ''), 'pièce achetée'); p.inv[b] = null;
+  const st = C.builds.forge ?? Object.values(C.builds).find(x => x.station === 'forge')!, q = make('guerrier', 72), P = q.state.player; calm(q); q.state.world.structs.push({ sid: 9999, def: st.id, x: Math.floor(P.x) + 1, y: Math.floor(P.y), hp: st.hp } as never); P.inv.fill(null); for (let k = 0; k < 6; k++) P.inv[k] = piece(q, 'epee_fer'); const est = q.salvageYield([0, 1, 2, 3, 4, 5]), xp = P.profs.forge.xp + P.profs.forge.level * 1e6; good(q.salvage([0, 1, 2, 3, 4, 5]), 'démanteler');
+  for (const e of est) { const c = q.count(e.id); ok(c >= e.min && c <= e.max, `${e.id} : ${c} hors de ${e.min} à ${e.max}`); } ok(!P.inv.some(s => s?.id === 'epee_fer') && P.profs.forge.xp + P.profs.forge.level * 1e6 > xp, 'pièces parties, forge pratiquée'); return `${count} cas, matière d'une pièce commune : au plus ${Math.round(top * 100)} % de sa valeur`;
+});
+test('fusion : jamais mieux que le meilleur butin, niveau respecté, fourchette tenue, aucun gain d\'or', () => {
+  const r = new Rng(9), pool = new Map<string, ItemStack[]>(); let n0 = 0, up = 0, epic = 0, tried = 0;
+  for (const who of ['ferreol', 'anselme'] as const) { const { g, p, n } = artisan(who, 60, 73); p.derived.pricePct = 35;
+    for (const L of [1, 4, 9, 14, 21, 33, 47, 60]) { p.level = L; pool.clear(); for (let k = 0; k < 900; k++) { const s = genGear(g, Math.max(1, L - r.int(0, 12)), r, (['commun', 'magique', 'rare', 'epique'] as const)[r.int(0, 3)])!; if (g.fuseRefusal(n, s)) continue; const k0 = g.fuseKind(s); pool.set(k0, [...(pool.get(k0) ?? []), s]); }
+      for (const l of pool.values()) for (let k = 0; k + 2 < l.length && k < 9; k += 3) {
+        const three = [l[k], l[k + 1], l[k + 2]], f0 = (() => { p.inv.fill(null); three.forEach((s, i) => { p.inv[i + 2] = s; }); return g.fusePlan(n, [2, 3, 4])!; })(); ok(f0, 'aperçu'); const m = f0.mods[r.int(0, Math.max(0, f0.mods.length - 1))], keep = f0.powers.length && r.next() < 0.4 ? { power: f0.powers[0] } : m ? { mod: m.mod } : {}, f = g.fusePlan(n, [2, 3, 4], keep)!; p.gold = f.cost; const sum = three.reduce((v, s) => v + stackValue(g, s), 0), out = g.fuse(n, [2, 3, 4], keep); good(out, 'fusion'); const s = out.item!, d = C.items[s.id], u = climb(d.tier, L), R = RARITY[s.rarity!];
+        ok(p.gold === 0 && p.inv.filter(Boolean).length === 1 && p.inv[2] === s, 'trois pièces et le prix contre une'); ok(d.equip!.reqLevel! <= L && reqLevel(g, s) <= L && d.tier <= tierFor(L), `niveau ${L} : ${s.name} demande ${reqLevel(g, s)}`); ok(rank(s.rarity) >= 1 && rank(s.rarity) <= 3 && rank(s.rarity) <= Math.max(1, Math.max(...three.map(x => rank(x.rarity))) + 1), 'rareté'); ok(s.quality! <= 1.25 + 0.12 * u + 0.005, `qualité ${s.quality}`);
+        for (const k in s.mods) { const a = affixFor(g, d, k as 'str')!; ok(a, `${s.id} : ${k}`); ok(s.mods[k as 'str']! <= Math.max(1, a.max * R.power * growth(k, a.tier, d.tier) * (1 + 0.3 * u)) + 0.51, `${s.name} : ${k} ${s.mods[k as 'str']}`); } ok(Object.keys(s.mods ?? {}).length <= R.affixes[1] && (s.powers?.length ?? 0) <= R.powers && !s.grade, 'nombre de bonus');
+        if (keep.mod) { const o = f.mods.find(x => x.mod === keep.mod)!, v = s.mods![keep.mod]!; ok(v >= o.min && v <= o.max, `${keep.mod} gardé : ${v}, annoncé ${o.min} à ${o.max}`); } if (keep.power) ok(s.powers!.includes(keep.power), 'capacité gardée'); const q = f.rarities.find(x => x.rarity === s.rarity)!, sc = g.itemScore(s); ok(q && sc >= q.min && sc <= q.max, `puissance ${sc} hors de ${q?.min} à ${q?.max}`);
+        const worth = f.rarities.reduce((v, x) => v + x.chance * C.items[f.id].value * RARITY[x.rarity].value * f.quality, 0); ok(worth * 0.6075 < sum * 0.6075 + f.cost + 0.01, 'vendre après fusion ne rapporte rien'); n0++; if (sc > f.best) up++; if (rank(s.rarity) === 3) epic++; tried++;
+      } } }
+  ok(n0 > 300, `${n0} fusions`); return `${n0} fusions, ${Math.round(100 * up / tried)} % dépassent la meilleure pièce donnée, ${epic} épiques`;
+});
+test('fusion : refus motivés, état intact, bonus imposé vérifié, marque d\'achat transmise', () => {
+  const { g, p, n } = artisan('ferreol', 25); const put = (...l: ItemStack[]) => { p.inv.fill(null); l.forEach((s, i) => { p.inv[i] = s; }); }, no = (what: string, l = [0, 1, 2], keep = {}) => { const a = JSON.stringify([p.inv, p.gold]); const x = g.fuse(n, l, keep); ok(!x.ok && x.msg, what); ok(JSON.stringify([p.inv, p.gold]) === a, `${what} : état modifié`); }; const E = () => piece(g, 'epee_fer');
+  put(E(), E()); no('deux pièces', [0, 1]); no('case vide'); put(E(), E(), E()); no('doublon', [0, 0, 1]); no('bonus absent', [0, 1, 2], { mod: 'critPct' }); p.gold = 0; no('sans argent'); p.gold = 1e6; put(E(), E(), piece(g, 'masse_fer')); no('genres mêlés'); put(E(), E(), piece(g, 'epee_royal')); no('niveau trop haut'); put(E(), E(), makeUnique(g, 'tranche_dime')); no('unique'); put(piece(g, 'hache_fer'), piece(g, 'hache_fer'), piece(g, 'hache_fer')); no('outils'); put(piece(g, 'veste_cuir'), piece(g, 'veste_cuir'), piece(g, 'veste_cuir')); no('pas son métier');
+  put(E(), E(), { ...E(), bought: true }); good(g.fuse(n, [0, 1, 2]), 'fusion'); ok(p.inv[0]!.bought && p.inv[0]!.rarity === 'magique' && C.items[p.inv[0]!.id].tier === 3, 'marque, rareté, palier'); const h = loadGame(C, g.save()) as Sim; ok(h.state.player.inv[0]!.bought, 'marque gardée'); p.x += 40; put(E(), E(), E()); no('trop loin');
+  const a = artisan('anselme', 1); for (const id of ['braies_toile', 'sabots', 'gilet_peau', 'cuir_jambes_0', 'capuche_toile']) { a.p.inv.fill(null); for (let k = 0; k < 3; k++) a.p.inv[k] = piece(a.g, id); good(a.g.fuse(a.n, [0, 1, 2]), id); }
 });
 console.log(fails ? `\n${fails} test(s) en échec` : `\nTout est vert : ${checks} vérifications`); process.exit(fails ? 1 : 0);

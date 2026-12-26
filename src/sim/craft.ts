@@ -24,7 +24,7 @@ export function nearbyStations(g: Sim): StationId[] {
 function bestStation(g: Sim, st: StationId): StructState | null {
   let b: StructState | null = null, bv = -1e9; for (const s of stationsOf(g)) if (serves(g, s, st)) { const v = (g.content.builds[s.def].stationTier ?? 1) * 10 - (s.queue?.length ?? 0) * 3 - g.distStruct(s) * 0.1; if (v > bv) { bv = v; b = s; } } return b;
 }
-const STN: Record<StationId, string> = { main: 'À la main', feu: 'Feu', etabli: 'Établi', fourneau: 'Fourneau', forge: 'Forge', tannerie: 'Tannerie', metier: 'Métier à tisser', cuisine: 'Cuisine', alambic: 'Alambic', moulin: 'Moulin' };
+export const STN: Record<StationId, string> = { main: 'À la main', feu: 'Feu', etabli: 'Établi', fourneau: 'Fourneau', forge: 'Forge', tannerie: 'Tannerie', metier: 'Métier à tisser', cuisine: 'Cuisine', alambic: 'Alambic', moulin: 'Moulin' };
 const PROF_CAP = 30;
 /** Pratique requise pour une facture donnée ; null si l'objet ne s'équipe pas ou sort en série. */
 export function gradeLevel(g: Sim, id: string, grade: number): number | null { const r = g.recipe(id), d = r && g.content.items[r.out.id]; if (!r || !d || !slotOf(d) || r.out.qty !== 1 || !r.prof) return null; return Math.min(PROF_CAP, (r.profLevel ?? 0) + GRADES[grade].offset); }

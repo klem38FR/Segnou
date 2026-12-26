@@ -84,7 +84,13 @@ export interface UniqueDef { id: string; base: string; name: string; lore: strin
 /** Capacité portée par un objet. Rang = palier de l'objet (1 à 9). */
 export interface PowerDef { id: string; name: string; kind: 'passif' | 'declenche' | 'actif'; slots: (EquipSlot | 'outil')[]; line?: ('str' | 'dex' | 'int')[] /* lignées admises, absent = toutes */; mods?: StatMods; perRank?: StatMods; proc?: { on: 'frappe' | 'blesse'; chance: number }; effect?: ActiveEffect; cooldown?: number; mana?: number; stamina?: number; tool?: { doublePct?: number; doublePerRank?: number; free?: boolean; wearPct?: number } }
 /** Instance réelle dans un inventaire. */
-export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; powers?: string[] /* capacités : ids de PowerDef */; grade?: number /* facture 0..4, voir core/grades.ts */; lvl?: number /* niveau requis quand ses bonus le relèvent, voir sim/itemlevel.ts */ }
+export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; powers?: string[] /* capacités : ids de PowerDef */; grade?: number /* facture 0..4, voir core/grades.ts */; lvl?: number /* niveau requis quand ses bonus le relèvent, voir sim/itemlevel.ts */; lock?: true /* protégé par le joueur */; bought?: true /* acheté à un marchand : ne se démantèle pas */ }
+/** Pièce du sac moins puissante que celle portée ; `why` : raison de ne pas la proposer d'office. */
+export interface WeakItem { i: number; why: string | null }
+export interface SalvageInfo { station: StationId; rate: number /* part des matériaux rendue */; prof?: ProfId; why: string | null /* ce qui empêche de démanteler */ }
+/** Ce qu'on garde d'une fusion : un bonus ou une capacité. */
+export interface FuseKeep { mod?: ModKey; power?: string }
+export interface FusePlan { id: string /* objet obtenu */; quality: number; rarities: { rarity: Rarity; chance: number; min: number; max: number /* puissance */ }[]; cost: number; best: number /* puissance de la meilleure pièce donnée */; mods: { mod: ModKey; min: number; max: number }[]; powers: string[]; keep: FuseKeep }
 
 // ---------- Artisanat ----------
 export type StationId = 'main' | 'feu' | 'etabli' | 'fourneau' | 'forge' | 'tannerie' | 'metier' | 'cuisine' | 'alambic' | 'moulin';
@@ -192,7 +198,7 @@ export interface NpcDef {
   id: string; name: string; title: string; look: SpriteLook; greeting: string[]; topics?: { label: string; text: string }[];
   shop?: { buys: ItemCat[]; stock: { id: string; qty: number; }[]; gearTier?: number /* + équipement magique aléatoire */ };
   trains?: { prof: ProfId; max: number; pricePerLevel: number }[]; quests?: string[]; board?: boolean /* contrats générés */; inn?: { price: number };
-  recruits?: boolean; travel?: boolean; respec?: { price: number };
+  recruits?: boolean; travel?: boolean; respec?: { price: number }; fuses?: 'forge' | 'couture' /* fond trois pièces en une, voir sim/recycle.ts */;
 }
 export type Objective =
   | { type: 'collect'; id: string; qty: number } // posséder ; consommé à la remise
@@ -307,7 +313,9 @@ export interface IGame {
   pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; learnArm(f: WeaponFam): Result; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
   questTargets(): QuestTarget[]; unitAt(x: number, y: number): UnitInfo | null; chooseSpec(s: SpecId): Result; raiseMastery(s: SpecId): Result; toggleAura(id: string): Result; className(): string; weaponFam(): WeaponFam | null /* famille de l'arme en main */;
   // PNJ (npc = index dans state.map.npcs)
-  shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result;
+  shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result; sellMany(npc: number, list: number[]): Result /* piles entières */;
+  lockItem(i: number | WornSlot): Result; weakItems(): WeakItem[]; salvageInfo(s: ItemStack): SalvageInfo; salvageYield(list: number[]): { id: string; min: number; max: number }[]; salvage(list: number[]): Result;
+  fuseRefusal(npc: number, s: ItemStack): string | null; fuseKind(s: ItemStack): string; fusePlan(npc: number, list: number[], keep?: FuseKeep): FusePlan | null; fuse(npc: number, list: number[], keep?: FuseKeep): Result & { item?: ItemStack };
   train(npc: number, prof: ProfId): Result; trainPrice(npc: number, prof: ProfId): number | null; sleepInn(npc: number): Result; respec(npc: number): Result; recruit(npc: number): Result; recruitPrice(): number; travelOptions(npc: number): { id: string; name: string; price: number; closed?: string /* pourquoi la porte est fermée */ }[]; gateOpen(place: string): boolean; travel(npc: number, place: string): Result;
   // quêtes
   questDef(id: string): QuestDef; questsAt(npc: number): { offer: QuestDef[]; active: QuestDef[]; ready: QuestDef[] }; acceptQuest(npc: number, id: string): Result; turnIn(npc: number, id: string, choice?: string): Result; questXp(d: QuestDef): number; npcLine(def: string): string | null /* réplique de quête du dernier échange */; abandonQuest(id: string): void;

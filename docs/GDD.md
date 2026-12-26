@@ -654,6 +654,25 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 - Capacités (`src/data/powers.ts`, 40) : passive, déclenchée (coup porté ou reçu) ou active (à placer dans n'importe quelle case de la barre, clic droit à deux mains compris ; celles qui n'ont pas de case restent à droite de la barre, et la touche Y lance la première prête). Rang = palier de l'objet. La même capacité sur deux pièces ne se cumule pas, le meilleur rang compte.
 - Artisanat : une bonne qualité peut donner magique ou rare ; la main de maître peut donner épique.
 
+### Pièces trop faibles
+
+Règles dans `src/sim/recycle.ts`, écrans dans `src/ui/recycler.ts`.
+
+- **Protéger** : dans le Sac, une pièce protégée ne se vend, ne se jette, ne se démantèle et ne se fusionne pas.
+- **Vendre en lot** : au Commerce, « Vendre les objets plus faibles » liste les pièces du sac moins puissantes que celles portées à la même place. Ne sont pas cochées d'office : uniques, pièces demandées par une quête, objets de la barre, meilleure arme de chaque autre famille apprise. Mêmes prix qu'à l'unité.
+- **Démanteler** : onglet de l'Artisanat, à l'atelier où la pièce se fabrique. Rend 20 % des matériaux, plus 20 points au niveau 30 du métier, plus 3 à 10 points selon la rareté ; plafond 50 %, un matériau au moins. Une pièce achetée à un marchand ne se démantèle pas, pour fermer la boucle achat, matière, revente.
+- **Fusionner** : Maître Anselme (Tisseranges : tissu, cuir, sacs) et Maître Ferréol (Fontforge : armes, boucliers, bijoux, plaque) fondent trois pièces du même genre en une. Ni unique, ni outil, ni pièce au-dessus du niveau du joueur.
+
+| Pièce obtenue | Règle |
+|---|---|
+| Palier | un au-dessus de la moyenne des trois, sans dépasser le niveau du joueur |
+| Rareté | un cran au-dessus de la plus faible, rare au plus ; avec trois rares, 1 chance sur 3 d'épique, puis 5 sur 9, 7 sur 9 et 9 sur 9 selon le nombre d'épiques données ; jamais unique |
+| Qualité | moyenne des trois + 0,05, au plus celle du meilleur butin |
+| Bonus | un bonus ou une capacité au choix, à la même force relative ; le reste est tiré trois fois, le meilleur tirage est gardé |
+| Prix | 10 % de la valeur obtenue, plus 65 % de la valeur gagnée : revendre ne rapporte rien |
+
+L'aperçu donne la puissance pour chaque rareté possible ; la pièce obtenue tombe toujours dans la fourchette annoncée.
+
 ### Butin
 
 60 affixes et 24 uniques. Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »). Le palier tiré suit le niveau de la source.

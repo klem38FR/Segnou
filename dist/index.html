@@ -103,6 +103,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 @media(max-width:640px){.duel{font-size:13px}.duel .tetes,.duel li,.duel .contre{column-gap:5px;grid-template-columns:minmax(0,1.1fr) calc(var(--e)*42px) repeat(var(--n),minmax(0,1fr))}.duel h3{font-size:15px}.ecarts b{font-size:13px}}
 /* Verdict de puissance : plus fort, plus faible, équivalent */
 .verdict{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}.verdict .bord{stroke:#14110e;stroke-width:4.6}.slot>.verdict{position:absolute;left:1px;top:1px;pointer-events:none}.verdict.v-haut{color:#8fe05a}.verdict.v-bas{color:#ff6b57}.verdict.v-egal{color:#ffd23f}.verdict.pas-encore{opacity:.5}.puissance{color:var(--ocre)}
+/* Pièces faibles : protection, vente groupée, démantèlement, fusion */
+.garde{width:13px;height:13px;fill:var(--ocre);stroke:#14110e;stroke-width:1}.garde path{fill:none;stroke:var(--ocre);stroke-width:1.6}.slot>.garde{position:absolute;right:1px;top:1px;pointer-events:none}
+.lot{gap:4px}.lot button{align-items:center;min-height:48px;padding:5px 10px}.lot .ic{flex:none}.lot button>span{flex:1;min-width:0;display:grid}.lot b{font-weight:700}.lot em{font-style:normal;font-size:14px;line-height:1.25;color:var(--gris)}.lot em.note{color:var(--ocre)}.lot small{flex:none}.coche{flex:none;width:18px;height:18px;border:2px solid var(--cadre);border-radius:3px;background:#0003}.sel>.coche{border-color:var(--pre);background:var(--pre) linear-gradient(#fff,#fff) center/8px 8px no-repeat}
+.lot .r-magique,.issues .r-magique{color:var(--magique)}.lot .r-rare,.issues .r-rare{color:var(--rare)}.lot .r-epique,.issues .r-epique{color:var(--epique)}.lot .r-unique{color:var(--unique)}.issues li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.issues .puissance{margin-left:auto}.demonte{margin-left:auto}
+.lot button:disabled{opacity:.62}.lot .non span,.lot .non .ic{opacity:1}
 
 </style>
 </head>
@@ -2561,11 +2566,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       greeting: ["Ne tirez pas sur ce fil. Jamais. Sur aucun fil.", "Votre ourlet me fait de la peine."],
       topics: [
         t("Parlez-moi du métier.", "Quarante-deux fils au pouce, jeune personne. Pas quarante et un. À quarante et un, c'est un filet à poissons, et à quarante on le vend à Barnabé."),
-        t("Le lin pousse-t-il bien ici ?", "Printemps, été, terre fraîche, dos solide. Le lin ne demande rien d'extraordinaire. C'est pour cela que personne ne lui dit merci.")
+        t("Le lin pousse-t-il bien ici ?", "Printemps, été, terre fraîche, dos solide. Le lin ne demande rien d'extraordinaire. C'est pour cela que personne ne lui dit merci."),
+        t("Que faire de mes vieilles pièces ?", "Apportez-m'en trois du même genre. Je les découds, je garde le meilleur point de chacune, et il en sort une seule, à votre mesure. Les deux autres ? Elles sont dedans.")
       ],
       shop: { buys: ["ressource", "composant", "armure"], gearTier: 1, stock: costs("toile:8 capuche_toile:2 tunique_toile:2 braies_toile:2 bottes_cuir:1 jambieres_cuir:1 bonnet_fourrure:1 chaperon_lettre:1 sac_besace_1:1 sac_sacoche_1:1 sac_grand_1:1 graine_lin:12 corde:6 livre_etoffe:1") },
       trains: [{ prof: "couture", max: 14, pricePerLevel: 28 }],
-      quests: ["s04"]
+      quests: ["s04"],
+      fuses: "couture"
     },
     {
       id: "jacquemin",
@@ -2675,11 +2682,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       greeting: ["PARLE PLUS FORT ! ... Trente ans d'enclume. Que veux-tu ?", "Le fer ment jamais. Les clients, si."],
       topics: [
         t("Comment fait-on l'acier ?", "Deux fers, trois houilles, et tu surveilles la couleur. Cerise, trop froid. Paille, trop tard. Entre les deux, tu as le temps d'un juron court. C'est là."),
-        t("Quelle est votre plus belle pièce ?", "Une épée. Pour Sire Guigard. Je l'ai livrée la veille du soir où il a fermé sa porte. Jamais payé. Et le pire, c'est qu'elle doit encore couper.")
+        t("Quelle est votre plus belle pièce ?", "Une épée. Pour Sire Guigard. Je l'ai livrée la veille du soir où il a fermé sa porte. Jamais payé. Et le pire, c'est qu'elle doit encore couper."),
+        t("Et le vieux fer, tu le reprends ?", "Trois lames fatiguées, un bon feu, et il en sort une. Le fer se souvient. Dis-moi ce que tu veux qu'il garde. PLUS FORT !")
       ],
       shop: { buys: ["ressource", "composant", "outil", "arme"], gearTier: 3, stock: costs("hache_fer:1 pioche_fer:1 marteau_fer:1 couteau_fer:1 faucille_fer:1 houe_fer:1 lingot_fer:10 charbon:30 clous:80 livre_acier:1") },
       trains: [{ prof: "forge", max: 20, pricePerLevel: 42 }],
-      quests: ["s13"]
+      quests: ["s13"],
+      fuses: "forge"
     },
     {
       id: "brunehilde",
@@ -3388,9 +3397,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var caveMapId = (cave, floor) => `cave:${cave}:${floor}`;
   function generateCave(c, seed, def, floor) {
     const rng = new Rng(strSeed(caveMapId(def.id, floor), seed));
-    const S3 = Math.max(36, Math.min(90, Math.round(def.size))), W = S3, H = S3, N5 = W * H;
+    const S3 = Math.max(36, Math.min(90, Math.round(def.size))), W = S3, H = S3, N6 = W * H;
     const crypt = def.theme === "crypte", FL = crypt ? T.CRYPTFLOOR : T.CAVEFLOOR, WL = crypt ? T.CRYPTWALL : T.CAVEWALL;
-    const tiles = new Uint8Array(N5).fill(WL), id = (x, y) => y * W + x;
+    const tiles = new Uint8Array(N6).fill(WL), id = (x, y) => y * W + x;
     const rooms = [];
     if (crypt || def.theme === "mine") {
       for (let k = 0; k < 160 && rooms.length < S3 / 4.5; k++) {
@@ -3436,10 +3445,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       }
       for (let k = 0; k < rooms.length / 4; k++) dig(mid(rng.pick(rooms)), mid(rng.pick(rooms)));
     } else {
-      let g2 = new Uint8Array(N5);
-      for (let i = 0; i < N5; i++) g2[i] = rng.chance(0.56) ? 1 : 0;
+      let g2 = new Uint8Array(N6);
+      for (let i = 0; i < N6; i++) g2[i] = rng.chance(0.56) ? 1 : 0;
       for (let it = 0; it < 5; it++) {
-        const h = new Uint8Array(N5);
+        const h = new Uint8Array(N6);
         for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
           let n3 = 0;
           for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) n3 += g2[id(x + i, y + j)];
@@ -3447,8 +3456,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         }
         g2 = h;
       }
-      const comp = new Int32Array(N5), groups = [];
-      for (let i = 0; i < N5; i++) if (g2[i] && !comp[i]) {
+      const comp = new Int32Array(N6), groups = [];
+      for (let i = 0; i < N6; i++) if (g2[i] && !comp[i]) {
         const cur = [i], tag = groups.length + 1;
         comp[i] = tag;
         for (let k = 0; k < cur.length; k++) for (const d2 of [1, -1, W, -W]) {
@@ -3486,10 +3495,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           for (const o of [0, 1, W, W + 1]) if ((x < W - 3 || o % W === 0) && (y < H - 3 || o < W)) g2[id(x, y) + o] = 1;
         }
       }
-      for (let i = 0; i < N5; i++) if (g2[i]) tiles[i] = FL;
+      for (let i = 0; i < N6; i++) if (g2[i]) tiles[i] = FL;
     }
     const bfs = (s) => {
-      const d2 = new Int32Array(N5).fill(-1), q = [s];
+      const d2 = new Int32Array(N6).fill(-1), q = [s];
       d2[s] = 0;
       for (let k = 0; k < q.length; k++) for (const o of [1, -1, W, -W]) {
         const n3 = q[k] + o;
@@ -3506,7 +3515,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return n3 === 9;
     };
     let first = -1;
-    for (let i = W * 2; i < N5 && first < 0; i++) if (tiles[i] === FL && open(i)) first = i;
+    for (let i = W * 2; i < N6 && first < 0; i++) if (tiles[i] === FL && open(i)) first = i;
     if (first < 0) first = tiles.indexOf(FL);
     const far = (s) => {
       const { d: d2, q } = bfs(s);
@@ -3514,10 +3523,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return { i: q[q.length - 1], d: d2, q };
     };
     const a = far(first).i, { i: b2, d, q: cells } = far(a);
-    for (let i = 0; i < N5; i++) if (tiles[i] === FL && d[i] < 0) tiles[i] = WL;
+    for (let i = 0; i < N6; i++) if (tiles[i] === FL && d[i] < 0) tiles[i] = WL;
     const at2 = (i) => ({ x: i % W + 0.5, y: Math.floor(i / W) + 0.5 });
     const entry = at2(a), end2 = at2(b2), last = floor >= def.floors;
-    const map = { id: caveMapId(def.id, floor), kind: "grotte", name: def.floors > 1 ? `${def.name} - étage ${floor}` : def.name, w: W, h: H, tiles, explored: new Uint8Array(N5), dark: true, theme: def.theme, nodes: /* @__PURE__ */ new Map(), creatures: [], npcs: [], villagers: [], structs: [], drops: [], projectiles: [], portals: [], places: [], decor: [] };
+    const map = { id: caveMapId(def.id, floor), kind: "grotte", name: def.floors > 1 ? `${def.name} - étage ${floor}` : def.name, w: W, h: H, tiles, explored: new Uint8Array(N6), dark: true, theme: def.theme, nodes: /* @__PURE__ */ new Map(), creatures: [], npcs: [], villagers: [], structs: [], drops: [], projectiles: [], portals: [], places: [], decor: [] };
     map.portals.push({ ...entry, kind: "sortie", cave: def.id, floor: floor - 1, label: floor === 1 ? "Sortir au grand jour" : `Remonter à l'étage ${floor - 1}` });
     if (!last) map.portals.push({ ...end2, kind: "descente", cave: def.id, floor: floor + 1, label: `Descendre à l'étage ${floor + 1}` });
     const spawns = [], lvl = def.level + floor - 1, chests = [], busy = /* @__PURE__ */ new Set([a, b2]);
@@ -3600,8 +3609,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var PLAN = { bastion: ["dortoir", "armurerie", "cuisine", "salle", "cachot"], abbaye: ["chapelle", "cloitre", "bibliotheque", "dortoir", "cachot"], manoir: ["salon", "bibliotheque", "cuisine", "dortoir", "salon"], tour: ["bibliotheque", "salle", "bibliotheque", "salon"], citadelle: ["salle", "armurerie", "chapelle", "dortoir", "salle"] };
   var SOLID_DECOR = /* @__PURE__ */ new Set(["well", "cart", "crate", "pillar", "shelf", "table", "barrel", "rack", "statue", "bench"]);
   function generateDungeon(c, seed, def, floor) {
-    const rng = new Rng(strSeed(caveMapId(def.id, floor), seed)), S3 = Math.max(32, Math.min(70, def.size)), W = S3, H = S3, N5 = W * H, id = (x, y) => y * W + x, WL = T.CRYPTWALL;
-    const tiles = new Uint8Array(N5).fill(WL), rooms = [], doors = /* @__PURE__ */ new Set();
+    const rng = new Rng(strSeed(caveMapId(def.id, floor), seed)), S3 = Math.max(32, Math.min(70, def.size)), W = S3, H = S3, N6 = W * H, id = (x, y) => y * W + x, WL = T.CRYPTWALL;
+    const tiles = new Uint8Array(N6).fill(WL), rooms = [], doors = /* @__PURE__ */ new Set();
     const cut = (r, deep2) => {
       const canV = r.w >= 13, canH = r.h >= 13;
       if (!canV && !canH || deep2 > 2 && r.w < 17 && r.h < 17 && rng.chance(0.35)) {
@@ -3656,7 +3665,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       }
     }
     const bfs = (s) => {
-      const d2 = new Int32Array(N5).fill(-1), q = [s];
+      const d2 = new Int32Array(N6).fill(-1), q = [s];
       d2[s] = 0;
       for (let k = 0; k < q.length; k++) for (const o of [1, -1, W, -W]) {
         const n3 = q[k] + o;
@@ -3692,7 +3701,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     };
     const A4 = far(mid(rooms[0]))[0], order = far(mid(A4)), last = floor >= def.floors, B2 = last ? [...order.slice(0, Math.max(2, Math.ceil(rooms.length / 4)))].filter((r) => r !== A4).sort((a, b2) => b2.w * b2.h - a.w * a.h)[0] ?? order[0] : order[0];
     const entry = at2(mid(A4)), end2 = at2(mid(B2)), { d, q: cells } = bfs(mid(A4));
-    const map = { id: caveMapId(def.id, floor), kind: "grotte", name: `${def.name} - étage ${floor}`, w: W, h: H, tiles, explored: new Uint8Array(N5), dark: true, theme: def.theme, nodes: /* @__PURE__ */ new Map(), creatures: [], npcs: [], villagers: [], structs: [], drops: [], projectiles: [], portals: [], places: [], decor: [] };
+    const map = { id: caveMapId(def.id, floor), kind: "grotte", name: `${def.name} - étage ${floor}`, w: W, h: H, tiles, explored: new Uint8Array(N6), dark: true, theme: def.theme, nodes: /* @__PURE__ */ new Map(), creatures: [], npcs: [], villagers: [], structs: [], drops: [], projectiles: [], portals: [], places: [], decor: [] };
     map.portals.push({ ...entry, kind: "sortie", cave: def.id, floor: floor - 1, label: floor === 1 ? "Sortir du bâtiment" : `Redescendre à l'étage ${floor - 1}` });
     if (!last) map.portals.push({ ...end2, kind: "descente", cave: def.id, floor: floor + 1, label: `Monter à l'étage ${floor + 1}` });
     const spawns = [], lvl = def.level + Math.floor((floor - 1) * 0.7), chests = [], busy = /* @__PURE__ */ new Set();
@@ -3989,27 +3998,27 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     ty = -1;
     q = [];
     compute(ix, gx, gy) {
-      const N5 = this.size, d = this.d;
+      const N6 = this.size, d = this.d;
       this.ox = gx - _Flow.R;
       this.oy = gy - _Flow.R;
       this.tx = gx;
       this.ty = gy;
       this.age = 0;
       d.fill(1e9);
-      d[_Flow.R * N5 + _Flow.R] = 0;
+      d[_Flow.R * N6 + _Flow.R] = 0;
       const q = this.q;
       q.length = 0;
-      q[0] = [_Flow.R * N5 + _Flow.R];
+      q[0] = [_Flow.R * N6 + _Flow.R];
       for (let c = 0; c < q.length; c++) {
         const b2 = q[c];
         if (!b2) continue;
         for (let k = 0; k < b2.length; k++) {
           const i = b2[k];
           if (d[i] !== c) continue;
-          const x = i % N5, y = i / N5 | 0;
+          const x = i % N6, y = i / N6 | 0;
           for (let e = 0; e < 4; e++) {
             const nx = x + (e === 0 ? 1 : e === 1 ? -1 : 0), ny = y + (e === 2 ? 1 : e === 3 ? -1 : 0);
-            if (nx < 0 || ny < 0 || nx >= N5 || ny >= N5) continue;
+            if (nx < 0 || ny < 0 || nx >= N6 || ny >= N6) continue;
             const wx = nx + this.ox, wy = ny + this.oy;
             if (!ix.inside(wx, wy)) continue;
             const wi = wy * ix.map.w + wx;
@@ -4019,7 +4028,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
               if (!this.breaking) continue;
               w3 = 11;
             }
-            const ni = ny * N5 + nx, nc = c + w3;
+            const ni = ny * N6 + nx, nc = c + w3;
             if (nc < d[ni]) {
               d[ni] = nc;
               (q[nc] ??= []).push(ni);
@@ -4058,8 +4067,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var NATURAL = /* @__PURE__ */ new Set([T.SAND, T.GRASS, T.FOREST, T.MARSH, T.ROCK, T.SNOW]);
   var isNatural = (t2) => NATURAL.has(t2);
   function generateWorld(c, seed) {
-    const W = WORLD, H = WORLD, N5 = W * H, mid = W / 2;
-    const tiles = new Uint8Array(N5), biomes2 = new Uint8Array(N5);
+    const W = WORLD, H = WORLD, N6 = W * H, mid = W / 2;
+    const tiles = new Uint8Array(N6), biomes2 = new Uint8Array(N6);
     const elev = fbm(seed + 11, 46), moist = fbm(seed + 77, 40), temp = fbm(seed + 131, 60, 3), fine = fbm(seed + 200, 9, 2);
     const id = (x, y) => y * W + x;
     const B2 = (b2) => BIOMES.indexOf(b2);
@@ -4132,8 +4141,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       else continue;
       biomes2[i] = B2("rive");
     }
-    const zone3 = new Uint8Array(N5);
-    const map = { id: "monde", kind: "monde", name: "Le Dauphiné", w: W, h: H, tiles, explored: new Uint8Array(N5), dark: false, nodes: /* @__PURE__ */ new Map(), creatures: [], npcs: [], villagers: [], structs: [], drops: [], projectiles: [], portals: [], places: [], decor: [] };
+    const zone3 = new Uint8Array(N6);
+    const map = { id: "monde", kind: "monde", name: "Le Dauphiné", w: W, h: H, tiles, explored: new Uint8Array(N6), dark: false, nodes: /* @__PURE__ */ new Map(), creatures: [], npcs: [], villagers: [], structs: [], drops: [], projectiles: [], portals: [], places: [], decor: [] };
     map.places.push({ id: "depart", name: "Ton domaine", kind: "depart", x: mid + 0.5, y: mid + 0.5, r: 6, known: true });
     const taken = [{ x: mid, y: mid, r: 17 }];
     const spot = (ring, angle, near2, far, r) => {
@@ -4289,8 +4298,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const n3 = id(x, y);
       map.nodes.set(n3, { nid: n3, def, x, y, hp: c.nodes[def].hp, respawnAt: null, hitT: 9 });
     };
-    const near = new Uint8Array(N5);
-    for (let i = 0; i < N5; i++) if (tiles[i] === T.PATH || tiles[i] === T.BRIDGE) near[i] = 1;
+    const near = new Uint8Array(N6);
+    for (let i = 0; i < N6; i++) if (tiles[i] === T.PATH || tiles[i] === T.BRIDGE) near[i] = 1;
     for (let y = 5; y < H - 5; y++) for (let x = 5; x < W - 5; x++) {
       const i = id(x, y);
       if (zone3[i] || start3(x, y) < 3) continue;
@@ -4343,7 +4352,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return { map, biomes: biomes2 };
   }
   function carvePaths(tiles, zone3, map, targets, start3, seed) {
-    const W = map.w, N5 = tiles.length, dist = new Float64Array(N5).fill(Infinity), prev2 = new Int32Array(N5).fill(-1), decor = new Set(map.decor.filter((d) => d.kind !== "torch").map((d) => Math.floor(d.y) * W + Math.floor(d.x)));
+    const W = map.w, N6 = tiles.length, dist = new Float64Array(N6).fill(Infinity), prev2 = new Int32Array(N6).fill(-1), decor = new Set(map.decor.filter((d) => d.kind !== "torch").map((d) => Math.floor(d.y) * W + Math.floor(d.x)));
     const cost = (i) => {
       const x = i % W, y = i / W | 0;
       if (x < 5 || y < 5 || x >= W - 5 || y >= W - 5) return 1e6;
@@ -4390,14 +4399,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     };
     dist[start3] = 0;
     push(0, start3);
-    const done = new Uint8Array(N5);
+    const done = new Uint8Array(N6);
     while (hk.length) {
       const i = pop();
       if (done[i]) continue;
       done[i] = 1;
       const x = i % W;
       for (const n3 of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
-        if (n3 < 0 || n3 >= N5 || done[n3]) continue;
+        if (n3 < 0 || n3 >= N6 || done[n3]) continue;
         const d = dist[i] + cost(n3);
         if (d < dist[n3]) {
           dist[n3] = d;
@@ -4415,7 +4424,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (t2 === T.WATER || t2 === T.DEEP) tiles[i] = T.BRIDGE;
       else if (main ? t2 !== T.BRIDGE : t2 === T.MOUNTAIN || NATURAL.has(t2) && hash2(seed + 8, i, 0) < 0.7) tiles[i] = T.PATH;
     };
-    const seen = new Uint8Array(N5);
+    const seen = new Uint8Array(N6);
     for (const t2 of targets) for (let i = t2; i >= 0 && !seen[i]; i = prev2[i]) {
       seen[i] = 1;
       pave(i, true);
@@ -4715,7 +4724,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     startQuest(g2, d);
     return { ok: true };
   }
-  function turnIn(g2, npc, id, pick) {
+  function turnIn(g2, npc, id, pick2) {
     const a = g2.npcAt(npc);
     if (!a.ok) return a;
     refreshQuests(g2);
@@ -4723,7 +4732,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!q || q.status !== "prete") return g2.fail("Les objectifs ne sont pas remplis.");
     const d = questDef(g2, id);
     if ((d.turnIn ?? d.giver) !== a.id) return g2.fail("Ce n'est pas la bonne personne.");
-    const choice = d.choices?.find((c) => c.id === pick);
+    const choice = d.choices?.find((c) => c.id === pick2);
     if (d.choices && !choice) return g2.fail("Il faut trancher.");
     for (const o of d.objectives) if (o.type === "collect") takeFrom(g2.state.player.inv, o.id, o.qty);
     finishQuest(g2, d, q, choice);
@@ -4772,8 +4781,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           return { ...base, name: `Ouvrage : ${it.name}`, intro: `Un atelier ${de} veut savoir ce que valent tes mains. Fabrique, garde la pièce, touche la paie.`, progress: "L'ouvrage n'est pas fini.", outro: "Du travail honnête. Voilà ton dû.", objectives: [{ type: "craft", id: it.id, qty: n3, text: `Fabriquer : ${it.name}` }], rewards: pay(0.11, it.value * n3 * 0.4 + 12 + lvl * 2) };
         }
         case "livraison": {
-          const s = rng.pick(known2), who = rng.pick(Object.values(s.npcs)), N5 = c.npcs[who], it = rng.pick(res.filter((i) => i.value >= 2)), n3 = Math.max(1, Math.min(10, Math.round(26 / it.value)));
-          return { ...base, name: `Colis pour ${N5.name}`, intro: `${N5.name}, ${lieu(s.name, "à")}, attend ceci depuis trois jours. Le dernier porteur attend encore plus longtemps, au fond d'un fossé.`, progress: `Le colis est pour ${N5.name}, ${lieu(s.name, "à")}.`, outro: "Livré, compté, payé. On devrait toujours faire comme ça.", objectives: [{ type: "livrer", npc: who, id: it.id, qty: n3, text: `Remettre ${it.name} (${n3}) à ${N5.name}` }], rewards: pay(0.14, it.value * n3 + wage + s.ring * 40) };
+          const s = rng.pick(known2), who = rng.pick(Object.values(s.npcs)), N6 = c.npcs[who], it = rng.pick(res.filter((i) => i.value >= 2)), n3 = Math.max(1, Math.min(10, Math.round(26 / it.value)));
+          return { ...base, name: `Colis pour ${N6.name}`, intro: `${N6.name}, ${lieu(s.name, "à")}, attend ceci depuis trois jours. Le dernier porteur attend encore plus longtemps, au fond d'un fossé.`, progress: `Le colis est pour ${N6.name}, ${lieu(s.name, "à")}.`, outro: "Livré, compté, payé. On devrait toujours faire comme ça.", objectives: [{ type: "livrer", npc: who, id: it.id, qty: n3, text: `Remettre ${it.name} (${n3}) à ${N6.name}` }], rewards: pay(0.14, it.value * n3 + wage + s.ring * 40) };
         }
         case "ronde": {
           const l = [...known2].sort((x, y) => x.id.localeCompare(y.id));
@@ -6347,7 +6356,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       inv.pop();
     }
   }
-  var plain = (s) => s.dur === void 0 && !s.rarity && !s.mods && !s.name && (s.quality === void 0 || s.quality === 1);
+  var plain = (s) => s.dur === void 0 && !s.rarity && !s.mods && !s.name && !s.lock && (s.quality === void 0 || s.quality === 1);
   var same = (a, b2) => a.id === b2.id && plain(a) && plain(b2);
   var slotOf = (d) => d?.equip?.slot ?? (d?.weapon ? "arme" : null);
   function makeStack(g2, id, qty = 1, quality) {
@@ -6470,7 +6479,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const n3 = span(tier);
     return n3 > 0 ? Math.max(0, Math.min(1, (level - GEAR_LEVEL[tier]) / n3)) : 0;
   };
-  function addAffixes(g2, s, rarity, rng, up = 0) {
+  var affixesOf = (g2, d) => {
+    const slot2 = slotOf(d), all = g2.content.affixes.filter((a) => a.slots.includes(slot2) && a.tier <= d.tier);
+    return all.filter((a) => !all.some((b2) => b2.mod === a.mod && b2.tier > a.tier));
+  };
+  var affixFor = (g2, d, mod) => affixesOf(g2, d).find((a) => a.mod === mod);
+  function addAffixes(g2, s, rarity, rng, up = 0, keep = {}) {
     const d = g2.content.items[s.id], slot2 = slotOf(d), R2 = RARITY[rarity], t2 = d.tier;
     if (rarity === "commun" || rarity === "unique") return s;
     if (d.tool) {
@@ -6480,11 +6494,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       s.name = `${d.name} ${rarity === "epique" ? "du Maître-Récolteur" : "du Moissonneur"}`;
       return s;
     }
-    const all = g2.content.affixes.filter((a) => a.slots.includes(slot2) && a.tier <= t2), pool = all.filter((a) => !all.some((b2) => b2.mod === a.mod && b2.tier > a.tier)).map((a) => ({ a, weight: affinity(d, a.mod) })).filter((q) => q.weight > 0);
+    const pool = affixesOf(g2, d).map((a) => ({ a, weight: affinity(d, a.mod) })).filter((q) => q.weight > 0);
     const n3 = rng.int(R2.affixes[0], R2.affixes[1]), mods = {}, used = /* @__PURE__ */ new Set(), cap = rarity === "epique" ? 3 : rarity === "rare" ? 2 : 1;
     let pre = "", suf = "", np = 0, ns = 0;
+    const first = keep.mod && pool.find((q) => q.a.mod === keep.mod.mod);
     for (let k = 0; k < 80 && np + ns < n3 && pool.length; k++) {
-      const { a } = rng.weighted(pool);
+      const fixed = k === 0 && first, { a } = fixed || rng.weighted(pool);
       if (used.has(a.mod) || (a.kind === "prefixe" ? np : ns) >= cap) continue;
       if (a.kind === "prefixe") {
         np++;
@@ -6493,7 +6508,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         ns++;
         suf ||= a.name;
       }
-      const v = rng.range(a.min, a.max) * R2.power * growth(a.mod, a.tier, t2) * (1 + 0.3 * up);
+      const v = (fixed ? Math.max(a.min, a.max * Math.min(1, keep.mod.f)) : rng.range(a.min, a.max)) * R2.power * growth(a.mod, a.tier, t2) * (1 + 0.3 * up);
       used.add(a.mod);
       mods[a.mod] = Number.isInteger(a.min) && Number.isInteger(a.max) ? Math.max(1, Math.round(v)) : Math.round(v * 10) / 10;
     }
@@ -6501,15 +6516,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (pre && /^\S+s\b/.test(d.name) && !/[sx]$/.test(pre)) pre += "s";
     s.rarity = rarity;
     s.mods = mods;
-    const w3 = rollPowers(g2, d, R2.powers, rng);
+    const w3 = rollPowers(g2, d, R2.powers, rng, keep.power);
     if (w3.length) s.powers = w3;
     s.name = [d.name, pre, suf].filter(Boolean).join(" ");
     return s;
   }
-  function rollPowers(g2, d, n3, rng) {
-    const slot2 = d.tool ? "outil" : slotOf(d), line = lineOf(d), pool = Object.values(g2.content.powers).filter((q) => q.slots.includes(slot2) && (!q.line || !line || q.line.includes(line))), out2 = [];
+  function rollPowers(g2, d, n3, rng, keep) {
+    const slot2 = d.tool ? "outil" : slotOf(d), line = lineOf(d), pool = Object.values(g2.content.powers).filter((q) => q.slots.includes(slot2) && (!q.line || !line || q.line.includes(line))), out2 = keep && n3 > 0 ? [keep] : [], actif2 = () => out2.some((id) => g2.content.powers[id].kind === "actif");
     while (out2.length < n3) {
-      const l = pool.filter((q) => !out2.includes(q.id) && (n3 < 2 || q.kind === "actif" === (out2.length === 0))), m = l.length ? l : pool.filter((q) => !out2.includes(q.id) && (n3 < 2 || q.kind !== "actif"));
+      const l = pool.filter((q) => !out2.includes(q.id) && (n3 < 2 || q.kind === "actif" === !actif2())), m = l.length ? l : pool.filter((q) => !out2.includes(q.id) && (n3 < 2 || q.kind !== "actif"));
       if (!m.length) break;
       out2.push(rng.pick(m).id);
     }
@@ -6574,6 +6589,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const p = g2.state.player, s = p.inv[i];
     if (!s) return g2.fail("Emplacement vide.");
     if (g2.content.items[s.id]?.cat === "quete") return g2.fail("Cet objet est trop précieux pour être abandonné.");
+    if (s.lock) return g2.fail(`${itemName(g2, s)} : objet protégé. Retire d'abord la protection.`);
     const n3 = Math.max(1, Math.min(s.qty, Math.floor(qty ?? s.qty)));
     dropAt(g2, p.x, p.y, { ...s, qty: n3 }, true);
     s.qty -= n3;
@@ -7665,7 +7681,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       v.hp = v.hpMax;
       const st4 = v.job !== null ? g2.wix.byId.get(v.job) : void 0, job2 = st4 && g2.content.builds[st4.def]?.job;
       if (!st4 || !job2) return;
-      const near = stores2(g2, st4), rate = v.mood >= 60 ? 1 : v.mood >= 30 ? 0.7 : 0.4;
+      const near = stores2(g2, st4), rate2 = v.mood >= 60 ? 1 : v.mood >= 30 ? 0.7 : 0.4;
       if (job2.needs && !job2.needs.every((n3) => chests.reduce((k, c) => k + countIn(c.items, n3.id), 0) >= n3.qty)) {
         g2.toast(`${v.name} (${job2.name}) manque de matériaux.`, "mauvais");
         return;
@@ -7680,7 +7696,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       }
       v.worked = (v.worked ?? 0) + 1;
       for (const o of job2.perDay) {
-        const f = o.qty * rate;
+        const f = o.qty * rate2;
         let q = Math.floor(f) + (g2.rng.chance(f % 1) ? 1 : 0);
         for (const c of near) {
           if (q <= 0) break;
@@ -7918,8 +7934,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (g2.torchLit()) heat = Math.max(heat, 5);
     return Math.max(0, Math.min(100, v + heat));
   }
-  function updateNeeds(g2, dt, rate = 1) {
-    const s = g2.state, p = s.player, d = p.derived, h = dt / SEC_PER_HOUR * NEED[s.difficulty] * rate;
+  function updateNeeds(g2, dt, rate2 = 1) {
+    const s = g2.state, p = s.player, d = p.derived, h = dt / SEC_PER_HOUR * NEED[s.difficulty] * rate2;
     const moving = Math.hypot(p.vx, p.vy) > d.moveSpeed * 1.15 ? 1.6 : 1;
     const k = (v) => Math.max(0.2, 1 + v / 100), c = (v) => Math.max(0, Math.min(100, v));
     p.hunger = c(p.hunger - 2.7 * h * k(d.hungerPct) * moving);
@@ -8126,9 +8142,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!a.ok) return a;
     const st4 = shopStock(g2, npc), s = st4[i], p = g2.state.player;
     if (!s) return g2.fail("Article épuisé.");
-    const n3 = Math.max(1, Math.min(s.qty, Math.floor(qty) || 1)), price = buyPrice(g2, npc, s) * n3;
+    const d = g2.content.items[s.id], n3 = Math.max(1, Math.min(s.qty, Math.floor(qty) || 1)), price = buyPrice(g2, npc, s) * n3;
     if (p.gold < price) return g2.fail("Tu n'as pas assez de deniers.");
-    const copy = p.inv.map((x) => x ? { ...x } : null), left = addTo(g2, copy, { ...s, qty: n3 });
+    const copy = p.inv.map((x) => x ? { ...x } : null), left = addTo(g2, copy, { ...s, qty: n3, ...slotOf(d) || d.tool ? { bought: true } : {} });
     if (left > 0) return g2.fail("Ton sac est plein.");
     p.inv = copy;
     p.gold -= price;
@@ -8142,17 +8158,46 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!a.ok) return a;
     const p = g2.state.player, s = p.inv[inv];
     if (!s) return g2.fail("Emplacement vide.");
+    if (s.lock) return g2.fail(LOCKED(g2, s));
     const u2 = sellPrice(g2, npc, s);
     if (u2 <= 0) return g2.fail("Ce marchand n'en veut pas.");
-    const n3 = Math.max(1, Math.min(s.qty, Math.floor(qty) || 1)), st4 = shopStock(g2, npc), name = itemName(g2, s);
-    const same2 = st4.find((x) => x.id === s.id && x.dur === void 0 && !x.mods && s.dur === void 0);
+    const n3 = Math.max(1, Math.min(s.qty, Math.floor(qty) || 1)), name = itemName(g2, s);
+    handOver(g2, npc, inv, n3, u2);
+    trade(g2, a.settlement, u2 * n3);
+    return { ok: true, msg: `Vendu : ${name}${n3 > 1 ? ` x${n3}` : ""} pour ${u2 * n3} deniers.` };
+  }
+  var LOCKED = (g2, s) => `${itemName(g2, s)} : objet protégé. Retire d'abord la protection.`;
+  function handOver(g2, npc, inv, n3, u2) {
+    const p = g2.state.player, s = p.inv[inv], st4 = shopStock(g2, npc), same2 = st4.find((x) => x.id === s.id && x.dur === void 0 && !x.mods && s.dur === void 0);
     if (same2) same2.qty += n3;
     else if (st4.length < 40) st4.push({ ...s, qty: n3 });
     s.qty -= n3;
     if (s.qty <= 0) p.inv[inv] = null;
     p.gold += u2 * n3;
-    trade(g2, a.settlement, u2 * n3);
-    return { ok: true, msg: `Vendu : ${name}${n3 > 1 ? ` x${n3}` : ""} pour ${u2 * n3} deniers.` };
+  }
+  function sellMany(g2, npc, list) {
+    const a = g2.npcAt(npc);
+    if (!a.ok) return a;
+    const inv = g2.state.player.inv;
+    if (!list.length) return g2.fail("Choisis au moins un objet.");
+    if (new Set(list).size !== list.length || list.some((i) => !inv[i])) return g2.fail("Emplacement vide.");
+    const L2 = list.map((i) => ({ i, s: inv[i], u: sellPrice(g2, npc, inv[i]) }));
+    for (const x of L2) {
+      if (x.s.lock) return g2.fail(LOCKED(g2, x.s));
+      if (x.u <= 0) return g2.fail(`${itemName(g2, x.s)} : ce marchand n'en veut pas.`);
+    }
+    let sum2 = 0, n3 = 0;
+    for (const x of L2) {
+      const v = x.u * x.s.qty;
+      n3 += x.s.qty;
+      sum2 += v;
+      handOver(g2, npc, x.i, x.s.qty, x.u);
+      gainProf(g2, "commerce", 1 + v * 0.12);
+      g2.addRep(a.settlement, v / 250, true);
+    }
+    g2.sfx("coin");
+    g2.invChanged();
+    return { ok: true, msg: `Vendu : ${n3} objet${n3 > 1 ? "s" : ""} pour ${sum2} deniers.` };
   }
   function trade(g2, place2, v) {
     gainProf(g2, "commerce", 1 + v * 0.12);
@@ -8243,6 +8288,226 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     g2.emit({ type: "map" });
     g2.sfx("door");
     return { ok: true, msg: `Arrivée : ${q.name}.` };
+  }
+
+  // src/sim/recycle.ts
+  var isGear = (d) => !!d && d.cat !== "quete" && (!!slotOf(d) || !!d.tool);
+  function lockItem(g2, i) {
+    const s = typeof i === "number" ? g2.state.player.inv[i] : worn(g2, i);
+    if (!s) return g2.fail("Emplacement vide.");
+    if (!isGear(g2.content.items[s.id])) return g2.fail("Seuls les armes, armures, bijoux, sacs et outils se protègent.");
+    if (s.lock) delete s.lock;
+    else s.lock = true;
+    g2.sfx("open");
+    g2.invChanged();
+    return { ok: true, msg: `${itemName(g2, s)} : ${s.lock ? "protégé" : "protection retirée"}.` };
+  }
+  function weakItems(g2) {
+    const p = g2.state.player, C2 = g2.content, held3 = familyOf(C2, p.equip.arme?.id), asked = /* @__PURE__ */ new Set(), out2 = [];
+    for (const q of Object.values(g2.state.quests)) if (q.status === "active") {
+      for (const o of questDef(g2, q.id).objectives) if (o.type === "collect" || o.type === "livrer") asked.add(o.id);
+    }
+    const best2 = /* @__PURE__ */ new Map();
+    for (const s of p.inv) {
+      const f = s && familyOf(C2, s.id);
+      if (s && f && f !== held3 && p.arms.includes(f) && itemScore(g2, s) > (best2.has(f) ? itemScore(g2, best2.get(f)) : -1)) best2.set(f, s);
+    }
+    p.inv.forEach((s, i) => {
+      if (!s || s.lock || !isGear(C2.items[s.id])) return;
+      const u2 = upgrade(g2, s);
+      if (!u2 || u2.empty || u2.step >= 0) return;
+      const why = asked.has(s.id) ? "demandé par une quête" : s.rarity === "unique" ? "objet unique" : p.bar.some((b2) => b2?.k === "objet" ? b2.id === s.id : b2?.k === "pouvoir" && s.powers?.includes(b2.id)) ? "dans ta barre" : [...best2.values()].includes(s) ? "ta meilleure arme de ce genre" : null;
+      out2.push({ i, why });
+    });
+    return out2;
+  }
+  function kindOf(g2, d) {
+    const slot2 = slotOf(d);
+    if (!slot2) return "";
+    if (d.weapon) return "arme:" + d.icon.shape;
+    if (!["tete", "torse", "jambes", "pieds"].includes(slot2)) return slot2;
+    return `${slot2}:${lineOf(d) ?? (g2.content.recipes.find((r) => r.out.id === d.id)?.station === "metier" ? "int" : "dex")}`;
+  }
+  function recipeOf(g2, d) {
+    const R2 = g2.content.recipes, own = R2.find((r) => r.out.id === d.id);
+    if (own) return own;
+    const kind = kindOf(g2, d);
+    let b2 = null, bv = 0;
+    for (const r of R2) {
+      const o = g2.content.items[r.out.id];
+      if (!o || r.out.qty !== 1 || o.tier > d.tier || (d.tool ? o.tool?.kind !== d.tool.kind : slotOf(o) !== slotOf(d) || !!o.tool)) continue;
+      const v = 100 - (d.tier - o.tier) * 10 + (kindOf(g2, o) === kind ? 5 : 0);
+      if (v > bv) {
+        bv = v;
+        b2 = r;
+      }
+    }
+    return b2;
+  }
+  var RARE_RATE = [0, 0.03, 0.06, 0.1, 0.1];
+  var rate = (g2, s, r) => Math.min(0.5, 0.2 + 0.2 * (profLevel(g2, r.prof) - 1) / 29 + RARE_RATE[rank2(s.rarity)]);
+  function salvageInfo(g2, s) {
+    const d = g2.content.items[s.id], no = (why, station2 = "main") => ({ station: station2, rate: 0, why });
+    if (!isGear(d)) return no("Seuls les armes, armures, bijoux, sacs et outils se démantèlent.");
+    const r = recipeOf(g2, d);
+    if (!r) return no("Personne ne sait comment cet objet est fait.");
+    if (s.lock) return no("Objet protégé.", r.station);
+    if (s.bought) return no("Acheté à un marchand : il se revend, mais ne se démantèle pas.", r.station);
+    return { station: r.station, rate: rate(g2, s, r), prof: r.prof, why: nearbyStations(g2).includes(r.station) ? null : `Atelier requis : ${STN[r.station]}.` };
+  }
+  function yields(g2, l) {
+    const m = /* @__PURE__ */ new Map();
+    for (const s of l) {
+      const r = recipeOf(g2, g2.content.items[s.id]);
+      if (r) for (const c of gradeCost(r, s.grade ?? 0)) m.set(c.id, (m.get(c.id) ?? 0) + c.qty * s.qty * rate(g2, s, r));
+    }
+    return m;
+  }
+  var EPS = 1e-9;
+  function salvageYield(g2, list) {
+    const l = list.map((i) => g2.state.player.inv[i]).filter((s) => !!s && isGear(g2.content.items[s.id]));
+    return [...yields(g2, l)].map(([id, n3]) => ({ id, min: Math.floor(n3 + EPS), max: Math.ceil(n3 - EPS) }));
+  }
+  function pick(g2, list) {
+    const l = list.map((i) => g2.state.player.inv[i]);
+    return new Set(list).size === list.length && l.every((s) => !!s) ? l : null;
+  }
+  function salvage(g2, list) {
+    const p = g2.state.player, l = pick(g2, list);
+    if (!list.length) return g2.fail("Choisis au moins un objet.");
+    if (!l) return g2.fail("Emplacement vide.");
+    for (const s of l) {
+      const w3 = salvageInfo(g2, s).why;
+      if (w3) return g2.fail(`${itemName(g2, s)} : ${w3}`);
+    }
+    const m = yields(g2, l), got = [];
+    for (const i of list) p.inv[i] = null;
+    for (const s of l) {
+      const r = recipeOf(g2, g2.content.items[s.id]);
+      if (r.prof) gainProf(g2, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * 0.2);
+    }
+    for (const [id, n3] of m) {
+      const q = Math.floor(n3 + EPS) + (n3 % 1 > EPS && n3 % 1 < 1 - EPS && g2.rng.next() < n3 % 1 ? 1 : 0);
+      if (!q) continue;
+      give(g2, makeStack(g2, id, q), true);
+      got.push(`${q} ${g2.content.items[id].name.toLowerCase()}`);
+    }
+    g2.sfx("break");
+    g2.invChanged();
+    return { ok: true, msg: got.length ? `Récupéré : ${got.join(", ")}.` : "Rien d'utilisable dans ces débris." };
+  }
+  var FUSE_N = 3;
+  var EPIC = [1 / 3, 5 / 9, 7 / 9, 1];
+  var fuseProf = (kind) => kind === "dos" || /^(tete|torse|jambes|pieds):(dex|int)$/.test(kind) ? "couture" : "forge";
+  function fuseRefusal(g2, npc, s) {
+    const n3 = g2.state.map.npcs[npc], prof = n3 && g2.content.npcs[n3.def]?.fuses, d = g2.content.items[s.id];
+    if (!prof) return "Cette personne n'est pas artisane.";
+    if (!isGear(d) || !slotOf(d)) return "Cet objet ne se fusionne pas.";
+    if (fuseProf(kindOf(g2, d)) !== prof) return "Ce n'est pas son métier.";
+    if (s.lock) return "Objet protégé.";
+    if (s.rarity === "unique") return "Un objet unique ne se fusionne pas.";
+    if (reqLevel(g2, s) > g2.state.player.level) return `Niveau ${reqLevel(g2, s)} requis.`;
+    return null;
+  }
+  var root = (id) => id.replace(/_\d+$/, "");
+  function fuseBase(g2, l) {
+    const D3 = l.map((s) => g2.content.items[s.id]), kind = kindOf(g2, D3[0]), all = Object.values(g2.content.items).filter((d) => isGear(d) && !!slotOf(d) && kindOf(g2, d) === kind);
+    let t2 = 0;
+    while (t2 + 1 < GEAR_LEVEL.length && GEAR_LEVEL[t2 + 1] <= g2.state.player.level) t2++;
+    t2 = Math.min(t2, Math.floor(D3.reduce((n3, d) => n3 + d.tier, 0) / D3.length) + 1);
+    const fit = (d) => (root(d.id) === root(D3[0].id) ? 0 : 4) + (d.loot ? 2 : 0) + (d.icon.form === D3[0].icon.form ? 0 : 1);
+    for (; t2 >= 0; t2--) {
+      const c = all.filter((d) => d.tier === t2 && (d.equip?.reqLevel ?? 1) <= g2.state.player.level).sort((a, b2) => fit(a) - fit(b2) || (a.id < b2.id ? -1 : 1));
+      if (c.length) return c[0];
+    }
+    return D3[0];
+  }
+  function fuseRarities(l, tier) {
+    const R2 = l.map((s) => rank2(s.rarity)), low = Math.min(...R2);
+    if (low < 2) return [{ rarity: RARITIES[low + 1].id, chance: 1 }];
+    const e = tier < 2 ? 0 : EPIC[R2.filter((r) => r === 3).length];
+    return [{ rarity: "rare", chance: 1 - e }, { rarity: "epique", chance: e }].filter((x) => x.chance > EPS);
+  }
+  function strength(g2, s, mod) {
+    const d = g2.content.items[s.id], a = affixFor(g2, d, mod), v = s.mods?.[mod] ?? 0;
+    return a && v > 0 ? Math.min(1, v / (a.max * RARITY[s.rarity ?? "commun"].power * growth(mod, a.tier, d.tier))) : 0;
+  }
+  var memo = null;
+  function fusePlan(g2, npc, list, keep = {}) {
+    const l = pick(g2, list);
+    if (!l || l.length !== FUSE_N || l.some((s) => fuseRefusal(g2, npc, s)) || new Set(l.map((s) => kindOf(g2, g2.content.items[s.id]))).size > 1) return null;
+    const p = g2.state.player;
+    const base = fuseBase(g2, l), rar = fuseRarities(l, base.tier), up = climb(base.tier, p.level), quality = Math.round(Math.max(0.85, Math.min(1.25 + 0.12 * up, l.reduce((n3, s) => n3 + (s.quality ?? 1), 0) / l.length + 0.05)) * 100) / 100;
+    const mods = [...new Set(l.flatMap((s) => Object.keys(s.mods ?? {})))].filter((m2) => !!affixFor(g2, base, m2) && affinity(base, m2) > 0).map((mod) => ({ mod, f: Math.max(...l.map((s) => strength(g2, s, mod))) })).filter((o) => o.f > 0);
+    const powers2 = rar.every((r) => RARITY[r.rarity].powers > 0) ? [...new Set(l.flatMap((s) => s.powers ?? []))].filter((id) => !!g2.content.powers[id]?.slots.includes(slotOf(base))) : [];
+    const m = mods.find((o) => o.mod === keep.mod), kept = m ? { mod: m } : keep.power && powers2.includes(keep.power) ? { power: keep.power } : {};
+    const k = JSON.stringify([base.id, rar, quality, p.level, kept, l]);
+    let v = memo?.k === k ? memo.v : null;
+    if (!v) {
+      const rng = new Rng(strSeed(k)), rarities = rar.map((r) => {
+        const sc = Array.from({ length: 60 }, () => itemScore(g2, forge(g2, base, quality, r.rarity, kept, rng))).sort((a, b2) => a - b2);
+        return { ...r, min: sc[3], max: sc[56] };
+      });
+      const worth = rar.reduce((n3, r) => n3 + r.chance * stackValue(g2, forge(g2, base, quality, r.rarity, kept, rng)), 0), sum2 = l.reduce((n3, s) => n3 + stackValue(g2, s), 0);
+      v = { id: base.id, quality, rarities, cost: Math.max(1, Math.ceil(worth * 0.1 + 0.65 * Math.max(0, worth - sum2))), best: Math.max(...l.map((s) => itemScore(g2, s))), mods: mods.map((o) => ({ mod: o.mod, ...span2(g2, base, o, rar) })), powers: powers2, keep: kept.mod ? { mod: kept.mod.mod } : kept.power ? { power: kept.power } : {} };
+      memo = { k, v };
+    }
+    return v;
+  }
+  var span2 = (g2, d, o, rar) => {
+    const v = rar.map((r) => addAffixes(g2, makeStack(g2, d.id), r.rarity, new Rng(1), climb(d.tier, g2.state.player.level), { mod: o }).mods?.[o.mod] ?? 0);
+    return { min: Math.min(...v), max: Math.max(...v) };
+  };
+  function forge(g2, d, quality, rarity, kept, rng) {
+    const lv = g2.state.player.level;
+    let best2 = null, bv = -1;
+    for (let k = 0; k < FUSE_N; k++) {
+      const s = addAffixes(g2, makeStack(g2, d.id, 1, quality), rarity, rng, climb(d.tier, lv), kept), v = itemScore(g2, s);
+      if (v > bv) {
+        bv = v;
+        best2 = s;
+      }
+    }
+    return setItemLevel(g2, best2, lv);
+  }
+  function fuse(g2, npc, list, keep = {}) {
+    const a = g2.npcAt(npc);
+    if (!a.ok) return a;
+    if (!a.def.fuses) return g2.fail("Cette personne n'est pas artisane.");
+    const p = g2.state.player, l = pick(g2, list);
+    if (list.length !== FUSE_N) return g2.fail(`Il faut ${FUSE_N} pièces.`);
+    if (!l) return g2.fail("Emplacement vide.");
+    for (const s of l) {
+      const w3 = fuseRefusal(g2, npc, s);
+      if (w3) return g2.fail(`${itemName(g2, s)} : ${w3}`);
+    }
+    const plan = fusePlan(g2, npc, list, keep);
+    if (!plan) return g2.fail("Il faut trois pièces du même genre.");
+    if (p.gold < plan.cost) return g2.fail(`Il te faut ${plan.cost} deniers.`);
+    if (keep.mod !== plan.keep.mod || keep.power !== plan.keep.power) return g2.fail("Ce bonus ne peut pas être gardé.");
+    const d = g2.content.items[plan.id], m = plan.keep.mod, kept = m ? { mod: { mod: m, f: Math.max(...l.map((s) => strength(g2, s, m))) } } : { power: plan.keep.power };
+    let roll = g2.rng.next(), r = plan.rarities[plan.rarities.length - 1];
+    for (const x of plan.rarities) {
+      if (roll < x.chance) {
+        r = x;
+        break;
+      }
+      roll -= x.chance;
+    }
+    let item = forge(g2, d, plan.quality, r.rarity, kept, g2.rng);
+    for (let k = 0; k < 200; k++) {
+      const n3 = itemScore(g2, item);
+      if (n3 >= r.min && n3 <= r.max) break;
+      item = forge(g2, d, plan.quality, r.rarity, kept, g2.rng);
+    }
+    if (l.some((s) => s.bought)) item.bought = true;
+    p.gold -= plan.cost;
+    for (const i of list) p.inv[i] = null;
+    p.inv[Math.min(...list)] = item;
+    g2.addRep(a.settlement, plan.cost / 250, true);
+    g2.sfx("craft");
+    g2.invChanged();
+    return { ok: true, msg: `Obtenu : ${itemName(g2, item)}, puissance ${itemScore(g2, item)}.`, item };
   }
 
   // src/sim/guide.ts
@@ -8966,14 +9231,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       this.priv.caves[m.id] = { day: dead2.length && old?.dead.length ? old.day : this.dayf(), nodes: nodeDeltas(this.content, m), dead: dead2, drops: m.drops, explored: packBits(m.explored) };
     }
     loadCave(def, floor, from) {
-      const s = this.state, L2 = this.instanceLevel(def), g2 = (def.donjon ? generateDungeon : generateCave)(this.content, s.seed, def, floor), m = g2.map, memo = this.priv.caves[m.id];
+      const s = this.state, L2 = this.instanceLevel(def), g2 = (def.donjon ? generateDungeon : generateCave)(this.content, s.seed, def, floor), m = g2.map, memo2 = this.priv.caves[m.id];
       s.map = m;
       this.ix = new MapIndex(m, this.content);
       this.priv.cave = { id: def.id, floor, level: L2 };
       this.caveSpawns = g2.spawns.length;
-      const fresh2 = !memo || this.dayf() - memo.day > CAVE_RESET;
-      if (memo) {
-        applyDeltas(m, this.ix, memo.nodes);
+      const fresh2 = !memo2 || this.dayf() - memo2.day > CAVE_RESET;
+      if (memo2) {
+        applyDeltas(m, this.ix, memo2.nodes);
         for (const nid of [...this.ix.depleted]) {
           const n3 = m.nodes.get(nid);
           if (n3.respawnAt <= this.dayf()) {
@@ -8982,14 +9247,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
             this.ix.syncNode(n3);
           }
         }
-        m.drops = memo.drops;
-        unpackBits(memo.explored, m.explored);
+        m.drops = memo2.drops;
+        unpackBits(memo2.explored, m.explored);
         if (fresh2) delete this.priv.caves[m.id];
       }
       const t2 = s.flags["bossJour:" + def.id], bossGone = typeof t2 === "number" && this.dayf() - t2 < BOSS_RESET;
       const depth = def.floors > 1 ? (floor - 1) / (def.floors - 1) : 0.5, lvl = (kind) => Math.max(1, L2 + instanceGap(kind, L2, depth, def.plus, this.rng.next()));
       g2.spawns.forEach((q, i) => {
-        if (q.boss ? bossGone : !fresh2 && memo.dead.includes(i)) return;
+        if (q.boss ? bossGone : !fresh2 && memo2.dead.includes(i)) return;
         const c = this.spawn(q.def, q.x, q.y, lvl(q.boss ? "maitre" : q.elite ? "gardien" : "commun"), q.boss, true);
         if (c) {
           c.si = i;
@@ -9460,6 +9725,36 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     sell(n3, i, q) {
       return sell(this, n3, i, q);
+    }
+    sellMany(n3, l) {
+      return sellMany(this, n3, l);
+    }
+    lockItem(i) {
+      return lockItem(this, i);
+    }
+    weakItems() {
+      return weakItems(this);
+    }
+    salvageInfo(s) {
+      return salvageInfo(this, s);
+    }
+    salvageYield(l) {
+      return salvageYield(this, l);
+    }
+    salvage(l) {
+      return salvage(this, l);
+    }
+    fuseRefusal(n3, s) {
+      return fuseRefusal(this, n3, s);
+    }
+    fuseKind(s) {
+      return kindOf(this, this.content.items[s.id]);
+    }
+    fusePlan(n3, l, k) {
+      return fusePlan(this, n3, l, k);
+    }
+    fuse(n3, l, k) {
+      return fuse(this, n3, l, k);
     }
     train(n3, p) {
       return train(this, n3, p);
@@ -12327,9 +12622,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       limb(c, [0.19, y + 0.04, 0.22, y + 0.13], 0.035, "#d8c8a0", 0.6);
     },
     snake(c, T2, { ph, w: w3, att, dead: dead2 }) {
-      const col = T2("#6f8a3c"), p = [], N5 = 16;
-      for (let i = 0; i <= N5; i++) {
-        const k = i / N5;
+      const col = T2("#6f8a3c"), p = [], N6 = 16;
+      for (let i = 0; i <= N6; i++) {
+        const k = i / N6;
         p.push(-0.5 + k * 0.72, -0.07 + Math.sin(k * 9 + (w3 ? ph : Math.sin(ph) * 0.4)) * 0.07 * (1 - k * 0.3));
       }
       const n3 = p.length, hx = 0.32 + att * 0.3, hy = dead2 ? -0.06 : -0.36 + att * 0.16 + Math.sin(ph) * 0.02;
@@ -12411,22 +12706,22 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       rk(ax, ay + 0.42, 0.24, 0.26, l);
     },
     drac(c, T2, { ph, w: w3, att }) {
-      const col = T2("#3f7a72"), be = T2("#d9cf9a", 0.25), p = [], N5 = 14;
-      for (let i = 0; i <= N5; i++) {
-        const k = i / N5;
+      const col = T2("#3f7a72"), be = T2("#d9cf9a", 0.25), p = [], N6 = 14;
+      for (let i = 0; i <= N6; i++) {
+        const k = i / N6;
         p.push(-1.35 + k * 1.75, -0.24 - Math.max(0, Math.sin(k * 8.2 + (w3 ? ph : Math.sin(ph) * 0.35))) * 0.42 * (0.4 + k * 0.6));
       }
-      for (let i = 1; i < N5; i++) {
-        const x = p[i * 2], y = p[i * 2 + 1], r = 0.1 + i / N5 * 0.15;
+      for (let i = 1; i < N6; i++) {
+        const x = p[i * 2], y = p[i * 2 + 1], r = 0.1 + i / N6 * 0.15;
         poly(c, [x - 0.11, y - r * 0.8, x - 0.03, y - r - 0.2, x + 0.1, y - r * 0.8], T2("#c98f3a", 0.3), 0.8);
       }
       poly(c, [p[0] + 0.05, p[1], p[0] - 0.22, p[1] - 0.24, p[0] - 0.1, p[1], p[0] - 0.24, p[1] + 0.16], T2("#c98f3a", 0.3));
-      for (let i = 0; i <= N5; i++) {
-        const r = 0.1 + i / N5 * 0.17;
+      for (let i = 0; i <= N6; i++) {
+        const r = 0.1 + i / N6 * 0.17;
         ell(c, p[i * 2], p[i * 2 + 1], r, r, col, 1.2);
       }
-      for (let i = 0; i <= N5; i++) {
-        const r = 0.1 + i / N5 * 0.17;
+      for (let i = 0; i <= N6; i++) {
+        const r = 0.1 + i / N6 * 0.17;
         ell(c, p[i * 2], p[i * 2 + 1], r * 0.97, r * 0.97, col, 0);
         ell(c, p[i * 2], p[i * 2 + 1] + r * 0.45, r * 0.7, r * 0.4, be, 0);
         ln(c, [p[i * 2] - r * 0.3, p[i * 2 + 1] - r * 0.5, p[i * 2] + r * 0.4, p[i * 2 + 1] - r * 0.3], 0.03, shade(col, 0.3));
@@ -13930,7 +14225,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!(m & 8)) c.fillRect(0, 0, 0.05, h);
   }
   function wall(c, w3, h, stone, m, sd, U3) {
-    const N5 = m & 1, E2 = m & 2, S3 = m & 4, W = m & 8, x0 = W ? 0 : 0.06, x1 = E2 ? w3 : w3 - 0.06, top = stone ? shade(STONE, 0.16) : "#b58a5c", y0 = -U3 + (N5 ? 0 : 0.12), y1 = h - U3;
+    const N6 = m & 1, E2 = m & 2, S3 = m & 4, W = m & 8, x0 = W ? 0 : 0.06, x1 = E2 ? w3 : w3 - 0.06, top = stone ? shade(STONE, 0.16) : "#b58a5c", y0 = -U3 + (N6 ? 0 : 0.12), y1 = h - U3;
     if (!S3) {
       c.fillStyle = "rgba(32,20,30,.28)";
       c.fillRect(x0, h - 0.06, x1 - x0 + (E2 ? 0 : 0.08), 0.12);
@@ -13958,7 +14253,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         c.fill();
       }
     } else {
-      const hor = !!(E2 || W) || !(N5 || S3);
+      const hor = !!(E2 || W) || !(N6 || S3);
       for (let i = 1; i < 4; i++) {
         c.fillStyle = shade(top, -0.28);
         if (hor) c.fillRect(x0, y0 + (y1 - y0) * i / 4, x1 - x0, 0.025);
@@ -13966,7 +14261,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       }
     }
     const L2 = (p) => ln(c, p, 0.055, INK), yb = S3 ? h : h - 0;
-    if (!N5) L2([x0, y0, x1, y0]);
+    if (!N6) L2([x0, y0, x1, y0]);
     if (!W) L2([x0, y0, x0, yb]);
     if (!E2) L2([x1, y0, x1, yb]);
     if (!S3) {
@@ -16110,19 +16405,19 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     function string(m) {
       let b2 = strings.get(m);
       if (b2) return b2;
-      const sr = ac.sampleRate, f = hz(m), N5 = Math.max(2, Math.floor(sr / f - 0.5)), len = Math.floor(sr * 1.9), line = new Float32Array(N5);
+      const sr = ac.sampleRate, f = hz(m), N6 = Math.max(2, Math.floor(sr / f - 0.5)), len = Math.floor(sr * 1.9), line = new Float32Array(N6);
       b2 = ac.createBuffer(1, len, sr);
       const d = b2.getChannelData(0);
       let lp = 0;
-      for (let i = 0; i < N5; i++) {
+      for (let i = 0; i < N6; i++) {
         lp += (Math.random() * 2 - 1 - lp) * 0.55;
         line[i] = lp;
       }
-      for (let i = N5 - 1, p2 = Math.floor(N5 * 0.18) || 1; i >= p2; i--) line[i] -= line[i - p2] * 0.7;
+      for (let i = N6 - 1, p2 = Math.floor(N6 * 0.18) || 1; i >= p2; i--) line[i] -= line[i - p2] * 0.7;
       const damp = 0.9965 - Math.min(0.012, f / 9e4);
       let p = 0;
       for (let i = 0; i < len; i++) {
-        const q = (p + 1) % N5, v = line[p];
+        const q = (p + 1) % N6, v = line[p];
         d[i] = v;
         line[p] = (v * 0.56 + line[q] * 0.44) * damp;
         p = q;
@@ -17100,7 +17395,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
   function slotHtml(g2, s, kind, i, o = {}) {
     const d = s && g2.content.items[s.id];
-    return `<button class="slot ${s?.rarity ? "r-" + s.rarity : ""} ${o.sel ? "sel" : ""} ${o.on ? "en-main" : ""}" ${o.ghostIcon && !d ? `title="${o.ghost} : emplacement vide"` : ""} data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g2.itemName(s))}, ${s.qty}"` : `aria-label="${o.ghost ?? "Case vide"}"`}>${d ? img(d.icon) + (kind === "eq" ? "" : verdict(g2, s)) + (s.qty > 1 ? `<b>${s.qty}</b>` : "") + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s.dur ?? d.durability) / d.durability)}%"></i></i>` : "") : o.ghostIcon ? img(o.ghostIcon, "ombre") : o.ghost ? `<span>${o.ghost}</span>` : ""}${o.price ? `<em>${o.price}</em>` : ""}</button>`;
+    return `<button class="slot ${s?.rarity ? "r-" + s.rarity : ""} ${o.sel ? "sel" : ""} ${o.on ? "en-main" : ""}" ${o.ghostIcon && !d ? `title="${o.ghost} : emplacement vide"` : ""} data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g2.itemName(s))}, ${s.qty}"` : `aria-label="${o.ghost ?? "Case vide"}"`}>${d ? img(d.icon) + (kind === "eq" ? "" : verdict(g2, s)) + (s.lock ? '<svg class="garde" viewBox="0 0 12 12" role="img" aria-label="Protégé"><path d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5"/><rect x="2" y="5.5" width="8" height="5.5" rx="1"/></svg>' : "") + (s.qty > 1 ? `<b>${s.qty}</b>` : "") + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s.dur ?? d.durability) / d.durability)}%"></i></i>` : "") : o.ghostIcon ? img(o.ghostIcon, "ombre") : o.ghost ? `<span>${o.ghost}</span>` : ""}${o.price ? `<em>${o.price}</em>` : ""}</button>`;
   }
   var bar = (v, max, cls, label = "") => `<div class="barre ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / (max || 1)))}%"></i>${label ? `<span>${label}</span>` : ""}</div>`;
 
@@ -17271,6 +17566,167 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
   };
 
+  // src/ui/recycler.ts
+  var N5 = 3;
+  var LINE2 = { str: "plaque", dex: "cuir", int: "tissu" };
+  var PLUR = { tete: "Têtes", torse: "Torses", jambes: "Jambes", pieds: "Pieds", bouclier: "Boucliers", anneau: "Anneaux", amulette: "Amulettes", dos: "Sacs" };
+  var Recycler = class {
+    constructor(app2) {
+      this.app = app2;
+    }
+    app;
+    bulk = false;
+    pick = null;
+    keep = {};
+    made = null;
+    reset() {
+      this.bulk = false;
+      this.pick = null;
+      this.keep = {};
+      this.made = null;
+    }
+    /** Ouvre le démantèlement sur une seule pièce. */
+    only(s) {
+      this.reset();
+      this.pick = /* @__PURE__ */ new Set([s]);
+    }
+    /** Indices du sac encore choisis : une pièce partie entre-temps disparaît du lot. */
+    chosen() {
+      const inv = this.app.game.state.player.inv;
+      return [...this.pick ?? []].map((s) => inv.indexOf(s)).filter((i) => i >= 0);
+    }
+    about(s) {
+      const g2 = this.app.game, u2 = g2.upgrade(s), m = Object.entries(s.mods ?? {});
+      return [`Puissance ${g2.itemScore(s)}${u2 && !u2.empty ? `, portée ${u2.worn}` : ""}`, ...m.map(([k, v]) => modText(k, v)), ...(s.powers ?? []).map((id) => esc(g2.content.powers[id]?.name ?? ""))].join(" · ");
+    }
+    row(r) {
+      const g2 = this.app.game, on = !r.off && !!this.pick?.has(r.s);
+      return `<li><button role="checkbox" aria-checked="${on}" data-a="lot" data-i="${r.i}" class="${on ? "sel" : ""} ${r.off ? "non" : ""}" ${r.off ? "disabled" : ""}><i class="coche"></i>${img(g2.content.items[r.s.id].icon)}<span><b class="r-${r.s.rarity ?? "commun"}">${esc(g2.itemName(r.s))}</b><em>${this.about(r.s)}</em>${r.off || r.note ? `<em class="note">${esc(r.off || r.note)}</em>` : ""}</span>${r.end ? `<small>${r.end}</small>` : ""}</button></li>`;
+    }
+    rows(l) {
+      return `<ul class="liste lot">${l.map((r) => this.row(r)).join("")}</ul>`;
+    }
+    /** Vente groupée : liste cochée d'office, prix de chaque pièce, total, puis confirmation. */
+    weakCount(npc) {
+      const g2 = this.app.game;
+      return g2.weakItems().filter((w3) => g2.sellPrice(npc, g2.state.player.inv[w3.i]) > 0).length;
+    }
+    sale(npc) {
+      const g2 = this.app.game, inv = g2.state.player.inv, W = g2.weakItems(), L2 = W.filter((w3) => g2.sellPrice(npc, inv[w3.i]) > 0), other = W.length - L2.length;
+      this.pick ??= new Set(L2.filter((w3) => !w3.why).map((w3) => inv[w3.i]));
+      const l = this.chosen().filter((i) => L2.some((w3) => w3.i === i)), sum2 = l.reduce((n3, i) => n3 + g2.sellPrice(npc, inv[i]) * inv[i].qty, 0);
+      return `<div class="col def"><h3>Pièces plus faibles que ton équipement</h3>${L2.length ? this.rows(L2.map((w3) => ({ s: inv[w3.i], i: w3.i, note: w3.why ? `Non cochée : ${w3.why}` : "", end: `${n0(g2.sellPrice(npc, inv[w3.i]))} d.` }))) : '<p class="sous">Rien de plus faible à vendre ici.</p>'}</div>
+    <aside class="col def detail"><h3>${l.length} pièce${l.length > 1 ? "s" : ""} à vendre</h3><p>Total : <b>${n0(sum2)} deniers</b></p><div class="rang agir"><button class="fort" data-a="lot-vendre" ${l.length ? "" : "disabled"}>Vendre pour ${n0(sum2)} deniers</button><button data-a="lot-fermer">Retour</button></div>${other ? `<p class="sous">${other} autre${other > 1 ? "s" : ""} pièce${other > 1 ? "s" : ""} faible${other > 1 ? "s" : ""} : ce marchand n'en veut pas.</p>` : ""}<p class="sous">La puissance est comparée à la pièce portée à la même place. Un objet protégé dans le Sac n'apparaît jamais ici.</p></aside>`;
+    }
+    /** Démantèlement : pièces faibles d'abord, cochées si l'atelier est là. */
+    salvage() {
+      const g2 = this.app.game, inv = g2.state.player.inv, W = new Map(g2.weakItems().map((w3) => [w3.i, w3.why])), L2 = inv.flatMap((s, i) => {
+        if (!s || s.lock) return [];
+        const d = g2.content.items[s.id];
+        return (d.equip || d.tool) && d.cat !== "quete" ? [{ s, i, f: g2.salvageInfo(s) }] : [];
+      });
+      this.pick ??= new Set(L2.filter((x) => W.get(x.i) === null && !x.f.why).map((x) => x.s));
+      const ok = (x) => Number(!x.f.why) * 2 + Number(W.has(x.i));
+      L2.sort((a, b2) => ok(b2) - ok(a) || g2.itemScore(a.s) - g2.itemScore(b2.s));
+      const l = this.chosen().filter((i) => L2.some((x) => x.i === i && !x.f.why)), y = g2.salvageYield(l);
+      return `<div class="col def"><h3>Pièces de ton sac</h3>${L2.length ? this.rows(L2.map((x) => ({ s: x.s, i: x.i, off: x.f.why, note: W.get(x.i) ? `Non cochée : ${W.get(x.i)}` : W.has(x.i) ? "" : "Pas plus faible que ce que tu portes", end: `${STATION[x.f.station]}${x.f.why ? "" : `<br>${Math.round(x.f.rate * 100)} %`}` }))) : '<p class="sous">Aucune pièce à démanteler dans ton sac.</p>'}</div>
+    <aside class="col def detail"><h3>${l.length} pièce${l.length > 1 ? "s" : ""} à démanteler</h3>${y.length ? `<ul class="cout">${y.map((c) => `<li>${img(g2.content.items[c.id].icon)}${esc(g2.content.items[c.id].name)}<b>${c.min === c.max ? c.min : `${c.min} à ${c.max}`}</b></li>`).join("")}</ul>` : '<p class="sous">Coche les pièces à démonter pour voir ce que tu récupères.</p>'}<div class="rang agir"><button class="fort" data-a="lot-demanteler" ${l.length ? "" : "disabled"}>Démanteler</button><button data-a="lot-vider" ${l.length ? "" : "disabled"}>Tout décocher</button></div><p class="sous">Les pièces sont détruites. Tu récupères de 20 à 50 % de leurs matériaux, selon ta pratique du métier et leur rareté. Chaque pièce se démonte à l'atelier où elle se fabrique.</p></aside>`;
+    }
+    kind(k) {
+      const [a, b2] = k.split(":"), f = a === "arme" ? Object.values(this.app.game.content.weapons).find((f2) => f2.shapes.includes(b2)) : null;
+      return f ? f.name : (PLUR[a] ?? SLOT[a]) + (b2 ? `, ${LINE2[b2]}` : "");
+    }
+    /** Fusion : trois pièces du même genre, aperçu chiffré, bonus à garder. */
+    fusion(npc) {
+      const g2 = this.app.game, inv = g2.state.player.inv;
+      if (this.made && !inv.includes(this.made)) this.made = null;
+      this.pick ??= /* @__PURE__ */ new Set();
+      const by = /* @__PURE__ */ new Map();
+      let hidden = 0;
+      inv.forEach((s, i) => {
+        if (!s) return;
+        const d = g2.content.items[s.id];
+        if (!d.equip || d.tool || d.cat === "quete") return;
+        const off2 = g2.fuseRefusal(npc, s);
+        if (off2 && !/Niveau|unique|protégé/.test(off2)) {
+          hidden++;
+          return;
+        }
+        const k = g2.fuseKind(s);
+        by.set(k, [...by.get(k) ?? [], { s, i, off: off2 }]);
+      });
+      const l = this.chosen(), cur = l.length ? g2.fuseKind(inv[l[0]]) : "", free2 = (r) => r.filter((x) => !x.off).length, G = [...by].sort((a, b2) => Number(free2(b2[1]) >= N5) - Number(free2(a[1]) >= N5) || a[0].localeCompare(b2[0]));
+      const list = G.map(([k, r]) => {
+        const n3 = free2(r);
+        return `<h3>${esc(this.kind(k))} <span class="sous">${n3 >= N5 ? "" : `encore ${N5 - n3} à trouver`}</span></h3>${this.rows(r.sort((a, b2) => g2.itemScore(a.s) - g2.itemScore(b2.s)).map((x) => ({ ...x, off: x.off ?? (n3 < N5 ? `Il en faut ${N5}` : cur && cur !== k ? "Un autre genre est choisi" : l.length >= N5 && !this.pick.has(x.s) ? "Trois pièces sont déjà choisies" : null) })))}`;
+      }).join("");
+      return `<div class="col def">${list || '<p class="sous">Aucune pièce de son métier dans ton sac.</p>'}${hidden ? `<p class="sous">${hidden} autre${hidden > 1 ? "s" : ""} pièce${hidden > 1 ? "s" : ""} : un artisan d'un autre métier peut s'en charger.</p>` : ""}</div><aside class="col def detail">${this.preview(npc, l)}</aside>`;
+    }
+    preview(npc, l) {
+      const g2 = this.app.game, p = g2.state.player, d = g2.content.npcs[g2.state.map.npcs[npc].def];
+      if (this.made && !l.length) return `<p class="sous">Obtenu</p>${itemHtml(g2, this.made)}<div class="rang agir"><button data-a="fondre-autre">Fondre d'autres pièces</button></div>`;
+      const f = l.length === N5 ? g2.fusePlan(npc, l, this.keep) : null;
+      if (!f) return `<h3>${l.length} pièce${l.length > 1 ? "s" : ""} sur ${N5}</h3><p>Choisis trois pièces du même genre : elles sont fondues en une seule, adaptée à ton niveau. La première choisie donne la forme.</p><p class="sous">${d.fuses === "forge" ? "Il travaille les armes, boucliers, bijoux et armures de plaque." : "Il travaille le tissu, le cuir et les sacs."}</p>`;
+      const it = g2.content.items[f.id], u2 = g2.upgrade({ id: f.id, qty: 1, quality: f.quality }), low = f.rarities[0].min, rq = Object.entries(it.equip?.reqAttr ?? {}), miss = rq.filter(([k, n3]) => p.derived[k] < n3);
+      const pct = f.rarities.map((r) => Math.round(r.chance * 100)), chip = (label, k) => `<button class="puce ${f.keep.mod === k.mod && f.keep.power === k.power ? "sel" : ""}" data-a="garder" ${k.mod ? `data-k="${k.mod}"` : ""} ${k.power ? `data-id="${k.power}"` : ""}>${label}</button>`;
+      return `<div class="rang">${img(it.icon)}<div><h3>${esc(it.name)}</h3><p class="sous">Qualité ${Math.round(f.quality * 100)} %, solidité neuve</p></div></div>
+    <ul class="faits issues">${f.rarities.map((r, i) => `<li><b class="r-${r.rarity}">${RARITY[r.rarity].label}</b>${f.rarities.length > 1 ? ` <span class="sous">${pct[i]} % de chances</span>` : ""}<b class="puissance">Puissance ${r.min === r.max ? r.min : `${r.min} à ${r.max}`}</b></li>`).join("")}</ul>
+    <p class="sous">Ta meilleure pièce donnée : ${f.best}.${u2 && !u2.empty ? ` Portée à cette place : ${u2.worn}.` : ""}</p>${low < f.best ? '<p class="neg">Le résultat peut être plus faible que ta meilleure pièce donnée.</p>' : ""}${miss.length ? `<p class="neg">Pour la porter : ${miss.map(([k, n3]) => `${n3} ${modText(k, 1).replace(/^\+1 /, "")}`).join(", ")}.</p>` : ""}
+    ${f.mods.length || f.powers.length ? `<h3>Garder un bonus</h3><div class="rang">${chip("Au hasard", {})}${f.mods.map((m) => chip(modText(m.mod, m.min) + (m.max !== m.min ? ` (${modText(m.mod, m.max).split(" ")[0]} en épique)` : ""), { mod: m.mod })).join("")}${f.powers.map((id) => chip(esc(g2.content.powers[id].name), { power: id })).join("")}</div>` : `<p class="sous">Ces pièces n'ont pas de bonus à garder.</p>`}
+    <div class="rang agir"><button class="fort" data-a="fondre" ${p.gold < f.cost ? "disabled" : ""}>Fondre pour ${n0(f.cost)} deniers</button></div>${p.gold < f.cost ? `<p class="neg">Il te manque ${n0(f.cost - p.gold)} deniers.</p>` : ""}<p class="sous">Les trois pièces sont détruites. Les autres bonus sont tirés au sort.</p>`;
+    }
+    /** Renvoie faux si l'action n'est pas d'ici. */
+    action(a, d, npc) {
+      const A4 = this.app, g2 = A4.game;
+      switch (a) {
+        case "lot-ouvrir":
+          this.reset();
+          this.bulk = true;
+          break;
+        case "lot-fermer":
+          this.reset();
+          break;
+        case "lot-vider":
+          this.pick = /* @__PURE__ */ new Set();
+          break;
+        case "lot": {
+          const s = g2.state.player.inv[+d.i];
+          if (!s) break;
+          const P4 = this.pick ??= /* @__PURE__ */ new Set();
+          if (!P4.delete(s)) P4.add(s);
+          this.keep = {};
+          this.made = null;
+          break;
+        }
+        case "lot-vendre": {
+          const ok = g2.weakItems().map((w3) => w3.i);
+          if (A4.act(g2.sellMany(npc, this.chosen().filter((i) => ok.includes(i) && g2.sellPrice(npc, g2.state.player.inv[i]) > 0)))) this.reset();
+          break;
+        }
+        case "lot-demanteler":
+          if (A4.act(g2.salvage(this.chosen().filter((i) => !g2.salvageInfo(g2.state.player.inv[i]).why)))) this.pick = /* @__PURE__ */ new Set();
+          break;
+        case "garder":
+          this.keep = d.k ? { mod: d.k } : d.id ? { power: d.id } : {};
+          break;
+        case "fondre": {
+          const r = g2.fuse(npc, this.chosen(), this.keep);
+          if (A4.act(r)) {
+            this.reset();
+            this.made = r.item ?? null;
+          }
+          break;
+        }
+        case "fondre-autre":
+          this.reset();
+          break;
+        default:
+          return false;
+      }
+      return true;
+    }
+  };
+
   // src/ui/panels.ts
   var TITRE = { inventaire: "Sac", perso: "Personnage", competences: "Compétences", artisanat: "Artisanat", construction: "Construction", quetes: "Quêtes", carte: "Carte", coffre: "Coffre", pnj: "", domaine: "Domaine", menu: "Menu", choix: "" };
   var BCAT = { survie: "Survie", atelier: "Ateliers", habitat: "Habitat", production: "Production", defense: "Défense", decor: "Décor" };
@@ -17283,6 +17739,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var Panels = class {
     constructor(app2) {
       this.app = app2;
+      this.rec = new Recycler(app2);
       const r = this.root;
       for (const t2 of ["wheel", "touchmove"]) r.addEventListener(t2, () => {
         this.hold = performance.now() + 300;
@@ -17357,6 +17814,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     bcat = "survie";
     bsel = "";
     station = "tout";
+    rec;
     rsel = "";
     rq = "";
     bq = "";
@@ -17382,6 +17840,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       this.topic = -1;
       this.tab = "parler";
       this.qty = 1;
+      this.rec.reset();
       this.root.hidden = !p;
       if (p === "artisanat") {
         this.station = station2 ?? "tout";
@@ -17629,8 +18088,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     inventaire() {
       const g2 = this.app.game, p = g2.state.player, s = this.sel ? this.stackAt(this.sel.k, this.sel.i) : null, d = s && g2.content.items[s.id];
       let a = "";
-      if (s && d && this.sel.k === "inv") a = [d.equip && (d.weapon && !d.weapon.twoHanded ? b("equiper", "Main 1", "fort") + b("equiper2", "Main 2", "fort") : b("equiper", d.weapon ? "Équiper à deux mains" : d.cat === "bouclier" ? "Main 2" : "Équiper", "fort")), d.tool && b("equiper", "Équiper", "fort"), (d.use || d.seed) && !d.equip && b("utiliser", d.cat === "nourriture" ? "Consommer" : "Utiliser", "fort"), d.durability && (s.dur ?? d.durability) < d.durability && b("reparer", "Réparer"), s.qty > 1 && b("diviser", "Diviser"), b("jeter", "Jeter")].filter(Boolean).join("");
-      else if (s && this.sel.k === "eq") a = b("desequiper", "Retirer", "fort") + (this.sel.i === "arme" || this.sel.i === "bouclier" ? b("changer-main", "Changer de main") : "") + (d?.durability && (s.dur ?? d.durability) < d.durability ? b("reparer", "Réparer") : "");
+      if (s && d && this.sel.k === "inv") a = [d.equip && (d.weapon && !d.weapon.twoHanded ? b("equiper", "Main 1", "fort") + b("equiper2", "Main 2", "fort") : b("equiper", d.weapon ? "Équiper à deux mains" : d.cat === "bouclier" ? "Main 2" : "Équiper", "fort")), d.tool && b("equiper", "Équiper", "fort"), (d.use || d.seed) && !d.equip && b("utiliser", d.cat === "nourriture" ? "Consommer" : "Utiliser", "fort"), d.durability && (s.dur ?? d.durability) < d.durability && b("reparer", "Réparer"), s.qty > 1 && b("diviser", "Diviser"), (d.equip || d.tool) && d.cat !== "quete" && garde(s), (d.equip || d.tool) && d.cat !== "quete" && !s.lock && b("demonter", "Démanteler"), !s.lock && b("jeter", "Jeter")].filter(Boolean).join("");
+      else if (s && this.sel.k === "eq") a = b("desequiper", "Retirer", "fort") + (this.sel.i === "arme" || this.sel.i === "bouclier" ? b("changer-main", "Changer de main") : "") + (d?.durability && (s.dur ?? d.durability) < d.durability ? b("reparer", "Réparer") : "") + garde(s);
       return `<div class="col equipement"><canvas id="poupee" width="240" height="240"></canvas><div class="grille eq">${Object.keys(SLOT).map((k) => k === "bouclier" && !p.equip.bouclier && p.equip.arme && g2.content.items[p.equip.arme.id].weapon?.twoHanded ? `<div class="slot prise" title="Ton arme à deux mains occupe aussi la main 2">${img(g2.content.items[p.equip.arme.id].icon)}</div>` : slotHtml(g2, p.equip[k], "eq", k, { ghost: SLOT[k], sel: this.sel?.k === "eq" && this.sel.i === k })).join("")}</div><h3>Outils</h3><div class="grille eq outils">${TOOL_KINDS.map((k) => slotHtml(g2, p.tools[k], "eq", k, { ghost: TOOL_SLOT[k], ghostIcon: Object.values(g2.content.items).find((d2) => d2.tool?.kind === k)?.icon, sel: this.sel?.k === "eq" && this.sel.i === k, on: !!p.held && p.tools[k]?.id === p.held })).join("")}</div><p class="sous">${esc(keyName("outil"))} : changer d'outil</p></div>
     <div class="col def">${this.spaces()}<div class="rang"><button data-a="trier">Trier</button></div><p class="sous">Glisse un objet pour le déplacer, ou vers la barre rapide. Double-clic pour l'équiper ou l'utiliser. Une arme à une main se glisse sur Main 1 ou Main 2.</p></div>
     <aside class="col detail lat">${fiche(s ? itemHtml(g2, s, "", true) : '<p class="sous">Choisis un objet pour voir ses propriétés.</p>', a)}${this.keyboard()}</aside>`;
@@ -17717,6 +18176,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const g2 = this.app.game, p = g2.state.player, near = g2.nearbyStations(), known2 = g2.content.recipes.filter((r) => r.known || p.recipes.includes(r.id)), q = plat(this.rq);
       const L2 = known2.filter((r) => (this.station === "tout" ? true : r.station === this.station) && (!q || plat(g2.content.items[r.out.id].name).includes(q))).map((r) => ({ r, ok: g2.canCraft(r.id).ok, near: near.includes(r.station) })).sort((a, b2) => Number(b2.ok) - Number(a.ok) || Number(b2.near) - Number(a.near) || g2.content.items[a.r.out.id].tier - g2.content.items[b2.r.out.id].tier);
       const cur = L2.find((x) => x.r.id === this.rsel) ?? L2[0], tabs = ["tout", ...Object.keys(STATION)];
+      const onglets = `<div class="onglets">${tabs.map((t2) => `<button class="puce ${this.station === t2 ? "sel" : ""} ${t2 !== "tout" && !near.includes(t2) ? "loin" : ""}" data-a="station" data-id="${t2}">${t2 === "tout" ? "Tout" : STATION[t2]}</button>`).join("")}<button class="puce demonte ${this.station === "demanteler" ? "sel" : ""}" data-a="station" data-id="demanteler">Démanteler</button></div>`;
+      if (this.station === "demanteler") return onglets + this.rec.salvage();
       let det = '<p class="sous">Aucune recette ici.</p>';
       if (cur) {
         const r = cur.r, it = g2.content.items[r.out.id], fac = g2.gradeLevel(r.id, 0) !== null;
@@ -17728,7 +18189,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           return `<button class="puce ${i === this.grade ? "sel" : ""} ${lv < n3 ? "loin" : ""}" data-a="facture" data-i="${i}">${q2.label}${lv < n3 ? ` <small>niv. ${n3}</small>` : ""}</button>`;
         }).join("")}</div>` : "") + itemHtml(g2, g2.gradePreview(r.id, this.grade)) + `<p class="${cur.near ? "sous" : "neg"}">${STATION[r.station]}, ${n1(r.time)} s${r.out.qty > 1 ? `, produit ${r.out.qty}` : ""}</p>${r.prof && r.profLevel ? `<p class="${p.profs[r.prof].level < r.profLevel ? "neg" : "sous"}">${g2.content.profs[r.prof].name} niveau ${r.profLevel}</p>` : ""}${this.cost(cost, this.qty, r.station)}<div class="rang agir"><button data-a="moins" aria-label="Moins">-</button><b class="qte">${this.qty}</b><button data-a="plus" data-max="${max}" aria-label="Plus">+</button><button data-a="qmax" data-max="${max}">Max</button><button class="fort" data-a="fabriquer" data-id="${r.id}" ${c.ok ? "" : "disabled"}>Fabriquer</button></div>${c.ok ? "" : c.reasons.map((x) => `<p class="neg">${esc(x)}</p>`).join("")}`;
       }
-      return `<div class="onglets">${tabs.map((t2) => `<button class="puce ${this.station === t2 ? "sel" : ""} ${t2 !== "tout" && !near.includes(t2) ? "loin" : ""}" data-a="station" data-id="${t2}">${t2 === "tout" ? "Tout" : STATION[t2]}</button>`).join("")}</div>
+      return `${onglets}
     <div class="col def"><input id="filtre" type="search" placeholder="Chercher un objet" aria-label="Chercher un objet" value="${esc(this.rq)}"><ul class="liste">${L2.map((x) => {
         const it = g2.content.items[x.r.out.id];
         return `<li><button data-a="recette" data-id="${x.r.id}" class="${x.r === cur?.r ? "sel" : ""} ${x.ok ? "" : "non"}">${img(it.icon)}<span>${esc(it.name)}</span><small>${x.near ? "" : STATION[x.r.station]}</small></button></li>`;
@@ -17782,27 +18243,31 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       drawMap(c, this.app.game, { cx: this.map.x, cy: this.map.y, tilesAcross: this.map.z, markers: true });
     }
     pnj() {
-      const g2 = this.app.game, N5 = g2.state.map.npcs[this.id];
-      if (!N5) return "";
-      const d = g2.content.npcs[N5.def], Q = g2.questsAt(this.id), p = g2.state.player, tr = d.travel ? g2.travelOptions(this.id) : [];
+      const g2 = this.app.game, N6 = g2.state.map.npcs[this.id];
+      if (!N6) return "";
+      const d = g2.content.npcs[N6.def], Q = g2.questsAt(this.id), p = g2.state.player, tr = d.travel ? g2.travelOptions(this.id) : [];
       const T2 = [["parler", "Parler"]];
       const nq = Q.ready.length + Q.offer.length;
       if (nq + Q.active.length || d.board) T2.push(["quetes", d.board ? "Annonces" : "Quêtes"]);
       if (d.shop) T2.push(["boutique", "Commerce"]);
+      if (d.fuses) T2.push(["fusion", "Fusion"]);
       if (d.trains?.length) T2.push(["cours", "Entraînement"]);
       if (d.travel) T2.push(["route", "Voyager"]);
-      const rep = p.rep[N5.settlement] ?? 0;
+      const rep = p.rep[N6.settlement] ?? 0;
       let c = "";
       if (this.tab === "parler") {
-        const txt = this.topic >= 0 ? d.topics[this.topic].text : g2.npcLine(N5.def) ?? d.greeting[this.line % d.greeting.length];
-        c = `<blockquote>${esc(txt)}</blockquote><div class="repliques">${d.id === "mahaut" && g2.pendingChoice() === "arme" ? `<button class="fort" data-a="choisir">Choisir l'arme qu'elle me donne</button>` : ""}${nq ? `<button class="fort" data-a="onglet" data-id="quetes">${Q.ready.length ? "C'est fait, voilà ce que tu m'avais demandé." : "Tu as du travail pour moi ?"}</button>` : ""}${d.shop ? '<button data-a="onglet" data-id="boutique">Montre-moi ta marchandise.</button>' : ""}${d.trains?.length ? '<button data-a="onglet" data-id="cours">Apprends-moi ton métier.</button>' : ""}${d.travel ? '<button data-a="onglet" data-id="route">Où mènent tes routes ?</button>' : ""}${d.inn ? `<button data-a="auberge">Une paillasse pour la nuit (${d.inn.price} deniers)</button>` : ""}${d.recruits ? `<button data-a="recruter">J'ai besoin de bras sur mon domaine (${n0(g2.recruitPrice())} deniers)</button>` : ""}${d.respec ? `<button data-a="oublier">Aide-moi à tout réapprendre (${n0(d.respec.price)} deniers)</button>` : ""}${(d.topics ?? []).map((t2, i) => `<button data-a="sujet" data-i="${i}" class="${this.topic === i ? "sel" : ""}">${esc(t2.label)}</button>`).join("")}<button data-a="fermer">Au revoir.</button></div>`;
+        const txt = this.topic >= 0 ? d.topics[this.topic].text : g2.npcLine(N6.def) ?? d.greeting[this.line % d.greeting.length];
+        c = `<blockquote>${esc(txt)}</blockquote><div class="repliques">${d.id === "mahaut" && g2.pendingChoice() === "arme" ? `<button class="fort" data-a="choisir">Choisir l'arme qu'elle me donne</button>` : ""}${nq ? `<button class="fort" data-a="onglet" data-id="quetes">${Q.ready.length ? "C'est fait, voilà ce que tu m'avais demandé." : "Tu as du travail pour moi ?"}</button>` : ""}${d.shop ? '<button data-a="onglet" data-id="boutique">Montre-moi ta marchandise.</button>' : ""}${d.fuses ? '<button data-a="onglet" data-id="fusion">Fonds trois de mes pièces en une seule.</button>' : ""}${d.trains?.length ? '<button data-a="onglet" data-id="cours">Apprends-moi ton métier.</button>' : ""}${d.travel ? '<button data-a="onglet" data-id="route">Où mènent tes routes ?</button>' : ""}${d.inn ? `<button data-a="auberge">Une paillasse pour la nuit (${d.inn.price} deniers)</button>` : ""}${d.recruits ? `<button data-a="recruter">J'ai besoin de bras sur mon domaine (${n0(g2.recruitPrice())} deniers)</button>` : ""}${d.respec ? `<button data-a="oublier">Aide-moi à tout réapprendre (${n0(d.respec.price)} deniers)</button>` : ""}${(d.topics ?? []).map((t2, i) => `<button data-a="sujet" data-i="${i}" class="${this.topic === i ? "sel" : ""}">${esc(t2.label)}</button>`).join("")}<button data-a="fermer">Au revoir.</button></div>`;
       } else if (this.tab === "quetes") {
         const card = (D3, m) => `<article class="contrat ${m}"><h3>${esc(D3.name)}</h3>${D3.act ? `<p class="sous">Acte ${esc(ACTS[D3.act])}</p>` : D3.period ? `<p class="sous">${PERIOD[D3.period]}</p>` : ""}<p>${esc(m === "offer" ? D3.intro : m === "ready" ? D3.outro : withKeys(D3.progress))}</p>${this.objs(D3, m === "offer" ? void 0 : m === "ready" ? D3.objectives.map(() => 1e9) : g2.state.quests[D3.id]?.counts)}${this.rewards(D3)}${m === "active" ? '<p class="sous">En cours</p>' : m === "ready" && D3.choices ? `<div class="rang decision">${D3.choices.map((c2) => `<button class="fort" data-a="rendre" data-id="${esc(D3.id)}" data-choix="${c2.id}">${esc(c2.label)}${c2.unique ? ` <small>${esc(g2.content.uniques[c2.unique].name)}</small>` : ""}</button>`).join("")}</div>` : `<button class="fort" data-a="${m === "offer" ? "accepter" : "rendre"}" data-id="${esc(D3.id)}">${m === "offer" ? "Accepter" : "Terminer la quête"}</button>`}</article>`;
         c = [...Q.ready.map((q) => card(q, "ready")), ...Q.offer.map((q) => card(q, "offer")), ...Q.active.map((q) => card(q, "active"))].join("") || `<p class="sous">Rien pour l'instant. Repasse plus tard.</p>`;
+      } else if (this.tab === "fusion" || this.tab === "boutique" && this.rec.bulk) {
+        return `<div class="onglets">${T2.map(([t2, l]) => `<button class="puce ${this.tab === t2 ? "sel" : ""}" data-a="onglet" data-id="${t2}">${l}</button>`).join("")}</div>${this.tab === "fusion" ? this.rec.fusion(this.id) : this.rec.sale(this.id)}`;
       } else if (this.tab === "boutique") {
-        const S3 = g2.shopStock(this.id), k = this.sel?.k, s = k ? this.stackAt(k, this.sel.i) : null, buy2 = k === "shop", pr = s ? buy2 ? g2.buyPrice(this.id, s) : g2.sellPrice(this.id, s) : 0, can = s && (buy2 || d.shop.buys.includes(g2.content.items[s.id].cat)), q = [1, 5, s?.qty ?? 0].filter((v, i, a) => v > 0 && v <= (s?.qty ?? 0) && a.indexOf(v) === i);
-        return `<div class="onglets">${T2.map(([t2, l]) => `<button class="puce ${this.tab === t2 ? "sel" : ""}" data-a="onglet" data-id="${t2}">${l}</button>`).join("")}</div><div class="col def"><h3>À vendre</h3><div class="grille etal">${S3.map((s2, i) => slotHtml(g2, s2, "shop", i, { sel: buy2 && this.sel.i === i, price: n0(g2.buyPrice(this.id, s2)) })).join("")}</div><h3>Ton sac</h3><p class="sous">Achète : ${d.shop.buys.map((x) => CAT[x].toLowerCase()).join(", ")}.</p>${this.spaces()}</div>
-      <aside class="col def detail">${s ? itemHtml(g2, s) + (can ? `<p><b>${n0(pr)} deniers</b> l'unité</p><div class="rang">${q.map((v) => `<button class="${v === 1 ? "fort" : ""}" data-a="${buy2 ? "acheter" : "vendre"}" data-q="${v}" ${buy2 && pr * v > p.gold ? "disabled" : ""}>${buy2 ? "Acheter" : "Vendre"} ${v}</button>`).join("")}</div>` : `<p class="neg">Ce marchand n'en veut pas.</p>`) : '<p class="sous">Choisis un objet à acheter ou à vendre.</p>'}</aside>`;
+        const weak = this.rec.weakCount(this.id);
+        const S3 = g2.shopStock(this.id), k = this.sel?.k, s = k ? this.stackAt(k, this.sel.i) : null, buy2 = k === "shop", pr = s ? buy2 ? g2.buyPrice(this.id, s) : g2.sellPrice(this.id, s) : 0, can = s && !s.lock && (buy2 || d.shop.buys.includes(g2.content.items[s.id].cat)), q = [1, 5, s?.qty ?? 0].filter((v, i, a) => v > 0 && v <= (s?.qty ?? 0) && a.indexOf(v) === i);
+        return `<div class="onglets">${T2.map(([t2, l]) => `<button class="puce ${this.tab === t2 ? "sel" : ""}" data-a="onglet" data-id="${t2}">${l}</button>`).join("")}</div><div class="col def"><h3>À vendre</h3><div class="grille etal">${S3.map((s2, i) => slotHtml(g2, s2, "shop", i, { sel: buy2 && this.sel.i === i, price: n0(g2.buyPrice(this.id, s2)) })).join("")}</div><h3>Ton sac</h3><p class="sous">Achète : ${d.shop.buys.map((x) => CAT[x].toLowerCase()).join(", ")}.</p>${weak ? `<div class="rang"><button data-a="lot-ouvrir">Vendre les objets plus faibles (${weak})</button></div>` : ""}${this.spaces()}</div>
+      <aside class="col def detail">${s ? itemHtml(g2, s) + (can ? `<p><b>${n0(pr)} deniers</b> l'unité</p><div class="rang">${q.map((v) => `<button class="${v === 1 ? "fort" : ""}" data-a="${buy2 ? "acheter" : "vendre"}" data-q="${v}" ${buy2 && pr * v > p.gold ? "disabled" : ""}>${buy2 ? "Acheter" : "Vendre"} ${v}</button>`).join("")}</div>` : `<p class="neg">${s.lock ? "Objet protégé : retire la protection dans le Sac pour le vendre." : "Ce marchand n'en veut pas."}</p>`) : '<p class="sous">Choisis un objet à acheter ou à vendre.</p>'}</aside>`;
       } else if (this.tab === "cours") c = `<p>Un maître enseigne jusqu'à une limite. Au-delà, seule la pratique fait progresser.</p><ul class="cours">${d.trains.map((t2) => {
         const f = g2.content.profs[t2.prof], pr = g2.trainPrice(this.id, t2.prof);
         return `<li>${img(f.icon)}<div><b>${esc(f.name)}</b><span>niveau ${p.profs[t2.prof].level}, enseigné jusqu'à ${t2.max}</span></div>${pr === null ? '<span class="sous">Rien de plus à apprendre</span>' : `<button class="fort" data-a="former" data-id="${t2.prof}" ${pr > p.gold ? "disabled" : ""}>${n0(pr)} deniers</button>`}</li>`;
@@ -17951,6 +18416,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     action(a, d) {
       const A4 = this.app, g2 = A4.game, i = this.sel ? +this.sel.i : -1, id = d.id ?? "";
       A4.audio.play("click");
+      if (this.rec.action(a, d, this.id)) {
+        this.sel = null;
+        this.render();
+        return;
+      }
       switch (a) {
         case "fermer":
           A4.open(null);
@@ -17979,6 +18449,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           A4.act(g2.dropItem(i));
           this.sel = null;
           break;
+        case "proteger":
+          A4.act(g2.lockItem(this.sel.k === "eq" ? this.sel.i : i));
+          break;
+        case "demonter": {
+          const s = this.stackAt("inv", i);
+          A4.open("artisanat");
+          this.station = "demanteler";
+          if (s) this.rec.only(s);
+          break;
+        }
         case "desequiper":
           if (A4.act(g2.unequip(this.sel.i))) this.sel = null;
           break;
@@ -18070,6 +18550,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         case "station":
           this.station = id;
           this.rsel = "";
+          this.rec.reset();
           break;
         case "recette":
           this.rsel = id;
@@ -18135,6 +18616,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         case "onglet":
           this.tab = id;
           this.sel = null;
+          this.rec.reset();
           break;
         case "sujet":
           this.topic = +d.i;
@@ -18204,6 +18686,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   };
   var plat = (s) => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   var b = (a, l, c = "") => `<button class="${c}" data-a="${a}">${l}</button>`;
+  var garde = (s) => b("proteger", s.lock ? "Retirer la protection" : "Protéger");
 
   // src/ui/title.ts
   var SKIN2 = ["#f0cfae", "#dcae84", "#b98258", "#7d5236"];
@@ -18213,15 +18696,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var look = () => ({ skin: SKIN2[st3.skin], hair: HAIR2[st3.hair], cloth: CLOTH2[st3.cloth], cloth2: "#3a2c20", beard: st3.beard, dress: st3.dress, hat: "none" });
   var raf = 0;
   function showTitle(content, saves, cb) {
-    const root = $("#ecran");
-    root.hidden = false;
+    const root2 = $("#ecran");
+    root2.hidden = false;
     const home = () => {
-      root.innerHTML = `<canvas id="decor"></canvas><div class="titre"><h1>Sègnou</h1><p>Tu arrives sans terre, sans toit et sans nom. Le reste se bâtit.</p>
+      root2.innerHTML = `<canvas id="decor"></canvas><div class="titre"><h1>Sègnou</h1><p>Tu arrives sans terre, sans toit et sans nom. Le reste se bâtit.</p>
     <div class="choix">${saves.map((s) => `<button class="fort" data-load="${s.key}">${esc(s.label)}</button>`).join("")}<button class="${saves.length ? "" : "fort"}" id="neuf">Nouvelle partie</button><button id="imp">Importer une sauvegarde</button></div>
     <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg"></p>
     <div class="sons"><label class="regle">Musique<input type="range" min="0" max="100" value="${cb.options.musique * 100}" data-vol="musique"></label><label class="regle">Sons<input type="range" min="0" max="100" value="${cb.options.effets * 100}" data-vol="effets"></label></div></div>`;
       scene($("#decor"));
-      root.querySelectorAll("[data-load]").forEach((b2) => b2.onclick = () => cb.load(b2.dataset.load));
+      root2.querySelectorAll("[data-load]").forEach((b2) => b2.onclick = () => cb.load(b2.dataset.load));
       $("#neuf").onclick = create;
       $("#imp").onclick = () => $("#fic-imp").click();
       $("#fic-imp").onchange = async (e) => {
@@ -18234,13 +18717,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           $("#fic-imp").value = "";
         }
       };
-      root.querySelectorAll("[data-vol]").forEach((i) => {
+      root2.querySelectorAll("[data-vol]").forEach((i) => {
         i.oninput = () => cb.volume(i.dataset.vol, +i.value / 100);
       });
     };
     const create = () => {
       const sw = (l, k, a) => `<div class="ligne"><span>${l}</span>${a.map((x2, i) => `<button type="button" class="nuance ${st3[k] === i ? "sel" : ""}" style="background:${x2}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join("")}</div>`;
-      root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
+      root2.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
       <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>Un couteau, des sabots, un baluchon. Personne ne t'a rien appris : une femme du premier village te donnera ton arme, ta voie viendra en chemin.</p><p class="sous">Arme de prédilection au premier village, spécialisations aux niveaux 3 et 10. Les deux ensemble donnent ta classe.</p></div></div>
       <div class="ligne"><label for="nom">Nom</label><input id="nom" maxlength="18" value="${esc(st3.name)}" placeholder="Ton nom" autocomplete="off"></div>
       ${sw("Peau", "skin", SKIN2)}${sw("Cheveux", "hair", HAIR2)}${sw("Habit", "cloth", CLOTH2)}

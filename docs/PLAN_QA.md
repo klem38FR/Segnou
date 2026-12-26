@@ -178,6 +178,9 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | CMR-03 | Acheter et revendre avec `pricePct`, Commerce et réputation au maximum | Jamais de profit immédiat, prix jamais nul ou négatif | A | P1 |
 | CMR-04 | Vendre un objet de quête ou équipé | Règle voir GDD, pas de blocage de quête | A | P2 |
 | CMR-05 | Changer de jour, recharger la partie | Renouvellement conforme, pas de renouvellement gratuit par rechargement | A | P2 |
+| CMR-06 | Vente groupée : pièces plus faibles, protégées, uniques, de quête | Liste, total et or exacts, refus en bloc sans rien perdre | A | P1 |
+| CMR-07 | Démanteler à l'atelier, loin de l'atelier, une pièce achetée | Moitié des matériaux au plus, refus motivés | A | P1 |
+| CMR-08 | Fusionner trois pièces, revendre le résultat | Puissance dans la fourchette, jamais mieux que le meilleur butin, aucun gain d'or | A | P1 |
 
 ### Entraînement
 | Id | Préparation et action | Attendu | Mode | Prio |

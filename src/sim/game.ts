@@ -16,6 +16,7 @@ import * as Cb from './combat';
 import * as Ai from './ai';
 import * as Sv from './survival';
 import * as Np from './npc';
+import * as Rc from './recycle';
 import * as Qu from './quests';
 import * as Vi from './villagers';
 import * as Rd from './raid';
@@ -23,7 +24,7 @@ import * as Pg from './progress';
 import * as Gd from './guide';
 import * as Gt from './gates';
 import * as Br from './bar';
-import { BAR, ROLL, type WornSlot, type ToolKind, type BarSlot, type DamageType, type SpecId, type WeaponFam } from '../core/types';
+import { BAR, ROLL, type FuseKeep, type WornSlot, type ToolKind, type BarSlot, type DamageType, type SpecId, type WeaponFam } from '../core/types';
 import { SAVE_VERSION, applyDeltas, nodeDeltas, packBits, parse, serialize, unpackBits, type NodeDelta } from './save';
 
 interface CaveMemo { day: number; nodes: NodeDelta[]; dead: number[]; drops: Dr[]; explored: string }
@@ -318,6 +319,16 @@ export class Sim implements IGame {
   sellPrice(n: number, s: ItemStack) { return Np.sellPrice(this, n, s); }
   buy(n: number, i: number, q: number) { return Np.buy(this, n, i, q); }
   sell(n: number, i: number, q: number) { return Np.sell(this, n, i, q); }
+  sellMany(n: number, l: number[]) { return Np.sellMany(this, n, l); }
+  lockItem(i: number | WornSlot) { return Rc.lockItem(this, i); }
+  weakItems() { return Rc.weakItems(this); }
+  salvageInfo(s: ItemStack) { return Rc.salvageInfo(this, s); }
+  salvageYield(l: number[]) { return Rc.salvageYield(this, l); }
+  salvage(l: number[]) { return Rc.salvage(this, l); }
+  fuseRefusal(n: number, s: ItemStack) { return Rc.fuseRefusal(this, n, s); }
+  fuseKind(s: ItemStack) { return Rc.kindOf(this, this.content.items[s.id]); }
+  fusePlan(n: number, l: number[], k?: FuseKeep) { return Rc.fusePlan(this, n, l, k); }
+  fuse(n: number, l: number[], k?: FuseKeep) { return Rc.fuse(this, n, l, k); }
   train(n: number, p: ProfId) { return Np.train(this, n, p); }
   trainPrice(n: number, p: ProfId) { return Np.trainPrice(this, n, p); }
   sleepInn(n: number) { return Np.sleepInn(this, n); }
