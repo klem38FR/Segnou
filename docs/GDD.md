@@ -727,7 +727,7 @@ Le personnage et le monde se sauvegardent à part. Trois personnages et cinq mon
 - Un monde neuf redonne coffres, maîtres et ressources, jamais une récompense de quête.
 
 ### Logis
-Bâtiment de 6x4, sans couchage de villageois, dont la porte ouvre sur l'intérieur personnel du personnage : une maison en L (une aile de 60 sur 20, une aile de 20 sur 20) autour d'un jardin clos de 39 sur 19 pour les cultures. L'intérieur est vide et tout s'y bâtit, sauf un autre Logis. Il est le même dans tous les mondes du personnage : c'est là que l'on range ce que l'on veut emporter.
+Bâtiment de 6x4, sans couchage de villageois, dont la porte ouvre sur l'intérieur personnel du personnage : une maison en L (une aile de 21 cases sur 7, puis une aile de 7 de large qui descend jusqu'à la porte) autour d'un jardin clos de 13 sur 7 pour les cultures, murs non compris. L'intérieur est vide et tout s'y bâtit, sauf un autre Logis. Il est le même dans tous les mondes du personnage : c'est là que l'on range ce que l'on veut emporter.
 
 - Un par monde et par personnage. Il se paie dans chaque monde, au prix de la maison longue ; il n'est jamais offert.
 - Détruit ou démoli, il ne perd rien : l'intérieur reste fermé jusqu'à sa reconstruction.

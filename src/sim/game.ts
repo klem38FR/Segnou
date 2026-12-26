@@ -25,7 +25,7 @@ import * as Gd from './guide';
 import * as Gt from './gates';
 import * as Br from './bar';
 import { BAR, ROLL, type FuseKeep, type WornSlot, type ToolKind, type BarSlot, type DamageType, type SpecId, type WeaponFam } from '../core/types';
-import { ENTRY, LOGIS_NAME, makeLogis } from './logis';
+import { ENTRY, LOGIS_NAME, LOGIS_PLAN, makeLogis, shrinkLogis } from './logis';
 import { localize, words } from './words';
 import { SAVE_VERSION, newId, type Sejour, applyDeltas, nodeDeltas, packBits, parse, serialize, unpackBits, type NodeDelta } from './save';
 
@@ -151,7 +151,7 @@ export class Sim implements IGame {
   private updateDrops(dt: number) {
     const m = this.state.map, p = this.state.player; if (!m.drops.length) return; let rm = false;
     for (const q of [...m.drops] as Dr[]) {
-      const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < 40 || q.t < 0) q.t += dt; if (q.noAuto && d > 2.2) q.noAuto = false; if (q.t > 900 && !q.bag) { rm = true; continue; }
+      const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < 40 || q.t < 0) q.t += dt; if (m === this.state.logis) q.t = Math.min(q.t, 899); /* chez soi, rien ne se perd */ if (q.noAuto && d > 2.2) q.noAuto = false; if (q.t > 900 && !q.bag) { rm = true; continue; }
       if (q.bag || q.noAuto || (q.t < 0.35 && q.t > -100)) continue;
       if (d < 1.1) { if (this.pickup(q, true)) { q.t = 1e9; rm = true; } } else if (d < 2) { const v = Math.min(1, dt * 5); q.x += (p.x - q.x) * v; q.y += (p.y - q.y) * v; }
     }
@@ -406,12 +406,14 @@ export function loadGame(content: Content, json: string): IGame {
     const g = new Sim(content, d.state.seed), gen = d.state.gen ?? 1 /* les mondes d'avant gardent leurs villages en place */, { map, biomes } = generateWorld(content, d.state.seed, gen); g.content = localize(content, map); if (d.ids) g.ids = { ...d.ids }; g.monde = d.nom || `Monde ${d.state.seed}`; g.sejours = d.sejours ?? {}; g.biomes = biomes; g.rng.s = d.rng; g.priv = d.priv; const okItem = (s: ItemStack | null) => (s && content.items[s.id] ? s : null);
     for (const nid of d.priv.removed) map.nodes.delete(nid); unpackBits(d.world.explored, map.explored); for (const q of map.places) if (d.world.known.includes(q.id)) q.known = true; map.npcs.forEach((n, i) => (n.eid = i + 1));
     map.structs = d.world.structs.filter(s => content.builds[s.def]);
-    const logis = makeLogis(d.logis && { structs: d.logis.structs.filter(s => content.builds[s.def]), plans: (d.logis.plans ?? []).filter(q => content.builds[q.def]), drops: d.logis.drops.filter(q => !q.item || content.items[q.item.id]) }); g.lix = new MapIndex(logis, content);
+    const logis = makeLogis(d.logis && { structs: d.logis.structs.filter(s => content.builds[s.def]), plans: (d.logis.plans ?? []).filter(q => content.builds[q.def]), drops: d.logis.drops.filter(q => !q.item || content.items[q.item.id]) });
+    const serre = !!d.logis && d.logis.plan !== LOGIS_PLAN, repris = serre ? shrinkLogis(content, logis, () => g.nextId()) : 0; g.lix = new MapIndex(logis, content); // premier logis, trois fois plus grand
     const rendu = freeGround(content, map, d.world);
     for (const s of [...map.structs, ...logis.structs]) { if (s.name !== undefined) Inv.setChestName(g, s, s.name); const n = content.builds[s.def].storage; if (n && !s.items) s.items = new Array(n).fill(null); if (s.items) { s.items = s.items.map(okItem); if (n) Inv.fitInv(s.items, n); /* capacité changée depuis la sauvegarde */ } } map.plans = (d.world.plans ?? []).filter(q => content.builds[q.def]); map.villagers = d.world.villagers; map.drops = d.world.drops.filter(q => !q.item || content.items[q.item.id]); map.creatures = d.world.creatures.filter(c => content.enemies[c.def]);
     const p = { ...d.player, derived: {} as Derived } as PlayerState; p.inv = p.inv.map(okItem); for (const k in p.equip) if (!okItem(p.equip[k as EquipSlot] ?? null)) delete p.equip[k as EquipSlot]; p.tools ??= {}; if (p.bed === undefined) p.bed = oldBed(content, map, p.respawn); for (const k in p.tools) if (!okItem(p.tools[k as ToolKind] ?? null)) delete p.tools[k as ToolKind]; for (const id in content.profs) p.profs[id as ProfId] ??= { level: 1, xp: 0, next: St.profXpFor(1) };
     g.state = { ...d.state, gen, player: p, map, world: map, logis } as GameState; g.ix = g.wix = new MapIndex(map, content); applyDeltas(map, g.wix, d.world.nodes); if (rendu) g.note = `Un donjon s'élève là où tu avais bâti : ${rendu} construction${rendu > 1 ? 's' : ''}, matériaux et contenu t'attendent au point de départ.`;
-    if (d.lieu === 'logis') { g.out = d.out ?? null; if (g.myLogis()) { g.state.map = logis; g.ix = g.lix; const f = g.lix.nearestFree(p.x, p.y); p.x = f.x; p.y = f.y; } else g.stepOut(); }
+    if (d.lieu === 'logis') { g.out = d.out ?? null; if (g.myLogis()) { g.state.map = logis; g.ix = g.lix; const at = serre ? ENTRY : p, f = g.lix.nearestFree(at.x, at.y); p.x = f.x; p.y = f.y; } else g.stepOut(); }
+    if (serre && (logis.structs.length || logis.plans!.length || repris)) g.note = [g.note, `L'intérieur du Logis est plus petit : ce que tu y avais posé a été resserré${repris ? `, et ce qui ne tenait plus t'attend à l'entrée, matériaux et contenu compris` : ''}.`].filter(Boolean).join(' ');
     const at = d.priv.cave, def = at && content.caves.find(c => c.id === at.id); if (d.cave && at && def) { at.level ??= Math.max(1, p.level); const x = p.x, y = p.y; g.loadCave(def, at.floor, 'haut'); g.state.map.creatures = d.cave.creatures.filter(c => content.enemies[c.def]); p.x = x; p.y = y; } else { if (at) { p.x = p.respawn.x; p.y = p.respawn.y; } g.priv.cave = null; if (g.ix.box(Math.floor(p.x), Math.floor(p.y), 'joueur')) { const f = g.ix.nearestFree(p.x, p.y); p.x = f.x; p.y = f.y; } }
     if (d.version === 1) { const up = (s: ItemStack | null | undefined) => { if (s?.mods?.armor) s.mods.armor *= 4; }; p.inv.forEach(up); Object.values(p.equip).forEach(up); for (const s of map.structs) s.items?.forEach(up); for (const q of map.drops) up(q.item); } // l'armure a changé d'échelle
     p.inv.forEach(s => Inv.giftOld(g, s)); Object.values(p.equip).forEach(s => Inv.giftOld(g, s)); for (const q of map.structs) q.items?.forEach(s => Inv.giftOld(g, s)); for (const q of map.drops) Inv.giftOld(g, q.item); // avant les capacités d'objet

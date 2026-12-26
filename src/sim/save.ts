@@ -2,7 +2,7 @@
 import type { Content, GameState, MapState } from '../core/types';
 import type { Sim } from './game';
 import type { MapIndex } from './grid';
-import type { LogisData } from './logis';
+import { LOGIS_PLAN, type LogisData } from './logis';
 
 export const SAVE_VERSION = 7;
 /** Identité d'un personnage ou d'un monde. Hors du tirage du jeu : deux parties de même graine restent distinctes. */
@@ -21,7 +21,7 @@ export function serialize(g: Sim): string {
   const s = g.state, w = s.world; if (s.map !== w) g.rememberCave(); const { map: _m, world: _w, logis: l, player, ...rest } = s; const { derived: _d, ...pl } = player;
   return JSON.stringify({ jeu: 'segnou', version: SAVE_VERSION, ids: g.ids, nom: g.monde, player: pl, state: { ...rest, paused: false }, rng: g.rng.s, priv: g.priv,
     world: { explored: packBits(w.explored), nodes: nodeDeltas(g.content, w), structs: w.structs, plans: w.plans ?? [], villagers: w.villagers, drops: w.drops, creatures: w.creatures.filter(c => c.hp > 0), known: w.places.filter(p => p.known).map(p => p.id) },
-    logis: { structs: l.structs, plans: l.plans ?? [], drops: l.drops }, sejours: g.sejours, ...(s.map === l ? { lieu: 'logis', out: g.out } : {}),
+    logis: { plan: LOGIS_PLAN, structs: l.structs, plans: l.plans ?? [], drops: l.drops }, sejours: g.sejours, ...(s.map === l ? { lieu: 'logis', out: g.out } : {}),
     cave: g.priv.cave && s.map !== w && s.map !== l ? { creatures: s.map.creatures.filter(c => c.hp > 0) } : null }, round);
 }
 /** Sauvegarde complète, telle qu'on l'exporte : un personnage et le monde où il se trouve. docs.ts la coupe en deux pour les emplacements. */
