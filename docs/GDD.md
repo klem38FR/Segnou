@@ -316,9 +316,10 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 | Hache à deux mains | Lente, fourchette énorme : un coup sur deux est terrible. | 12 à 42 | 0,83 | 1,9 m | 2 | Coup de bûcheron, tous les 4 coups |
 | Faux | Touche tout devant elle à chaque coup, vole de la vie. | 14 à 25 | 0,95 | 2,3 m | 2 | Moisson, tous les 4 coups |
 | Griffes doubles | Deux coups par attaque, très rapide, portée minuscule. | 5 à 8 x2 | 2 | 1,25 m | 2 | Frénésie, tous les 5 coups |
-| Arc | À distance, cadence régulière, demande des flèches. | 13 à 20 | 1,25 | 10 m | 1 | Flèche perçante, tous les 5 coups |
-| Arbalète | Lente à charger, perce l'armure, demande des carreaux. | 20 à 29 | 0,71 | 11 m | 1 | Carreau brisant, tous les 3 coups |
-| Bâton de sorcier | Trait magique à distance, gros sorts, deux mains occupées par les mots. | 12 à 19 | 1,28 | 8 m | 1 | Décharge, tous les 4 coups |
+| Arc | À distance, cadence régulière, demande des flèches. | 13 à 20 | 1,25 | 10 m | 2 | Flèche perçante, tous les 5 coups |
+| Arbalète | Lente à charger, perce l'armure, demande des carreaux. | 20 à 29 | 0,71 | 11 m | 2 | Carreau brisant, tous les 3 coups |
+| Pistolet-arbalète | À une main, rapide, portée moyenne, demande des carreaux. | 8 à 12 | 1,67 | 8 m | 1 | Rafale de carreaux, tous les 6 coups |
+| Bâton de sorcier | Trait magique à distance, gros sorts, à une main. | 12 à 19 | 1,28 | 8 m | 1 | Décharge, tous les 4 coups |
 | Grimoire | Lent, chaque trait explose sur une petite zone. | 11 à 17 | 1,05 | 6,5 m | 1 | Chapitre final, tous les 4 coups |
 | Baguette | Très rapide, traits légers, à une main. | 6 à 11 | 2,08 | 7,5 m | 1 | Rafale, tous les 5 coups |
 
@@ -337,6 +338,7 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 | Griffes doubles | Griffes d'os | Lacérer, Instinct, Crochets, Peau de bête, Double griffure, Bond du lynx |
 | Arc | Arc court, Flèche x40 | Tir franc, Corde tendue, Empennage, Pas de tireur, Flèche sœur, Éventail de flèches |
 | Arbalète | Arbalète de chasse, Carreau d'arbalète x30 | Carreau lourd, Manivelle graissée, Pointe carrée, Point faible, Second cran, Carreau de poix |
+| Pistolet-arbalète | Pistolet-arbalète bricolé, Carreau d'arbalète x60 | Double détente, Ressort huilé, Troisième cran, Pas chassé, Carreau perdu, Salve tournante |
 | Bâton de sorcier | Bâton noueux, Potion d'esprit | Trait de lueur, Bois savant, Double lueur, Souffle long, Reflux, Coup de tonnerre |
 | Grimoire | Carnet taché, Potion d'esprit | Page arrachée, Lecture du soir, Encre vive, Notes de bas de page, Relecture, Chapitre interdit |
 | Baguette | Baguette de noisetier, Potion d'esprit | Étincelle, Poignet vif, Étincelles jumelles, Économie de gestes, Écho, Arabesque |
