@@ -23,7 +23,7 @@ export const $ = <E extends HTMLElement = HTMLElement>(s: string, r: ParentNode 
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const cache = new Map<string, string>();
 export function iconUrl(ic: IconSpec): string {
-  const k = ic.shape + ic.color + (ic.color2 ?? '') + (ic.form ?? 0);
+  const k = ic.shape + ic.color + (ic.color2 ?? '') + (ic.form ?? 0) + (ic.mark ?? '') + (ic.ground ?? '');
   let u = cache.get(k);
   if (!u) {
     const c = document.createElement('canvas'); c.width = c.height = 96;
@@ -32,6 +32,10 @@ export function iconUrl(ic: IconSpec): string {
   return u;
 }
 export const img = (ic: IconSpec, cls = '') => `<img class="ic ${cls}" alt="" draggable="false" src="${iconUrl(ic)}">`;
+/** Texte d'un fichier choisi par le joueur ; vide s'il est illisible. */
+export const readFile = (f: File): Promise<string> => f.text().then(t => t.trim(), () => '');
+/** Enregistre un texte dans un fichier du dossier de téléchargement. */
+export function download(name: string, text: string) { const u = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); }
 export const n0 = (v: number) => Math.round(v).toLocaleString('fr-FR');
 export const n1 = (v: number) => (Math.round(v * 10) / 10).toLocaleString('fr-FR');
 
@@ -48,13 +52,13 @@ export const modText = (k: ModKey, v: number) => `${v > 0 ? '+' : ''}${n1(v)}${i
 export const modsHtml = (m?: StatMods, cls = 'mods') => m && Object.keys(m).length ? `<ul class="${cls}">${(Object.entries(m) as [ModKey, number][]).filter(e => e[1]).map(([k, v]) => `<li class="${(v < 0) !== (k === 'hungerPct' || k === 'thirstPct') ? 'neg' : ''}">${modText(k, v)}</li>`).join('')}</ul>` : '';
 export const STATION: Record<StationId, string> = { main: 'À la main', feu: 'Feu de camp', etabli: 'Établi', fourneau: 'Fourneau', forge: 'Forge', tannerie: 'Tannerie', metier: 'Métier à tisser', cuisine: 'Cuisine', alambic: 'Alambic', moulin: 'Moulin' };
 export const CAT: Record<ItemDef['cat'], string> = { ressource: 'Ressource', composant: 'Composant', nourriture: 'Nourriture', potion: 'Remède', graine: 'Graine', outil: 'Outil', arme: 'Arme', bouclier: 'Bouclier', armure: 'Armure', bijou: 'Bijou', munition: 'Munition', quete: 'Objet de quête', livre: 'Livre' };
-export const SLOT = { arme: 'Arme', bouclier: 'Bouclier', tete: 'Tête', torse: 'Torse', jambes: 'Jambes', pieds: 'Pieds', anneau: 'Anneau', amulette: 'Amulette' } as const;
+export const SLOT = { arme: 'Main 1', bouclier: 'Main 2', tete: 'Tête', torse: 'Torse', jambes: 'Jambes', pieds: 'Pieds', anneau: 'Anneau', amulette: 'Amulette' } as const;
 export const DMG: Record<DamageType, string> = { physique: 'physiques', feu: 'de feu', givre: 'de givre', poison: 'de poison', sacre: 'sacrés' };
 export const STATUS: Record<StatusId, string> = { brulure: 'Brûlure', gel: 'Gel', poison: 'Poison', saignement: 'Saignement', etourdi: 'Étourdissement' };
 export const TOOL = { hache: 'Hache', pioche: 'Pioche', faucille: 'Faucille', marteau: 'Marteau', houe: 'Houe', canne: 'Canne à pêche', couteau: 'Couteau' } as const;
 export const SEASON = { printemps: 'Printemps', ete: 'Été', automne: 'Automne', hiver: 'Hiver' } as const;
-/** Quantité utilisable : le sac et les coffres à moins de 12 m, comme la simulation. */
-export function avail(g: IGame, id: string): number { let n = g.count(id); const s = g.state, p = s.player; if (s.map === s.world) for (const c of s.world.structs) if (c.items && Math.hypot(c.x + .5 - p.x, c.y + .5 - p.y) <= 12) for (const i of c.items) if (i?.id === id) n += i.qty; return n; }
+/** Quantité utilisable, telle que la simulation la compte : sac et coffres de l'atelier, ou coffres proches. */
+export const avail = (g: IGame, id: string, station?: StationId): number => g.available(id, station);
 const dur = (s: number) => s >= 60 ? `${n1(s / 60)} min` : `${n1(s)} s`;
 
 const statusText = (l: StatusApply[]) => l.map(x => ` ${STATUS[x.id]} : ${Math.round(x.chance * 100)} % de chances pendant ${n1(x.duration)} s${x.dps ? `, ${n1(x.dps)} dégâts par seconde` : ''}.`).join('');
@@ -104,7 +108,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   const fam = Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape) && (d.weapon || d.equip?.slot === 'bouclier'));
   if (w && d.weapon) {
     const k = d.weapon; L.push(`<b class="degats">${n0(w[0])} à ${n0(w[1])}</b> dégâts ${DMG[k.dmgType ?? 'physique']}${k.hits ? `, ${k.hits} coups par attaque` : ''}`, `${n1(1 / k.interval)} attaque${1 / k.interval >= 2 ? 's' : ''} par seconde, environ ${n1((w[0] + w[1]) / 2 * (k.hits ?? 1) / k.interval)} dégâts par seconde`, `Portée ${n1(k.range)} m${k.arc ? `, ouverture ${k.arc}°` : ''}${k.aoe ? `, explose sur ${n1(k.aoe)} m` : ''}`);
-    L.push(k.twoHanded ? 'À deux mains' : 'À une main, bouclier possible'); if (k.shred) L.push(`Entame l'armure : -${k.shred} % pendant 6 s`); if (k.ammo) L.push(`Munition : ${esc(g.content.items[k.ammo]?.name ?? '')}`); if (k.status) L.push(statusText([k.status]).trim());
+    L.push(k.twoHanded ? 'À deux mains' : 'À une main : main 1 ou main 2'); if (k.shred) L.push(`Entame l'armure : -${k.shred} % pendant 6 s`); if (k.ammo) L.push(`Munition : ${esc(g.content.items[k.ammo]?.name ?? '')}`); if (k.status) L.push(statusText([k.status]).trim());
   }
   if (fam) { L.push(`<span class="special">Coup spécial, ${fam.special.every ? `tous les ${fam.special.every} coups` : 'après une parade'} : <b>${esc(fam.special.name)}</b>. ${effectText('dmgType' in fam.special.effect && fam.special.effect.dmgType !== 'physique' && d.weapon?.dmgType ? { ...fam.special.effect, dmgType: d.weapon.dmgType } : fam.special.effect, 1)}</span>`); const p = g.state.player; L.push(p.arms.includes(fam.id) ? `${esc(fam.name)} : arme apprise` : `${esc(fam.name)} : arme non apprise, compétences d'arme indisponibles`); }
   if (d.tool) L.push(`${TOOL[d.tool.kind]}, puissance ${d.tool.power}`);
@@ -120,7 +124,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   if (d.req?.level) h += `<p class="${g.state.player.level < d.req.level ? 'neg' : 'sous'}">Niveau ${d.req.level} requis</p>`;
   if (d.req?.attr) h += Object.entries(d.req.attr).map(([k, v]) => `<p class="${g.state.player.derived[k as ModKey] < v! ? 'neg' : 'sous'}">${MOD[k as ModKey]} ${v} ${k === 'spi' ? 'requis' : 'requise'}</p>`).join('');
   if (d.loot) h += '<p class="sous">Se trouve en butin, ne se fabrique pas</p>';
-  if (d.equip?.reqLevel) h += `<p class="${g.state.player.level < d.equip.reqLevel ? 'neg' : 'sous'}">Niveau ${d.equip.reqLevel} requis</p>`;
+  const lv = s.lvl ?? d.equip?.reqLevel; if (lv) h += `<p class="${g.state.player.level < lv ? 'neg' : 'sous'}">Niveau ${lv} requis${s.lvl ? ` (${d.equip!.reqLevel} pour la base, +${s.lvl - d.equip!.reqLevel!} pour ses bonus)` : ''}</p>`;
   if (d.equip?.reqAttr) h += Object.entries(d.equip.reqAttr).map(([k, v]) => `<p class="${g.state.player.derived[k as ModKey] < v! ? 'neg' : 'sous'}">${MOD[k as ModKey]} ${v} ${k === 'spi' ? 'requis' : 'requise'}</p>`).join('');
   // base (palier, qualité, rareté), puis bonus de rareté et de facture, puis capacités
   const bonus = s.mods && Object.keys(s.mods).length ? s.mods : null, base = g.itemMods(bonus ? { ...s, mods: undefined } : s);

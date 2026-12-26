@@ -24,8 +24,8 @@ export function createAudio(): IAudio {
   let ac: AudioContext | null = null, dead = false, game: IGame | null = null, off: (() => void) | null = null, forced: 'titre' | 'auto' = 'titre';
   const vol = { musique: 0.55, effets: 0.75 };
   let master!: GainNode, music!: GainNode, sfx!: GainNode, amb!: GainNode, wet!: GainNode, noise!: AudioBuffer, players: Player[] = [];
-  const beds: Partial<Record<'vent' | 'eau' | 'pluie' | 'feu', { g: GainNode; f: BiquadFilterNode }>> = {}; const lastPlay = new Map<SfxId, number>();
-  let mood: Mood = 'titre', combatT = 0, scanT = 0, birdT = 3, cricketT = 1, dripT = 2, crackT = 0; const near = { eau: 0, feu: 0 };
+  const lastPlay = new Map<SfxId, number>();
+  let mood: Mood = 'titre', combatT = 0, scanT = 0, birdT = 3, cricketT = 1, dripT = 2, crackT = 0, waterT = 0, rainT = 0, gustT = 4, windy = 0; const near = { eau: 0, feu: 0 };
 
   function init() {
     if (ac || dead) return; const AC = (globalThis as any).AudioContext ?? (globalThis as any).webkitAudioContext; if (!AC) { dead = true; return; }
@@ -34,8 +34,6 @@ export function createAudio(): IAudio {
       music = ac.createGain(); music.gain.value = vol.musique; music.connect(master); sfx = ac.createGain(); sfx.gain.value = vol.effets; sfx.connect(master); amb = ac.createGain(); amb.gain.value = vol.effets * 0.8; amb.connect(master);
       const n = ac.sampleRate, ir = ac.createBuffer(2, n * 1.9, n); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const k = i / d.length; lp += (Math.random() * 2 - 1 - lp) * (0.55 - 0.4 * k); d[i] = lp * (1 - k) ** 2.6; } } const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = 0.5; wet.connect(cv); cv.connect(master);
       noise = ac.createBuffer(1, n * 2, n); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      const bed = (k: 'vent' | 'eau' | 'pluie' | 'feu', type: BiquadFilterType, f: number, q: number) => { const s = ac!.createBufferSource(), fl = ac!.createBiquadFilter(), g = ac!.createGain(); s.buffer = noise; s.loop = true; s.playbackRate.value = 0.7 + Math.random() * 0.3; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(amb); s.start(); beds[k] = { g, f: fl }; };
-      bed('vent', 'bandpass', 320, 0.7); bed('eau', 'bandpass', 780, 0.5); bed('pluie', 'highpass', 1700, 0.3); bed('feu', 'lowpass', 260, 0.5);
     } catch { ac = null; dead = true; }
   }
   // ---- briques de synthèse
@@ -85,12 +83,16 @@ export function createAudio(): IAudio {
     if (combatT > 0 && p.hp > 0) return 'combat'; if (m.kind === 'grotte') return 'grotte'; for (const q of m.places) if ((q.kind === 'ville' || q.kind === 'comptoir') && Math.hypot(q.x - p.x, q.y - p.y) < q.r + 3) return 'ville'; const d = game.daylight(); return d < (mood === 'nuit' ? 0.45 : 0.3) ? 'nuit' : 'jour';
   }
   // ---- ambiances
-  const setBed = (k: keyof typeof beds, v: number) => { const b = beds[k]; if (b) b.g.gain.setTargetAtTime(v, ac!.currentTime, 0.7); };
   function ambience(dt: number) {
-    const g = forced === 'auto' ? game : null; if (!g) { setBed('vent', 0.05); setBed('eau', 0); setBed('pluie', 0); setBed('feu', 0); return; } const s = g.state, m = s.map, p = s.player, out = m.kind === 'monde', t = ac!.currentTime;
+    const g = forced === 'auto' ? game : null; if (!g) return; const s = g.state, m = s.map, p = s.player, out = m.kind === 'monde', t = ac!.currentTime;
     if ((scanT -= dt) <= 0) { scanT = 0.6; let w = 99, f = 99; const px = p.x | 0, py = p.y | 0; for (let y = Math.max(0, py - 7); y <= Math.min(m.h - 1, py + 7); y++) for (let x = Math.max(0, px - 7); x <= Math.min(m.w - 1, px + 7); x++) { const k = m.tiles[y * m.w + x]; if (k === T.WATER || k === T.DEEP) w = Math.min(w, Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y)); } for (const e of m.structs) { const d = g.content.builds[e.def]; if (d && (d.heat || d.sprite === 'campfire' || d.sprite === 'forge' || d.sprite === 'torchpost')) f = Math.min(f, Math.hypot(e.x + d.w / 2 - p.x, e.y + d.h / 2 - p.y)); } for (const d of m.decor) if (d.kind === 'torch') f = Math.min(f, Math.hypot(d.x - p.x, d.y - p.y) + 1.5); near.eau = Math.max(0, 1 - w / 8); near.feu = Math.max(0, 1 - f / 6);
-      const bio = out ? g.biomeAt(px, py) : 'plaine', gust = 0.6 + 0.4 * Math.sin(t * 0.23) + 0.25 * Math.sin(t * 0.61); setBed('vent', out ? (bio === 'montagne' || bio === 'neige' ? 0.17 : 0.06) * gust * (s.weather === 'clair' ? 1 : 1.5) : 0.035); beds.vent!.f.frequency.setTargetAtTime(260 + 150 * gust, t, 1.5); setBed('eau', near.eau ** 1.5 * 0.09); setBed('pluie', out && s.weather === 'pluie' ? 0.085 : 0); setBed('feu', near.feu * 0.1); }
+      windy = out ? ((b => b === 'montagne' || b === 'neige')(g.biomeAt(px, py)) ? 1 : 0.35) * (s.weather === 'clair' ? 1 : 1.5) : 0; }
     const dl = g.daylight(), sea = g.season(), pan = (v: number) => { if (!ac!.createStereoPanner) return amb as AudioNode; const n = ac!.createStereoPanner(); n.pan.value = v; n.connect(amb); return n as AudioNode; };
+    // Rien de continu : ni souffle ni bruit blanc en boucle, qui fatiguent l'oreille. L'eau et la pluie sont des gouttes isolées, rondes et graves, espacées au hasard.
+    const drop = (f: number, v: number, d: number, rev = 0.12) => tone('sine', f, f * (1.25 + Math.random() * 0.5), t + Math.random() * 0.05, 0.012, d, v, pan(Math.random() * 1.4 - 0.7), rev);
+    if (near.eau > 0.05 && (waterT -= dt) <= 0) { waterT = 0.16 + Math.random() * 0.5; const n = Math.random() < 0.3 ? 2 : 1; for (let i = 0; i < n; i++) drop(230 + Math.random() * 380, near.eau ** 1.5 * (0.02 + Math.random() * 0.025), 0.09 + Math.random() * 0.1); }
+    if (out && s.weather === 'pluie' && (rainT -= dt) <= 0) { rainT = 0.07 + Math.random() * 0.22; drop(420 + Math.random() * 520, 0.007 + Math.random() * 0.011, 0.05 + Math.random() * 0.05, 0.08); }
+    if (windy > 0 && (gustT -= dt) <= 0) { gustT = (9 + Math.random() * 14) / Math.max(0.5, windy); const f = 170 + Math.random() * 90, d = 2 + Math.random() * 2; tone('sine', f, f * (0.8 + Math.random() * 0.5), t, d * 0.45, d * 0.55, 0.018 * windy, pan(Math.random() - 0.5), 0.5); }
     if (near.feu > 0 && (crackT -= dt) <= 0) { crackT = 0.04 + Math.random() * 0.35; hiss('bandpass', 1500 + Math.random() * 2600, 900, 4, t, 0.001, 0.02 + Math.random() * 0.04, near.feu * (0.1 + Math.random() * 0.25), amb); }
     if (out && dl > 0.45 && s.weather !== 'pluie' && s.weather !== 'neige' && (birdT -= dt) <= 0) { birdT = (sea === 'hiver' ? 14 : 2.5) + Math.random() * 7; const o = pan(Math.random() * 1.6 - 0.8), f = 2300 + Math.random() * 1700, n = 2 + (Math.random() * 5 | 0), k = Math.random(), v = 0.018 + Math.random() * 0.025; for (let i = 0; i < n; i++) { const q = t + i * (0.09 + k * 0.1); tone('sine', f * (1 + (i % 2) * 0.14), f * (k > 0.5 ? 1.3 : 0.82), q, 0.012, 0.055 + k * 0.05, v, o, 0.25); } }
     if (out && dl < 0.3 && sea !== 'hiver' && s.weather !== 'pluie' && (cricketT -= dt) <= 0) { cricketT = 0.5 + Math.random() * 1.1; const o = pan(Math.random() * 1.8 - 0.9), f = 4100 + Math.random() * 500, v = 0.006 + Math.random() * 0.012; for (let i = 0; i < 3 + (Math.random() * 3 | 0); i++) tone('triangle', f, f, t + i * 0.055, 0.008, 0.028, v, o); if (Math.random() < 0.035) for (const [q, d] of [[0, 0.35], [0.6, 0.2], [0.85, 0.6]]) tone('sine', 430, 390, t + q, 0.06, d, 0.05, o, 0.8); }

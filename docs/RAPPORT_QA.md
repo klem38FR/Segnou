@@ -158,3 +158,17 @@ Les mesures de début de partie ci-dessus datent d'avant cette refonte, avec les
 Instances : le banc oppose un personnage équipé en commun à son palier à chaque adversaire, sans esquive ni soin, à plusieurs niveaux. Un même maître demande un temps voisin du niveau 6 au niveau 35 (Connétable : 25 à 72 s ; Roi Creux : 46 à 152 s), plus long au niveau 50, où l'équipement ne progresse plus. Aucune instance ni l'histoire entière n'ont été jouées par une personne.
 
 Équilibrage : `npm run equilibrage` compare les dégâts des 8 spécialisations et des 15 armes principales contre des cibles immobiles. C'est un ordre de grandeur. Les 28 classes n'ont pas été comparées en jeu réel, et la progression au-delà des premiers niveaux n'a pas été jouée par un humain.
+
+## Lot du 26 décembre 2026
+
+Mains libres, touches, échanges, ateliers, échelle extérieure et instances, portes gardées, icônes, ambiance, équipement jusqu'au niveau 60.
+
+| Commande | Résultat |
+|---|---|
+| `npx tsx src/data/validate.ts` | 0 erreur, 837 objets, 514 recettes |
+| `npm test` | vert, plus de 270 000 vérifications |
+| `npm run test:ui` | vert, voir le nombre de parcours dans la sortie |
+
+Mesuré par `npm run equilibrage` : les maîtres d'instance demandent environ un quart de temps en plus qu'avant à partir du niveau 14, et le Roi Creux demande autant de temps ou moins aux niveaux 50 et 60 qu'au niveau 35, avec l'équipement du palier.
+
+Non vérifié : partie jouée par un humain, son écouté à l'oreille, Firefox, Safari et téléphone réel, équilibre des combinaisons de deux mains contre plusieurs ennemis, calcul de groupe à plusieurs joueurs réels (le jeu est solo).

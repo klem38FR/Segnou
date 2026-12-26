@@ -6,11 +6,29 @@ import type { EnemyDef } from './types';
 /** Courbes de référence des créatures. Un rapport entre deux niveaux suffit : chaque créature garde son caractère. */
 const HP = (l: number) => 14 + 9 * l + 1.05 * l * l, DMG = (l: number) => 4 + 1.3 * l + 0.055 * l * l;
 export interface Adapt { hp: number; dmg: number; armor: number; gold: number }
-export function adapt(d: Pick<EnemyDef, 'level'>, level: number, party = 1): Adapt {
+export function adapt(d: Pick<EnemyDef, 'level'> & Partial<Pick<EnemyDef, 'ai'>>, level: number, party = 1, might = 1): Adapt {
   const l = Math.max(1, level), b = d.level, n = Math.max(1, party) - 1;
-  return { hp: (HP(l) / HP(b)) * (1 + 0.7 * n), dmg: (DMG(l) / DMG(b)) * (1 + 0.1 * n), armor: (l + 8) / (b + 8), gold: (l + 2) / (b + 2) };
+  const hp = HP(l) / HP(b);
+  return { hp: (d.ai === 'fuyard' ? hp ** 0.6 : hp) /* le gibier reste du gibier */ * (1 + 0.7 * n) * might, dmg: (DMG(l) / DMG(b)) * (1 + 0.1 * n), armor: ((l + 8) / (b + 8)) * might, gold: (l + 2) / (b + 2) };
 }
 /** Occupants en plus pour un groupe : un quart par joueur supplémentaire. */
 export const extraFoes = (party: number) => 0.25 * (Math.max(1, party) - 1);
-/** Niveau d'un occupant : celui de l'instance, plus l'écart prévu entre étages et boss, borné. */
-export const foeLevel = (instance: number, gap: number) => Math.max(1, instance + Math.max(0, Math.min(3, gap)));
+/** Niveau de référence d'un groupe : à mi-chemin entre la moyenne et le plus haut. Seul, c'est ton niveau. */
+export function groupLevel(levels: number[]): number { if (!levels.length) return 1; const mean = levels.reduce((a, l) => a + l, 0) / levels.length; return (mean + Math.max(...levels)) / 2; }
+/** Renfort de vie et de résistance : 10 % composés par joueur au-dessus de la moyenne. Seul ou à niveaux égaux : aucun. */
+export function groupMight(levels: number[]): number { const mean = levels.reduce((a, l) => a + l, 0) / Math.max(1, levels.length); return 1.1 ** levels.filter(l => l > mean + 1e-9).length; }
+/** Écart maximal d'une instance avec le joueur : 7 niveaux, mais atteint peu à peu (un +7 au niveau 3 serait un mur). */
+export const topGap = (ref: number) => Math.max(2, Math.min(7, 2 + Math.floor(ref / 3)));
+/**
+ * Écart de niveau dans une grotte ou un donjon, de -1 à +7. `depth` : 0 au premier étage, 1 au dernier. `roll` : hasard de 0 à 1.
+ * Les occupants montent avec les étages, un gardien les dépasse, le maître des lieux tient le haut de l'échelle.
+ */
+export function instanceGap(kind: 'commun' | 'gardien' | 'maitre', ref: number, depth: number, plus = 0, roll = 0.5): number {
+  const top = topGap(ref), v = kind === 'maitre' ? top - 2 + plus : kind === 'gardien' ? top * (0.3 + 0.3 * depth) + plus : -1 + roll * 2 + depth * top * 0.4 + plus;
+  return Math.max(-1, Math.min(top, Math.round(v)));
+}
+/** Écart de niveau au grand air, de -3 à +2 : doux près du départ, rude au loin. `far` : 0 au départ, 1 aux confins. */
+export const wildGap = (far: number, roll = 0.5) => Math.max(-3, Math.min(2, Math.round(-3 + 4 * Math.min(1, Math.max(0, far)) + roll * 2 - 0.5)));
+/** Matières rares, selon le niveau de l'adversaire et non son espèce : trouvables partout. */
+/** Un peu avant chaque palier, pour avoir de quoi forger en y arrivant. */
+export const RARES = [{ from: 18, id: 'eclat_rune' }, { from: 27, id: 'ame_ancienne' }, { from: 36, id: 'poussiere_lune' }, { from: 46, id: 'ambre_solaire' }, { from: 55, id: 'fragment_couronne' }];

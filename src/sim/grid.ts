@@ -24,12 +24,13 @@ export class MapIndex {
   st: Uint8Array;     // 0 libre, 1 solide, 2 porte fermée
   sid: Int32Array;    // construction (hors sol)
   floor: Int32Array;  // sol construit
+  shut: Uint8Array;   // 1 = porte de village fermée au joueur
   byId = new Map<number, StructState>();
   depleted = new Set<number>();
   towers: StructState[] = []; lights: { x: number; y: number; r: number }[] = []; heats: { x: number; y: number; r: number }[] = []; spikes = false;
   constructor(public map: MapState, public c: Content) {
     const n = map.w * map.h;
-    this.tile = new Uint8Array(n); this.node = new Uint8Array(n); this.st = new Uint8Array(n); this.sid = new Int32Array(n); this.floor = new Int32Array(n);
+    this.tile = new Uint8Array(n); this.node = new Uint8Array(n); this.st = new Uint8Array(n); this.sid = new Int32Array(n); this.floor = new Int32Array(n); this.shut = new Uint8Array(n);
     for (let i = 0; i < n; i++) if (SOLID.has(map.tiles[i])) this.tile[i] = 1;
     for (const d of map.decor) if (SOLID_DECOR.has(d.kind)) this.tile[Math.floor(d.y) * map.w + Math.floor(d.x)] = 1;
     for (const nd of map.nodes.values()) this.syncNode(nd);
@@ -63,7 +64,7 @@ export class MapIndex {
   box(x: number, y: number, who: Who): boolean {
     if (!this.inside(x, y)) return true;
     const i = y * this.map.w + x;
-    return this.tile[i] === 1 || (who === 'terrestre' && this.map.tiles[i] === T.WATER) || this.st[i] === 1 || (this.st[i] === 2 && who !== 'villageois');
+    return this.tile[i] === 1 || (who === 'terrestre' && this.map.tiles[i] === T.WATER) || this.st[i] === 1 || (who === 'joueur' && this.shut[i] === 1) || (this.st[i] === 2 && who !== 'villageois');
   }
   blocked(x: number, y: number, who: Who = 'joueur'): boolean { return this.box(x, y, who) || this.node[y * this.map.w + x] === 1; }
   structAt(x: number, y: number): StructState | null {

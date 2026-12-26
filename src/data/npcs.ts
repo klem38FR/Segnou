@@ -171,4 +171,8 @@ export const npcs = byId<NpcDef>([
     topics: [t("Comment t'appelles-tu ?", "J'ai vendu mon nom à un homme qui en avait besoin. Bon prix. Je regrette un peu.")],
     shop: { buys: ['arme', 'armure', 'bouclier', 'bijou', 'composant', 'ressource', 'livre', 'potion', 'outil', 'munition'], gearTier: 4, stock: costs('potion_soin_forte:4 elixir_vue:2 elixir_savoir:2 anneau_argent:1 amulette_cristal:1 noyau:1 gemme:2 lingot_acier:4') },
     trains: [{ prof: 'commerce', max: 20, pricePerLevel: 45 }] },
+  // ===== Gardes des portes (voir sim/gates.ts : leur réplique dépend du niveau et du prestige) =====
+  { id: 'garde_roselieres', name: 'Passeur de garde', title: 'Garde de Roselières', look: L('#c08a66', '#4a3a2c', '#4f6b5a', '#8a9a7a', { hat: 'helm' }), greeting: ["Les pilotis portent un certain poids. Le tien, on verra."] },
+  { id: 'garde_fontforge', name: 'Piquier du haut', title: 'Garde de Fontforge', look: L('#d8a078', '#5a3a26', '#7b4a2b', '#8b9097', { hat: 'helm', beard: true }), greeting: ["Ici on fond du fer, pas des promesses."] },
+  { id: 'garde_col', name: 'Veilleur du col', title: 'Garde du Col-Transi', look: L('#e8d2c0', '#8d8a85', '#4a5666', '#c9d6df', { hat: 'hood', beard: true }), greeting: ["Parle court. Les mots gèlent."] },
 ]);

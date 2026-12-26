@@ -1,6 +1,6 @@
 /** Statistiques dérivées, expérience, pratiques, attributs et compétences apprises. */
 import type { EquipSlot, PowerDef, AttrKey, Derived, ItemDef, ItemStack, ModKey, ProfId, Result, StatMods } from '../core/types';
-import { SKILL_POINTS } from '../core/types';
+import { HAND2, SKILL_POINTS } from '../core/types';
 import { activityXp, profXpFor, xpFor } from '../core/xp';
 import { baseMult } from '../core/rarity';
 import { plus } from '../core/skills';
@@ -34,7 +34,13 @@ export function itemPowers(g: Sim): { def: PowerDef; rank: number; slot: EquipSl
   const out = new Map<string, { def: PowerDef; rank: number; slot: EquipSlot }>(), eq = g.state.player.equip; for (const k in eq) { const s = eq[k as EquipSlot]; if (!s?.powers || (s.dur !== undefined && s.dur <= 0)) continue; const r = Math.max(1, g.content.items[s.id]?.tier ?? 1); for (const id of s.powers) { const def = g.content.powers[id], o = out.get(id); if (def && (!o || o.rank < r)) out.set(id, { def, rank: r, slot: k as EquipSlot }); } } return [...out.values()];
 }
 export const FIST: NonNullable<ItemDef['weapon']> = { style: 'melee', min: 2, max: 4, interval: 0.6, range: 1.3, arc: 90 };
-export function activeWeapon(g: Sim): { def: ItemDef | null; stack: ItemStack | null; w: NonNullable<ItemDef['weapon']> } {
+/** Bouclier tenu en main 2 et en état ; une arme en main 2 n'en est pas un. */
+export const shieldOf = (g: Sim): ItemStack | null => { const s = g.state.player.equip.bouclier; return s && g.content.items[s.id]?.cat === 'bouclier' && (s.dur === undefined || s.dur > 0) ? s : null; };
+/** Arme tenue en main 2, si elle est en état. */
+export const offWeapon = (g: Sim): { def: ItemDef; stack: ItemStack; w: NonNullable<ItemDef['weapon']> } | null => { const s = g.state.player.equip.bouclier, d = s && g.content.items[s.id]; return s && d?.weapon && (s.dur === undefined || s.dur > 0) ? { def: d, stack: s, w: d.weapon } : null; };
+/** Arme de la main qui agit (g.hand) : la main 1, sauf pendant un coup ou une compétence de la main 2. */
+export function activeWeapon(g: Sim, hand: 1 | 2 = g.hand): { def: ItemDef | null; stack: ItemStack | null; w: NonNullable<ItemDef['weapon']> } {
+  if (hand === 2) { const o = offWeapon(g); if (o) return o; }
   const s = g.state.player.equip.arme; const d = s ? g.content.items[s.id] : undefined;
   if (s && d?.weapon && (s.dur === undefined || s.dur > 0)) return { def: d, stack: s, w: d.weapon };
   return { def: null, stack: null, w: FIST };
@@ -45,12 +51,18 @@ export const lack = (v: number) => Math.max(0, Math.min(1, (25 - v) / 25));
 /** Surcharge : 1 jusqu'à 100 % de la charge, puis chute linéaire, quasi immobile à 150 %. */
 export const loadFactor = (weight: number, carry: number) => Math.max(0.06, Math.min(1, 1 - (weight / Math.max(1, carry) - 1) * 1.88));
 
+/** Tout ce que donne l'équipement porté : objets en état et capacités passives. */
+export function gearMods(g: Sim): StatMods {
+  const a = {} as Record<ModKey, number>; for (const k of MODS) a[k] = 0;
+  for (const s of Object.values(g.state.player.equip)) if (s && !(s.dur !== undefined && s.dur <= 0)) addMods(a, itemMods(g.content.items[s.id], s));
+  for (const q of itemPowers(g)) if (q.def.kind === 'passif') addMods(a, plus(q.def.mods ?? {}, q.def.perRank, q.rank - 1));
+  return a;
+}
 export function computeDerived(g: Sim): Derived {
   const p = g.state.player, c = g.content, a = {} as Record<ModKey, number>;
   for (const k of MODS) a[k] = 0;
   for (const k of ATTRS) a[k] = p.attrs[k];
-  for (const s of Object.values(p.equip)) if (s && !(s.dur !== undefined && s.dur <= 0)) addMods(a, itemMods(c.items[s.id], s));
-  for (const q of itemPowers(g)) if (q.def.kind === 'passif') addMods(a, plus(q.def.mods ?? {}, q.def.perRank, q.rank - 1));
+  addMods(a, gearMods(g));
   for (const id in p.skills) { const sk = c.skills[id]; if (sk?.mods && (sk.kind === 'passif' || (sk.kind === 'aura' && p.auras.includes(id))) && treeActive(g, sk)) addMods(a, sk.mods, p.skills[id]); }
   for (const s of p.specs) addMods(a, c.specs[s]?.bar, p.mastery[s] ?? 0); addMods(a, classOf(g)?.mods);
   for (const id in p.profs) addMods(a, c.profs[id as ProfId]?.perLevel, p.profs[id as ProfId].level - 1);
@@ -67,9 +79,11 @@ export function computeDerived(g: Sim): Derived {
   a.moveSpeedPct -= 12 * hun + 12 * thi + 18 * ene + 12 * col; a.dmgPct -= 15 * hun + 10 * ene + 10 * col; a.staRegen *= 1 - 0.35 * thi - 0.35 * ene; a.hpRegen *= 1 - Math.max(hun, thi);
   a.dodgePct = Math.min(45, a.dodgePct); a.cdrPct = Math.min(50, a.cdrPct); a.blockPct = Math.min(70, a.blockPct); a.critPct = Math.min(75, a.critPct); a.armor = Math.max(0, a.armor);
   a.hpMax = Math.max(1, Math.round(a.hpMax)); a.staMax = Math.max(10, Math.round(a.staMax)); a.manaMax = Math.max(0, Math.round(a.manaMax - p.auras.reduce((n, id) => n + (c.skills[id]?.reserve ?? 0), 0))); a.carry = Math.max(10, Math.round(a.carry));
-  const { w, stack, def } = activeWeapon(g); const base = stack && def ? weaponDamage(def, stack)! : [w.min, w.max];
-  const k = 1 + (a.dmgPct + (w.style === 'melee' ? a.meleePct : w.style === 'tir' ? a.rangedPct : a.spellPct)) / 100;
-  return { ...a, minDmg: Math.max(1, Math.round((base[0] + a.dmgFlat) * k)), maxDmg: Math.max(1, Math.round((base[1] + a.dmgFlat) * k)), atkInterval: Math.max(0.15, w.interval / Math.max(0.3, 1 + a.atkSpeedPct / 100)), range: w.range, moveSpeed: Math.max(1.4, 4.3 * (1 + a.moveSpeedPct / 100)) * loadFactor(p.weight, a.carry) };
+  const arm = ({ w, stack, def }: ReturnType<typeof activeWeapon>, part = 1) => {
+    const base = stack && def ? weaponDamage(def, stack)! : [w.min, w.max], k = (1 + (a.dmgPct + (w.style === 'melee' ? a.meleePct : w.style === 'tir' ? a.rangedPct : a.spellPct)) / 100) * part;
+    return { minDmg: Math.max(1, Math.round((base[0] + a.dmgFlat) * k)), maxDmg: Math.max(1, Math.round((base[1] + a.dmgFlat) * k)), atkInterval: Math.max(0.15, w.interval / Math.max(0.3, 1 + a.atkSpeedPct / 100)), range: w.range };
+  }, o = offWeapon(g);
+  return { ...a, ...arm(activeWeapon(g, 1)), ...(o ? { off: arm(o, HAND2) } : {}), moveSpeed: Math.max(1.4, 4.3 * (1 + a.moveSpeedPct / 100)) * loadFactor(p.weight, a.carry) };
 }
 
 /** Recalcule poids, statistiques et bornes. */

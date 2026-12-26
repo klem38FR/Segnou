@@ -6,6 +6,7 @@ import type { Cr } from './grid';
 import { whoOf } from './grid';
 import { crRadius, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
 import { damageStruct } from './build';
+import { groupLevel, wildGap } from '../core/scaling';
 
 export const ACTIVE = 30, DESPAWN = 46;
 /** Statut infligé, ses dégâts suivant ceux de la créature. */
@@ -34,7 +35,7 @@ function seek(g: Sim, c: C, d: EnemyDef, tx: number, ty: number, speed: number, 
 function breakAt(g: Sim, c: C, d: EnemyDef, x: number, y: number, dt: number): boolean {
   if (!g.ix.st[y * g.state.map.w + x]) return false; const s = g.ix.structAt(x, y); if (!s) return false;
   if (Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > 1.15 + crRadius(d)) { step(g, c, d, Math.atan2(y + 0.5 - c.y, x + 0.5 - c.x), d.speed, dt); return true; }
-  rest(c); c.dir = Math.atan2(y + 0.5 - c.y, x + 0.5 - c.x); if (c.atkCd <= 0) { c.atkCd = d.interval; c.anim = 'attack'; c.animT = 0; damageStruct(g, s, g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d)); g.sfx('hit'); } return true;
+  rest(c); c.dir = Math.atan2(y + 0.5 - c.y, x + 0.5 - c.x); if (c.atkCd <= 0) { c.atkCd = d.interval; c.anim = 'attack'; c.animT = 0; damageStruct(g, s, g.rng.range(d.dmg[0], d.dmg[1]) * (c.raid ? 1 : scaleOf(c, d))); g.sfx('hit'); } return true;
 }
 function strike(g: Sim, c: C, d: EnemyDef, t: C | null) {
   const p = g.state.player, a = t ?? p, dmg = g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d), type = d.dmgType ?? 'physique';
@@ -73,7 +74,7 @@ function raider(g: Sim, c: C, d: EnemyDef, dp: number, dt: number) {
   const p = g.state.player; if (d.projectileSpeed && dp < d.range && g.ix.clear(c.x, c.y, p.x, p.y, false)) { rest(c); if (c.atkCd <= 0) begin(c, p.x, p.y, null, d); return; }
   if (dp < 9) { if (dp <= d.range + 0.2 && !d.projectileSpeed) { rest(c); if (c.atkCd <= 0) begin(c, p.x, p.y, null, d); return; } seek(g, c, d, p.x, p.y, d.speed, dt, true); return; }
   // au contact d'une construction : il la démolit ; sinon il marche vers le cœur du domaine
-  const cx = Math.floor(c.x), cy = Math.floor(c.y); for (const [i, j] of [[0, -1], [1, 0], [0, 1], [-1, 0], [0, 0]]) { const s = g.ix.structAt(cx + i, cy + j), b = s && g.content.builds[s.def]; if (s && b && !b.floor && !b.spikes) { rest(c); c.dir = Math.atan2(j, i); if (c.atkCd <= 0) { c.atkCd = d.interval; c.anim = 'attack'; c.animT = 0; damageStruct(g, s, g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d)); g.sfx('hit'); } return; } }
+  const cx = Math.floor(c.x), cy = Math.floor(c.y); for (const [i, j] of [[0, -1], [1, 0], [0, 1], [-1, 0], [0, 0]]) { const s = g.ix.structAt(cx + i, cy + j), b = s && g.content.builds[s.def]; if (s && b && !b.floor && !b.spikes) { rest(c); c.dir = Math.atan2(j, i); if (c.atkCd <= 0) { c.atkCd = d.interval; c.anim = 'attack'; c.animT = 0; damageStruct(g, s, g.rng.range(d.dmg[0], d.dmg[1]) * (c.raid ? 1 : scaleOf(c, d))); g.sfx('hit'); } return; } }
   const n = g.flowBase()?.next(cx, cy); if (n) { if (!breakAt(g, c, d, n.x, n.y, dt)) step(g, c, d, Math.atan2(n.y + 0.5 - c.y, n.x + 0.5 - c.x), d.speed, dt); }
   else { let b: { x: number; y: number } = p, bd = dp; for (const s of g.state.world.structs) { const e = Math.hypot(s.x - c.x, s.y - c.y); if (e < bd) { bd = e; b = { x: s.x + 0.5, y: s.y + 0.5 }; } } step(g, c, d, Math.atan2(b.y - c.y, b.x - c.x), d.speed, dt); }
 }
@@ -112,16 +113,17 @@ function hostile(g: Sim, c: C, d: EnemyDef, dp: number, list: C[], dt: number, i
 export function spawnWild(g: Sim, near = 23, far = 30, calm = false) {
   const s = g.state, m = s.world, p = s.player; if (s.map !== m || s.raidActive) return; const night = g.daylight() < 0.35, biome: BiomeDef | undefined = g.content.biomes[g.biomeAt(p.x, p.y)]; const cap = (night ? 11 : 8) + Math.min(4, biome?.danger ?? 1);
   if (m.creatures.filter(c => c.hp > 0 && !c.ally).length >= cap) return;
+  const ref = Math.round(groupLevel(g.levels()));
   // débutant près du départ : rien au-dessus de son niveau, trois menaces à la fois
   const crowd = m.creatures.filter(c => c.hp > 0 && !c.ally && ['agressif', 'tireur'].includes(g.content.enemies[c.def]?.ai ?? '')).length >= 2;
   for (let k = 0; k < 6; k++) {
     const a = g.rng.next() * Math.PI * 2, r = g.rng.range(near, far), x = Math.floor(p.x + Math.cos(a) * r), y = Math.floor(p.y + Math.sin(a) * r); if (x < 6 || y < 6 || x > m.w - 7 || y > m.h - 7 || g.wix.blocked(x, y, 'creature')) continue;
     const t = m.tiles[y * m.w + x]; if (t === T.BRIDGE || t === T.COBBLE || t === T.WATER) continue; if (m.places.some(q => q.kind !== 'cave' && Math.hypot(q.x - x, q.y - y) < q.r * (q.kind === 'depart' ? 1 : 1.45) + 4)) continue;
     if (g.wix.lights.some(l => Math.hypot(l.x - x, l.y - y) < l.r + 8) || m.structs.some(st => Math.abs(st.x - x) < 11 && Math.abs(st.y - y) < 11)) continue;
-    const far0 = Math.hypot(x - m.w / 2, y - m.h / 2), debut = far0 < 45 && p.level < 5, maxL = Math.min(2 + far0 * 0.115, p.level + (debut ? 0 : 6)); const b = g.content.biomes[g.biomeAt(x, y)]; if (!b) continue;
+    const far0 = Math.hypot(x - m.w / 2, y - m.h / 2), debut = far0 < 45 && p.level < 5, maxL = Math.min(2 + far0 * 0.115, ref + (debut ? 0 : 6)); const b = g.content.biomes[g.biomeAt(x, y)]; if (!b) continue;
     const e = g.rng.weighted(b.spawns.filter(q => { const d = g.content.enemies[q.id]; return d && d.family !== 'allie' && (!q.night || night) && d.level <= maxL && (!calm || d.ai === 'fuyard') && !(debut && crowd && (d.ai === 'agressif' || d.ai === 'tireur')) && !(far0 < 30 && d.ai === 'agressif' && !night && g.day() < 2); })); if (!e) continue;
-    const d = g.content.enemies[e.id], n = d.pack ? Math.min(g.rng.int(d.pack[0], d.pack[1]), s.difficulty === 'paisible' ? 2 : 9, far0 < 45 ? 2 : 9) : 1; const lv = d.level + Math.floor(far0 / 60) + (g.rng.chance(0.25) ? 1 : 0);
-    for (let i = 0; i < n; i++) { const f = g.wix.nearestFree(x + g.rng.range(-1.5, 1.5), y + g.rng.range(-1.5, 1.5), whoOf(d), 4); g.spawn(e.id, f.x, f.y, lv); } return;
+    const d = g.content.enemies[e.id], n = d.pack ? Math.min(g.rng.int(d.pack[0], d.pack[1]), s.difficulty === 'paisible' ? 2 : 9, far0 < 45 ? 2 : 9) : 1; const lv = Math.max(1, ref + wildGap(far0 / 130, g.rng.next())); // l'espèce dépend du lieu, le niveau du joueur
+    for (let i = 0; i < n; i++) { const f = g.wix.nearestFree(x + g.rng.range(-1.5, 1.5), y + g.rng.range(-1.5, 1.5), whoOf(d), 4); g.spawn(e.id, f.x, f.y, lv, false, true); } return;
   }
 }
 /** Tours : tirent sur l'ennemi le plus proche. */
@@ -132,6 +134,6 @@ export function updateTowers(g: Sim, dt: number) {
     const cx = s.x + d.w / 2, cy = s.y + d.h / 2; let b: Cr | null = null, bd = t.range;
     for (const c of g.state.world.creatures) if (!c.ally && c.hp > 0 && (c.raid || c.aiState === 'chase' || g.content.enemies[c.def]?.ai === 'agressif')) { const e = Math.hypot(c.x - cx, c.y - cy); if (e < bd) { bd = e; b = c; } }
     if (!b) { g.towerCd.set(s.sid, 0.3); continue; }
-    g.towerCd.set(s.sid, t.interval); hurtCreature(g, b, { dmg: t.dmg, type: 'physique', from: { x: cx, y: cy } }); g.sfx('arrow'); g.emit({ type: 'fx', kind: 'hit', x: b.x, y: b.y });
+    g.towerCd.set(s.sid, t.interval); hurtCreature(g, b, { dmg: t.dmg * (b.k?.hp ?? 1), /* le domaine tient, quel que soit le niveau du joueur */ type: 'physique', from: { x: cx, y: cy } }); g.sfx('arrow'); g.emit({ type: 'fx', kind: 'hit', x: b.x, y: b.y });
   }
 }

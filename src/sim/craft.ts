@@ -1,20 +1,23 @@
 /** Artisanat : portée des ateliers, files d'attente, qualité selon la pratique. */
-import { GEAR_LEVEL } from '../core/types';
+import { GEAR_LEVEL, WORK_RADIUS } from '../core/types';
 import type { CraftJob, RecipeDef, Result, StationId, StructState } from '../core/types';
 import type { Sim } from './game';
-import { addAffixes, addTo, availCount, give, makeStack, slotOf, takeAvail } from './inventory';
+import { addAffixes, availCount, chestsOf, give, makeStack, rectGap, slotOf, stores, takeAvail } from './inventory';
+import { setItemLevel } from './itemlevel';
 import { gainProf, gainActivity, gainXp, profLevel } from './stats';
 import { questEvent } from './quests';
 import { GRADES, gradeMods } from '../core/grades';
 import { familyOf, plus } from '../core/skills';
 import type { ItemStack } from '../core/types';
 
-export const stationRange = (tier = 1) => 4 + 2 * tier; // un meilleur atelier rayonne plus loin
+export const stationRange = (tier = 1) => Math.min(WORK_RADIUS, 4 + 2 * tier); // un meilleur atelier rayonne plus loin
 const serves = (g: Sim, s: StructState, st: StationId) => { const d = g.content.builds[s.def]; return d?.station === st || (st === 'feu' && d?.station === 'cuisine'); };
 function stationsOf(g: Sim): StructState[] {
   if (g.state.map !== g.state.world) return [];
   return g.state.world.structs.filter(s => { const d = g.content.builds[s.def]; return d?.station && g.distStruct(s) <= stationRange(d.stationTier); });
 }
+/** Ateliers à portée qui servent ce type de recette. */
+export const stationsFor = (g: Sim, st: StationId) => stationsOf(g).filter(s => serves(g, s, st));
 export function nearbyStations(g: Sim): StationId[] {
   const out = new Set<StationId>(['main']); for (const s of stationsOf(g)) { out.add(g.content.builds[s.def].station!); if (serves(g, s, 'feu')) out.add('feu'); } return [...out];
 }
@@ -27,14 +30,14 @@ const PROF_CAP = 30;
 export function gradeLevel(g: Sim, id: string, grade: number): number | null { const r = g.recipe(id), d = r && g.content.items[r.out.id]; if (!r || !d || !slotOf(d) || r.out.qty !== 1 || !r.prof) return null; return Math.min(PROF_CAP, (r.profLevel ?? 0) + GRADES[grade].offset); }
 export const gradeCost = (r: RecipeDef, grade: number) => r.in.map(c => ({ id: c.id, qty: Math.ceil(c.qty * GRADES[grade].mat) }));
 function applyGrade(g: Sim, s: ItemStack, grade: number) { if (!grade) return; const d = g.content.items[s.id], f = familyOf(g.content, s.id); s.grade = grade; s.quality = Math.round((s.quality ?? 1) * (1 + GRADES[grade].power / 100) * 100) / 100; s.mods = plus(s.mods ?? {}, gradeMods(d, grade, f ? g.content.weapons[f].stat : 'vit'), 1); s.name = `${s.name ?? d.name} ${GRADES[grade].name}`; }
-export function gradePreview(g: Sim, id: string, grade: number): ItemStack { const r = g.recipe(id)!, s = makeStack(g, r.out.id, r.out.qty); if (gradeLevel(g, id, grade) !== null) applyGrade(g, s, grade); return s; }
+export function gradePreview(g: Sim, id: string, grade: number): ItemStack { const r = g.recipe(id)!, s = makeStack(g, r.out.id, r.out.qty); if (gradeLevel(g, id, grade) !== null) { applyGrade(g, s, grade); setItemLevel(g, s); } return s; }
 export function canCraft(g: Sim, id: string, qty = 1, grade = 0): { ok: boolean; reasons: string[] } {
   const r = g.recipe(id), p = g.state.player, reasons: string[] = []; if (!r) return { ok: false, reasons: ['Recette inconnue.'] };
   if (!r.known && !p.recipes.includes(id)) reasons.push('Recette à découvrir.');
   if (r.station !== 'main' && !nearbyStations(g).includes(r.station)) reasons.push(`Atelier requis : ${STN[r.station]}.`);
   if (r.prof && r.profLevel && profLevel(g, r.prof) < r.profLevel) reasons.push(`${g.content.profs[r.prof]?.name ?? r.prof} niveau ${r.profLevel} requis.`);
   if (grade) { const lv = GRADES[grade] ? gradeLevel(g, id, grade) : null; if (lv === null) return { ok: false, reasons: ['Pas de facture pour cet objet.'] }; if (profLevel(g, r.prof) < lv) reasons.push(`${GRADES[grade].label} : ${g.content.profs[r.prof!].name} niveau ${lv} requis.`); }
-  for (const c of gradeCost(r, grade)) { const n = availCount(g, c.id); if (n < c.qty * qty) reasons.push(`${g.content.items[c.id]?.name ?? c.id} : ${n}/${c.qty * qty}`); }
+  const from = stores(g, r.station); for (const c of gradeCost(r, grade)) { const n = availCount(g, c.id, from); if (n < c.qty * qty) reasons.push(`${g.content.items[c.id]?.name ?? c.id} : ${n}/${c.qty * qty}`); }
   return { ok: !reasons.length, reasons };
 }
 export function craft(g: Sim, id: string, qty: number, grade = 0): Result {
@@ -42,7 +45,7 @@ export function craft(g: Sim, id: string, qty: number, grade = 0): Result {
   const k = canCraft(g, id, qty, grade); if (!k.ok) return g.fail(k.reasons.join(' '));
   const st = r.station === 'main' ? null : bestStation(g, r.station); const q = st ? (st.queue ??= []) : g.state.handCraft;
   if (q.length >= 6) return g.fail("La file d'attente est pleine.");
-  for (const c of gradeCost(r, grade)) takeAvail(g, c.id, c.qty * qty);
+  const from = stores(g, r.station); for (const c of gradeCost(r, grade)) takeAvail(g, c.id, c.qty * qty, from);
   const tier = st ? g.content.builds[st.def].stationTier ?? 1 : 1;
   q.push({ recipe: id, qty, t: 0, ...(grade ? { grade } : {}), total: Math.max(0.3, r.time * (1 + grade * 0.35) / (1 + 0.2 * (tier - 1) + 0.015 * (profLevel(g, r.prof) - 1))) });
   g.sfx('craft'); g.invChanged(); return { ok: true, msg: `Fabrication lancée : ${g.content.items[r.out.id]?.name ?? id}.` };
@@ -58,15 +61,10 @@ function finish(g: Sim, r: RecipeDef, st: StructState | null, grade = 0) {
     const q = 0.84 + 0.02 * (profLevel(g, r.prof) - 1) + 0.05 * (tier - 1) + p.derived.craftQualityPct / 100 + g.rng.range(-0.08, 0.12);
     s.quality = Math.round(Math.max(0.6, Math.min(1.6, q)) * 100) / 100;
     if (s.quality >= 1.2 && g.rng.chance((s.quality - 1.1) * 0.8)) addAffixes(g, s, grade >= 4 && g.rng.chance(0.15) ? 'epique' : (s.quality >= 1.45 || grade >= 3) && g.rng.chance(0.3) ? 'rare' : 'magique', g.rng);
-    applyGrade(g, s, grade);
+    applyGrade(g, s, grade); setItemLevel(g, s);
   }
   gainActivity(g, r.xp, GEAR_LEVEL[d.tier]); if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3));
-  const near = !st || (g.state.map === g.state.world && g.distStruct(st) < 20);
-  if (near) give(g, s);
-  else { // le joueur est loin : coffre voisin de l'atelier, sinon au pied de l'atelier
-    let left = s.qty; for (const c of g.state.world.structs.filter(c => c.items && Math.hypot(c.x - st!.x, c.y - st!.y) < 14).sort((a, b) => Number(!!g.content.builds[a.def].station) - Number(!!g.content.builds[b.def].station))) { left = addTo(g, c.items!, { ...s, qty: left }); if (left <= 0) break; }
-    if (left > 0) g.state.world.drops.push({ did: g.nextId(), x: st!.x + 0.5, y: st!.y + 1.6, item: { ...s, qty: left }, t: -99999 });
-  }
+  give(g, s);
   questEvent(g, 'craft', r.out.id, r.out.qty); g.sfx('craft');
 }
 function tickQueue(g: Sim, q: CraftJob[], dt: number, st: StructState | null) {
@@ -76,4 +74,12 @@ function tickQueue(g: Sim, q: CraftJob[], dt: number, st: StructState | null) {
     dt -= need; j.t = 0; j.qty--; if (j.qty <= 0) q.shift(); finish(g, r, st, j.grade);
   }
 }
-export function updateCraft(g: Sim, dt: number) { tickQueue(g, g.state.handCraft, dt, null); for (const s of g.state.world.structs) if (s.queue?.length) tickQueue(g, s.queue, dt, s); }
+/** Un atelier ne travaille que si le joueur est à 10 tuiles ou moins ; sinon sa file attend, telle quelle. */
+export const stationActive = (g: Sim, s: StructState) => g.state.map === g.state.world && g.distStruct(s) <= WORK_RADIUS;
+export function updateCraft(g: Sim, dt: number) { tickQueue(g, g.state.handCraft, dt, null); for (const s of g.state.world.structs) if (s.queue?.length && stationActive(g, s)) tickQueue(g, s.queue, dt, s); }
+/** Zone d'un atelier : les tuiles à portée et les rangements qui comptent comme le sac. */
+export function workArea(g: Sim, sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null {
+  const s = g.state.world.structs.find(s => s.sid === sid), d = s && g.content.builds[s.def]; if (!s || !d?.station) return null; const R = WORK_RADIUS, tiles: { x: number; y: number }[] = [];
+  for (let y = s.y - R - 1; y <= s.y + d.h + R; y++) for (let x = s.x - R - 1; x <= s.x + d.w + R; x++) if (rectGap(s.x, s.y, d.w, d.h, x, y, 1, 1) <= R) tiles.push({ x, y });
+  return { tiles, chests: chestsOf(g, s).map(c => c.sid) };
+}

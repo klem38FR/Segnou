@@ -2,6 +2,7 @@
 import type { IconShape, IconSpec } from '../core/types';
 import { Ctx, DYE, TAU, INK, blob, box, clipped, ell, flame, ink, lineW, limb, ln, mix, poly, setLine, shade } from './util';
 
+import { GLYPHS } from './glyphs';
 type Held = { ext: [number, number]; draw(c: Ctx, a: string, b: string): void };
 const wood = DYE.chene;
 const shaft = (c: Ctx, y0: number, y1: number, col: string, w = 0.065) => { limb(c, [0, y0, 0, y1], w, col); ln(c, [-w * 0.2, y0 + 0.02, -w * 0.2, y1 - 0.02], w * 0.25, shade(col, 0.3)); };
@@ -71,6 +72,7 @@ const star = (c: Ctx, x: number, y: number, r: number, k: number, n: number, f: 
 const nugget = (c: Ctx, a: string) => { blob(c, [5, 22, 5, 13, 11, 6, 20, 5, 27, 11, 28, 21, 23, 27, 11, 28], a); poly(c, [11, 9, 18, 7, 16, 14, 9, 16], shade(a, 0.28), 0); poly(c, [16, 14, 24, 12, 26, 21, 18, 23], shade(a, -0.12), 0); poly(c, [9, 17, 16, 15, 18, 23, 12, 26, 8, 23], shade(a, -0.28), 0); };
 
 const ICONS: Record<IconShape, Fn> = {
+  ...GLYPHS,
   log(c, a, b) { for (const [x, y] of [[0, 0], [-2, 9]]) { limb(c, [9 + x, 13 + y - 4, 23 + x, 8 + y - 4], 8, a); hi(c, [11 + x, 7 + y, 22 + x, 3.4 + y], 1.2, shade(a, 0.3)); ell(c, 8.5 + x, 13 + y - 4, 3.4, 4.2, b, 0.9, -0.3); ell(c, 8.5 + x, 13 + y - 4, 1.5, 2, null, 0.5, -0.3); } },
   plank(c, a) { for (let i = 0; i < 3; i++) { const y = 21 - i * 6.5, x = i; poly(c, [3 + x, y, 24 + x, y - 6, 28 + x, y - 2.5, 7 + x, y + 4], shade(a, 0.12 - i * 0.08)); poly(c, [7 + x, y + 4, 28 + x, y - 2.5, 28 + x, y, 7 + x, y + 6.5], shade(a, -0.3), 0.8); ln(c, [9 + x, y + 0.6, 22 + x, y - 3.2], 0.7, shade(a, -0.25)); } },
   stick(c, a) { limb(c, [6, 27, 15, 17, 27, 5], 3.2, a); limb(c, [15, 17, 14, 11, 11, 8], 2.4, a); limb(c, [10, 28, 19, 22, 27, 18], 3, shade(a, -0.15)); hi(c, [8, 24, 15, 16, 24, 7], 0.8, shade(a, 0.4)); },
@@ -151,7 +153,15 @@ const SECOND: Partial<Record<IconShape, string>> = {
   meat: '#efd6c0', stew: '#8a5a3a', waterskin: '#523522', mug: '#f4ead0', potion: '#a87a4a', bandage: DYE.garance, scroll: DYE.garance, book: DYE.laiton, relic: '#6fb3c9', shield: DYE.lin, helmet: DYE.laiton, hood: DYE.laiton,
   chest: '#5a3a2a', robe: DYE.laiton, legs: '#5a3a2a', boots: '#d8c08a', ring: '#a63a2e', amulet: '#6fb3c9', slash: '#f0e2b8', whirl: '#f0e2b8', shout: '#f0cf7a', fire: '#ffc35a', light: '#f0cf7a', dash: '#f0e2b8', trap: DYE.garance, eye: '#1f1716', fist: DYE.garance, summon: '#cfe0dc', gear: '#5a3a2a',
 };
+/** Icône complète. Compétence : médaillon à la couleur de l'arbre (ground), symbole, et petit emblème en coin (mark). */
 export function drawIcon(ctx: Ctx, icon: IconSpec, size: number): void {
+  if (!icon.ground) { drawPlain(ctx, icon, size); return; }
+  const k = size / 32; ctx.save(); const g = ctx.createRadialGradient(size * 0.5, size * 0.38, size * 0.05, size * 0.5, size * 0.5, size * 0.72); g.addColorStop(0, shade(icon.ground, -0.12)); g.addColorStop(1, shade(icon.ground, -0.72)); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(0, 0, size, size, 4 * k); ctx.fill();
+  const z = icon.mark ? 0.82 : 0.88, o = icon.mark ? 0.02 : 0.06; ctx.save(); ctx.translate(size * o, size * o); drawPlain(ctx, { shape: icon.shape, color: icon.color, color2: icon.color2 }, size * z); ctx.restore();
+  if (icon.mark) { const m = size * 0.44; ctx.translate(size - m, size - m); ctx.fillStyle = '#15100d'; ctx.beginPath(); ctx.arc(m / 2, m / 2, m / 2, 0, TAU); ctx.fill(); ctx.strokeStyle = shade(icon.ground, 0.35); ctx.lineWidth = 1.1 * k; ctx.stroke(); ctx.translate(m * 0.14, m * 0.14); drawPlain(ctx, { shape: icon.mark, color: shade(icon.ground, 0.5), color2: '#f2e6c8' }, m * 0.72); }
+  ctx.restore();
+}
+function drawPlain(ctx: Ctx, icon: IconSpec, size: number): void {
   const prev = lineW(); ctx.save(); ctx.scale(size / 32, size / 32); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const h = HELD[icon.shape];
   if (h) {

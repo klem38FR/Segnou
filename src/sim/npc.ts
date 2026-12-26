@@ -1,4 +1,6 @@
 /** Commerce, entraînement, auberge, voyage, réputation. */
+import { GEAR_LEVEL } from '../core/types';
+import { gateOpen } from './gates';
 import type { ItemStack, ProfId, Result } from '../core/types';
 import type { Sim } from './game';
 import { resetPoints } from './progress';
@@ -11,7 +13,7 @@ export function shopStock(g: Sim, npc: number): ItemStack[] {
   const n = g.state.map.npcs[npc], shop = n && g.content.npcs[n.def]?.shop; if (!shop) return [];
   const cur = g.state.shops[n.def]; if (cur && g.day() - cur.day < RESTOCK) return cur.stock;
   const stock = shop.stock.filter(s => g.content.items[s.id]).map(s => makeStack(g, s.id, s.qty));
-  if (shop.gearTier !== undefined) for (let k = 0; k < 4; k++) { const s = genGear(g, shop.gearTier, g.rng, k === 0 ? 'magique' : 'commun', 0.12); if (s && s.rarity !== 'unique' && s.rarity !== 'epique') stock.push(s); }
+  if (shop.gearTier !== undefined) for (let k = 0; k < 4; k++) { const s = genGear(g, shop.gearTier < 3 ? GEAR_LEVEL[shop.gearTier] : Math.max(GEAR_LEVEL[shop.gearTier], g.state.player.level - 2) /* les bons marchands suivent leurs clients */, g.rng, k === 0 ? 'magique' : 'commun', 0.12); if (s && s.rarity !== 'unique' && s.rarity !== 'epique') stock.push(s); }
   g.state.shops[n.def] = { stock, day: g.day() }; return stock;
 }
 const discount = (g: Sim, npc: number) => { const p = g.state.player, n = g.state.map.npcs[npc]; return Math.min(35, p.derived.pricePct + Math.min(12, (p.rep[n?.settlement ?? ''] ?? 0) * 0.12)) / 100; };
@@ -47,12 +49,12 @@ export function respec(g: Sim, npc: number): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const p = g.state.player, r = a.def.respec; if (!r) return g.fail('Personne ici ne peut te défaire de tes habitudes.'); if (p.gold < r.price) return g.fail(`Il te faut ${r.price} deniers.`);
   p.gold -= r.price; resetPoints(g); g.sfx('holy'); g.invChanged(); return { ok: true, msg: 'Tes points d\'attribut et de compétence sont rendus. Tes spécialisations restent.' };
 }
-export function travelOptions(g: Sim, npc: number): { id: string; name: string; price: number }[] {
+export function travelOptions(g: Sim, npc: number): { id: string; name: string; price: number; closed?: string }[] {
   const n = g.state.map.npcs[npc]; if (!n || !g.content.npcs[n.def]?.travel) return []; const p = g.state.player;
-  return g.state.world.places.filter(q => q.id !== n.settlement && (q.kind === 'depart' || (q.kind !== 'cave' && g.state.flags['visite:' + q.id]))).map(q => ({ id: q.id, name: q.name, price: Math.max(3, Math.round((4 + Math.hypot(q.x - p.x, q.y - p.y) * 0.18) * (1 - discount(g, npc)))) }));
+  return g.state.world.places.filter(q => q.id !== n.settlement && (q.kind === 'depart' || (q.kind !== 'cave' && g.state.flags['visite:' + q.id]))).map(q => ({ id: q.id, name: q.name, price: Math.max(3, Math.round((4 + Math.hypot(q.x - p.x, q.y - p.y) * 0.18) * (1 - discount(g, npc)))), ...(gateOpen(g, q.id) ? {} : { closed: `${q.name} : les gardes ne te laisseraient pas entrer.` }) }));
 }
 export function travel(g: Sim, npc: number, place: string): Result {
-  const a = g.npcAt(npc); if (!a.ok) return a; const o = travelOptions(g, npc).find(o => o.id === place), p = g.state.player; if (!o) return g.fail('Destination inconnue.'); if (p.gold < o.price) return g.fail(`Le voyage coûte ${o.price} deniers.`); if (threat(g)) return g.fail('Impossible de partir : le danger rôde.');
+  const a = g.npcAt(npc); if (!a.ok) return a; const o = travelOptions(g, npc).find(o => o.id === place), p = g.state.player; if (!o) return g.fail('Destination inconnue.'); if (o.closed) return g.fail(o.closed); if (p.gold < o.price) return g.fail(`Le voyage coûte ${o.price} deniers.`); if (threat(g)) return g.fail('Impossible de partir : le danger rôde.');
   const q = g.state.world.places.find(q => q.id === place)!, d = Math.hypot(q.x - p.x, q.y - p.y); p.gold -= o.price; skip(g, Math.max(0.5, d / 45), 'voyage'); if (g.state.over) return { ok: true };
   const f = g.wix.nearestFree(q.x, q.y); p.x = f.x; p.y = f.y; g.arrive(); g.emit({ type: 'map' }); g.sfx('door'); return { ok: true, msg: `Arrivée : ${q.name}.` };
 }

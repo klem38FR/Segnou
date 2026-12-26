@@ -49,9 +49,15 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 
 - Rareté : `core/rarity.ts` (base, nombre et force des bonus, capacités, valeur, lignées). Base réelle = valeur x qualité x rareté, dans `baseMult`.
 
+- Niveau d'une pièce : `sim/itemlevel.ts`, écrit dans `ItemStack.lvl` seulement s'il dépasse celui de la base.
+- Mains : l'emplacement `arme` est la main 1, `bouclier` la main 2 (noms gardés pour les anciennes sauvegardes). `Sim.hand` dit quelle main agit pendant un coup ou une compétence ; `Derived.off` donne les chiffres de la main 2.
+- Échelle : `core/scaling.ts` (`groupLevel`, `groupMight`, `instanceGap`, `wildGap`). `Sim.mates` contient les niveaux des autres joueurs, vide en solo.
+- Portes : `sim/gates.ts` écrit `MapIndex.shut`, qui n'arrête que le joueur.
+- Son : aucune source en boucle hors musique. Eau, pluie et vent sont des notes isolées et espacées.
+
 ## Sauvegarde
 
-JSON versionné (`version: 2` ; la version 1, d'avant les spécialisations, est reprise : points rendus, choix d'arme et de voies proposés), racine `player` (dont `name`, `level`). Le monde est régénéré par la graine ; seuls sont écrits : nœuds entamés, nœuds supprimés, constructions, villageois, objets au sol, créatures, exploration en bits. En grotte, `priv.caves` garde les écarts de chaque étage et `cave` les créatures présentes. Environ 40 Ko en début de partie. Toute modification de la génération ou du format demande d'augmenter `SAVE_VERSION`. `loadGame` lève une `Error` en français si le fichier est corrompu ou inconnu.
+JSON versionné (`version: 2` ; la version 1, d'avant les spécialisations, est reprise : points rendus, choix d'arme et de voies proposés), racine `player` (dont `name`, `level`). Le monde est régénéré par la graine ; seuls sont écrits : nœuds entamés, nœuds supprimés, constructions, villageois, objets au sol, créatures, exploration en bits. En grotte, `priv.caves` garde les écarts de chaque étage et `cave` les créatures présentes. Environ 40 Ko en début de partie. Les champs ajoutés depuis (barres plus longues, portes, niveau des pièces) sont complétés au chargement : un village déjà visité reste ouvert, une pièce des anciens garde son niveau 27. Le menu télécharge la partie dans un fichier, que l'écran de titre recharge. Toute modification de la génération ou du format demande d'augmenter `SAVE_VERSION`. `loadGame` lève une `Error` en français si le fichier est corrompu ou inconnu.
 
 Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `freeGround` rend constructions, chantiers et contenu au point de départ. Les objets rares et uniques d'avant les capacités en reçoivent une, toujours la même pour un même objet (`giftOld`).
 

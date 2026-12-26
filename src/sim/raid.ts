@@ -1,8 +1,8 @@
 /** Raids nocturnes sur le domaine, annoncés au soir, proportionnels au prestige. Reportés si le joueur est sous terre ou au loin. */
 import type { Sim } from './game';
 import { prestige } from './build';
-import { tierFor } from '../core/types';
 import { xpFor } from '../core/xp';
+import { groupLevel } from '../core/scaling';
 import { genGear, give } from './inventory';
 import { gainXp } from './stats';
 
@@ -22,14 +22,14 @@ export function startRaid(g: Sim): boolean {
   const s = g.state, day = g.day(), pool = g.content.raids.filter(r => r.minDay <= day), all = pool.length ? pool.slice(-3) : g.content.raids.slice(0, 1), b = baseCenter(g); if (!all.length || !b || s.map !== s.world) { s.nextRaidDay = day + 1; return false; }
   const r = g.rng.pick(all), k = Math.max(0.5, Math.min(2.4, 0.55 + prestige(g) / 130)) * (s.difficulty === 'paisible' ? 0.5 : s.difficulty === 'rude' ? 1.3 : 1);
   const f = g.flowBase(true)!, spots: { x: number; y: number }[] = []; for (let y = f.oy; y < f.oy + f.size; y++) for (let x = f.ox; x < f.ox + f.size; x++) { const d = Math.hypot(x - b.x, y - b.y); if (d > 16 && d < 22 && f.at(x, y) < 1e9 && Math.hypot(x - s.player.x, y - s.player.y) > 12 && !g.wix.blocked(x, y, 'creature')) spots.push({ x: x + 0.5, y: y + 0.5 }); }
-  if (!spots.length) { s.nextRaidDay = day + 1; return false; } const o = g.rng.pick(spots), side = spots.filter(q => Math.hypot(q.x - o.x, q.y - o.y) < 7); let n = 0;
-  for (const e of r.enemies) { const d = g.content.enemies[e.id]; if (!d) continue; const q = d.ai === 'boss' ? 1 : Math.max(1, Math.round(e.qty * k)); for (let i = 0; i < q && n < 28; i++) { const p = g.rng.pick(side), c = g.spawn(e.id, p.x, p.y, d.level + Math.floor(day / 10)); if (c) { c.raid = true; c.aiState = 'chase'; n++; } } }
+  if (!spots.length) { s.nextRaidDay = day + 1; return false; } const o = g.rng.pick(spots), side = spots.filter(q => Math.hypot(q.x - o.x, q.y - o.y) < 7); let n = 0; const ref = Math.round(groupLevel(g.levels()));
+  for (const e of r.enemies) { const d = g.content.enemies[e.id]; if (!d) continue; const q = d.ai === 'boss' ? 1 : Math.max(1, Math.round(e.qty * k)); for (let i = 0; i < q && n < 28; i++) { const p = g.rng.pick(side), c = g.spawn(e.id, p.x, p.y, Math.max(1, ref - 3, Math.min(ref + 2, d.level + Math.floor(day / 10))), false, true); if (c) { c.raid = true; c.aiState = 'chase'; n++; } } }
   if (!n) { s.nextRaidDay = day + 1; return false; } s.raidActive = true; s.flags.raidNombre = n; g.emit({ type: 'raid', name: r.name, on: true }); g.sfx('horn'); g.toast(`${r.name} : défends ton domaine !`, 'mauvais'); g.changed(); return true;
 }
 export function endRaid(g: Sim, won: boolean) {
   const s = g.state, day = g.day(); if (!s.raidActive) return; s.raidActive = false; s.nextRaidDay = day + g.rng.int(4, 6); g.emit({ type: 'raid', name: '', on: false });
   for (const c of s.world.creatures) if (c.raid) { c.raid = false; if (!won) { c.hp = -1; c.animT = 9; } } if (!won) s.world.creatures = s.world.creatures.filter(c => c.hp > 0);
-  if (won) { const n = Number(s.flags.raidNombre ?? 1), gold = 15 + day * 3 + n * 5; s.player.gold += gold; const it = genGear(g, tierFor(s.player.level), g.rng, 'magique', 0.05); if (it) give(g, it); s.flags.raidsRepousses = Number(s.flags.raidsRepousses ?? 0) + 1; g.toast(`Assaut repoussé ! Tu récupères ${gold} deniers sur les assaillants.`, 'bon'); g.sfx('quest'); gainXp(g, xpFor(s.player.level) * Math.min(0.4, 0.12 + n * 0.01)); }
+  if (won) { const n = Number(s.flags.raidNombre ?? 1), gold = 15 + day * 3 + n * 5; s.player.gold += gold; const it = genGear(g, s.player.level, g.rng, 'magique', 0.05); if (it) give(g, it); s.flags.raidsRepousses = Number(s.flags.raidsRepousses ?? 0) + 1; g.toast(`Assaut repoussé ! Tu récupères ${gold} deniers sur les assaillants.`, 'bon'); g.sfx('quest'); gainXp(g, xpFor(s.player.level) * Math.min(0.4, 0.12 + n * 0.01)); }
   else g.toast("L'aube disperse les assaillants.", 'info'); g.changed();
 }
 export function updateRaid(g: Sim) { const s = g.state; if (s.raidActive && !s.world.creatures.some(c => c.raid && c.hp > 0)) endRaid(g, true); }

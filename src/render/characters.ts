@@ -5,7 +5,7 @@ import { Ctx, DYE, INK, blob, box, clamp, ell, ink, lerp, limb, lineW, ln, poly,
 
 export type View = 'front' | 'back' | 'side';
 export interface HumanOpts {
-  view?: View; anim?: string; f?: number /* phase 0..1 de l'anim */; weapon?: IconSpec; shield?: IconSpec; helmet?: IconSpec; torso?: IconSpec; legs?: IconSpec; boots?: IconSpec;
+  view?: View; anim?: string; f?: number /* phase 0..1 de l'anim */; weapon?: IconSpec; shield?: IconSpec; off?: IconSpec /* arme en main 2 */; swing?: 1 | 2; helmet?: IconSpec; torso?: IconSpec; legs?: IconSpec; boots?: IconSpec;
   kind?: 'human' | 'skeleton' | 'ghoul'; cape?: string; blocking?: boolean; eyes?: string; mask?: string; bulk?: number; quiver?: boolean; plume?: string; greathelm?: boolean;
 }
 export function viewOf(dir: number): { view: View; flip: boolean } {
@@ -37,7 +37,8 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
   const cape = () => { if (!o.cape) return; const s = walk * 0.05; if (side) blob(c, [-0.02, -0.96, -0.2, -0.86, -0.34 - Math.abs(s), -0.2 + s, -0.12, -0.12, 0.04, -0.4], o.cape); else blob(c, [-0.2, -0.95, 0.2, -0.95, 0.33 + s, -0.1, 0, -0.05, -0.33 + s, -0.1], o.cape); };
   if (!back) cape();
   if (o.quiver && !back) { limb(c, [-0.16, -0.95, -0.02, -0.6], 0.13, '#6d4a30'); for (const d of [0, 0.06]) poly(c, [-0.2 + d, -1.08, -0.14 + d, -1.1, -0.13 + d, -0.97], '#ece2c8', 0.7); }
-  if (back) weapon();
+  const second = () => { if (!o.off) return; c.save(); c.translate(hand.lx, hand.ly - bob); c.rotate(hand.ow); drawHeld(c, o.off, f * 2); c.restore(); };
+  if (back) { second(); weapon(); }
 
   // jambes
   const leg = (x: number, sgn: number) => {
@@ -52,7 +53,7 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
   const armW = bone ? 0.065 : 0.15 * bulk, sleeve = bone ? DYE.os : ghoul ? skin : metal ? shade(cloth, -0.12) : cloth;
   const arm = (sx: number, sy: number, hx: number, hy: number, dark: boolean) => { limb(c, [sx, sy, (sx + hx) / 2 + (side ? -0.03 : sx * 0.25), (sy + hy) / 2, hx, hy], armW, dark ? shade(sleeve, -0.18) : sleeve); ell(c, hx, hy, 0.075, 0.075, bone ? DYE.os : dark ? shade(skin, -0.12) : skin, 0.9); };
   const shield = () => { if (!o.shield) return; const b = o.blocking, x = side ? (b ? 0.3 : 0.15) : back ? hand.lx - 0.03 : hand.lx - (b ? 0.12 : 0), y = b ? -0.66 : -0.56; c.save(); c.translate(x, y); drawShieldShape(c, o.shield.color, o.shield.color2 ?? DYE.lin, b ? 1.25 : 1.05, side, o.shield.form); c.restore(); };
-  if (side) { arm(0.03, -0.84, hand.lx, hand.ly, true); if (!o.blocking) shield(); }
+  if (side) { c.translate(0, bob); second(); c.translate(0, -bob); arm(0.03, -0.84, hand.lx, hand.ly, true); if (!o.blocking) shield(); }
   else if (back) { shield(); arm(-0.24 * bulk, -0.84, hand.lx, hand.ly, false); arm(0.24 * bulk, -0.84, hand.rx, hand.ry, false); }
 
   // tronc
@@ -75,7 +76,7 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
 
   if (view === 'front') { weaponBefore(); arm(0.24 * bulk, -0.84, hand.lx, hand.ly, false); }
   head(c, L, o, view, hurt || anim === 'dead', f, anim);
-  if (view === 'front') { arm(-0.24 * bulk, -0.84, hand.rx, hand.ry, false); weaponAfter(); shield(); }
+  if (view === 'front') { arm(-0.24 * bulk, -0.84, hand.rx, hand.ry, false); weaponAfter(); c.translate(0, bob); second(); c.translate(0, -bob); if (o.off) ell(c, hand.lx, hand.ly, 0.075, 0.075, bone ? DYE.os : skin, 0.9); shield(); }
   if (side) { if (o.blocking) shield(); c.translate(0, bob); weapon(); c.translate(0, -bob); arm(-0.02, -0.83, hand.rx, hand.ry, false); if (hand.two) ell(c, hand.lx, hand.ly, 0.075, 0.075, bone ? DYE.os : skin, 0.9); }
   c.restore();
   function weaponBefore() { /* l'arme de face est toujours devant */ }
@@ -83,7 +84,7 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
 }
 
 function armPose(view: View, f: number, anim: string, o: HumanOpts, walk: number) {
-  const shape = o.weapon?.shape ?? '', att = anim === 'attack', two = shape === 'greatsword' || shape === 'warhammer' || shape === 'greataxe' || shape === 'scythe' || shape === 'bow' || shape === 'crossbow';
+  const shape = o.weapon?.shape ?? '', left = anim === 'attack' && o.swing === 2 && !!o.off, att = anim === 'attack' && !left, two = shape === 'greatsword' || shape === 'warhammer' || shape === 'greataxe' || shape === 'scythe' || shape === 'bow' || shape === 'crossbow';
   let rx: number, ry: number, lx: number, ly: number, w = 0, squash = 1;
   const k = smooth(clamp(f * 1.35 - 0.12, 0, 1)); // armement bref, frappe franche, retour
   if (view === 'side') {
@@ -120,7 +121,14 @@ function armPose(view: View, f: number, anim: string, o: HumanOpts, walk: number
       else { rx = lerp(0.38, -0.05, k); ry = lerp(-0.7, -0.95, k); w = lerp(1.7, -1.2, k); }
     }
   }
-  return { rx, ry, lx, ly, w, squash, two };
+  // main 2 : le miroir du coup de la main 1
+  const os = o.off?.shape ?? '', stiff = os === 'staff' || os === 'spear' || os === 'tome'; let ow = view === 'side' ? 0.85 : (view === 'front' ? 1 : -1) * (stiff ? 0.06 : 0.3);
+  if (left) {
+    if (view === 'side') { const th = CAST.has(os) ? 1.2 + Math.sin(f * Math.PI) * 0.9 : lerp(2.9, 0.75, k); lx = 0.02 + Math.sin(th) * 0.37; ly = -0.83 + Math.cos(th) * 0.37; ow = CAST.has(os) ? 0.25 : Math.PI - th + lerp(-1.1, 0.15, k); }
+    else if (CAST.has(os)) { ly = -0.62 - Math.sin(f * Math.PI) * 0.28; }
+    else { const s = view === 'front' ? 1 : -1; lx = s * lerp(0.36, -0.06, k); ly = view === 'front' ? lerp(-0.98, -0.42, k) : lerp(-0.7, -0.95, k); ow = s * (view === 'front' ? lerp(0.5, 3.7, k) : lerp(1.7, -1.2, k)); }
+  }
+  return { rx, ry, lx, ly, w, ow, squash, two };
 }
 
 function head(c: Ctx, L: SpriteLook, o: HumanOpts, view: View, shut: boolean, f: number, anim: string) {
@@ -173,11 +181,11 @@ function head(c: Ctx, L: SpriteLook, o: HumanOpts, view: View, shut: boolean, f:
 }
 
 /** API publique : portrait/plein pied dans un carré size x size. */
-export function drawCharacter(ctx: Ctx, look: SpriteLook, size: number, opts: { weapon?: IconSpec; anim?: string; t?: number; dir?: number } = {}): void {
+export function drawCharacter(ctx: Ctx, look: SpriteLook, size: number, opts: { weapon?: IconSpec; shield?: IconSpec; off?: IconSpec; anim?: string; t?: number; dir?: number } = {}): void {
   const p = lineW(), k = size / 1.78; ctx.save(); ctx.translate(size / 2, size * 0.93); ctx.scale(k, k); setLine(0.042);
   ctx.fillStyle = 'rgba(30,18,22,.28)'; ctx.beginPath(); ctx.ellipse(0, 0, 0.34, 0.1, 0, 0, TAU); ctx.fill();
   const a = opts.anim ?? 'idle', t = opts.t ?? 0, { view, flip } = viewOf(opts.dir ?? Math.PI / 2);
   if (flip) ctx.scale(-1, 1);
   const f = a === 'walk' ? (t * 1.7) % 1 : a === 'attack' ? (t / 0.45) % 1 : a === 'dead' ? Math.min(1, t) : (t / 3) % 1;
-  drawHuman(ctx, look, { view, anim: a, f, weapon: opts.weapon }); setLine(p); ctx.restore();
+  drawHuman(ctx, look, { view, anim: a, f, weapon: opts.weapon, shield: opts.shield, off: opts.off }); setLine(p); ctx.restore();
 }

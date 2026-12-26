@@ -1,26 +1,29 @@
 import type { Content, Difficulty, NewGameOpts, SpriteLook } from '../core/types';
-import { $, esc } from './dom';
+import { $, esc, readFile } from './dom';
+import type { Options } from './dom';
 import { drawCharacter } from '../render';
 const SKIN = ['#f0cfae', '#dcae84', '#b98258', '#7d5236'], HAIR = ['#2c211b', '#5d3a20', '#9a5a2b', '#c9a35a', '#8d8a85'], CLOTH = ['#8e3b2e', '#355f73', '#5f6b36', '#8a6a3a', '#5b4560', '#4a4640'];
 const st = { name: '', skin: 1, hair: 1, cloth: 0, beard: false, dress: false, diff: 'normal' as Difficulty, seed: '' };
 const look = (): SpriteLook => ({ skin: SKIN[st.skin], hair: HAIR[st.hair], cloth: CLOTH[st.cloth], cloth2: '#3a2c20', beard: st.beard, dress: st.dress, hat: 'none' });
 let raf = 0;
 
-export function showTitle(content: Content, saves: { key: string; label: string }[], cb: { load(k: string): void; create(o: NewGameOpts): void; importText(t: string): boolean }) {
+export function showTitle(content: Content, saves: { key: string; label: string }[], cb: { load(k: string): void; create(o: NewGameOpts): void; importText(t: string): boolean; options: Options; volume(k: 'musique' | 'effets', v: number): void }) {
   const root = $('#ecran'); root.hidden = false;
   const home = () => {
     root.innerHTML = `<canvas id="decor"></canvas><div class="titre"><h1>Sègnou</h1><p>Tu arrives sans terre, sans toit et sans nom. Le reste se bâtit.</p>
     <div class="choix">${saves.map(s => `<button class="fort" data-load="${s.key}">${esc(s.label)}</button>`).join('')}<button class="${saves.length ? '' : 'fort'}" id="neuf">Nouvelle partie</button><button id="imp">Importer une sauvegarde</button></div>
-    <div id="zone-imp" hidden><textarea id="txt-imp" aria-label="Texte de sauvegarde" placeholder="Colle ici le texte exporté depuis le menu"></textarea><button id="ok-imp">Charger ce texte</button><p id="err-imp"></p></div></div>`;
+    <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg"></p>
+    <div class="sons"><label class="regle">Musique<input type="range" min="0" max="100" value="${cb.options.musique * 100}" data-vol="musique"></label><label class="regle">Sons<input type="range" min="0" max="100" value="${cb.options.effets * 100}" data-vol="effets"></label></div></div>`;
     scene($<HTMLCanvasElement>('#decor'));
     root.querySelectorAll<HTMLElement>('[data-load]').forEach(b => b.onclick = () => cb.load(b.dataset.load!));
-    $('#neuf').onclick = create; $('#imp').onclick = () => { $('#zone-imp').hidden = !$('#zone-imp').hidden; };
-    $('#ok-imp').onclick = () => { if (!cb.importText($<HTMLTextAreaElement>('#txt-imp').value.trim())) $('#err-imp').textContent = "Ce texte n'est pas une sauvegarde lisible. Vérifie qu'il est complet."; };
+    $('#neuf').onclick = create; $('#imp').onclick = () => $('#fic-imp').click();
+    $<HTMLInputElement>('#fic-imp').onchange = async e => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; const t = await readFile(f); if (!cb.importText(t)) { const p = $('#err-imp'); if (p) p.textContent = "Ce fichier n'est pas une sauvegarde lisible de Sègnou."; $<HTMLInputElement>('#fic-imp').value = ''; } };
+    root.querySelectorAll<HTMLInputElement>('[data-vol]').forEach(i => { i.oninput = () => cb.volume(i.dataset.vol as 'musique', +i.value / 100); });
   };
   const create = () => {
     const sw = (l: string, k: 'skin' | 'hair' | 'cloth', a: string[]) => `<div class="ligne"><span>${l}</span>${a.map((x, i) => `<button type="button" class="nuance ${st[k] === i ? 'sel' : ''}" style="background:${x}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}"></button>`).join('')}</div>`;
     root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
-      <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>Un couteau, des sabots, un baluchon. Personne ne t'a rien appris : ton arme se choisira au premier feu, ta voie en chemin.</p><p class="sous">Arme de prédilection à la première quête, spécialisations aux niveaux 3 et 10. Les deux ensemble donnent ta classe.</p></div></div>
+      <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>Un couteau, des sabots, un baluchon. Personne ne t'a rien appris : une femme du premier village te donnera ton arme, ta voie viendra en chemin.</p><p class="sous">Arme de prédilection au premier village, spécialisations aux niveaux 3 et 10. Les deux ensemble donnent ta classe.</p></div></div>
       <div class="ligne"><label for="nom">Nom</label><input id="nom" maxlength="18" value="${esc(st.name)}" placeholder="Ton nom" autocomplete="off"></div>
       ${sw('Peau', 'skin', SKIN)}${sw('Cheveux', 'hair', HAIR)}${sw('Habit', 'cloth', CLOTH)}
       <div class="ligne"><span>Allure</span><button type="button" class="puce ${st.beard ? 'sel' : ''}" data-tog="beard">Barbe</button><button type="button" class="puce ${st.dress ? 'sel' : ''}" data-tog="dress">Robe longue</button></div>

@@ -7,6 +7,7 @@ import { App, Options, $, avail, esc, itemHtml, skillHtml } from './ui/dom';
 import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
 import { showTitle, hideTitle } from './ui/title';
+import { ITEM_KEYS, SKILL_KEYS } from './ui/touches';
 
 const store = { get(k: string) { try { return localStorage.getItem(k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
 const PREC = 'segnou.precedente', AUTO = 'segnou.auto', MANUEL = 'segnou.manuel', OPT = 'segnou.options', LIVE: PanelId[] = ['artisanat', 'construction', 'coffre'];
@@ -18,18 +19,19 @@ const touch = matchMedia('(pointer:coarse)').matches; document.body.classList.to
 
 let game: IGame | null = null, hud: Hud | null = null, panels: Panels | null = null, off: (() => void) | null = null;
 let pause = false, dead = false, story = false, orders: { slot: number; x: number; y: number; hot?: boolean }[] = [], placing: string | null = null, tool: 'demolir' | 'reparer' | null = null, lastPlace = '', autosave = 0, acc = 0, hudT = 0;
-const keys = new Set<string>(), mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false }, stick = { x: 0, y: 0 }, tbtn = { attack: false, block: false }; let dodge = false, target: InteractTarget | null = null, targT = 0;
+const keys = new Set<string>(), mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false, down2: false }, stick = { x: 0, y: 0 }, tbtn = { attack: false, block: false }; let dodge = false, target: InteractTarget | null = null, targT = 0;
 
 const app: App = {
   get game() { return game!; }, renderer, audio, options,
-  open(p: PanelId | null, id?: number, station?: StationId) { if (!game || dead || story) return; if (p) { stopMode(); audio.play('open'); } else if (panels!.cur) audio.play('close'); hideTip(); panels!.open(p, id, station); document.body.classList.toggle('panneau-ouvert', !!p); keys.clear(); mouse.down = false; syncPause(); if (!p) cv.focus(); },
+  open(p: PanelId | null, id?: number, station?: StationId) { if (!game || dead || story) return; if (p === 'choix' && game.pendingChoice() === 'arme' && !nearMahaut()) return toast('Mahaut a ton arme : va la voir au Gué-Perdu.', 'quete'); if (p) { stopMode(); audio.play('open'); } else if (panels!.cur) audio.play('close'); hideTip(); panels!.open(p, id, station); document.body.classList.toggle('panneau-ouvert', !!p); keys.clear(); mouse.down = mouse.down2 = false; syncPause(); if (!p) cv.focus(); },
   toast, act(r) { if (r.msg) toast(r.msg, r.ok ? 'bon' : 'mauvais'); if (!r.ok) audio.play('error'); return r.ok; },
   refresh() { panels?.invalidate(); }, startPlacing(d) { app.open(null); placing = d; lastPlace = ''; }, startTool(t) { app.open(null); tool = t; },
-  save(manual) { if (!game || dead) return false; let ok = false; try { ok = store.set(manual ? MANUEL : AUTO, game.save()); } catch (e) { console.error(e); } if (manual || !ok) toast(ok ? 'Partie sauvegardée.' : "Ce navigateur refuse d'enregistrer. Copie la sauvegarde depuis le menu.", ok ? 'bon' : 'mauvais'); return ok; },
+  save(manual) { if (!game || dead) return false; let ok = false; try { ok = store.set(manual ? MANUEL : AUTO, game.save()); } catch (e) { console.error(e); } if (manual || !ok) toast(ok ? 'Partie sauvegardée.' : "Ce navigateur refuse d'enregistrer. Télécharge la sauvegarde depuis le menu.", ok ? 'bon' : 'mauvais'); return ok; },
   quit() { end(); title(); }, loadText(t) { return start(() => loadGame(CONTENT, t)); }, saveOptions() { store.set(OPT, JSON.stringify(options)); },
 } as App;
 Object.assign(window, { SEGNOU: app }); // accès pour les tests automatisés
 
+const nearMahaut = () => { const s = game!.state; return s.map.npcs.some(n => n.def === 'mahaut' && Math.hypot(n.x - s.player.x, n.y - s.player.y) < 6); };
 function toast(msg: string, tone = 'info') {
   const box = $('#messages'), last = box.lastElementChild as HTMLElement | null;
   if (last && last.dataset.m === msg) { const n = +(last.dataset.n ?? 1) + 1; last.dataset.n = '' + n; last.textContent = `${msg} (x${n})`; return; }
@@ -40,7 +42,7 @@ function stopMode() { placing = null; tool = null; renderer.setGhost(null); }
 function info(s: { key: string; label: string }) { const t = store.get(s.key); if (!t) return null; let n = ''; try { const o = JSON.parse(t); const p = o.player ?? o.state?.player ?? o.p; if (p?.name) n = `, ${p.name} niv. ${p.level}`; } catch { return null; } return { key: s.key, label: s.label + n }; }
 function title() {
   document.body.classList.remove('enjeu'); audio.setMood('titre');
-  showTitle(CONTENT, [{ key: AUTO, label: 'Continuer' }, { key: MANUEL, label: 'Reprendre ma sauvegarde' }, { key: PREC, label: 'Partie précédente' }].map(info).filter(x => x !== null), { load: k => { if (!start(() => loadGame(CONTENT, store.get(k)!))) toast('Cette sauvegarde est illisible.', 'mauvais'); }, create: o => { const old = store.get(AUTO); if (old) store.set(PREC, old); if (start(() => newGame(CONTENT, o))) intro(); }, importText: t => app.loadText(t) });
+  showTitle(CONTENT, [{ key: AUTO, label: 'Continuer' }, { key: MANUEL, label: 'Reprendre ma sauvegarde' }, { key: PREC, label: 'Partie précédente' }].map(info).filter(x => x !== null), { load: k => { if (!start(() => loadGame(CONTENT, store.get(k)!))) toast('Cette sauvegarde est illisible.', 'mauvais'); }, create: o => { const old = store.get(AUTO); if (old) store.set(PREC, old); if (start(() => newGame(CONTENT, o))) intro(); }, importText: t => app.loadText(t), options, volume: (k, v) => { options[k] = v; audio.unlock(); audio.setVolume(k, v); app.saveOptions(); if (k === 'effets') audio.play('click'); } });
 }
 function end() { off?.(); game = null; panels?.open(null); $('#hud').hidden = true; stopMode(); pause = dead = story = false; }
 function start(make: () => IGame): boolean {
@@ -61,6 +63,7 @@ function unveil() { const f = $('#fondu'); if (still.matches) { f.hidden = true;
 function overlay(cls: string, h: string, btn: string, fn: () => void) { const r = $('#ecran'); r.hidden = false; r.innerHTML = `<div class="recit ${cls}">${h}<div class="rang"><button class="fort" id="suite">${btn}</button></div></div>`; $('#suite').focus(); $('#suite').onclick = () => { r.hidden = true; r.innerHTML = ''; fn(); cv.focus(); }; }
 function onEvent(e: GameEvent) {
   if (e.type === 'toast') toast(e.msg, e.tone); else if (e.type === 'changed') panels?.invalidate(); else if (e.type === 'open') app.open(e.panel, e.id, e.station);
+  else if (e.type === 'choice' && e.kind === 'arme') { /* Mahaut le propose elle-même, à la remise de sa quête */ }
   else if (e.type === 'choice') { const g = game!; setTimeout(() => { if (g === game && g.pendingChoice() && !panels?.cur && !g.state.map.creatures.some(c => !c.ally && c.hp > 0 && c.aiState === 'chase')) app.open('choix'); }, 900); }
   else if (e.type === 'map') veil();
   else if (e.type === 'death') { panels?.open(null); stopMode(); dead = true; const g = game!; setTimeout(() => { if (g !== game) return; overlay('mort', '<h2>Tu es tombé</h2><p>Une partie de tes deniers et tes matériaux sont restés sur place. Retourne les chercher.</p>', 'Se relever', () => { dead = false; g.respawn(); syncPause(); }); syncPause(); }, 1200); }
@@ -78,10 +81,10 @@ addEventListener('keydown', e => {
   if (c === 'Escape') { if (panels!.cur) app.open(null); else if (placing || tool) stopMode(); else if (pause) togglePause(); else app.open('menu'); return; }
   if (PK[c] && !(c === 'Tab' && panels!.cur)) { app.open(panels!.cur === PK[c] ? null : PK[c]); return; }
   if (panels!.cur) { if (c === 'KeyE') app.open(null); return; }
-  keys.add(c); if (c === 'Space') togglePause(); if (c === 'KeyE') interact(); const s = ['KeyR', 'KeyF', 'KeyX', 'KeyG', 'KeyH'].indexOf(c); if (s >= 0) cast(s + 1); const n = /^(Digit|Numpad)([1-6])$/.exec(e.code); if (n) hot(+n[2] - 1);
+  keys.add(c); if (c === 'Space') togglePause(); if (c === 'KeyE') interact(); const s = SKILL_KEYS.indexOf(e.code), n = ITEM_KEYS.indexOf(e.code); if (s >= 0 || n >= 0) e.preventDefault(); if (s >= 0) cast(s); if (n >= 0) hot(n);
   if (c === 'AltLeft' || c === 'KeyV') dodge = true; if (c === 'KeyY') app.act(game.usePower()); if (c === 'KeyT') { if (game.state.paused) return; app.act(game.wait(1)); }
 });
-addEventListener('keyup', e => { keys.delete(codeOf(e)); keys.delete(e.code); }); addEventListener('blur', () => { keys.clear(); mouse.down = false; });
+addEventListener('keyup', e => { keys.delete(codeOf(e)); keys.delete(e.code); }); addEventListener('blur', () => { keys.clear(); mouse.down = mouse.down2 = false; });
 function togglePause() { if (!game) return; pause = !pause; syncPause(); if (!pause && orders.length) { const g = game; for (const o of orders) { g.update(.001, { ...input(), aimX: o.x, aimY: o.y, attack: false }); app.act(o.hot ? g.useHotbar(o.slot) : g.castSkill(o.slot)); } orders = []; } }
 function cast(slot: number) { if (!game) return; if (!game.state.player.skillbar[slot]) return toast("Aucune compétence à cet emplacement. Ouvre l'arbre avec K."); if (pause) { const a = aim(); orders = orders.filter(o => o.hot || o.slot !== slot); orders.push({ slot, ...a }); return; } const r = game.castSkill(slot); if (!r.ok) { audio.play('error'); toast(r.msg, 'mauvais'); } }
 function hot(i: number) { if (game) { if (pause) { if (game.state.player.hotbar[i]) { const n = orders.length; orders = orders.filter(o => !(o.hot && o.slot === i)); if (orders.length === n) orders.push({ slot: i, ...aim(), hot: true }); } return; } const r = game.useHotbar(i); if (!r.ok && game.state.player.hotbar[i]) app.act(r); } }
@@ -92,13 +95,16 @@ function aim() {
 }
 function input(): InputState {
   const k = (...a: string[]) => a.some(x => keys.has(x)) ? 1 : 0, a = aim(); let mx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + stick.x, my = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp') + stick.y; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
-  const busy = !!panels?.cur; return { mx: busy ? 0 : mx, my: busy ? 0 : my, aimX: a.x, aimY: a.y, attack: !busy && !placing && !tool && (mouse.down || tbtn.attack), sprint: !!k('ShiftLeft', 'ShiftRight') || m > .97 && touch, block: !!k('KeyC', 'ControlLeft', 'ControlRight') || tbtn.block, dodge };
+  const busy = !!panels?.cur; return { mx: busy ? 0 : mx, my: busy ? 0 : my, aimX: a.x, aimY: a.y, attack: !busy && !placing && !tool && (mouse.down || tbtn.attack), attack2: !busy && !placing && !tool && (mouse.down2 || tbtn.block), sprint: !!k('ShiftLeft', 'ShiftRight') || m > .97 && touch, block: !!k('KeyF'), dodge };
 }
 function ghostTile() { const d = CONTENT.builds[placing!], w = renderer.screenToWorld(mouse.x, mouse.y); return { x: Math.floor(w.x - (d.w - 1) / 2), y: Math.floor(w.y - (d.h - 1) / 2) }; }
 function tryPlace(first: boolean) { const t = ghostTile(), k = t.x + ',' + t.y; if (k === lastPlace) return; lastPlace = k; const def = placing!, r = game!.place(def, t.x, t.y); if (r.ok) { if (r.msg && /^Plan/.test(r.msg)) toast(r.msg, 'info'); } else if (first) app.act(r); }
 function useTool() { const w = renderer.screenToWorld(mouse.x, mouse.y), x = Math.floor(w.x), y = Math.floor(w.y), S = game!.state.map.structs.filter(s => { const d = CONTENT.builds[s.def]; return x >= s.x && y >= s.y && x < s.x + d.w && y < s.y + d.h; }).sort((a, b) => Number(!!CONTENT.builds[a.def].floor) - Number(!!CONTENT.builds[b.def].floor)); const P = game!.state.map.plans?.find(q => { const d = CONTENT.builds[q.def]; return x >= q.x && y >= q.y && x < q.x + d.w && y < q.y + d.h; }); if (P && !S.length) app.act(tool === 'demolir' ? game!.removePlan(P.pid) : game!.contribute(P.pid)); else if (S[0]) app.act(tool === 'demolir' ? game!.demolish(S[0].sid) : game!.repairStruct(S[0].sid)); else toast('Rien à cet endroit.'); }
-cv.addEventListener('pointerdown', e => { audio.unlock(); mouse.x = e.clientX; mouse.y = e.clientY; if (!game || dead || story) return; if (panels!.cur) { app.open(null); return; } cv.focus(); if (e.button === 2) { if (placing || tool) stopMode(); else cast(0); return; } if (e.button) return; if (placing) { lastPlace = ''; mouse.down = true; tryPlace(true); } else if (tool) useTool(); else if (touch) { if (target) interact(); } else mouse.down = true; });
-addEventListener('pointermove', e => { if (touch && (e.target as HTMLElement) !== cv) return; mouse.x = e.clientX; mouse.y = e.clientY; if (placing && mouse.down && game) tryPlace(false); }); addEventListener('pointerup', () => { mouse.down = false; }); addEventListener('contextmenu', e => { if (game) e.preventDefault(); });
+cv.addEventListener('pointerdown', e => { audio.unlock(); mouse.x = e.clientX; mouse.y = e.clientY; if (!game || dead || story) return; swallow = false; if (panels!.cur) { swallow = true; app.open(null); return; } cv.focus(); if (e.button === 2) { if (placing || tool) stopMode(); else mouse.down2 = true; swallow = true; return; } if (e.button) return; if (placing) { lastPlace = ''; mouse.down = true; tryPlace(true); } else if (tool) useTool(); else if (touch) { if (target) interact(); } else mouse.down = true; });
+// un second bouton pressé pendant que le premier est tenu ne produit pas de pointerdown
+let swallow = false; cv.addEventListener('mousedown', e => { if (swallow) { swallow = false; return; } if (touch || !game || dead || story || panels!.cur || placing || tool) return; if (e.button === 0) mouse.down = true; if (e.button === 2) mouse.down2 = true; });
+addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; if (e.button === 2) mouse.down2 = false; });
+addEventListener('pointermove', e => { if (touch && (e.target as HTMLElement) !== cv) return; mouse.x = e.clientX; mouse.y = e.clientY; if (placing && mouse.down && game) tryPlace(false); }); addEventListener('pointerup', () => { mouse.down = mouse.down2 = false; }); addEventListener('contextmenu', e => { if (!game) return; e.preventDefault(); const s = (e.target as HTMLElement).closest<HTMLElement>('[data-slot]'); if (s && panels!.cur === 'coffre') panels!.one(s.dataset.slot!, +s.dataset.i!); });
 cv.addEventListener('wheel', e => { e.preventDefault(); renderer.zoom = options.zoom = Math.max(24, Math.min(72, renderer.zoom * (e.deltaY > 0 ? .92 : 1.09))); app.saveOptions(); }, { passive: false }); addEventListener('pointerdown', () => audio.unlock()); addEventListener('keydown', () => audio.unlock());
 
 // ---------- Cases : glisser, infobulles, HUD ----------
@@ -109,7 +115,7 @@ document.addEventListener('pointerdown', e => { const s = (e.target as HTMLEleme
 document.addEventListener('pointermove', e => { if (!drag || !drag.src || drag.k === 'shop' || drag.k === 'don' || drag.k === 'objet') return; if (!drag.el && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 7) { drag.el = document.createElement('div'); drag.el.className = 'fantome'; drag.el.innerHTML = `<img alt="" src="${drag.src}">`; document.body.append(drag.el); hideTip(); } if (drag.el) { drag.el.style.transform = `translate(${e.clientX - 24}px,${e.clientY - 24}px)`; } });
 document.addEventListener('pointerup', e => {
   const d = drag; drag = null; if (!d || !game) return; const g = game;
-  if (d.el) { d.el.remove(); const t = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-slot]'), k = t?.dataset.slot, i = t?.dataset.i ?? ''; if (d.k === 'inv') { if (k === 'inv') g.moveItem(+d.i, +i); else if (k === 'hot') g.setHotbar(+i, g.state.player.inv[+d.i]?.id ?? null); else if (k === 'eq') app.act(g.equipItem(+d.i)); else if (k === 'box') app.act(g.transfer(panels!.id, 'versCoffre', +d.i)); else if (!t && !(e.target as HTMLElement).closest('.fenetre') && panels!.cur === 'inventaire') app.act(g.dropItem(+d.i)); } else if (d.k === 'eq' && k === 'inv') app.act(g.unequip(d.i as 'arme')); else if (d.k === 'box' && k === 'inv') app.act(g.transfer(panels!.id, 'versSac', +d.i)); else if (d.k === 'hot') { const a = g.state.player.hotbar[+d.i]; if (k === 'hot') { const b = g.state.player.hotbar[+i]; g.setHotbar(+i, a); g.setHotbar(+d.i, b); } else if (!t) g.setHotbar(+d.i, null); } panels?.invalidate(); return; }
+  if (d.el) { d.el.remove(); const t = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-slot]'), k = t?.dataset.slot, i = t?.dataset.i ?? ''; if (d.k === 'inv') { if (k === 'inv') g.moveItem(+d.i, +i); else if (k === 'hot') g.setHotbar(+i, g.state.player.inv[+d.i]?.id ?? null); else if (k === 'eq') app.act(g.equipItem(+d.i, i === 'bouclier' ? 2 : 1)); else if (k === 'box') { if (e.shiftKey) panels!.askQty('inv', +d.i, n => app.act(g.transfer(panels!.id, 'versCoffre', +d.i, n))); else app.act(g.transfer(panels!.id, 'versCoffre', +d.i)); } else if (!t && !(e.target as HTMLElement).closest('.fenetre') && panels!.cur === 'inventaire') { if (e.shiftKey) panels!.askQty('inv', +d.i, n => app.act(g.dropItem(+d.i, n))); else app.act(g.dropItem(+d.i)); } } else if (d.k === 'eq' && k === 'inv') app.act(g.unequip(d.i as 'arme')); else if (d.k === 'eq' && k === 'eq' && d.i !== i && ['arme', 'bouclier'].includes(d.i) && ['arme', 'bouclier'].includes(i)) app.act(g.swapHands()); else if (d.k === 'box' && k === 'inv') { if (e.shiftKey) panels!.askQty('box', +d.i, n => app.act(g.transfer(panels!.id, 'versSac', +d.i, n))); else app.act(g.transfer(panels!.id, 'versSac', +d.i)); } else if (d.k === 'hot') { const a = g.state.player.hotbar[+d.i]; if (k === 'hot') { const b = g.state.player.hotbar[+i]; g.setHotbar(+i, a); g.setHotbar(+d.i, b); } else if (!t) g.setHotbar(+d.i, null); } panels?.invalidate(); return; }
   const key = d.k + d.i, now = performance.now();
   if (d.k === 'hot') { if (!panels!.cur) hot(+d.i); return; } if (d.k === 'don') { if (!panels!.cur) cast(+d.i); return; } if (d.k === 'objet') { if (!panels!.cur) app.act(g.usePower(d.i)); return; }
   if ((lastClick.k === key && now - lastClick.t < 350 || e.shiftKey) && panels!.cur === 'inventaire') { lastClick.k = ''; panels!.quick(d.k, d.i); } else { lastClick = { k: key, t: now }; panels!.slotClick(d.k, d.k === 'eq' ? d.i : +d.i); }
@@ -130,8 +136,15 @@ function frame(now: number) {
   const g = game; acc = Math.min(.1, acc + dt); const S = 1 / 60; while (acc >= S) { g.update(S, input()); dodge = false; acc -= S; if (game !== g) return; }
   targT -= dt; if (targT <= 0) { targT = .1; target = panels!.cur || dead ? null : g.interactTarget(); renderer.setHighlight(target); }
   if (placing) { const t = ghostTile(); renderer.setGhost({ def: placing, ...t, ok: g.canPlace(placing, t.x, t.y).ok }); }
-  renderer.render(dt); guide(dt); { const p = g.state.player; seenMap = g.state.map.id; seenAt = { x: p.x, y: p.y }; } if (black) { black = 0; unveil(); } hudT -= dt; if (hudT <= 0) { hudT = .1; hud!.update(.1, mode()); } panels!.update(dt);
+  station(dt); renderer.render(dt); guide(dt); { const p = g.state.player; seenMap = g.state.map.id; seenAt = { x: p.x, y: p.y }; } if (black) { black = 0; unveil(); } hudT -= dt; if (hudT <= 0) { hudT = .1; hud!.update(.1, mode()); } panels!.update(dt);
   if (!g.state.paused) { autosave += dt; if (autosave > 60) { autosave = 0; app.save(false); } }
+}
+/** Souris posée deux secondes sur un atelier : sa zone de travail apparaît en vert. */
+let areaOf = -1, areaT = 0;
+function station(dt: number) {
+  const g = game!, w = renderer.screenToWorld(mouse.x, mouse.y), free = !touch && !panels!.cur && !dead && !placing && !tool && g.state.map === g.state.world && document.elementFromPoint(mouse.x, mouse.y) === cv;
+  const s = free ? g.state.map.structs.find(s => { const d = CONTENT.builds[s.def]; return d.station && w.x >= s.x && w.y >= s.y - 0.4 && w.x < s.x + d.w && w.y < s.y + d.h; }) : undefined; const id = s?.sid ?? -1;
+  if (id !== areaOf) { areaOf = id; areaT = 0; renderer.setArea(null); } else if (id >= 0 && areaT < 2) { areaT += dt; if (areaT >= 2) renderer.setArea(id); }
 }
 /** Flèche vers la prochaine étape de quête, et fiche de l'unité survolée. */
 let goalT = 0, goal: QuestTarget | null = null, unitT = 0; const uEl = $('#unite');
@@ -149,8 +162,6 @@ function mode() {
 }
 document.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('[data-stop]')) stopMode(); });
 addEventListener('visibilitychange', () => { if (document.hidden && game && !dead && !story) { app.save(false); if (!pause && !game.state.paused) togglePause(); } }); addEventListener('pagehide', () => { if (game) app.save(false); });
-// Ctrl sert à se garder : Ctrl+W (avancer, garde levée) fermerait l'onglet sans prévenir
-addEventListener('beforeunload', e => { if (game && (keys.has('ControlLeft') || keys.has('ControlRight'))) e.preventDefault(); });
 title(); requestAnimationFrame(frame);
 type Hot = { snapshot(f: () => unknown): void; ready?(f: (d: { save?: string }) => void): void }; const hotApi = (window as unknown as { claude?: { hot?: Hot } }).claude?.hot;
 hotApi?.snapshot(() => ({ save: game && !dead ? game.save() : undefined })); hotApi?.ready?.(d => { if (d?.save) app.loadText(d.save); });

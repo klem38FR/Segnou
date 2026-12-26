@@ -281,7 +281,7 @@ Aucune classe à la création. Tous les personnages commencent avec 6 dans chaqu
 
 | Moment | Choix | Effet |
 |---|---|---|
-| Fin de la première quête (« Un feu à soi ») | Arme de prédilection, parmi 15 | Arme de base, une compétence offerte, petit arbre de 6 compétences. Toutes les armes restent utilisables, mais cet arbre n'agit qu'avec une arme de la famille en main |
+| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base, une compétence offerte, petit arbre de 6 compétences. Toutes les armes restent utilisables, mais cet arbre n'agit qu'avec une arme de la famille en main |
 | Niveau 3 | Première spécialisation, parmi 8 | Barre de maîtrise et arbre complet |
 | Niveau 10 | Seconde spécialisation, parmi les 7 autres | Second arbre, et la paire donne la classe avec son bonus |
 
@@ -291,7 +291,7 @@ Les trois choix sont définitifs. Un maître (Sœur Clémence) rend tous les poi
 
 - 3 points par niveau, à répartir entre maîtrise et compétences.
 - **Maîtrise** (24 rangs) : chaque rang renforce les attributs ; les rangs 1, 4, 8, 12, 17 et 22 ouvrent les paliers.
-- **Active** : se place dans la barre (clic droit, R, F, X, G, H).
+- **Active** : se place dans l'une des dix cases de la barre.
 - **Amélioration** : reliée à une active, elle en change la puissance, la portée, le nombre, la durée ou les effets.
 - **Passive** : toujours en action.
 - **Aura** : s'allume et s'éteint, réserve une part du mana.
@@ -301,16 +301,16 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 
 ### Armes
 
-16 familles, sept paliers chacune (rudimentaire, cuivre, fer, acier, argent, runique, des anciens), en trois modèles : courant (fabriqué), léger et lourd (butin seulement). La première est choisie à la fin de la première quête ; les autres s'apprennent ensuite contre 3 points de compétence. Une arme non apprise reste utilisable, avec son coup spécial, mais sans son arbre.
+16 familles, dix paliers chacune (rudimentaire, cuivre, fer, acier, argent, runique, des anciens, lunaire, solaire, des rois), en trois modèles : courant (fabriqué), léger et lourd (butin seulement). La première est donnée par Mahaut à la fin de la deuxième quête ; les autres s'apprennent ensuite contre 3 points de compétence. Une arme non apprise reste utilisable, avec son coup spécial, mais sans son arbre.
 
 | Arme | Façon de frapper | Fer : fourchette | Attaques/s | Portée | Mains | Coup spécial |
 |---|---|---|---|---|---|---|
 | Dague | Très rapide, courte portée, critiques fréquents. | 9 à 14 | 2 | 1,35 m | 1 | Double piqûre, tous les 4 coups |
-| Épée courte | Rapide et régulière, permet le bouclier. | 11 à 17 | 1,43 | 1,6 m | 1 | Taille ample, tous les 3 coups |
-| Hachette de combat | Dégâts très variables, saignement, permet le bouclier. | 8 à 22 | 1,25 | 1,5 m | 1 | Morsure profonde, tous les 4 coups |
-| Masse | Lente, étourdit et entame l'armure, permet le bouclier. | 17 à 24 | 1,09 | 1,5 m | 1 | Coup sourd, tous les 4 coups |
-| Lance | Longue portée, frappe étroite, permet le bouclier. | 10 à 16 | 1,39 | 2,3 m | 1 | Percée, tous les 3 coups |
-| Bouclier | Main secondaire : bloque, et riposte après une parade. | - | - | - | secondaire | Contre du bouclier, après une parade |
+| Épée courte | Rapide et régulière, à une main. | 11 à 17 | 1,43 | 1,6 m | 1 | Taille ample, tous les 3 coups |
+| Hachette de combat | Dégâts très variables, saignement, à une main. | 8 à 22 | 1,25 | 1,5 m | 1 | Morsure profonde, tous les 4 coups |
+| Masse | Lente, étourdit et entame l'armure, à une main. | 17 à 24 | 1,09 | 1,5 m | 1 | Coup sourd, tous les 4 coups |
+| Lance | Longue portée, frappe étroite, à une main. | 10 à 16 | 1,39 | 2,3 m | 1 | Percée, tous les 3 coups |
+| Bouclier | En main 2 : bloque, et riposte après une parade. | - | - | - | secondaire | Contre du bouclier, après une parade |
 | Épée à deux mains | Lente, large balayage, gros dégâts. | 20 à 31 | 0,91 | 2 m | 2 | Grand cercle, tous les 3 coups |
 | Marteau à deux mains | Très lent, brise l'armure, étourdit. | 26 à 36 | 0,74 | 1,9 m | 2 | Onde du marteau, tous les 3 coups |
 | Hache à deux mains | Lente, fourchette énorme : un coup sur deux est terrible. | 12 à 42 | 0,83 | 1,9 m | 2 | Coup de bûcheron, tous les 4 coups |
@@ -320,7 +320,7 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 | Arbalète | Lente à charger, perce l'armure, demande des carreaux. | 20 à 29 | 0,71 | 11 m | 1 | Carreau brisant, tous les 3 coups |
 | Bâton de sorcier | Trait magique à distance, gros sorts, deux mains occupées par les mots. | 12 à 19 | 1,28 | 8 m | 1 | Décharge, tous les 4 coups |
 | Grimoire | Lent, chaque trait explose sur une petite zone. | 11 à 17 | 1,05 | 6,5 m | 1 | Chapitre final, tous les 4 coups |
-| Baguette | Très rapide, traits légers, permet le bouclier. | 6 à 11 | 2,08 | 7,5 m | 1 | Rafale, tous les 5 coups |
+| Baguette | Très rapide, traits légers, à une main. | 6 à 11 | 2,08 | 7,5 m | 1 | Rafale, tous les 5 coups |
 
 | Arme | Reçue en premier choix | Compétences |
 |---|---|---|
@@ -565,17 +565,32 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 
 ### Équipement
 
-Sept paliers, portés à partir des niveaux 1, 2, 5, 10, 13, 20 et 27. Toute pièce de palier 2 et plus demande aussi un attribut (sauf bijoux et vêtements fourrés, ouverts à tous). Tables : `src/data/gear.ts`, `src/data/weapons.ts`.
+Dix paliers, portés à partir des niveaux 1, 2, 5, 10, 13, 20, 30, 40, 50 et 60 : au-delà du début de partie, une pièce de base tous les dix niveaux. Toute pièce de palier 2 et plus demande aussi un attribut (sauf bijoux et vêtements fourrés, ouverts à tous). Tables : `src/data/gear.ts`, `src/data/weapons.ts`.
 
-| Lignée | Demande | Statistiques de base | Armure, tenue complète, palier 6 |
+| Lignée | Demande | Statistiques de base | Armure, tenue complète, niveau 30 |
 |---|---|---|---|
 | Étoffe : capuches, robes, braies, chaussons | Intelligence | Intelligence, sorts, mana, régénération de mana | 106 |
 | Cuir : coiffes, vestes, jambières, bottes | Dextérité | Dextérité, esquive, endurance, critique, vitesse | 203 |
 | Plaque : casques, cuirasses, chausses, bottes ferrées | Force | armure, Vitalité, vie, résistance au feu | 319 |
 
 - Boucliers : rondelle (légère, Dextérité, esquive), écu (équilibré), pavois (lourd, Force, blocage et épines, ralentit).
-- Bijoux : cinq pierres, une par attribut (rubis Force, émeraude Dextérité, saphir Intelligence, grenat Vitalité, opale Esprit), paliers 2 à 6.
-- Outils : puissance 1 à 7. À partir du fer, niveau et attribut exigés. Un outil trop exigeant est ignoré au profit d'un autre du sac ; sinon un message dit ce qui manque.
+- Bijoux : cinq pierres, une par attribut (rubis Force, émeraude Dextérité, saphir Intelligence, grenat Vitalité, opale Esprit), à partir du fer.
+- Outils : puissance 1 à 10. À partir du fer, niveau et attribut exigés. Un outil trop exigeant est ignoré au profit d'un autre du sac ; sinon un message dit ce qui manque.
+
+### Niveau requis d'une pièce spéciale
+
+Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (rareté, bonus, capacités, qualité, facture) forme un score de 0 à 1, qui la place entre son palier et le suivant : une épée des anciens commune se porte au niveau 30, une épique bien lotie au niveau 37, par exemple. Règles : `src/sim/itemlevel.ts`.
+
+- Le butin suit le niveau de sa source, niveau par niveau : à palier égal, une pièce trouvée au niveau 39 a de meilleurs bonus qu'au niveau 30. Son niveau requis ne dépasse jamais celui de la source, ou celui du palier s'il est plus haut.
+- La fiche dit le détail : « Niveau 37 requis (30 pour la base, +7 pour ses bonus) ».
+- Un unique trouvé au-dessus de son palier d'origine est refondu sur la base du niveau, avec des bonus agrandis : il garde son nom et sa capacité, et ne se démode pas.
+- Matières rares, selon le niveau de l'adversaire et non son espèce : éclat de rune (18), souffle ancien (27), poussière de lune (36), ambre solaire (46), fragment de couronne (55). Un boss en laisse 4 à 6, un sous-boss 2 à 3, les autres 7 à 14 % du temps.
+
+### Deux mains
+
+- Main 1 : clic gauche. Main 2 : clic droit. Un bouclier se tient en main 2, et le clic droit lève la garde.
+- Une arme à une main va dans l'une ou l'autre : double épée, épée et grimoire, dague et baguette. La main 2 frappe à sa propre cadence, à 50 % des dégâts, sans récolter. L'arbre d'une arme agit quelle que soit la main qui la tient.
+- Une arme à deux mains (épée, marteau, hache à deux mains, faux, griffes, arc, arbalète) occupe les deux : la main 2 n'est plus disponible.
 
 ### Rareté
 
@@ -637,10 +652,23 @@ Le relief, les biomes et les ressources sont générés à partir d'une graine. 
 
 Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste fixe pendant la visite. Aucun niveau n'est exigé. Règles : `src/core/scaling.ts`.
 
-- Occupants : niveau de l'instance, plus l'écart d'étage (3 au plus). Vie, dégâts, armure, expérience et or suivent des courbes de référence. Certains donjons ajoutent 1 ou 2 niveaux.
+- Occupants : de -1 à +7 par rapport au joueur. Le commun monte avec les étages, le gardien le dépasse, le maître tient le haut. L'écart le plus fort grandit avec le joueur : +3 au niveau 3, +5 au niveau 9, +7 à partir du niveau 15. Vie, dégâts, armure, expérience et or suivent des courbes de référence. Certains donjons ajoutent 1 ou 2 niveaux, sans dépasser +7.
 - Butin et coffres : palier du niveau de l'instance.
 - Groupe de n joueurs : vie x(1 + 0,7 (n - 1)), dégâts x(1 + 0,1 (n - 1)), un quart d'occupants en plus par joueur. Le jeu étant solo, n vaut toujours 1 ; la formule est testée jusqu'à 4.
-- Hors instance, le monde garde ses niveaux : le danger croît avec la distance.
+- Au grand air, les créatures vont de -3 (près du départ) à +2 (aux confins) autour du joueur. L'espèce dépend toujours du lieu. La vie du gibier craintif monte moins vite. Les assaillants d'un raid restent dans cette fourchette ; tours et constructions tiennent à tout niveau.
+- Niveau de référence d'un groupe : moyenne entre le niveau moyen et le niveau le plus haut. Vie et résistances x1,1 par joueur au-dessus de la moyenne, en plus de la règle de taille. Exemple pour 5, 8 et 30 : moyenne 14,33, référence 22,17, renfort x1,1. Seul, rien ne change.
+
+### Portes gardées
+
+Le Gué-Perdu et Tisseranges sont ouverts. Les autres ont une porte et un garde à chaque entrée :
+
+| Lieu | Niveau | ou prestige |
+|---|---|---|
+| Roselières | 6 | 60 |
+| Fontforge | 8 | 90 |
+| Le Col-Transi | 12 | 150 |
+
+L'histoire n'est jamais bloquée : une quête en cours, ou la prochaine quête principale, ouvre la porte du lieu où elle mène. Une porte ouverte le reste. Les rouliers n'emmènent pas dans un lieu fermé. Règles : `src/sim/gates.ts`.
 
 ### Donjons
 
@@ -659,7 +687,7 @@ Instances en bâtiment : pièces, portes, mobilier. Le gardien d'étage tient l'
 
 Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion (Mine Sourde), la Tire-Laine (Coupe-Jarrets), le Sacristain (Prieuré), le Drac borgne (Gouffre), le Sénéchal (Malebalme).
 
-Éclats de rune et souffles anciens viennent des cinq grands donjons : ils donnent les lingots runiques et des anciens, donc les paliers 5 et 6 de la forge.
+Éclats de rune et souffles anciens viennent des cinq grands donjons : ils donnent les lingots runiques et des anciens. Toute créature de niveau suffisant en laisse aussi parfois, avec les matières des trois derniers paliers.
 
 ### Quêtes
 
@@ -683,20 +711,29 @@ Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion 
 Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers la prochaine étape (y compris le matériau manquant le plus proche pendant la première quête). Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie.
 
 
-Les touches physiques (`e.code`) évitent tout problème entre AZERTY et QWERTY.
+Les barres et le déplacement suivent la position physique des touches (`e.code`), les panneaux la lettre tapée. Les étiquettes sont celles du clavier du joueur quand le navigateur les donne, AZERTY sinon.
 
-| Action | Commande |
+| Action | Commande (AZERTY) |
 |---|---|
-| Se déplacer | `KeyW` `KeyA` `KeyS` `KeyD` (ZQSD en AZERTY) ou flèches |
-| Viser, attaquer, récolter | Souris, clic gauche |
+| Se déplacer | ZQSD ou flèches |
+| Main 1 : frapper, récolter | Clic gauche |
+| Main 2 : frapper, ou garde au bouclier | Clic droit |
+| Compétences, dix cases | A R W X C & é " ' ( |
+| Objets, sept cases | - è _ ç à ) = |
+| Capacité d'un objet porté | Y |
 | Interagir | E |
 | Courir | Maj |
-| Bloquer | Ctrl ou C |
+| Se garder, même sans bouclier | F |
 | Esquiver | Alt ou V |
 | Pause active | Espace |
-| Barre rapide | 1 à 6 |
-| Compétences | Clic droit, R, F, X |
+| Attendre une heure | T |
 | Panneaux | I inventaire, P personnage, K compétences, B construction, O artisanat, J quêtes, L domaine, M carte |
+
+Échanges avec un coffre : clic pour la pile, clic droit pour une unité, Maj et glisser pour choisir la quantité, boutons pour tout prendre ou tout déposer.
+
+Ateliers : un atelier travaille tant que le joueur est à 10 tuiles ou moins, sinon sa file se met en pause. Il puise dans le sac et dans tous les rangements à 10 tuiles ou moins de lui. Souris posée deux secondes dessus : la zone et ces rangements passent en vert.
+
+Icônes de compétences : dans la barre, un symbole n'appartient qu'à une compétence. Une passive porte l'emblème de son arbre en coin, une amélioration celui de l'active qu'elle change. Règle vérifiée par `src/data/validate.ts`.
 
 Principes : toute action refusée dit pourquoi ; une recette infaisable montre ce qui manque ; les coffres proches comptent dans l'artisanat ; aucune information ne passe par la couleur seule ; en pause active, on vise et on prépare compétences et cases de la barre rapide, qui partent à la reprise.
 

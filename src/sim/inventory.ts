@@ -1,5 +1,6 @@
 /** Sac, équipement, objets, butin aléatoire, conteneurs. */
-import type { EquipSlot, ItemDef, ItemStack, ModKey, Rarity, Result, StatMods, StructState } from '../core/types';
+import type { EquipSlot, ItemDef, ItemStack, ModKey, Rarity, Result, StationId, StatMods, StructState } from '../core/types';
+import { GEAR_LEVEL, WORK_RADIUS, tierFor } from '../core/types';
 import { RARITY, affinity, lineOf, rank } from '../core/rarity';
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
@@ -7,6 +8,8 @@ import type { Dr } from './grid';
 import { gainXp, recalc } from './stats';
 import { plantSeed } from './build';
 import { toolLock } from './combat';
+import { growth, reqLevel, setItemLevel, span } from './itemlevel';
+import { stationsFor } from './craft';
 
 export const INV_SIZE = 40, CRAFT_RADIUS = 12;
 type Bag = (ItemStack | null)[];
@@ -51,12 +54,20 @@ export function chestsNear(g: Sim, x: number, y: number, r: number): StructState
   if (g.state.map.kind !== 'monde') return [];
   return g.state.world.structs.filter(s => s.items && Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) <= r);
 }
-export function availCount(g: Sim, id: string): number {
-  const p = g.state.player; let n = countIn(p.inv, id); for (const s of chestsNear(g, p.x, p.y, CRAFT_RADIUS)) n += countIn(s.items!, id); return n;
+/** Écart entre deux emprises, bord à bord, en tuiles. */
+export const rectGap = (ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number) => Math.hypot(Math.max(bx - ax - aw, 0, ax - bx - bw), Math.max(by - ay - ah, 0, ay - by - bh));
+/** Rangements rattachés à un atelier : le sien, et tous ceux à moins de 10 tuiles. */
+export function chestsOf(g: Sim, st: StructState): StructState[] {
+  const B = g.content.builds, d = B[st.def]; return g.state.world.structs.filter(s => s.items && rectGap(st.x, st.y, d.w, d.h, s.x, s.y, B[s.def].w, B[s.def].h) <= WORK_RADIUS);
 }
-export function takeAvail(g: Sim, id: string, qty: number) {
-  const p = g.state.player; let left = qty - takeFrom(p.inv, id, qty);
-  for (const s of chestsNear(g, p.x, p.y, CRAFT_RADIUS)) { if (left <= 0) break; left -= takeFrom(s.items!, id, left); }
+/** Rangements où puiser : ceux des ateliers à portée pour une recette d'atelier, ceux autour du joueur sinon. */
+export function stores(g: Sim, station: StationId = 'main'): StructState[] {
+  const p = g.state.player; if (station === 'main' || g.state.map.kind !== 'monde') return chestsNear(g, p.x, p.y, CRAFT_RADIUS);
+  return [...new Set(stationsFor(g, station).flatMap(s => chestsOf(g, s)))];
+}
+export function availCount(g: Sim, id: string, from = stores(g)): number { let n = countIn(g.state.player.inv, id); for (const s of from) n += countIn(s.items!, id); return n; }
+export function takeAvail(g: Sim, id: string, qty: number, from = stores(g)) {
+  let left = qty - takeFrom(g.state.player.inv, id, qty); for (const s of from) { if (left <= 0) break; left -= takeFrom(s.items!, id, left); }
 }
 
 export function itemName(g: Sim, s: ItemStack): string { return s.name ?? g.content.items[s.id]?.name ?? s.id; }
@@ -66,19 +77,21 @@ export function stackValue(g: Sim, s: ItemStack): number {
   return d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1) * wear;
 }
 
-/** Pièce d'équipement aléatoire de palier donné, avec rareté, qualité et affixes. */
-export function genGear(g: Sim, tier: number, rng: Rng, minRarity: Rarity = 'commun', luck = 0): ItemStack | null {
-  const c = g.content, t = Math.max(0, Math.min(6, Math.round(tier)));
-  const bases = Object.values(c.items).filter(d => (slotOf(d) || d.tool) && d.cat !== 'quete' && d.tier <= t && d.tier >= t - 2); if (!bases.length) return null;
+/** Pièce d'équipement aléatoire pour un niveau donné. Entre deux paliers, la même base sort meilleure : qualité et bonus suivent le niveau. */
+export function genGear(g: Sim, level: number, rng: Rng, minRarity: Rarity = 'commun', luck = 0): ItemStack | null {
+  const c = g.content, t = tierFor(level), low = t > 5 ? t - 1 : t - 2;
+  const bases = Object.values(c.items).filter(d => (slotOf(d) || d.tool) && d.cat !== 'quete' && d.tier <= t && d.tier >= low); if (!bases.length) return null;
   const kind = (d: ItemDef) => (d.tool ? 'outil' : slotOf(d)!), W: Record<string, number> = { arme: 34, bouclier: 9, tete: 11, torse: 12, jambes: 11, pieds: 11, anneau: 5, amulette: 4, outil: 8 }, kinds = [...new Set(bases.map(kind))], k0 = rng.weighted(kinds.map(k => ({ k, weight: W[k] ?? 1 })))!.k, pool0 = bases.filter(d => kind(d) === k0);
   // l'arme penche une fois sur trois vers une famille apprise par le joueur
   const mine = k0 === 'arme' && rng.next() < 0.34 ? pool0.filter(d => g.state.player.arms.some(a => c.weapons[a].shapes.includes(d.icon.shape))) : [], base = rng.weighted((mine.length ? mine : pool0).map(d => ({ d, weight: d.tier === t ? 4 : d.tier === t - 1 ? 2 : 1 })))!.d;
   const roll = rng.next() - luck; let rarity: Rarity = roll < 0.02 ? 'unique' : roll < 0.05 && t >= 2 ? 'epique' : roll < 0.15 ? 'rare' : roll < 0.45 ? 'magique' : 'commun'; if (rank(rarity) < rank(minRarity)) rarity = minRarity;
-  if (rarity === 'unique') { const u = Object.values(c.uniques).filter(u => c.items[u.base] && c.items[u.base].tier <= t && c.items[u.base].tier >= t - 2); if (u.length && !base.tool) return makeUnique(g, rng.pick(u).id); rarity = 'rare'; }
-  return addAffixes(g, makeStack(g, base.id, 1, rng.range(0.85, 1.25)), rarity, rng);
+  if (rarity === 'unique') { const u = Object.values(c.uniques).filter(u => c.items[u.base] && c.items[u.base].tier <= t && c.items[u.base].tier >= Math.min(5, t - 2)); if (u.length && !base.tool) return makeUnique(g, rng.pick(u).id, level); rarity = 'rare'; }
+  const up = climb(base.tier, level); return setItemLevel(g, addAffixes(g, makeStack(g, base.id, 1, rng.range(0.85, 1.25) + 0.12 * up), rarity, rng, up), level);
 }
+/** Position d'un niveau entre un palier et le suivant, de 0 à 1. */
+export const climb = (tier: number, level: number) => { const n = span(tier); return n > 0 ? Math.max(0, Math.min(1, (level - GEAR_LEVEL[tier]) / n)) : 0; };
 /** Donne à un objet sa rareté : bonus dans sa lignée, à l'échelle de son palier, puis capacités. Règles : core/rarity.ts. */
-export function addAffixes(g: Sim, s: ItemStack, rarity: Rarity, rng: Rng): ItemStack {
+export function addAffixes(g: Sim, s: ItemStack, rarity: Rarity, rng: Rng, up = 0): ItemStack {
   const d = g.content.items[s.id], slot = slotOf(d), R = RARITY[rarity], t = d.tier; if (rarity === 'commun' || rarity === 'unique') return s;
   if (d.tool) { s.rarity = rarity; s.mods = { harvestPct: Math.round((rng.int(6, 10) + t * 3) * (1 + rank(rarity) * 0.25) * R.power) }; s.powers = rollPowers(g, d, R.powers, rng); s.name = `${d.name} ${rarity === 'epique' ? 'du Maître-Récolteur' : 'du Moissonneur'}`; return s; }
   // chaque bonus existe en plusieurs forces : seule la meilleure permise par le palier reste en lice
@@ -87,7 +100,7 @@ export function addAffixes(g: Sim, s: ItemStack, rarity: Rarity, rng: Rng): Item
   for (let k = 0; k < 80 && np + ns < n && pool.length; k++) {
     const { a } = rng.weighted(pool)!; if (used.has(a.mod) || (a.kind === 'prefixe' ? np : ns) >= cap) continue;
     if (a.kind === 'prefixe') { np++; pre ||= a.name; } else { ns++; suf ||= a.name; }
-    const v = rng.range(a.min, a.max) * R.power * (1 + Math.max(0, t - a.tier) * (a.mod.endsWith('Pct') ? 0.05 : 0.16)); used.add(a.mod); mods[a.mod] = Number.isInteger(a.min) && Number.isInteger(a.max) ? Math.max(1, Math.round(v)) : Math.round(v * 10) / 10;
+    const v = rng.range(a.min, a.max) * R.power * growth(a.mod, a.tier, t) * (1 + 0.3 * up); used.add(a.mod); mods[a.mod] = Number.isInteger(a.min) && Number.isInteger(a.max) ? Math.max(1, Math.round(v)) : Math.round(v * 10) / 10;
   }
   if (!used.size) return s;
   if (pre && /^\S+s\b/.test(d.name) && !/[sx]$/.test(pre)) pre += 's'; // bottes solides, braies souples
@@ -98,11 +111,15 @@ export function rollPowers(g: Sim, d: ItemDef, n: number, rng: Rng): string[] {
   const slot = d.tool ? 'outil' : slotOf(d)!, line = lineOf(d), pool = Object.values(g.content.powers).filter(q => q.slots.includes(slot) && (!q.line || !line || q.line.includes(line))), out: string[] = [];
   while (out.length < n) { const l = pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind === 'actif' === (out.length === 0))), m = l.length ? l : pool.filter(q => !out.includes(q.id) && (n < 2 || q.kind !== 'actif')); if (!m.length) break; out.push(rng.pick(m).id); } return out;
 }
-export function makeUnique(g: Sim, uid: string): ItemStack {
-  const u = g.content.uniques[uid]; const s = makeStack(g, u.base, 1, 1.15); s.rarity = 'unique'; s.name = u.name; s.mods = { ...u.mods }; if (u.powers) s.powers = [...u.powers]; return s;
+/** Objet unique. Trouvé plus haut que son palier d'origine, il est refondu sur la base du niveau et ses bonus grandissent : il ne se démode pas. */
+export function makeUnique(g: Sim, uid: string, level = 0): ItemStack {
+  const u = g.content.uniques[uid], d0 = g.content.items[u.base], t = Math.max(d0.tier, tierFor(level)); let d = d0;
+  if (t > d0.tier) d = Object.values(g.content.items).filter(o => o.tier === t && !o.tool && slotOf(o) === slotOf(d0) && o.icon.shape === d0.icon.shape && lineOf(o) === lineOf(d0)).sort((a, b) => Number(!!a.loot) - Number(!!b.loot) || Number(a.icon.form !== d0.icon.form) - Number(b.icon.form !== d0.icon.form))[0] ?? d0;
+  const s = makeStack(g, d.id, 1, 1.15); s.rarity = 'unique'; s.name = u.name; s.mods = {}; for (const k in u.mods) { const v = u.mods[k as ModKey]!; s.mods[k as ModKey] = v > 0 ? Math.round(v * growth(k, d0.tier, d.tier) * 10) / 10 : v; } if (u.powers) s.powers = [...u.powers]; return setItemLevel(g, s, Math.max(level, g.state.player.level));
 }
 /** Objets rares et uniques d'avant les capacités : chacun reçoit la sienne, toujours la même pour un même objet. */
 export function giftOld(g: Sim, s: ItemStack | null | undefined) {
+  if (s && !g.state.flags.niveaux60 && !s.lvl && g.content.items[s.id]?.tier === 6 && g.content.items[s.id].equip) s.lvl = 27; // le palier des anciens est passé de 27 à 30
   if (!s || s.powers || rank(s.rarity) < 2) return; const d = g.content.items[s.id]; if (!d) return; const u = Object.values(g.content.uniques).find(u => u.name === s.name); if (u && s.rarity === 'unique') { if (u.powers) s.powers = [...u.powers]; return; }
   s.powers = rollPowers(g, d, 1, new Rng(strSeed(s.id + JSON.stringify(s.mods ?? {}), 7)));
 }
@@ -129,11 +146,14 @@ export function sortInv(g: Sim) {
   for (const s of all) addTo(g, out, s); p.inv = out; g.invChanged();
 }
 const ATTR_NAME: Record<string, string> = { str: 'de Force', dex: 'de Dextérité', int: "d'Intelligence", vit: 'de Vitalité', spi: "d'Esprit" };
-export function equipItem(g: Sim, i: number, fromHot = false): Result {
-  const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); const d = g.content.items[s.id], slot = slotOf(d); if (!d || !slot) return g.fail("Cet objet ne s'équipe pas.");
-  if (d.equip?.reqLevel && p.level < d.equip.reqLevel) return g.fail(`Niveau ${d.equip.reqLevel} requis.`);
+/** Équipe un objet du sac. Une arme à une main va en main 1, ou en main 2 si on le demande ; un bouclier, toujours en main 2. */
+export function equipItem(g: Sim, i: number, fromHot = false, hand: 1 | 2 = 1): Result {
+  const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); const d = g.content.items[s.id]; let slot = slotOf(d); if (!d || !slot) return g.fail("Cet objet ne s'équipe pas.");
+  if (d.equip && p.level < reqLevel(g, s)) return g.fail(`Niveau ${reqLevel(g, s)} requis.`);
   for (const k in d.equip?.reqAttr) { const need = d.equip!.reqAttr![k as 'str']!; if (p.derived[k as 'str'] < need) return g.fail(`Il faut ${need} points ${ATTR_NAME[k]}.`); }
-  const w = p.equip.arme; const other: EquipSlot | null = slot === 'arme' && d.weapon?.twoHanded && p.equip.bouclier ? 'bouclier' : slot === 'bouclier' && w && g.content.items[w.id]?.weapon?.twoHanded ? 'arme' : null;
+  if (slot === 'arme' && hand === 2) { if (d.weapon?.twoHanded) return g.fail(`${d.name} se tient à deux mains : elle va en main 1 et occupe aussi la main 2.`); slot = 'bouclier'; }
+  const w = p.equip.arme; if (slot === 'bouclier' && w && g.content.items[w.id]?.weapon?.twoHanded) return g.fail(`${itemName(g, w)} occupe tes deux mains : la main 2 n'est pas disponible.`);
+  const other: EquipSlot | null = slot === 'arme' && d.weapon?.twoHanded && p.equip.bouclier ? 'bouclier' : null;
   if (other && p.equip[slot] && !p.inv.includes(null)) return g.fail('Ton sac est plein.');
   const old = p.equip[slot] ?? null; p.equip[slot] = s.qty > 1 ? { ...s, qty: 1 } : s;
   if (s.qty > 1) { s.qty--; if (old) give(g, old, true); } else p.inv[i] = old;
@@ -141,6 +161,11 @@ export function equipItem(g: Sim, i: number, fromHot = false): Result {
   // l'arme choisie dans le sac prend la case active : sinon le premier coup ressortirait l'ancienne
   if (slot === 'arme' && !fromHot) { const h = p.hotbar[p.activeHot], hd = h ? g.content.items[h] : undefined; if (h !== s.id && (!h || (hd?.weapon && !hd.tool))) { const j = p.hotbar.indexOf(s.id); if (j >= 0) p.activeHot = j; else p.hotbar[p.activeHot] = s.id; } }
   g.sfx('open'); g.invChanged(); return { ok: true };
+}
+/** Échange les deux mains, quand les deux objets s'y prêtent. */
+export function swapHands(g: Sim): Result {
+  const p = g.state.player, a = p.equip.arme, b = p.equip.bouclier, one = (s: ItemStack | undefined) => !s || (!!g.content.items[s.id]?.weapon && !g.content.items[s.id].weapon!.twoHanded); if (!a && !b) return g.fail('Tes mains sont vides.');
+  if (!one(a) || !one(b)) return g.fail('Seules deux armes à une main peuvent changer de main.'); delete p.equip.arme; delete p.equip.bouclier; if (b) { p.equip.arme = b; const h = p.hotbar[p.activeHot]; if (h && h === a?.id) p.hotbar[p.activeHot] = b.id; } if (a) p.equip.bouclier = a; g.sfx('open'); g.invChanged(); return { ok: true };
 }
 export function unequip(g: Sim, slot: EquipSlot): Result {
   const p = g.state.player, s = p.equip[slot]; if (!s) return g.fail('Rien à retirer.'); const f = p.inv.indexOf(null); if (f < 0) return g.fail('Ton sac est plein.');
@@ -153,6 +178,8 @@ export function useItem(g: Sim, i: number): Result {
   if (d.tool) { const lock = toolLock(g, s.id); if (lock) return g.fail(`${d.name} : il te faut ${lock}.`); let k = p.hotbar.indexOf(s.id); if (k < 0) { k = p.hotbar.indexOf(null); if (k < 0) k = p.activeHot; p.hotbar[k] = s.id; } p.activeHot = k; g.changed(); return { ok: true, msg: `${d.name} en main.` }; }
   if (d.seed) return plantSeed(g, d.id);
   const u = d.use; if (!u) return g.fail("Cet objet ne s'utilise pas directement.");
+  const rien = !u.xp && !u.learnRecipe && !u.buff && !(['hunger', 'thirst', 'energy', 'warmth'] as const).some(k => (u[k] ?? 0) > 0 && p[k] < 99.5) && !((u.hp ?? 0) > 0 && p.hp < p.hpMax - 0.5) && !((u.mana ?? 0) > 0 && p.mana < p.derived.manaMax - 0.5) && !((u.stamina ?? 0) > 0 && p.stamina < p.derived.staMax - 0.5) && !u.cure?.some(c => p.statuses.some(t => t.id === c));
+  if (rien) return g.fail(u.hp && !u.hunger ? `Tu es en pleine vie : garde ${d.name.toLowerCase()} pour plus tard.` : `${d.name} : tu n'en as pas besoin pour l'instant.`);
   if (u.learnRecipe) {
     if (p.recipes.includes(u.learnRecipe)) return g.fail('Tu connais déjà cette recette.');
     g.learnRecipe(u.learnRecipe);
@@ -183,8 +210,8 @@ export function repairItem(g: Sim, i: number): Result {
   const p = g.state.player, s = p.inv[i], d = s && g.content.items[s.id]; if (!s || !d) return g.fail('Emplacement vide.');
   if (!d.durability || s.dur === undefined) return g.fail("Cet objet ne s'use pas."); if (s.dur >= d.durability) return g.fail('Cet objet est en parfait état.');
   if (!g.nearbyStations().some(t => t === 'etabli' || t === 'forge')) return g.fail('Il faut un établi ou une forge à proximité.');
-  const cost = repairCost(g, s); for (const c of cost) if (availCount(g, c.id) < c.qty) return g.fail(`Il manque : ${g.content.items[c.id]?.name ?? c.id} (${availCount(g, c.id)}/${c.qty}).`);
-  for (const c of cost) takeAvail(g, c.id, c.qty); s.dur = d.durability; g.sfx('craft'); g.invChanged(); return { ok: true, msg: `${itemName(g, s)} : réparé.` };
+  const from = [...new Set([...stores(g, 'etabli'), ...stores(g, 'forge')])], cost = repairCost(g, s); for (const c of cost) if (availCount(g, c.id, from) < c.qty) return g.fail(`Il manque : ${g.content.items[c.id]?.name ?? c.id} (${availCount(g, c.id, from)}/${c.qty}).`);
+  for (const c of cost) takeAvail(g, c.id, c.qty, from); s.dur = d.durability; g.sfx('craft'); g.invChanged(); return { ok: true, msg: `${itemName(g, s)} : réparé.` };
 }
 export function repairCost(g: Sim, s: ItemStack): { id: string; qty: number }[] {
   const d = g.content.items[s.id], r = g.content.recipes.find(r => r.out.id === s.id); const miss = 1 - (s.dur ?? 0) / (d.durability ?? 1);
@@ -198,10 +225,18 @@ export function wear(g: Sim, s: ItemStack | null | undefined, n = 1) {
   if (!s || s.dur === undefined || s.dur <= 0) return; s.dur = Math.max(0, s.dur - n);
   if (s.dur <= 0) { g.toast(`${itemName(g, s)} : hors d'usage. Répare à l'établi ou à la forge.`, 'mauvais'); g.sfx('break'); g.dirtyStats = true; g.changed(); }
 }
-export function transfer(g: Sim, sid: number, dir: 'versCoffre' | 'versSac', index: number): Result {
+/** Échange avec un rangement : la pile entière, ou `qty` unités. */
+export function transfer(g: Sim, sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result {
   const st = g.state.world.structs.find(s => s.sid === sid), p = g.state.player; if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.state.map !== g.state.world || g.distStruct(st) > 6) return g.fail('Le coffre est trop loin.');
   const src = dir === 'versCoffre' ? p.inv : st.items, dst = dir === 'versCoffre' ? st.items : p.inv, s = src[index]; if (!s) return g.fail('Emplacement vide.');
   if (dir === 'versCoffre' && g.content.items[s.id]?.cat === 'quete') return g.fail('Garde cet objet sur toi.');
-  const left = addTo(g, dst, s); if (left === s.qty) return g.fail(dir === 'versCoffre' ? 'Le coffre est plein.' : 'Ton sac est plein.');
-  if (left > 0) s.qty = left; else src[index] = null; g.invChanged(); return { ok: true };
+  const n = Math.max(1, Math.min(s.qty, Math.floor(qty ?? s.qty) || 1)), left = addTo(g, dst, n === s.qty ? s : { ...s, qty: n }); if (left === n) return g.fail(dir === 'versCoffre' ? 'Le coffre est plein.' : 'Ton sac est plein.');
+  s.qty -= n - left; if (s.qty <= 0) src[index] = null; g.invChanged(); return { ok: true };
+}
+/** Tout d'un coup. Vers le coffre, les objets de quête restent sur soi. */
+export function transferAll(g: Sim, sid: number, dir: 'versCoffre' | 'versSac'): Result {
+  const st = g.state.world.structs.find(s => s.sid === sid), p = g.state.player; if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.state.map !== g.state.world || g.distStruct(st) > 6) return g.fail('Le coffre est trop loin.');
+  const into = dir === 'versCoffre', src = into ? p.inv : st.items, dst = into ? st.items : p.inv; let moved = 0, stuck = 0;
+  src.forEach((s, i) => { if (!s || (into && g.content.items[s.id]?.cat === 'quete')) return; const left = addTo(g, dst, s); moved += s.qty - left; if (left > 0) { stuck++; s.qty = left; } else src[i] = null; });
+  g.invChanged(); return stuck ? g.fail(into ? 'Le coffre est plein : une partie reste dans ton sac.' : 'Ton sac est plein : une partie reste dans le coffre.') : moved ? { ok: true } : g.fail(into ? 'Rien à déposer.' : 'Le coffre est vide.');
 }

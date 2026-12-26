@@ -1,4 +1,6 @@
 import { tierFor } from '../core/types';
+import { RARES } from '../core/scaling';
+const LEVEL_MAX = 60;
 import type { Content, Cost } from '../core/types';
 import { CONTENT } from './index';
 
@@ -21,7 +23,7 @@ export function validate(c: Content): string[] {
   // ----- Objets -----
   const recipeIds = new Set(c.recipes.map(r => r.id));
   for (const i of Object.values(c.items)) {
-    if (i.stack < 1 || i.weight < 0 || i.tier < 0 || i.tier > 6) E(`objet ${i.id} : bornes`);
+    if (i.stack < 1 || i.weight < 0 || i.tier < 0 || i.tier > 9) E(`objet ${i.id} : bornes`);
     if (i.weapon) { if (i.weapon.min > i.weapon.max) E(`arme ${i.id} : min > max`); if (i.equip?.slot !== 'arme') E(`arme ${i.id} : emplacement`); if (i.weapon.ammo && c.items[i.weapon.ammo]?.cat !== 'munition') E(`arme ${i.id} : munition ${i.weapon.ammo}`); }
     if (i.equip && i.stack !== 1) E(`équipement ${i.id} empilable`);
     if (i.seed && !c.crops[i.seed.crop]) E(`graine ${i.id} : culture inconnue`);
@@ -51,6 +53,9 @@ export function validate(c: Content): string[] {
   for (const t of [...Object.keys(c.weapons), ...Object.keys(c.specs)]) uniq(arbre(t).map(s => `${s.row}/${s.col}`), `arbre ${t}`);
   { const ids = Object.keys(c.specs), key = (a: string, b: string) => [a, b].sort().join('+'), want = new Set(ids.flatMap((a, i) => ids.slice(i + 1).map(b => key(a, b)))); for (const k of c.classes) { if (!want.delete(key(k.a, k.b))) E(`classe ${k.name} : paire inconnue ou en double`); } for (const w of want) E(`classe absente : ${w}`); uniq(c.classes.map(k => k.name), 'classes'); }
   uniq(dons.map(s => s.name), 'noms de compétences');
+  // icônes : reconnaissables sans lire le nom
+  uniq(dons.filter(s => s.kind === 'actif' || s.kind === 'aura').map(s => s.icon.shape), 'symboles de la barre'); uniq(dons.map(s => `${s.icon.shape}+${s.icon.mark ?? ''}`), 'icônes de compétences');
+  for (const t of [...Object.keys(c.weapons), ...Object.keys(c.specs)]) uniq(arbre(t).map(s => s.icon.shape), `symboles de l'arbre ${t}`);
   for (const s of dons) {
     const w = `compétence ${s.id}`, arme = s.tree in c.weapons; if (!arme && !(s.tree in c.specs)) E(`${w} : arbre ${s.tree}`); if (s.row < 0 || s.row > (arme ? 3 : 5) || s.col < 0 || s.col > (arme ? 1 : 3)) E(`${w} : hors arbre`); if (s.maxRank < 1 || s.need < 1) E(`${w} : rangs`);
     if (s.kind === 'actif' && (!s.effect || !s.cooldown || (!s.mana && !s.stamina))) E(`${w} : active incomplète`); if (s.kind === 'passif' && !s.mods) E(`${w} : passive sans effet`); if (s.kind === 'aura' && (!s.mods || !s.reserve)) E(`${w} : aura incomplète`);
@@ -89,8 +94,9 @@ export function validate(c: Content): string[] {
     for (const [side, line] of [['nord', L[1]], ['sud', L[h - 2]], ['ouest', col(1)], ['est', col(w - 2)]] as const) { const in_ = line.slice(2, -2); if (!in_.includes('P')) E(`lieu ${s.id} : palissade ${side} absente`); if (!WALK.test(in_)) E(`lieu ${s.id} : pas d'ouverture ${side}`); }
     for (const [k, id] of Object.entries(s.npcs)) { if (!found.has(k)) E(`lieu ${s.id} : PNJ ${id} absent du plan`); if (!c.npcs[id]) E(`lieu ${s.id} : PNJ inconnu ${id}`); if (placed.has(id)) E(`PNJ ${id} placé deux fois`); placed.set(id, s.id); }
   }
+  for (const s of c.settlements) if (s.gate && (!c.npcs[s.gate.guard] || s.gate.level < 2 || s.gate.prestige < 1)) E(`porte de ${s.id}`);
   for (const n of Object.values(c.npcs)) {
-    if (!placed.has(n.id)) E(`PNJ ${n.id} sans lieu`); if (!n.greeting.length) E(`PNJ ${n.id} muet`);
+    if (!placed.has(n.id) && !c.settlements.some(s => s.gate?.guard === n.id)) E(`PNJ ${n.id} sans lieu`); if (!n.greeting.length) E(`PNJ ${n.id} muet`);
     for (const x of n.shop?.stock ?? []) { item(x.id, `boutique ${n.id}`); if (c.items[x.id]?.cat === 'quete') E(`boutique ${n.id} : objet de quête`); }
     for (const x of n.trains ?? []) if (!c.profs[x.prof]) E(`PNJ ${n.id} : pratique ${x.prof}`);
     for (const x of n.quests ?? []) { if (!c.quests[x]) E(`PNJ ${n.id} : quête ${x}`); else if (c.quests[x].giver !== n.id) E(`PNJ ${n.id} : quête ${x} donnée par ${c.quests[x].giver}`); givers.set(x, n.id); }
@@ -140,7 +146,8 @@ export function validate(c: Content): string[] {
     const nodes = new Set<string>(); for (const b of Object.values(c.biomes)) b.nodes.forEach(n => nodes.add(n.id)); for (const k of c.caves) { k.nodes.forEach(n => nodes.add(n.id)); k.clues?.forEach(n => nodes.add(n.node)); }
     for (const id of wild) c.enemies[id].loot.forEach(l => have.add(l.id));
     // les variantes se tirent au sort sur les créatures et dans les coffres de leur palier
-    const top = Math.max(...[...wild].filter(id => c.enemies[id].gearChance > 0).map(id => tierFor(c.enemies[id].level))); if (withTrade) for (const i of Object.values(c.items)) if (i.loot && i.tier <= top) have.add(i.id);
+    for (const q of RARES) have.add(q.id); const top = tierFor(LEVEL_MAX); // les créatures suivent le joueur : tout palier se rencontre
+    if (withTrade) for (const i of Object.values(c.items)) if (i.loot && i.tier <= top) have.add(i.id);
     // Les recettes secrètes s'apprennent par livre (boutique, butin) ou quête, quelles que soient les sources de matériaux.
     const sold = new Set(Object.values(c.npcs).flatMap(n => n.shop?.stock.map(s => s.id) ?? []));
     for (const q of Object.values(c.quests)) { if (q.rewards.recipe) learn.add(q.rewards.recipe); q.rewards.items?.forEach(i => sold.add(i.id)); }

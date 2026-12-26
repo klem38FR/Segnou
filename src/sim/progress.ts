@@ -3,30 +3,32 @@ import type { PlayerState, Result, SkillDef, SpecId, WeaponFam } from '../core/t
 import { ARM_COST, MASTERY_MAX, SKILLBAR, SKILL_POINTS, SPEC_LEVELS } from '../core/types';
 import { familyOf, isWeaponTree, resolveSkill } from '../core/skills';
 import type { Sim } from './game';
-import { recalc } from './stats';
+import { offWeapon, recalc, shieldOf } from './stats';
 import { give, makeStack, slotOf } from './inventory';
 
 export const heldFam = (g: Sim): WeaponFam | null => { const s = g.state.player.equip.arme; return s && (s.dur === undefined || s.dur > 0) ? familyOf(g.content, s.id) : null; };
 /** Une compétence d'arme de prédilection n'agit qu'avec une arme de la famille en main. */
-export const armActive = (g: Sim, f: WeaponFam): boolean => { const b = g.state.player.equip.bouclier; return f === 'bouclier' ? !!b && (b.dur === undefined || b.dur > 0) : heldFam(g) === f; };
+export const armActive = (g: Sim, f: WeaponFam): boolean => handOf(g, f) !== 0;
+/** Main qui tient cette famille : 1, 2, ou 0. Un bouclier est toujours en main 2. */
+export const handOf = (g: Sim, f: WeaponFam): 0 | 1 | 2 => { if (f === 'bouclier') return shieldOf(g) ? 2 : 0; if (heldFam(g) === f) return 1; const o = offWeapon(g); return o && familyOf(g.content, o.def.id) === f ? 2 : 0; };
 export const treeActive = (g: Sim, s: SkillDef) => !isWeaponTree(g.content, s.tree) || armActive(g, s.tree);
 export const resolved = (g: Sim, s: SkillDef) => resolveSkill(g.content, g.state.player.skills, s);
 export function classOf(g: Sim) { const [a, b] = g.state.player.specs; return b ? g.content.classes.find(k => (k.a === a && k.b === b) || (k.a === b && k.b === a)) ?? null : null; }
 export function className(g: Sim): string { const p = g.state.player, k = classOf(g); return k ? k.name : p.specs[0] ? g.content.specs[p.specs[0]].title : 'Sans spécialisation'; }
 
 export function pendingChoice(g: Sim): 'arme' | 'spec' | null {
-  const p = g.state.player; if (!p.weapon) return g.state.quests.q01?.status === 'finie' ? 'arme' : null;
+  const p = g.state.player; if (!p.weapon) return g.state.quests.q02?.status === 'finie' ? 'arme' : null; // Mahaut la donne, à la fin de la deuxième quête
   return p.specs.length < SPEC_LEVELS.length && p.level >= SPEC_LEVELS[p.specs.length] ? 'spec' : null;
 }
 /** Prévient l'interface une fois par choix devenu possible. */
-export function announce(g: Sim) { const k = pendingChoice(g); if (!k) return; const key = `choix:${k === 'arme' ? 0 : g.state.player.specs.length + 1}`; if (g.state.flags[key]) return; g.state.flags[key] = true; g.toast(k === 'arme' ? 'Choisis ton arme de prédilection.' : g.state.player.specs.length ? 'Niveau 10 : choisis ta seconde spécialisation. Les deux forment ta classe.' : 'Niveau 3 : choisis ta première spécialisation.', 'quete'); g.emit({ type: 'choice', kind: k }); }
+export function announce(g: Sim) { const k = pendingChoice(g); if (!k) return; const key = `choix:${k === 'arme' ? 0 : g.state.player.specs.length + 1}`; if (g.state.flags[key]) return; g.state.flags[key] = true; g.toast(k === 'arme' ? 'Mahaut te demande quelle arme tu préfères.' : g.state.player.specs.length ? 'Niveau 10 : choisis ta seconde spécialisation. Les deux forment ta classe.' : 'Niveau 3 : choisis ta première spécialisation.', 'quete'); g.emit({ type: 'choice', kind: k }); }
 
 function toBar(p: PlayerState, id: string) { if (!p.skillbar.includes(id)) { const f = p.skillbar.indexOf(null); if (f >= 0) p.skillbar[f] = id; } }
 export function chooseWeapon(g: Sim, f: WeaponFam): Result {
-  const p = g.state.player, d = g.content.weapons[f]; if (!d) return g.fail('Arme inconnue.'); if (d.secondary) return g.fail('Le bouclier se tient en main secondaire : apprends-le ensuite, en plus de ton arme.'); if (pendingChoice(g) !== 'arme') return g.fail(p.weapon ? 'Ton arme de prédilection est déjà choisie.' : 'Termine d\'abord ta première quête.');
+  const p = g.state.player, d = g.content.weapons[f]; if (!d) return g.fail('Arme inconnue.'); if (d.secondary) return g.fail('Le bouclier se tient en main 2 : apprends-le ensuite, en plus de ton arme.'); if (pendingChoice(g) !== 'arme') return g.fail(p.weapon ? 'Ton arme de prédilection est déjà choisie.' : 'Va d\'abord voir Mahaut, au Gué-Perdu.');
   p.weapon = f; p.arms = [f]; p.skills[d.starter] = 1; toBar(p, d.starter); let first = true;
   for (const c of d.start) { const it = makeStack(g, c.id, c.qty); if (first) { first = false; const old = p.equip.arme; if (slotOf(g.content.items[c.id]) === 'arme' && (!old || g.content.start.equip.includes(old.id))) { p.equip.arme = it; const h = old ? p.hotbar.indexOf(old.id) : -1; p.hotbar[h >= 0 ? h : 0] = c.id; if (old) give(g, old, true); if (p.equip.bouclier && g.content.items[c.id].weapon?.twoHanded) { give(g, p.equip.bouclier, true); delete p.equip.bouclier; } continue; } } give(g, it, true); }
-  recalc(g); g.sfx('quest'); g.emit({ type: 'fx', kind: 'levelup', x: p.x, y: p.y, r: 1.6 }); g.invChanged(); announce(g); return { ok: true, msg: `Arme de prédilection : ${d.name}. ${g.content.items[d.start[0].id].name} ${p.equip.arme?.id === d.start[0].id ? 'en main' : 'dans ton sac'}.` };
+  recalc(g); g.sfx('quest'); g.emit({ type: 'fx', kind: 'levelup', x: p.x, y: p.y, r: 1.6 }); g.invChanged(); announce(g); return { ok: true, msg: `Mahaut te tend ton arme : ${d.name}. ${g.content.items[d.start[0].id].name} ${p.equip.arme?.id === d.start[0].id ? 'en main' : 'dans ton sac'}.` };
 }
 /** Apprendre une nouvelle arme : coûte des points, ouvre son arbre et offre sa première compétence. */
 export function learnArm(g: Sim, f: WeaponFam): Result {

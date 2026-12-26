@@ -1,6 +1,5 @@
 /** Quêtes faites main et contrats : comptage, remise, rangs. */
 import type { Cost, Objective, QuestDef, QuestState, RankDef, Result } from '../core/types';
-import { tierFor } from '../core/types';
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
 import { countIn, give, makeStack, makeUnique, genGear, takeFrom } from './inventory';
@@ -71,7 +70,7 @@ export function refreshQuests(g: Sim) {
 function finishQuest(g: Sim, d: QuestDef, q: QuestState, choice?: NonNullable<QuestDef['choices']>[number]) {
   q.status = 'finie'; if (choice) { q.choice = choice.id; g.state.flags['decision:' + d.id] = 1 + d.choices!.indexOf(choice); if (choice.rep) g.addRep(choice.rep.place, choice.rep.n); }
   const p = g.state.player, xp = questXp(g, d), r = choice ? { ...d.rewards, gold: d.rewards.gold + (choice.gold ?? 0), items: [...(d.rewards.items ?? []), ...(choice.items ?? [])], unique: choice.unique ?? d.rewards.unique } : d.rewards, name = d.name;
-  if (r.gold) { p.gold += r.gold; g.sfx('coin'); } for (const c of r.items ?? []) give(g, makeStack(g, c.id, c.qty)); if (r.unique && g.content.uniques[r.unique]) give(g, makeUnique(g, r.unique)); for (const q of r.gear ?? []) { const it = genGear(g, tierFor(q.level || p.level), g.rng, q.rarity, 0.04); if (it) give(g, it); } if (r.recipe) g.learnRecipe(r.recipe);
+  if (r.gold) { p.gold += r.gold; g.sfx('coin'); } for (const c of r.items ?? []) give(g, makeStack(g, c.id, c.qty)); if (r.unique && g.content.uniques[r.unique]) give(g, makeUnique(g, r.unique, p.level)); for (const q of r.gear ?? []) { const it = genGear(g, q.level || p.level, g.rng, q.rarity, 0.04); if (it) give(g, it); } if (r.recipe) g.learnRecipe(r.recipe);
   if (r.rep) { const pl = g.content.settlements.find(s => Object.values(s.npcs).includes(d.giver))?.id; if (pl) g.addRep(pl, r.rep); }
   g.toast(`Quête terminée : ${name}. +${xp} XP${r.gold ? `, +${r.gold} deniers` : ''}.`, 'quete'); g.sfx('quest'); gainXp(g, xp);
   if (d.id === 'q01' && g.content.quests.q02 && !g.state.quests.q02) startQuest(g, g.content.quests.q02);

@@ -86,7 +86,7 @@ export function generateWorld(c: Content, seed: number): World {
       if (biome) { biomes[i] = bi; tiles[i] = GROUND[biome]; } else if (wild) tiles[i] = GROUND[BIOMES[bi]];
     }
   };
-  const targets: number[] = [];
+  const targets: number[] = [], guards: Npc[] = [];
   const placeSettlement = (s: SettlementDef) => {
     const lh = s.layout.length, lw = Math.max(...s.layout.map(l => l.length)), r = Math.ceil(Math.hypot(lw, lh) / 2);
     const p = spot(s.ring, s.angle, 34 + r * 0.6, 122 - r * 0.5, r); taken.push({ ...p, r });
@@ -119,6 +119,15 @@ export function generateWorld(c: Content, seed: number): World {
       if ((ch === '.' || ch === '=') && Math.hypot(x - lw / 2, y - lh / 2) < cd) { cd = Math.hypot(x - lw / 2, y - lh / 2); ci = i; }
     }
     if (ci >= 0) targets.push(ci);
+    // portes gardées : les trouées de la palissade, et un garde dehors à côté de chacune
+    if (s.gate) {
+      const at = (x: number, y: number) => s.layout[y]?.[x], open = (l: [number, number][], dir: 'h' | 'v', gx: number, gy: number) => {
+        if (!l.length) return; (map.gates ??= []).push({ place: s.id, dir, tiles: l.map(([x, y]) => ({ x: x0 + x, y: y0 + y })) });
+        const nx = x0 + gx + 0.5, ny = y0 + gy + 0.5; if (c.npcs[s.gate!.guard]) guards.push({ eid: 0, x: nx, y: ny, vx: 0, vy: 0, dir: Math.PI / 2, hp: 100, hpMax: 100, statuses: [], anim: 'idle', animT: 0, flash: 0, def: s.gate!.guard, settlement: s.id, hx: nx, hy: ny, wt: 1e9, wx: nx, wy: ny });
+      }, col = [...Array(lh).keys()], row = [...Array(lw).keys()];
+      for (const y of [1, lh - 2]) { const l = row.filter(x => x > 1 && x < lw - 2 && at(x, y) === '=').map(x => [x, y] as [number, number]); open(l, 'h', (l[0]?.[0] ?? 0) - 1, y === 1 ? 0 : lh - 1); }
+      for (const x of [1, lw - 2]) { const l = col.filter(y => y > 1 && y < lh - 2 && at(x, y) === '=').map(y => [x, y] as [number, number]); open(l, 'v', x === 1 ? 0 : lw - 1, (l[0]?.[1] ?? 0) - 1); }
+    }
     map.places.push({ id: s.id, name: s.name, kind: s.kind, x: (ci >= 0 ? ci % W : p.x) + 0.5, y: (ci >= 0 ? Math.floor(ci / W) : p.y) + 0.5, r: Math.max(lw, lh) / 2, known: false });
   };
   /** Donjon : façade de 9 tuiles, toit derrière, porte au milieu, cour pavée devant. */
@@ -144,7 +153,7 @@ export function generateWorld(c: Content, seed: number): World {
     if (d.theme === 'mine') map.decor.push({ kind: 'cart', x: p.x + 2.5, y: p.y + 1.5 });
     map.decor.push({ kind: 'torch', x: p.x + 1.5, y: p.y + 1.5 });
   };
-  for (const s of c.settlements) placeSettlement(s);
+  for (const s of c.settlements) placeSettlement(s); map.npcs.push(...guards);
   for (const d of c.caves) if (!d.donjon) placeCave(d);
   for (const d of c.caves) if (d.donjon) placeDungeon(d); // après les grottes : leurs emplacements ne bougent pas
   carvePaths(tiles, zone, map, targets, id(mid, mid), seed);

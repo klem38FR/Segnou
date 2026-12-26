@@ -67,6 +67,9 @@ export const baseRecipes: RecipeDef[] = [
     ['lingot_argent', 'minerai_argent:3 charbon:1', 10, 8, 18],
     ['lingot_runique', 'lingot_acier:2 eclat_rune:3 charbon:3', 16, 18, 60],
     ['lingot_ancien', 'lingot_runique:1 ame_ancienne:1 lingot_or:1', 20, 23, 120],
+    ['lingot_lunaire', 'lingot_ancien:1 poussiere_lune:3', 24, 25, 180],
+    ['lingot_solaire', 'lingot_ancien:1 ambre_solaire:3', 26, 27, 260],
+    ['lingot_royal', 'lingot_ancien:1 fragment_couronne:3', 28, 29, 360],
     ['lingot_or', 'minerai_or:3 charbon:2', 12, 12, 28],
   ]),
   ...g('forge', 'forge', [

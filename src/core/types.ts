@@ -6,7 +6,9 @@
  */
 
 // ---------- Icônes et sprites ----------
-export type IconShape =
+/** Symboles réservés aux compétences, voir render/glyphs.ts. */
+export type GlyphShape = 'impact' | 'thrust' | 'sweep' | 'fan' | 'lightning' | 'blades' | 'axethrow' | 'doublespin' | 'anvil' | 'timber' | 'hourglass' | 'scratch' | 'paw' | 'bomb' | 'page' | 'spiral' | 'cleave' | 'bull' | 'tornado' | 'angry' | 'quake' | 'shieldbash' | 'tower' | 'banner' | 'breath' | 'castle' | 'target' | 'wolf' | 'volley' | 'arrowrain' | 'comet' | 'backstab' | 'footsteps' | 'shuriken' | 'cloud' | 'moon' | 'crossblades' | 'mask' | 'fireball' | 'firering' | 'sparks' | 'imp' | 'meteor' | 'explosion' | 'shard' | 'frostring' | 'icicles' | 'wind' | 'snow' | 'golem' | 'halo' | 'sunring' | 'candle' | 'pillar' | 'temple' | 'hand' | 'thorns' | 'treant' | 'bee' | 'sprout' | 'tree' | 'roots';
+export type IconShape = GlyphShape
   | 'log' | 'plank' | 'stick' | 'stone' | 'ore' | 'ingot' | 'coal' | 'fiber' | 'cloth' | 'hide' | 'leather' | 'bone' | 'feather'
   | 'clay' | 'brick' | 'rope' | 'nail' | 'gem' | 'coin' | 'herb' | 'flower' | 'mushroom' | 'berry' | 'apple' | 'wheat' | 'seed'
   | 'vegetable' | 'flour' | 'bread' | 'meat' | 'cookedmeat' | 'fish' | 'stew' | 'cheese' | 'egg' | 'waterskin' | 'mug'
@@ -17,7 +19,7 @@ export type IconShape =
   | 'shield' | 'helmet' | 'hood' | 'chest' | 'robe' | 'legs' | 'boots' | 'ring' | 'amulet'
   // compétences et effets
   | 'slash' | 'whirl' | 'shout' | 'heart' | 'bolt' | 'fire' | 'frost' | 'poison' | 'light' | 'dash' | 'trap' | 'eye' | 'fist' | 'wall' | 'summon' | 'star' | 'gear';
-export interface IconSpec { shape: IconShape; color: string; color2?: string; form?: 0 | 1 | 2 /* silhouette : modèle courant, léger ou ouvragé, lourd ou d'apparat */ }
+export interface IconSpec { shape: IconShape; color: string; color2?: string; mark?: IconShape /* petit emblème en coin */; ground?: string /* fond du médaillon, compétences */; form?: 0 | 1 | 2 /* silhouette : modèle courant, léger ou ouvragé, lourd ou d'apparat */ }
 
 // ---------- Statistiques ----------
 export type AttrKey = 'str' | 'dex' | 'int' | 'vit' | 'spi'; // Force, Dextérité, Intelligence, Vitalité, Esprit
@@ -36,7 +38,7 @@ export type ModKey =
 export type StatMods = Partial<Record<ModKey, number>>;
 
 /** Statistiques finales calculées par la simulation (base + attributs + équipement + passifs + buffs). */
-export interface Derived extends Record<ModKey, number> { minDmg: number; maxDmg: number; atkInterval: number; range: number; moveSpeed: number }
+export interface Derived extends Record<ModKey, number> { minDmg: number; maxDmg: number; atkInterval: number; range: number; moveSpeed: number; off?: { minDmg: number; maxDmg: number; atkInterval: number; range: number } /* arme en main 2 */ }
 
 export type StatusId = 'brulure' | 'gel' | 'poison' | 'saignement' | 'etourdi';
 export interface StatusApply { id: StatusId; chance: number; duration: number; dps?: number }
@@ -49,14 +51,15 @@ export interface ProfDef { id: ProfId; name: string; desc: string; icon: IconSpe
 
 // ---------- Objets ----------
 export type ItemCat = 'ressource' | 'composant' | 'nourriture' | 'potion' | 'graine' | 'outil' | 'arme' | 'bouclier' | 'armure' | 'bijou' | 'munition' | 'quete' | 'livre';
+/** 'arme' : main 1. 'bouclier' : main 2, qui tient un bouclier ou une arme à une main (l'identifiant date des sauvegardes d'avant). */
 export type EquipSlot = 'arme' | 'bouclier' | 'tete' | 'torse' | 'jambes' | 'pieds' | 'anneau' | 'amulette';
 export type ToolKind = 'hache' | 'pioche' | 'faucille' | 'marteau' | 'houe' | 'canne' | 'couteau';
 export type Rarity = 'commun' | 'magique' | 'rare' | 'epique' | 'unique'; // règles : core/rarity.ts
 export type WeaponStyle = 'melee' | 'tir' | 'magie';
 export interface ItemDef {
   id: string; name: string; desc: string; cat: ItemCat; icon: IconSpec;
-  stack: number; weight: number; value: number; tier: number; // tier 0..6, voir GEAR_LEVEL
-  tool?: { kind: ToolKind; power: number };                   // power 1..7, doit atteindre node.minPower
+  stack: number; weight: number; value: number; tier: number; // tier 0..9, voir GEAR_LEVEL
+  tool?: { kind: ToolKind; power: number };                   // power 1..10, doit atteindre node.minPower
   weapon?: { style: WeaponStyle; min: number; max: number; interval: number; range: number; arc?: number; twoHanded?: boolean; ammo?: string; projectileSpeed?: number; dmgType?: DamageType; status?: StatusApply; hits?: number /* coups par attaque */; aoe?: number /* rayon d'explosion du projectile */; shred?: number /* % d'armure retiré à la cible pendant 6 s */ };
   equip?: { slot: EquipSlot; mods: StatMods; reqLevel?: number; reqAttr?: Partial<Record<AttrKey, number>> };
   req?: { level?: number; attr?: Partial<Record<AttrKey, number>> }; // outils : niveau et attributs exigés
@@ -67,14 +70,15 @@ export interface ItemDef {
   light?: number;                                             // rayon lumineux si équipé/en barre rapide (torche)
 }
 /** Niveau du personnage à partir duquel un palier d'équipement se porte et se trouve. */
-export const GEAR_LEVEL = [1, 2, 5, 10, 13, 20, 27] as const;
+export const GEAR_LEVEL = [1, 2, 5, 10, 13, 20, 30, 40, 50, 60] as const;
+export const TIERS_N = GEAR_LEVEL.length;
 export const tierFor = (level: number) => { let t = 0; GEAR_LEVEL.forEach((l, i) => { if (l <= level + 1) t = i; }); return t; };
 export interface AffixDef { id: string; name: string; kind: 'prefixe' | 'suffixe'; mod: ModKey; min: number; max: number; tier: number; slots: EquipSlot[] }
 export interface UniqueDef { id: string; base: string; name: string; lore: string; mods: StatMods; powers?: string[] }
-/** Capacité portée par un objet. Rang = palier de l'objet (1 à 6). */
+/** Capacité portée par un objet. Rang = palier de l'objet (1 à 9). */
 export interface PowerDef { id: string; name: string; kind: 'passif' | 'declenche' | 'actif'; slots: (EquipSlot | 'outil')[]; line?: ('str' | 'dex' | 'int')[] /* lignées admises, absent = toutes */; mods?: StatMods; perRank?: StatMods; proc?: { on: 'frappe' | 'blesse'; chance: number }; effect?: ActiveEffect; cooldown?: number; mana?: number; stamina?: number; tool?: { doublePct?: number; doublePerRank?: number; free?: boolean; wearPct?: number } }
 /** Instance réelle dans un inventaire. */
-export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; powers?: string[] /* capacités : ids de PowerDef */; grade?: number /* facture 0..4, voir core/grades.ts */ }
+export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; powers?: string[] /* capacités : ids de PowerDef */; grade?: number /* facture 0..4, voir core/grades.ts */; lvl?: number /* niveau requis quand ses bonus le relèvent, voir sim/itemlevel.ts */ }
 
 // ---------- Artisanat ----------
 export type StationId = 'main' | 'feu' | 'etabli' | 'fourneau' | 'forge' | 'tannerie' | 'metier' | 'cuisine' | 'alambic' | 'moulin';
@@ -121,7 +125,10 @@ export type TreeId = WeaponFam | SpecId;
 export const SPEC_LEVELS = [3, 10] as const;
 export const SKILL_POINTS = 3;        // par niveau
 export const MASTERY_MAX = 24;        // rang maximal de la barre de maîtrise
-export const SKILLBAR = 6;            // clic droit, R, F, X, G, H
+export const SKILLBAR = 10;           // A R W X C & é " ' ( sur un clavier AZERTY, voir ui/touches.ts
+export const HOTBAR = 7;              // - è _ ç à ) =
+export const HAND2 = 0.5;             // part des dégâts d'un coup de base de la main 2
+export const WORK_RADIUS = 10;        // tuiles : coffres rattachés à un atelier, et présence nécessaire du joueur
 export interface WeaponFamDef { id: WeaponFam; name: string; desc: string; icon: IconSpec; color: string; shapes: IconShape[] /* armes concernées */; start: Cost[] /* arme de base d'abord */; starter: string /* compétence offerte */; secondary?: boolean /* main secondaire : pas proposée comme première arme */; stat: AttrKey /* attribut favorisé par la facture */; traits: string /* façon de frapper, en une ligne */;
   special: { every: number /* tous les n coups d'arme ; 0 = après une parade */; name: string; effect: ActiveEffect } }
 export interface SpecDef { id: SpecId; name: string; title: string /* titre tant qu'on n'a qu'une spécialisation */; desc: string; style: string /* façon de jouer, en une ligne */; icon: IconSpec; color: string; bar: StatMods /* par rang de maîtrise */ }
@@ -165,7 +172,7 @@ export interface EnemyDef {
 // ---------- Lieux, PNJ, quêtes ----------
 export interface SettlementDef {
   id: string; name: string; kind: 'ville' | 'comptoir'; desc: string; biome: BiomeId; ring: number /* 0 = proche du départ, 1 = loin de tout ; distance normalisée souhaitée */;
-  angle: number /* degrés, direction depuis le départ, 0 = est, 90 = sud */; layout: string[] /* plan ASCII, voir LAYOUT ci-dessous */; npcs: Record<string, string> /* chiffre ou lettre minuscule du plan -> id de NpcDef */;
+  angle: number /* degrés, direction depuis le départ, 0 = est, 90 = sud */; layout: string[] /* plan ASCII, voir LAYOUT ci-dessous */; gate?: { level: number; prestige: number; guard: string /* id de NpcDef */ } /* portes gardées : niveau OU prestige */; npcs: Record<string, string> /* chiffre ou lettre minuscule du plan -> id de NpcDef */;
 }
 /** LAYOUT : '#' mur, 'r' toit plein (non praticable), '_' plancher, '.' pavé, ',' herbe, '=' chemin, '~' eau, 'D' porte (praticable), 'P' palissade (mur), 'F' champ, 'T' torche décor sur pavé, 'W' puits, '0'-'9' PNJ sur pavé. Autres lettres interdites. */
 export type SpriteLook = { skin: string; hair: string; cloth: string; cloth2: string; hat?: 'none' | 'hood' | 'helm' | 'straw' | 'crown' | 'mitre'; beard?: boolean; dress?: boolean };
@@ -214,12 +221,12 @@ export interface Buff { name: string; t: number; duration: number; mods: StatMod
 export interface PlayerState extends Actor {
   name: string; look: SpriteLook; weapon: WeaponFam | null /* arme de prédilection */; arms: WeaponFam[] /* toutes les armes apprises, prédilection comprise */; specs: SpecId[] /* 0 à 2 */; mastery: Partial<Record<SpecId, number>>; auras: string[]; level: number; xp: number; xpNext: number; attrPoints: number; skillPoints: number; attrs: Record<AttrKey, number>;
   stamina: number; mana: number; hunger: number; thirst: number; energy: number; warmth: number; // besoins : 0..100, 100 = comblé
-  gold: number; inv: (ItemStack | null)[]; equip: Partial<Record<EquipSlot, ItemStack>>; hotbar: (string | null)[] /* 6 cases : id d'objet (outil, arme, consommable) */; activeHot: number;
-  skills: Record<string, number>; skillbar: (string | null)[] /* 6 : clic droit, R, F, X, G, H */; cooldowns: Record<string, number>; buffs: Buff[];
-  profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; dodgeT: number; dodgeCd: number; blocking: boolean;
+  gold: number; inv: (ItemStack | null)[]; equip: Partial<Record<EquipSlot, ItemStack>>; hotbar: (string | null)[] /* 7 cases : id d'objet (outil, arme, consommable) */; activeHot: number;
+  skills: Record<string, number>; skillbar: (string | null)[] /* 10 cases */; cooldowns: Record<string, number>; buffs: Buff[];
+  profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
   respawn: { x: number; y: number }; kills: number; deaths: number;
 }
-export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: { x: number; y: number; r: number; t: number; max: number } }
+export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: { x: number; y: number; r: number; t: number; max: number } }
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
@@ -232,6 +239,7 @@ export interface ProjectileState { pid: number; x: number; y: number; vx: number
 export interface MapState {
   id: string /* 'monde' ou 'cave:<caveId>:<étage>' */; kind: 'monde' | 'grotte'; name: string; w: number; h: number; tiles: Uint8Array; explored: Uint8Array; dark: boolean; theme?: CaveDef['theme'];
   nodes: Map<number, NodeState>; creatures: CreatureState[]; npcs: NpcState[]; villagers: VillagerState[]; structs: StructState[]; plans?: PlanState[]; drops: DropState[]; projectiles: ProjectileState[];
+  gates?: { place: string; tiles: { x: number; y: number }[]; dir: 'h' | 'v' }[];
   portals: { x: number; y: number; kind: 'cave' | 'sortie' | 'descente'; cave: string; floor: number; label: string }[]; places: { id: string; name: string; kind: 'ville' | 'comptoir' | 'cave' | 'depart'; x: number; y: number; r: number; known: boolean }[]; decor: { kind: 'torch' | 'well' | 'crate' | 'cart' | 'sign' | 'grave' | 'candles' | 'pillar' | 'shelf' | 'table' | 'barrel' | 'rack' | 'statue' | 'carpet' | 'bench'; x: number; y: number }[];
 }
 export interface QuestState { id: string; status: 'active' | 'prete' | 'finie'; counts: number[]; contract?: QuestDef /* contrats générés */; choice?: string /* décision prise */ }
@@ -242,7 +250,7 @@ export interface GameState {
 export type Difficulty = 'paisible' | 'normal' | 'rude';
 
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
-export interface InputState { mx: number; my: number /* -1..1 */; aimX: number; aimY: number /* tuiles */; attack: boolean; sprint: boolean; block: boolean; dodge: boolean /* impulsion */ }
+export interface InputState { mx: number; my: number /* -1..1 */; aimX: number; aimY: number /* tuiles */; attack: boolean /* main 1 */; attack2?: boolean /* main 2 : coup, ou garde avec un bouclier ou une main libre */; sprint: boolean; block: boolean; dodge: boolean /* impulsion */ }
 export type Result = { ok: true; msg?: string } | { ok: false; msg: string };
 export type PanelId = 'inventaire' | 'perso' | 'competences' | 'artisanat' | 'construction' | 'quetes' | 'carte' | 'coffre' | 'pnj' | 'domaine' | 'menu' | 'choix';
 export type InteractTarget = { kind: 'npc' | 'struct' | 'plan' | 'node' | 'portal' | 'drop' | 'water' | 'villager'; id: number; x: number; y: number; label: string };
@@ -271,12 +279,13 @@ export interface IGame {
   // interaction contextuelle (touche E)
   interactTarget(): InteractTarget | null; interact(): Result;
   // inventaire
-  count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number): Result; unequip(slot: EquipSlot): Result; sortInv(): void;
+  count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: EquipSlot): Result; sortInv(): void;
   setHotbar(slot: number, itemId: string | null): void; useHotbar(slot: number): Result; repairItem(i: number): Result /* établi/forge à proximité, coûte des matériaux */;
   itemName(s: ItemStack): string; itemMods(s: ItemStack): StatMods /* base × qualité + affixes */; weaponDamage(s: ItemStack): [number, number] | null;
   // conteneurs
-  transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number): Result;
-  // artisanat (matériaux pris dans le sac et les coffres à moins de 12 tuiles)
+  transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result; transferAll(sid: number, dir: 'versCoffre' | 'versSac'): Result;
+  // artisanat (matériaux pris dans le sac et les coffres à moins de 10 tuiles de l'atelier ; à la main ou au chantier, à moins de 12 du joueur)
+  available(id: string, station?: StationId): number; workArea(sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null /* surbrillance d'un atelier */;
   nearbyStations(): StationId[]; canCraft(recipeId: string, qty?: number, grade?: number): { ok: boolean; reasons: string[] }; craft(recipeId: string, qty: number, grade?: number): Result; gradePreview(recipeId: string, grade: number): ItemStack; gradeLevel(recipeId: string, grade: number): number | null /* pratique requise ; null = sans objet */; cancelCraft(index: number): void;
   // construction
   canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; prestige(): number;
@@ -286,7 +295,7 @@ export interface IGame {
   questTargets(): QuestTarget[]; unitAt(x: number, y: number): UnitInfo | null; chooseSpec(s: SpecId): Result; raiseMastery(s: SpecId): Result; toggleAura(id: string): Result; className(): string; weaponFam(): WeaponFam | null /* famille de l'arme en main */;
   // PNJ (npc = index dans state.map.npcs)
   shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result;
-  train(npc: number, prof: ProfId): Result; trainPrice(npc: number, prof: ProfId): number | null; sleepInn(npc: number): Result; respec(npc: number): Result; recruit(npc: number): Result; recruitPrice(): number; travelOptions(npc: number): { id: string; name: string; price: number }[]; travel(npc: number, place: string): Result;
+  train(npc: number, prof: ProfId): Result; trainPrice(npc: number, prof: ProfId): number | null; sleepInn(npc: number): Result; respec(npc: number): Result; recruit(npc: number): Result; recruitPrice(): number; travelOptions(npc: number): { id: string; name: string; price: number; closed?: string /* pourquoi la porte est fermée */ }[]; gateOpen(place: string): boolean; travel(npc: number, place: string): Result;
   // quêtes
   questDef(id: string): QuestDef; questsAt(npc: number): { offer: QuestDef[]; active: QuestDef[]; ready: QuestDef[] }; acceptQuest(npc: number, id: string): Result; turnIn(npc: number, id: string, choice?: string): Result; questXp(d: QuestDef): number; npcLine(def: string): string | null /* réplique de quête du dernier échange */; abandonQuest(id: string): void;
   // domaine
@@ -299,7 +308,7 @@ export interface Ghost { def: string; x: number; y: number; ok: boolean }
 export interface IRenderer {
   resize(w: number, h: number, dpr: number): void; attach(game: IGame): void; render(dt: number): void;
   zoom: number /* pixels CSS par tuile, défaut 44, bornes 24..72 */; screenToWorld(sx: number, sy: number): { x: number; y: number }; worldToScreen(x: number, y: number): { x: number; y: number };
-  setGhost(g: Ghost | null): void; setHighlight(t: InteractTarget | null): void;
+  setGhost(g: Ghost | null): void; setHighlight(t: InteractTarget | null): void; setArea(sid: number | null): void /* zone de travail d'un atelier */;
 }
 /** src/render/index.ts exporte : createRenderer(canvas: HTMLCanvasElement): IRenderer ; drawIcon(ctx, icon: IconSpec, size: number): void (dans le carré 0..size) ;
  *  drawCharacter(ctx, look: SpriteLook, size: number, opts?: {weapon?: IconSpec; anim?: string; t?: number; dir?: number}): void ; drawMap(canvas: HTMLCanvasElement, game: IGame, opts: { cx: number; cy: number; tilesAcross: number; markers: boolean }): void */

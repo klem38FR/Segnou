@@ -119,3 +119,7 @@ Trois maisons, un poêle, et le vent. Après, il n'y a plus que Malebalme.
 | Bottes du Passeur | Bottes de cuir | Jamais sèches, jamais trouées, jamais expliquées. |
 | Écu des Communs | Bouclier ferré | Chaque village y a mis un clou. Certains y ont mis leur nom. |
 | Anneau de la Promesse | Anneau d'or | Gravé à l'intérieur : « À celui qui restera. » |
+
+## L'arrivée et Mahaut
+
+Le joueur ne connaît personne. Un roulier le dépose et donne un double conseil : faire un feu, puis voir Mahaut, au Gué-Perdu, qui a « toujours une arme de trop » pour ceux qui restent. Le texte d'ouverture, « Un feu à soi » et « L'autre fumée » le répètent. C'est elle qui demande quelle arme on préfère, et qui la donne.

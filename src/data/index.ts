@@ -15,6 +15,7 @@ import { builds } from './builds';
 import { crops } from './crops';
 import { classes, specs, start, weapons } from './classes';
 import { skills } from './skills';
+import { dressSkills } from './skillicons';
 import { profs } from './profs';
 import { enemies } from './enemies';
 import { affixes } from './affixes';
@@ -28,7 +29,7 @@ import { raids } from './raids';
 import { villagerNames, tips, intro } from './text';
 
 const more = completeWeapons(baseItems), gear = completeGear(baseItems), items = byId([...Object.values(baseItems), ...more.items, ...gear.items]), recipes = [...baseRecipes, ...more.recipes, ...gear.recipes];
-alignGear(items);
+alignGear(items); dressSkills(skills, specs, weapons);
 for (const d of Object.values(items)) if (d.tool && !d.req) { const q = toolReq(d.tool.kind, d.tool.power); if (q) d.req = q; }
 /** Toute créature sauvage peut porter quelque chose : un voyageur est passé par là. */
 for (const e of Object.values(enemies)) if (e.family !== 'allie') e.gearChance = Math.max(e.gearChance, e.ai === 'fuyard' ? 0.012 : 0.04);

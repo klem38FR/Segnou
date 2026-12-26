@@ -28,6 +28,7 @@ export function questTargets(g: Sim): QuestTarget[] {
       if (out.length > hit) break; // un seul repère par quête : la prochaine étape
     }
   }
+  if (g.pendingChoice() === 'arme') { const m = npc('mahaut'); if (m) out.push({ quest: 'q02', name: "L'arme de Mahaut", label: 'Dire à Mahaut quelle arme tu préfères', x: m.x, y: m.y, main: true }); }
   return out.sort((a, b) => Number(b.main) - Number(a.main));
 }
 /** Les PNJ n'ont pas de combat, mais un niveau : celui de leur métier et de l'éloignement de leur lieu. */

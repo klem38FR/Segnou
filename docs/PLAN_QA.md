@@ -78,7 +78,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 |---|---|---|---|---|
 | ART-01 | Fabriquer avec matériaux et station | Matériaux retirés une seule fois, objet produit après `time` | A | P1 |
 | ART-02 | Matériaux, station, pratique ou recette manquants | `canCraft` donne chaque raison, `craft` refuse, rien n'est retiré | A | P1 |
-| ART-03 | Matériaux répartis entre sac et coffre à moins de 12 tuiles, puis au-delà | Pris en compte, puis ignorés | A | P1 |
+| ART-03 | Matériaux répartis entre sac et coffre à moins de 10 tuiles de l'atelier, puis au-delà | Pris en compte, puis ignorés | A | P1 |
 | ART-04 | Annuler une file, sac plein à la livraison | Restitution voir GDD, aucun gain net de ressources | A | P1 |
 | ART-05 | Apprendre une recette par livre, deux fois | Apprise une fois ; second usage traité sans perte inexpliquée | A | P2 |
 | ART-06 | Fabriquer un objet de qualité, le réparer | Qualité entre 0,6 et 1,6, durabilité restaurée sans dépasser le maximum | A | P2 |
@@ -211,7 +211,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 |---|---|---|---|---|
 | UI-01 | Nouvelle partie, nom vide, très long ou contenant `<b>` | Validation claire, texte affiché tel quel, jamais interprété | M | P1 |
 | UI-02 | Ouvrir et fermer chaque `PanelId` au clavier et à la souris | Aucun panneau bloqué, aucune attaque déclenchée par un clic d'interface | M | P1 |
-| UI-03 | Interaction (E), barre rapide (6 cases), compétences (clic droit, R, F, X) | Chaque commande agit une fois, y compris sur clavier AZERTY | M | P1 |
+| UI-03 | Interaction (E), objets (7 cases), compétences (10 cases), deux mains à la souris | Chaque commande agit une fois, y compris sur clavier AZERTY | M | P1 |
 | UI-04 | Perdre le focus touche enfoncée, puis revenir | Le personnage ne marche pas seul, pas de saut de temps | M | P1 |
 | UI-05 | Redimensionner, zoom 24, 44 et 72, écran haute densité | Visée exacte, texte lisible, rien hors écran | M | P2 |
 | UI-06 | Observer jour, nuit, grotte, boss et raid | Joueur, ennemis et zones de danger distinguables sans se fier à la seule couleur | M | P2 |

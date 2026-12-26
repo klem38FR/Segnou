@@ -75,7 +75,7 @@ Tableaux écrits par `npx tsx tests/lore.ts`.
 | Id | Quête | Donneur | Étapes | Décision |
 |---|---|---|---|---|
 | q01 | Un feu à soi | Mahaut | Fabriquer une hache de pierre (panneau Artisanat, touche O) ; Fabriquer une pioche de pierre ; Construire un feu de camp (panneau Construction, touche B) ; Construire une paillasse pour dormir |  |
-| q02 | L'autre fumée | Mahaut | Trouver le comptoir du Gué-Perdu, à l'est ; Parler à Mahaut, l'intendante |  |
+| q02 | L'autre fumée | Mahaut | Trouver le comptoir du Gué-Perdu, à l'est ; Te présenter à Mahaut, l'intendante |  |
 | q03 | Faire ses preuves | Mahaut | Construire un établi ; Construire un coffre ; Tuer 3 loups (à la lisière des bois, surtout la nuit) |  |
 | q04 | La Balme aux Renards | Mahaut | Trouver la Balme aux Renards ; Vaincre Vieille-Griffe |  |
 | m01 | Le guet qui dort | Mahaut | Observer la tour de guet à la nuit tombée (20 h à 5 h) ; Vaincre le Guetteur, qui tient l'escalier ; Trouver l'ordre de garde ; Vaincre le Borgne, au sommet |  |

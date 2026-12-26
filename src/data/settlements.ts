@@ -68,7 +68,7 @@ export const settlements: SettlementDef[] = [
     ],
   },
   {
-    id: 'roselieres', name: "Roselières", kind: 'comptoir', biome: 'marais', ring: 0.58, angle: 95,
+    id: 'roselieres', gate: { level: 6, prestige: 60, guard: 'garde_roselieres' }, name: "Roselières", kind: 'comptoir', biome: 'marais', ring: 0.58, angle: 95,
     desc: "Un comptoir sur pilotis, entre deux eaux. On y vend du poisson, des simples et des conseils à voix basse.",
     npcs: { '0': 'nestor', '1': 'guenievre', '2': 'margot', '3': 'colin' },
     layout: [
@@ -97,7 +97,7 @@ export const settlements: SettlementDef[] = [
     ],
   },
   {
-    id: 'fontforge', name: "Fontforge", kind: 'ville', biome: 'montagne', ring: 0.62, angle: 285,
+    id: 'fontforge', gate: { level: 8, prestige: 90, guard: 'garde_fontforge' }, name: "Fontforge", kind: 'ville', biome: 'montagne', ring: 0.62, angle: 285,
     desc: "Une ville de marteaux accrochée à la roche rousse. La fumée y sert de beffroi.",
     npcs: { '0': 'ferreol', '1': 'brunehilde', '2': 'thibaud', '3': 'eudes', '4': 'pernelle', '5': 'hugon' },
     layout: [
@@ -132,7 +132,7 @@ export const settlements: SettlementDef[] = [
     ],
   },
   {
-    id: 'col_transi', name: "Le Col-Transi", kind: 'comptoir', biome: 'neige', ring: 0.88, angle: 325,
+    id: 'col_transi', gate: { level: 12, prestige: 150, guard: 'garde_col' }, name: "Le Col-Transi", kind: 'comptoir', biome: 'neige', ring: 0.88, angle: 325,
     desc: "Trois maisons, un poêle, et le vent. Après, il n'y a plus que Malebalme.",
     npcs: { '0': 'ulric', '1': 'aldegonde', '2': 'josse', '3': 'sans_nom' },
     layout: [
