@@ -19,7 +19,7 @@ kbd{font:700 12px 'Alegreya Sans',sans-serif}.sous{color:var(--gris);font-size:1
 .barre{position:relative;height:16px;background:#14110e;border:1px solid #0b0908;border-radius:2px;overflow:hidden}.barre>i{display:block;height:100%;background:var(--pre)}.barre>span{position:absolute;inset:0;text-align:center;font:700 13px/14px 'Alegreya Sans',sans-serif;text-shadow:0 1px 2px #000}.vie>i{background:var(--garance)}.sta>i{background:var(--pre)}.mana>i{background:var(--guede)}.xpb>i{background:var(--ocre)}.barre.fine{height:6px}.barre.charge{height:20px;margin-bottom:10px}.charge>i{background:#8a7350}.charge>span{line-height:18px}.trop>i{background:var(--garance)}
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2}#hud button,#minicarte{pointer-events:auto}#hud section{position:absolute}
-.etat{left:12px;top:12px;display:grid;grid-template-columns:76px 200px;gap:6px 8px}#portrait{width:76px;height:76px;background:var(--bois2);border:2px solid var(--cadre);border-radius:3px}.jauges{display:grid;gap:3px;align-content:start}.jauges p{text-shadow:0 1px 3px #000;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.besoins{grid-column:1/3;display:flex;gap:6px}.besoins>div{display:flex;align-items:center;gap:3px;background:#26201be0;border:1px solid #14110e;border-radius:3px;padding:2px 6px 2px 2px}.besoins .ic{width:22px;height:22px}.besoins i{display:block;width:34px;height:7px;background:#14110e}.besoins i i{width:100%;background:var(--ocre)}.besoins .faible i i{background:#e07a3f}.besoins .crit{border-color:var(--garance);background:#6b2217e8}.besoins .crit i i{background:var(--garance)}#effets{grid-column:1/3;display:flex;flex-wrap:wrap;gap:4px}#effets span{background:#26201be0;border-radius:3px;padding:1px 7px;font-size:14px}#effets .mal{background:#7c2a1ce8}
+.etat{left:12px;top:12px;display:grid;grid-template-columns:76px 200px;gap:6px 8px}#portrait{width:76px;height:76px;background:var(--bois2);border:2px solid var(--cadre);border-radius:3px}.jauges{display:grid;gap:3px;align-content:start}.jauges p{text-shadow:0 1px 3px #000;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.besoins{grid-column:1/3;display:flex;gap:6px}.besoins{width:max-content;max-width:calc(100vw - 24px)}.besoins>div{flex:none;display:flex;align-items:center;gap:3px;background:#26201be0;border:1px solid #14110e;border-radius:3px;padding:2px 6px 2px 2px}.besoins .ic{width:22px;height:22px}.besoins i{display:block;width:34px;height:7px;background:#14110e}.besoins i i{width:100%;background:var(--ocre)}.besoins .faible i i{background:#e07a3f}.besoins .crit{border-color:var(--garance);background:#6b2217e8}.besoins .crit i i{background:var(--garance)}#n-poids b{font-size:14px;line-height:22px;padding:0 2px;white-space:nowrap}#n-poids.faible b{color:#f0a070}#effets{grid-column:1/3;display:flex;flex-wrap:wrap;gap:4px}#effets span{background:#26201be0;border-radius:3px;padding:1px 7px;font-size:14px}#effets .mal{background:#7c2a1ce8}
 .coin{right:12px;top:12px;width:168px;text-align:center}.coin p{text-shadow:0 1px 3px #000,0 0 6px #000;font-weight:700;line-height:1.25}#minicarte{width:168px;height:168px;border:3px solid var(--cadre);border-radius:4px;background:var(--bois);cursor:pointer;display:block}
 #suivi{right:12px;top:246px;width:250px;display:grid;gap:8px}#suivi article{background:#26201bd0;border-radius:3px;padding:8px 11px}#suivi h4{font-weight:800;font-size:16px;color:var(--ocre)}#suivi p{font-size:15px;line-height:1.3}#suivi .prete h4{color:#a9c56b}
 .bas{left:50%;bottom:8px;transform:translateX(-50%);display:grid;justify-items:center;gap:6px;width:min(100vw - 16px,900px)}.xp{width:100%;max-width:640px;height:6px;background:#14110ecc}.xp i{display:block;height:100%;background:var(--ocre)}#barres{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}.hb,.sb{display:flex;gap:4px}
@@ -36,7 +36,7 @@ kbd{font:700 12px 'Alegreya Sans',sans-serif}.sous{color:var(--gris);font-size:1
 #panneau{position:fixed;inset:0 0 118px;z-index:5;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;background:#0006;padding:10px}.fenetre{width:min(1060px,100%);height:min(640px,100%);background:var(--bois);border:3px solid var(--cadre);border-radius:5px;display:flex;flex-direction:column;box-shadow:0 12px 40px #000a}.fenetre>header{display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;background:#5e231a;flex:none}.fenetre h2{font-size:32px}.fenetre>header p{color:#e9c9b4}.or{margin-left:auto;color:#ffd886;font-weight:800;white-space:nowrap}.fenetre>header button{background:#0003}
 .corps{flex:1;min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;gap:0}.col{flex:1 1 240px;padding:16px;display:flex;flex-direction:column;gap:10px;height:100%}.col+.col{background:#0000001f}.def{overflow-y:auto;scrollbar-color:var(--cadre) transparent}.def>*{flex:none}.large{flex:2 1 380px}.onglets{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:5px;padding:10px 14px;background:var(--bois2);height:auto;align-self:start}.onglets~.col{height:calc(100% - var(--ong,62px))}.puce{min-height:36px;padding:4px 12px}.puce.sel{background:var(--ocre);color:#231a0c;border-color:var(--ocre);font-weight:700}.puce.loin:not(.sel){opacity:.55}
 .p-artisanat .corps,.p-construction .corps,.p-pnj .corps{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1.2fr) minmax(0,1fr)}.p-pnj .corps{grid-template-columns:230px minmax(0,1fr)}.p-pnj .corps:has(.detail){grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}:is(.p-artisanat,.p-construction,.p-pnj) .onglets{grid-column:1/-1}:is(.p-artisanat,.p-construction,.p-pnj) .col{height:auto!important}
-.grille{display:grid;grid-template-columns:repeat(auto-fill,52px);gap:5px}.equipement{flex:0 0 200px;align-items:center}#poupee{width:170px;height:170px}.grille.eq{grid-template-columns:repeat(3,56px)}.eq .slot{width:56px;height:56px;padding:2px}.eq .slot>span{font-size:12px}
+.grille{--c:44px;display:grid;grid-template-columns:repeat(10,minmax(0,var(--c)));gap:4px}.grille.etal{--c:52px}.grille:not(.eq) .slot{width:100%;height:auto;aspect-ratio:1;min-width:0}.equipement{flex:0 0 200px;align-items:center}#poupee{width:170px;height:170px}.grille.eq{grid-template-columns:repeat(3,56px)}.eq .slot{width:56px;height:56px;padding:2px}.eq .slot>span{font-size:12px}
 .rang{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.qte{min-width:28px;text-align:center;font-size:18px}.detail p{line-height:1.4}.faits li{padding:1px 0}.recomp{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ocre)}.recomp .ic{width:22px;height:22px;display:inline-block;vertical-align:-5px}
 .cout li{display:flex;align-items:center;gap:8px;padding:2px 0}.cout .ic{width:28px;height:28px}.cout b{margin-left:auto}
 .liste{display:grid;gap:3px}.liste button{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:3px 10px 3px 5px;background:var(--bois2);border-color:transparent}.liste button:hover{background:var(--bois3)}.liste .ic{width:34px;height:34px}.liste small{margin-left:auto;color:var(--gris);font-size:14px;text-align:right}.liste .non span,.liste .non .ic{opacity:.5}.liste .sel{border-color:var(--ocre);background:var(--bois3)}
@@ -46,7 +46,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 .pratiques li{display:grid;grid-template-columns:28px 1fr auto;gap:0 8px;align-items:center;margin-bottom:6px}.pratiques .ic{width:28px;height:28px;grid-row:1/3}.pratiques .barre{grid-column:2/4}
 .arbre-c{flex:1.5 1 380px}.arbre-z{display:flex;gap:10px;flex:1 0 auto!important;min-height:470px;max-width:600px;width:100%;margin:0 auto}.arbre-z.r1{min-height:130px;max-width:260px;flex:none!important}.arbre-z.r4{min-height:360px;max-width:380px}.maitrise{position:relative;flex:0 0 52px}.tube{position:absolute;left:0;top:0;bottom:0;width:14px;background:#14110e;border:1px solid var(--cadre);border-radius:7px;overflow:hidden;transform:scaleY(-1)}.tube i{position:absolute;left:0;right:0;bottom:0;background:var(--c)}.maitrise li{position:absolute;left:20px;transform:translateY(-50%);color:var(--gris);font-weight:700;font-size:15px;white-space:nowrap}.maitrise .on{color:var(--lin)}.r4 .maitrise li{left:0}
 .arbre{position:relative;flex:1}.arbre svg{position:absolute;inset:0;width:100%;height:100%}.arbre line{stroke:#5b4b3a;stroke-width:4;vector-effect:non-scaling-stroke}.arbre line.on{stroke:var(--c)}.noeud{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:6px;border:3px solid #57462f;background:#1f1a16;border-radius:5px;min-height:0}.noeud.actif{border-radius:50%}.noeud.modif{width:46px;height:46px;border-radius:50%;border-style:dashed}.noeud.aura{border-radius:50%;border-style:double;border-width:6px;padding:3px}.noeud.declenche{border-radius:14px 2px}.noeud .ic{width:100%;height:100%;opacity:.42}.noeud.on .ic,.noeud.dispo .ic{opacity:1}.noeud.on{border-color:var(--c)}.noeud.dispo{box-shadow:0 0 0 3px #dba63f66}.noeud.sel{background:#5e4a28;border-color:var(--lin)}.noeud b{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);background:#14110e;border-radius:3px;padding:0 5px;font-size:13px;line-height:17px}
-.p-competences .corps,.p-choix .corps{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1.35fr) minmax(0,1fr)}:is(.p-competences,.p-choix) .onglets{grid-column:1/-1;align-items:center}:is(.p-competences,.p-choix) .col{height:auto!important}.onglets .puce{display:inline-flex;align-items:center;gap:6px}.onglets .puce .ic{width:24px;height:24px}.or-pts{margin-left:auto}.vide-c{grid-column:1/-1;max-width:34em}.barre-m{display:grid;gap:7px;border-bottom:1px solid var(--cadre);padding-bottom:12px}.dit{color:var(--gris);font-style:italic}.suivant{border-top:1px solid #ffffff1c;padding-top:7px;display:grid;gap:4px;opacity:.85}.legende li{padding:4px 0 4px 26px;position:relative}.legende li::before{content:'';position:absolute;left:0;top:7px;width:16px;height:16px;border:3px solid var(--ocre);border-radius:3px}.legende :is(.actif,.modif,.aura)::before{border-radius:50%}.legende .modif::before{border-style:dashed}.legende .aura::before{border-style:double;border-width:5px}.legende .declenche::before{border-radius:7px 1px}
+.p-competences .corps,.p-choix .corps{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1.35fr) minmax(0,1fr)}:is(.p-competences,.p-choix) .onglets{grid-column:1/-1;align-items:center}:is(.p-competences,.p-choix) .col{height:auto!important}.onglets .puce{display:inline-flex;align-items:center;gap:6px}.onglets .puce .ic{width:24px;height:24px}.or-pts{margin-left:auto}.vide-c{grid-column:1/-1;max-width:34em}.barre-m{display:flex;align-items:center;gap:6px 14px;border-bottom:1px solid var(--cadre);padding-bottom:10px}.barre-m p{flex:1;line-height:1.25}.barre-m .rang{flex:none;flex-wrap:nowrap}.barre-m button{min-height:36px;padding:4px 12px}.dit{color:var(--gris);font-style:italic}.suivant{border-top:1px solid #ffffff1c;padding-top:7px;display:grid;gap:4px;opacity:.85}.legende li{padding:4px 0 4px 26px;position:relative}.legende li::before{content:'';position:absolute;left:0;top:7px;width:16px;height:16px;border:3px solid var(--ocre);border-radius:3px}.legende :is(.actif,.modif,.aura)::before{border-radius:50%}.legende .modif::before{border-style:dashed}.legende .aura::before{border-style:double;border-width:5px}.legende .declenche::before{border-radius:7px 1px}
 .cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}.carte{display:grid;justify-items:center;align-content:center;gap:4px;min-height:128px;padding:10px 6px;background:color-mix(in srgb,var(--c) 32%,#1f1a16);border:2px solid transparent}.carte:hover{background:color-mix(in srgb,var(--c) 48%,#1f1a16)}.carte.sel{border-color:var(--lin);background:color-mix(in srgb,var(--c) 65%,#1f1a16)}.carte .ic{width:58px;height:58px}.carte b{font-size:18px}.carte span{color:#f3dfb4}.classe-n{background:var(--bois2);border-radius:4px;padding:12px 14px;display:grid;gap:5px}.classe-n .rang-t{font-size:32px}.apercu{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px 10px}.apercu li{display:flex;align-items:center;gap:7px;font-size:15px}.apercu .ic{width:26px;height:26px;flex:none}.panneau-ouvert #choix-b{display:none}.jauges p{overflow:visible!important}.detail .agir{position:sticky;bottom:-16px;background:#221d18;padding:8px 0;margin-top:auto}#choix-b{box-shadow:0 0 0 4px #dba63f66;min-height:44px}.slot.allumee{border-color:var(--ocre);box-shadow:0 0 9px var(--ocre)}
 .objectifs li{padding:3px 0 3px 24px;position:relative}.objectifs li::before{content:'';position:absolute;left:2px;top:8px;width:12px;height:12px;border:2px solid var(--gris);border-radius:2px}.objectifs .fait{color:#a9c56b}.objectifs .fait::before{background:#a9c56b;border-color:#a9c56b}
 .carte-c{padding:10px}#grandecarte{flex:1;min-height:0;width:100%;cursor:grab;border-radius:3px;touch-action:none}
@@ -59,7 +59,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 .recit{min-height:100%;display:grid;align-content:center;justify-items:center;gap:26px;background:#14110ee6;padding:24px;text-align:center}.recit p{max-width:34em;font-size:21px;line-height:1.55}.recit h2{font-size:64px;color:var(--ocre)}.mort{background:#2c0d08e0}.mort h2{color:#ef8a70}
 /* Tactile et petits écrans */
 #tactile{display:none}.tactile #tactile{display:block}.tactile #hud #tactile *{pointer-events:auto}#manche{position:absolute;left:16px;bottom:150px;width:120px;height:120px;border-radius:50%;background:#26201b99;border:2px solid var(--cadre);touch-action:none}#manche i{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:var(--ocre)}.tb{position:absolute;right:12px;bottom:150px;display:grid;grid-template-columns:repeat(2,72px);gap:6px}.tb button{padding:0;min-height:46px;touch-action:none;background:#26201bd9}.tb .gros{grid-column:1/3;min-height:62px;background:var(--garance)}.tactile #messages{bottom:290px}.tactile #nav kbd,.tactile .slot kbd{display:none}
-@media(max-width:820px){.etat{grid-template-columns:52px 150px}#portrait{width:52px;height:52px}.jauges .barre{height:13px}.jauges .barre span{line-height:12px}.besoins{gap:3px}.besoins i{width:22px}.coin,#minicarte{width:104px}#minicarte{height:104px}.coin p{font-size:14px}#suivi{top:172px;width:172px}#suivi article:nth-child(n+2){display:none}.slot{width:44px;height:44px}.grille{grid-template-columns:repeat(auto-fill,44px)}.col{padding:11px}.fenetre h2{font-size:26px}#panneau{padding:6px}#nav kbd{display:none}}
+@media(max-width:820px){.etat{grid-template-columns:52px 150px}#portrait{width:52px;height:52px}.jauges .barre{height:13px}.jauges .barre span{line-height:12px}.besoins{gap:3px;flex-wrap:wrap;width:auto}.besoins i{width:22px}.coin,#minicarte{width:104px}#minicarte{height:104px}.coin p{font-size:14px}#suivi{top:172px;width:172px}#suivi article:nth-child(n+2){display:none}.slot{width:44px;height:44px}.col{padding:11px}.fenetre h2{font-size:26px}#panneau{padding:6px}#nav kbd{display:none}}
 @media(max-width:640px){#barres{gap:6px}#barres .slot{width:40px;height:40px}#nav button{padding:2px 7px;font-size:14px}#nav kbd{display:none}#panneau{inset:0;padding:4px;z-index:6}.corps{overflow-y:auto;display:block!important}.col{height:auto!important;overflow:visible}.carte-c{height:100%!important}.fenetre{height:100%}.arbre-z{min-height:430px}.noeud{width:50px;height:50px}.noeud.modif{width:42px;height:42px}.fiche{align-items:start}#perso{width:104px;height:104px}.portrait{display:none}#boss{top:180px;width:80vw}.fenetre>header{gap:8px;padding-left:10px}.fenetre>header p{display:none}}
 @media(max-width:640px){#suivi{font-size:14px}#suivi p{font-size:14px}#suivi p:not(.sous):nth-of-type(n+2){display:none}.tactile #manche,.tactile .tb{bottom:200px}.tactile #messages{bottom:auto;top:134px;max-width:48vw;font-size:14px}.tactile #banniere{bottom:376px;width:max-content}}
 @media(max-height:560px){#suivi article:nth-child(n+2){display:none}}
@@ -82,14 +82,21 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 
 /* Barre unique, touches */
 #barres .hb{flex-wrap:wrap;justify-content:center}.places .puce{display:inline-flex;align-items:center;gap:6px;min-width:36px;padding:4px 8px}.places .ic{width:22px;height:22px}
-.clavier{display:grid;gap:3px}.clavier>div{display:grid;grid-template-columns:repeat(55,minmax(0,1fr))}.clavier .touche{grid-column:span var(--l);position:relative;height:36px;min-height:0;min-width:0;margin-right:3px;padding:0;border:1px solid var(--cadre);border-radius:4px;display:grid;place-items:center;overflow:hidden}.clavier .touche kbd{font-size:15px;pointer-events:none}.clavier .touche .ic{position:absolute;right:1px;bottom:1px;width:21px;height:21px;pointer-events:none}.clavier .touche.pris kbd,.clavier .touche.sel:has(.ic) kbd{position:absolute;left:3px;top:0;font-size:13px;line-height:15px;z-index:1}.clavier .touche.pris kbd{text-shadow:0 0 3px #000,0 0 3px #000}.clavier .touche.sel{background:var(--ocre);border-color:var(--lin);color:#231a0c}.clavier span.touche{cursor:not-allowed}.clavier span.touche kbd{font-size:13px;font-weight:400}.clavier .touche.grise{background:#3a3835;border-color:#4a4743;color:#8f8a83}.clavier .touche.nue{background:none;border:1px dashed #4a4037;color:#8a7d6b}.clavier .touche.capa,.puce.capa{border-color:var(--epique)}.capas .puce.sel,.puce.capa.sel{color:#231a0c}.clavier .touche[data-slot]{touch-action:none}
-.p-inventaire{width:min(1140px,100%)}.p-inventaire .equipement{flex:0 0 206px;padding:16px 10px}.p-inventaire .col.def{flex:1 1 300px}.p-inventaire .detail{flex:1.1 1 330px}@media(min-width:1120px){.p-inventaire .col.def{flex-basis:446px}.p-inventaire .detail{flex:1.4 1 340px}}
-.lat{overflow-y:auto}.fiche-l{flex:1 1 0;min-height:110px;display:flex;flex-direction:column;gap:10px}.fiche-l>.rang{position:sticky;bottom:0;margin-top:auto;padding:6px 0 2px;background:var(--bois);z-index:1}.fiche-l>.rang button{min-height:34px;padding:4px 12px}.fiche-l>.rang:empty{display:none}.racc{flex:none;display:grid;gap:7px;border-top:1px solid var(--cadre);padding-top:9px}.racc .sous{font-size:14px;line-height:1.25}.racc .sous b{color:var(--ocre)}.racc strong{color:var(--lin);font-size:16px;margin-right:6px}.capas .puce{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:2px 9px 2px 4px;font-size:15px}.capas .ic{width:22px;height:22px}
-.espace{border:1px solid var(--cadre);border-radius:4px;padding:8px;background:#0000001f}.espace h3{display:flex;align-items:center;gap:7px;margin-bottom:7px;font-size:16px}.espace h3 .ic{width:24px;height:24px}.espace h3 span{margin-left:auto;color:var(--gris);font-size:15px}.espace.sac{background:#4a351f66;border-color:#a37b45}.espace.sans{border-style:dashed;background:none}.espace .grille{grid-template-columns:repeat(auto-fill,44px)}.espace .slot{width:44px;height:44px}
-@media(max-height:680px){.racc{gap:4px;padding-top:6px}.clavier .touche{height:28px}.clavier{gap:2px}.clavier .touche .ic{width:18px;height:18px}.fiche-l{min-height:90px}}@media(max-width:640px){.fiche-l{overflow:visible}.racc{margin-top:12px}.clavier .touche{height:36px}}
+.clavier{display:grid;gap:3px}.clavier>div{display:grid;grid-template-columns:repeat(55,minmax(0,1fr))}.clavier .touche{grid-column:span var(--l);position:relative;height:32px;min-height:0;min-width:0;margin-right:3px;padding:0;border:1px solid var(--cadre);border-radius:4px;display:grid;place-items:center;overflow:hidden}.clavier .touche kbd{font-size:15px;pointer-events:none}.clavier .touche .ic{position:absolute;right:1px;bottom:1px;width:21px;height:21px;pointer-events:none}.clavier .touche.pris kbd,.clavier .touche.sel:has(.ic) kbd{position:absolute;left:3px;top:0;font-size:13px;line-height:15px;z-index:1}.clavier .touche.pris kbd{text-shadow:0 0 3px #000,0 0 3px #000}.clavier .touche.sel{background:var(--ocre);border-color:var(--lin);color:#231a0c}.clavier span.touche{cursor:not-allowed}.clavier span.touche kbd{font-size:13px;font-weight:400}.clavier .touche.grise{background:#3a3835;border-color:#4a4743;color:#8f8a83}.clavier .touche.nue{background:none;border:1px dashed #4a4037;color:#8a7d6b}.clavier .touche.capa,.puce.capa{border-color:var(--epique)}.capas .puce.sel,.puce.capa.sel{color:#231a0c}.clavier .touche[data-slot]{touch-action:none}
+.p-inventaire{width:min(1140px,100%)}.p-inventaire .equipement{flex:0 0 200px;padding:16px 8px}.p-inventaire .col.def{flex:1 1 300px}.p-inventaire .detail{flex:1.1 1 330px}@media(min-width:1120px){.p-inventaire{width:min(1300px,100% - 72px)}.p-inventaire .col.def{flex:0 0 522px}.p-inventaire .detail{flex:1 1 390px}}
+.lat{overflow-y:auto}.fiche-l{flex:1 1 0;min-height:110px;display:flex;flex-direction:column;gap:8px}.lire{flex:1 1 0;min-height:0;padding-right:4px;container-type:inline-size}.lire>div{column-gap:20px;column-rule:1px solid #ffffff1c}.lire>div>*{margin-bottom:6px}.lire p,.lire li{line-height:1.3}.lire>div>:is(h3,h3+.sous,:only-child){column-span:all}.lire :is(.suivant,.compare,.capacite,li,p){break-inside:avoid}.lire .suivant{border:0;padding:0}@container (min-width:420px){.lire>div{columns:2}}.fiche-l>header{flex:none;display:flex;flex-wrap:wrap;align-items:start;gap:6px 12px}.fiche-l>header>div:first-child{flex:1 1 170px}.fiche-l>header .sous{line-height:1.25}.agir button{min-height:36px;padding:4px 14px}.racc{flex:none;display:grid;gap:7px;border-top:1px solid var(--cadre);padding-top:9px}.racc .sous{font-size:14px;line-height:1.25}.racc .sous b{color:var(--ocre)}.racc>.rang:first-child{flex-wrap:nowrap;gap:10px}.plier{flex:none;min-height:32px;padding:2px 12px;font-weight:700}.plier::after{content:'';display:inline-block;margin-left:9px;border:5px solid transparent;border-bottom-color:currentColor;transform:translateY(-3px)}.plier[aria-expanded=true]::after{transform:translateY(2px) scaleY(-1)}.capas .puce{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:2px 9px 2px 4px;font-size:15px}.capas .ic{width:22px;height:22px}
+.espace{border:1px solid var(--cadre);border-radius:4px;padding:8px;background:#0000001f}.espace h3{display:flex;align-items:center;gap:7px;margin-bottom:7px;font-size:16px}.espace h3 .ic{width:24px;height:24px}.espace h3 span{margin-left:auto;color:var(--gris);font-size:15px}.espace.sac{background:#4a351f66;border-color:#a37b45}.espace.sans{border-style:dashed;background:none}.espace h3 button{min-height:30px;padding:2px 10px;font-size:15px;font-weight:400}@media(max-width:640px){.grille.etal{grid-template-columns:repeat(5,minmax(0,var(--c)))}}@media(max-width:1119px){.grille:not(.eq){gap:3px}.grille:not(.eq) .slot{padding:1px}.grille:not(.eq) .slot>b{font-size:13px}.espace{padding:6px}}
+@media(max-height:760px){.racc{gap:4px;padding-top:6px}.clavier .touche{height:28px}.clavier{gap:2px}.clavier .touche .ic{width:18px;height:18px}.fiche-l{min-height:90px}}@media(max-width:640px){.fiche-l,.lire{overflow:visible;flex:none}.barre-m{flex-wrap:wrap}.barre-m p{flex:1 0 100%}.racc{margin-top:12px}.clavier .touche{height:36px}}
 .slot kbd{white-space:nowrap}
 .touches-c>.rang{flex-wrap:nowrap;justify-content:space-between;gap:16px}.touches-c>.rang button{flex:none}.groupes{columns:2;column-gap:28px}.groupes section{break-inside:avoid;margin-bottom:16px}.groupes h3{margin-bottom:4px}.groupes li{display:grid;grid-template-columns:minmax(0,1fr) 112px 112px;gap:6px;align-items:center;padding:2px 0}.touche{min-height:32px;padding:2px 4px;font-size:14px;white-space:nowrap;font-weight:700}.touche.sans{font-weight:400;opacity:.6}.touche.attente{background:var(--ocre);border-color:var(--ocre);color:#231a0c;opacity:1}.orphelin span{color:#f08a72}.orphelin span::after{content:' (sans touche)'}
 @media(max-width:820px){.groupes{columns:1}.groupes li{grid-template-columns:minmax(0,1fr) 84px 84px}.touches-c>.rang{flex-wrap:wrap}}
+/* Compétences et Sac : la fiche se lit en entier, le clavier reste dessous */
+:is(.p-competences,.p-inventaire){height:min(760px,100%)}.p-competences{width:min(1200px,100%)}.p-competences .corps{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.p-competences .arbre-z.r6{min-height:405px}.p-competences .col{padding:12px 16px}.barre-m .sous{display:block;font-size:14px}.a-poser,.capas,.places{display:flex;flex-wrap:wrap;gap:5px}.a-poser:not(:has(button)){display:none}.places{margin-left:auto}.clavier>div:last-child .touche{height:22px}.places .puce{min-height:30px;padding:2px 8px}
+@media(max-height:760px) and (min-width:641px){.p-competences .arbre-z.r6{min-height:362px}.p-competences .r6 .noeud{width:48px;height:48px}.p-competences .r6 .noeud.modif{width:40px;height:40px}.p-competences .col{padding:9px 16px}}
+@media(max-height:760px) and (min-width:641px){#poupee{width:140px;height:140px}.p-inventaire .equipement{padding-top:10px}}
+/* Outils portés */
+.grille.outils{grid-template-columns:repeat(4,42px);gap:4px}.outils .slot{width:42px;height:42px}.ic.ombre{filter:grayscale(1);opacity:.22}.slot.en-main{border-color:var(--pre)}.equipement{gap:8px}.equipement h3{font-size:15px}.equipement .sous{font-size:13px;text-align:center;line-height:1.2}
+.slot.main.outil{border-color:var(--pre)}.slot .suite{left:auto;right:2px;top:auto;bottom:4px;color:var(--ocre)}.tb .large{grid-column:1/3}
 
 </style>
 </head>
@@ -153,6 +160,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
 
   // src/core/types.ts
+  var TOOL_KINDS = ["hache", "pioche", "faucille", "canne", "marteau", "houe", "couteau"];
   var GEAR_LEVEL = [1, 2, 5, 10, 13, 20, 30, 40, 50, 60];
   var TIERS_N = GEAR_LEVEL.length;
   var tierFor = (level) => {
@@ -168,6 +176,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var SKILL_POINTS = 3;
   var MASTERY_MAX = 24;
   var BAR = 18;
+  var BAR_GONE = 14;
   var INV_SIZE = 40;
   var ROLL = { cost: 16, time: 0.4, speed: 10.5, rest: 0.45 };
   var HAND2 = 0.5;
@@ -1531,8 +1540,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     B("mur_pierre", "Mur de pierre", "habitat", "wall_stone", 1, 1, "pierre:5 argile:1", 420, 1, 4, "Arrête à peu près tout le reste.", { reqLevel: 3, ic: ["wall", "#8f8d86"] }),
     B("porte_bois", "Porte de bois", "habitat", "door_wood", 1, 1, "planche:4 corde:1", 130, 0, 3, "À fermer derrière soi, merci.", { door: true, ic: ["plank", "#7d5531"] }),
     B("porte_pierre", "Porte ferrée", "habitat", "door_stone", 1, 1, "planche:6 clous:8 lingot_fer:1", 380, 1, 6, "Les loups frappent. Elle ne répond pas.", { door: true, reqLevel: 5, ic: ["plank", "#5c6b7a"] }),
-    B("coffre", "Coffre", "habitat", "chest", 1, 1, "planche:6", 120, 1, 6, "Vingt cases pour les choses dont on aura besoin un jour.", { storage: 20, ic: ["plank", "#a57c44"] }),
-    B("grand_coffre", "Grand coffre", "habitat", "bigchest", 2, 1, "planche:16 clous:10", 260, 3, 14, "Quarante cases. On y a déjà perdu un oncle.", { storage: 40, reqLevel: 4, ic: ["plank", "#7d5531"] }),
+    B("coffre", "Coffre", "habitat", "chest", 1, 1, "planche:6", 120, 1, 6, "Trente cases pour les choses dont on aura besoin un jour.", { storage: 30, ic: ["plank", "#a57c44"] }),
+    B("grand_coffre", "Grand coffre", "habitat", "bigchest", 2, 1, "planche:16 clous:10", 260, 3, 14, "Cent cases. On y a déjà perdu un oncle.", { storage: 100, reqLevel: 4, ic: ["plank", "#7d5531"] }),
     B("lit", "Lit", "habitat", "bed", 1, 2, "planche:8 toile:2 fibre:8", 120, 3, 14, "On s'y lève moins cassé que la veille.", { beds: 1, ic: ["cloth", "#b5564a"] }),
     B("chaumiere", "Chaumière", "habitat", "house", 4, 3, "bois:24 planche:16 roseau:20 pierre:12", 700, 10, 60, "Deux couchages pour des villageois. Le toit fume, c'est normal.", { beds: 2, reqRank: 1, light: 3, ic: ["wall", "#c2a569"] }),
     B("maison_longue", "Maison longue", "habitat", "longhouse", 6, 4, "bois:40 planche:40 pierre:40 clous:30 roseau:30", 1300, 22, 120, "Cinq couchages, une grande table, des disputes de famille.", { beds: 5, reqRank: 2, light: 4, ic: ["wall", "#8a6238"] }),
@@ -5513,7 +5522,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
   function bestTool(g2, kind) {
     let b2 = null;
-    for (const s of [...g2.state.player.inv, ...Object.values(g2.state.player.equip)]) {
+    for (const s of [...Object.values(g2.state.player.tools), ...g2.state.player.inv]) {
       const t2 = s && g2.content.items[s.id]?.tool;
       if (!s || !t2 || t2.kind !== kind || s.dur !== void 0 && s.dur <= 0 || toolLock(g2, s.id)) continue;
       if (!b2 || t2.power > b2.power || t2.power === b2.power && (s.dur ?? 0) < (b2.s.dur ?? 0)) b2 = { s, power: t2.power };
@@ -5530,7 +5539,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     const tool3 = d.tool ? bestTool(g2, d.tool) : null;
     let power = tool3?.power ?? 0;
-    const locked = d.tool ? g2.state.player.inv.find((s) => s && g2.content.items[s.id]?.tool?.kind === d.tool && g2.content.items[s.id].tool.power >= d.minPower && toolLock(g2, s.id)) : null;
+    const locked = d.tool ? [...Object.values(g2.state.player.tools), ...g2.state.player.inv].find((s) => s && g2.content.items[s.id]?.tool?.kind === d.tool && g2.content.items[s.id].tool.power >= d.minPower && toolLock(g2, s.id)) : null;
     if (locked && power < d.minPower && !(d.handAllowed && !tool3)) {
       p.atkCd = 0.5;
       return g2.fail(`${g2.content.items[locked.id].name} : il te faut ${toolLock(g2, locked.id)}.`);
@@ -5978,7 +5987,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 
   // src/sim/bar.ts
   var ROW = Array.from({ length: 12 }, (_, i) => i + 1);
-  var LETTERS = [13, 14, 15, 16, 17];
+  var LETTERS = [13, 15, 16, 17];
   var free = (p, k) => (k !== "objet" ? [...LETTERS, ...ROW] : [...ROW, ...LETTERS]).find((i) => !p.bar[i]) ?? -1;
   var onBar = (p, k, id) => p.bar.some((b2) => b2?.k === k && b2.id === id);
   function toBar(p, k, id) {
@@ -5993,7 +6002,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var known = (c, p, b2) => b2.k === "objet" ? !!c.items[b2.id] : b2.k === "pouvoir" ? c.powers[b2.id]?.kind === "actif" : ["actif", "aura"].includes(c.skills[b2.id]?.kind ?? "") && !!p.skills[b2.id];
   function setBar(g2, slot2, b2) {
     const p = g2.state.player;
-    if (!Number.isInteger(slot2) || slot2 < 0 || slot2 >= BAR) return g2.fail("Emplacement invalide.");
+    if (!Number.isInteger(slot2) || slot2 < 0 || slot2 >= BAR || slot2 === BAR_GONE) return g2.fail("Emplacement invalide.");
     if (b2 && !known(g2.content, p, b2)) return g2.fail(b2.k === "don" ? "Apprends d'abord cette compétence : seules les actives et les auras vont dans la barre." : b2.k === "pouvoir" ? "Seules les capacités actives vont dans la barre." : "Objet inconnu.");
     if (b2?.k === "objet" && slot2 === 0) return g2.fail("Avec une arme à deux mains, le clic droit sert au combat : glisse-y une compétence.");
     if (b2 && slot2 > 0) {
@@ -6025,9 +6034,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const i2 = bestIndex(g2, id);
       return i2 < 0 ? g2.fail(`Tu n'as plus : ${d.name}.`) : equipItem(g2, i2);
     }
+    if (d.tool) return hold(g2, id);
     const i = p.inv.findIndex((s) => s?.id === id);
     if (i < 0) return g2.fail(`Tu n'as plus : ${d.name}.`);
-    if (d.tool || d.light && !d.use) return hold(g2, id);
+    if (d.light && !d.use) return hold(g2, id);
     return useItem(g2, i);
   }
   function hold(g2, id) {
@@ -6037,11 +6047,57 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       g2.changed();
       return { ok: true };
     }
-    const lock = d.tool && toolLock(g2, id);
-    if (lock) return g2.fail(`${d.name} : il te faut ${lock}.`);
+    if (d.tool) {
+      const lock = toolLock(g2, id);
+      if (lock) return g2.fail(`${d.name} : il te faut ${lock}.`);
+      if (p.tools[d.tool.kind]?.id !== id) {
+        const i = bestIndex(g2, id);
+        if (i < 0) return g2.fail(`Tu n'as plus : ${d.name}.`);
+        const r = equipItem(g2, i);
+        if (!r.ok) return r;
+      }
+    }
     p.held = id;
     g2.changed();
     return { ok: true, msg: `${d.name} en main.` };
+  }
+  function nextHand(g2) {
+    if (g2.state.paused) return g2.fail("Impossible en pause : reprends la partie.");
+    if (g2.state.over) return g2.fail("Tu es à terre.");
+    const p = g2.state.player, l = TOOL_KINDS.map((k) => p.tools[k]).filter((s2) => !!s2 && (s2.dur === void 0 || s2.dur > 0) && !toolLock(g2, s2.id)).map((s2) => s2);
+    if (!l.length && !p.held) return g2.fail("Aucun outil porté : équipe-les dans le Sac, sous l'armure.");
+    const n3 = l[l.findIndex((s2) => s2.id === p.held) + 1], light = p.held && !g2.content.items[p.held]?.tool, s = light ? void 0 : n3;
+    p.held = s ? s.id : null;
+    g2.sfx("open");
+    g2.changed();
+    const w3 = s ?? p.equip.arme;
+    return { ok: true, msg: w3 ? `${g2.itemName(w3)} en main.` : "Mains nues." };
+  }
+  function adoptTools(g2) {
+    const p = g2.state.player;
+    for (const k of TOOL_KINDS) {
+      let b2 = -1, v = -1;
+      p.inv.forEach((s, i) => {
+        const t3 = s && g2.content.items[s.id]?.tool;
+        if (!s || t3?.kind !== k || toolLock(g2, s.id)) return;
+        const x = t3.power * 1e3 + ((s.dur ?? 1) > 0 ? 500 : 0) + (s.mods?.harvestPct ?? 0);
+        if (x > v) {
+          v = x;
+          b2 = i;
+        }
+      });
+      if (b2 >= 0 && !p.tools[k]) {
+        p.tools[k] = p.inv[b2];
+        p.inv[b2] = null;
+      }
+    }
+    const t2 = p.held && g2.content.items[p.held]?.tool;
+    if (t2 && p.tools[t2.kind]?.id !== p.held) p.held = p.tools[t2.kind]?.id ?? null;
+    const r = p.bar[BAR_GONE];
+    p.bar[BAR_GONE] = null;
+    if (!r) return null;
+    toBar(p, r.k, r.id);
+    return onBar(p, r.k, r.id) ? null : r;
   }
   function adoptBar(c, p) {
     const o = p;
@@ -6535,6 +6591,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!s) return g2.fail("Emplacement vide.");
     const d = g2.content.items[s.id];
     let slot2 = slotOf(d);
+    if (d?.tool) {
+      const k = d.tool.kind, lock = toolLock(g2, s.id), old2 = p.tools[k] ?? null;
+      if (lock) return g2.fail(`${d.name} : il te faut ${lock}.`);
+      p.tools[k] = s;
+      p.inv[i] = old2;
+      if (old2 && p.held === old2.id) p.held = s.id;
+      g2.sfx("open");
+      g2.invChanged();
+      return { ok: true };
+    }
     if (!d || !slot2) return g2.fail("Cet objet ne s'équipe pas.");
     if (d.equip && p.level < reqLevel(g2, s)) return g2.fail(`Niveau ${reqLevel(g2, s)} requis.`);
     for (const k in d.equip?.reqAttr) {
@@ -6585,8 +6651,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const p = g2.state.player, s = p.equip.dos;
     return Math.floor(p.derived.sac - (s ? itemMods(g2.content.items[s.id], s).sac ?? 0 : 0));
   };
+  var isTool = (k) => TOOL_KINDS.includes(k);
+  var worn = (g2, k) => {
+    const p = g2.state.player;
+    return isTool(k) ? p.tools[k] : p.equip[k];
+  };
   function unequip(g2, slot2) {
-    const p = g2.state.player, s = p.equip[slot2];
+    const p = g2.state.player, s = worn(g2, slot2);
     if (!s) return g2.fail("Rien à retirer.");
     if (slot2 === "dos") {
       const n3 = p.inv.filter(Boolean).length + 1 - INV_SIZE - bagBonus(g2);
@@ -6595,7 +6666,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const f = p.inv.indexOf(null);
     if (f < 0) return g2.fail("Ton sac est plein.");
     p.inv[f] = s;
-    delete p.equip[slot2];
+    if (isTool(slot2)) delete p.tools[slot2];
+    else delete p.equip[slot2];
     g2.invChanged();
     return { ok: true };
   }
@@ -6606,11 +6678,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!d) return g2.fail("Objet inconnu.");
     if (g2.state.over) return g2.fail("Tu es à terre.");
     if (slotOf(d) && !d.use && !d.tool) return equipItem(g2, i);
-    if (d.tool) {
-      const r = hold(g2, s.id);
-      if (r.ok) toBar(p, "objet", s.id);
-      return r;
-    }
+    if (d.tool) return hold(g2, s.id);
     if (d.seed) return plantSeed(g2, d.id);
     const u2 = d.use;
     if (!u2) return g2.fail("Cet objet ne s'utilise pas directement.");
@@ -6653,7 +6721,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return b2;
   }
   function repairItem(g2, i) {
-    const p = g2.state.player, s = p.inv[i], d = s && g2.content.items[s.id];
+    const s = typeof i === "number" ? g2.state.player.inv[i] : worn(g2, i), d = s && g2.content.items[s.id];
     if (!s || !d) return g2.fail("Emplacement vide.");
     if (!d.durability || s.dur === void 0) return g2.fail("Cet objet ne s'use pas.");
     if (s.dur >= d.durability) return g2.fail("Cet objet est en parfait état.");
@@ -6844,7 +6912,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const p = g2.state.player;
     let w3 = 0;
     for (const s of p.inv) if (s) w3 += (g2.content.items[s.id]?.weight ?? 0) * s.qty;
-    for (const s of Object.values(p.equip)) if (s) w3 += (g2.content.items[s.id]?.weight ?? 0) * 0.5;
+    for (const s of [...Object.values(p.equip), ...Object.values(p.tools)]) if (s) w3 += (g2.content.items[s.id]?.weight ?? 0) * 0.5;
     p.weight = Math.round(w3 * 10) / 10;
     p.derived = computeDerived(g2);
     const d = p.derived, old = p.hpMax;
@@ -8050,7 +8118,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return need?.find((c) => availCount(g2, c.id) < c.qty)?.id ?? null;
   }
   function source(g2, id) {
-    const p = g2.state.player, m = g2.state.world, tools = [...p.inv, ...Object.values(p.equip)].map((s) => s && g2.content.items[s.id]?.tool).filter((t2) => !!t2);
+    const p = g2.state.player, m = g2.state.world, tools = [...p.inv, ...Object.values(p.tools)].map((s) => s && g2.content.items[s.id]?.tool).filter((t2) => !!t2);
     let b2 = null, bd = 60;
     for (const n3 of m.nodes.values()) {
       if (n3.respawnAt !== null) continue;
@@ -8157,7 +8225,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
 
   // src/sim/save.ts
-  var SAVE_VERSION = 3;
+  var SAVE_VERSION = 4;
   function packBits(a) {
     let s = "";
     for (let i = 0; i < a.length; i += 8) {
@@ -8214,7 +8282,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       throw new Error("Sauvegarde illisible : le fichier est corrompu.");
     }
     if (!d || typeof d !== "object" || d.jeu !== "segnou") throw new Error("Ce fichier n'est pas une sauvegarde de Sègnou.");
-    if (![1, 2, SAVE_VERSION].includes(d.version)) throw new Error(`Version de sauvegarde inconnue (${d.version}) : cette partie ne peut pas être chargée.`);
+    if (![1, 2, 3, SAVE_VERSION].includes(d.version)) throw new Error(`Version de sauvegarde inconnue (${d.version}) : cette partie ne peut pas être chargée.`);
     const st4 = d.state, p = d.player, w3 = d.world;
     if (!p || !st4 || !w3 || !d.priv || typeof d.rng !== "number" || typeof st4.seed !== "number" || typeof st4.time !== "number" || typeof p.x !== "number" || typeof p.level !== "number" || !Array.isArray(p.inv) || !p.attrs || !p.profs || !Array.isArray(w3.structs) || !Array.isArray(w3.nodes) || !Array.isArray(w3.creatures) || !Array.isArray(w3.villagers) || !Array.isArray(w3.drops) || !st4.quests) throw new Error("Sauvegarde incomplète : le fichier est corrompu.");
     return d;
@@ -8289,7 +8357,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     invChanged() {
       const p = this.state.player;
-      if (p.held && !p.inv.some((s) => s?.id === p.held)) p.held = null;
+      if (p.held && !(this.content.items[p.held]?.tool ? Object.values(p.tools) : p.inv).some((s) => s?.id === p.held)) p.held = null;
       this.recalc();
       refreshQuests(this);
       this.changed();
@@ -9115,6 +9183,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     useBar(slot2) {
       return useBar(this, slot2);
     }
+    nextHand() {
+      return nextHand(this);
+    }
     twoHanded() {
       return twoHanded(this);
     }
@@ -9316,7 +9387,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const c = map.w / 2 + 0.5;
     const profs2 = {};
     for (const id in content.profs) profs2[id] = { level: 1, xp: 0, next: profXpFor(1) };
-    const p = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: "idle", animT: 0, flash: 0, name: o.name || "Sans-Nom", look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, energy: 100, warmth: 75, gold: 10, inv: new Array(INV_SIZE).fill(null), equip: {}, bar: new Array(BAR).fill(null), held: null, skills: {}, cooldowns: {}, buffs: [], profs: profs2, recipes: [], rank: 0, rep: {}, derived: {}, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, kills: 0, deaths: 0 };
+    const p = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: "idle", animT: 0, flash: 0, name: o.name || "Sans-Nom", look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, energy: 100, warmth: 75, gold: 10, inv: new Array(INV_SIZE).fill(null), equip: {}, tools: {}, bar: new Array(BAR).fill(null), held: null, skills: {}, cooldowns: {}, buffs: [], profs: profs2, recipes: [], rank: 0, rep: {}, derived: {}, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, kills: 0, deaths: 0 };
     g2.state = { version: SAVE_VERSION, seed, time: 0, paused: false, player: p, map, world: map, quests: {}, flags: { "visite:depart": true, portes: true, niveaux60: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map((r) => r.minDay), 99)), raidActive: false, weather: "clair", over: false, shops: {}, handCraft: [], difficulty: o.difficulty };
     map.npcs.forEach((n3) => n3.eid = g2.nextId());
     g2.ix = g2.wix = new MapIndex(map, content);
@@ -9378,7 +9449,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       for (const s of map.structs) {
         const n3 = content.builds[s.def].storage;
         if (n3 && !s.items) s.items = new Array(n3).fill(null);
-        if (s.items) s.items = s.items.map(okItem);
+        if (s.items) {
+          s.items = s.items.map(okItem);
+          if (n3) fitInv(s.items, n3);
+        }
       }
       map.plans = (d.world.plans ?? []).filter((q) => content.builds[q.def]);
       map.villagers = d.world.villagers;
@@ -9387,6 +9461,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const p = { ...d.player, derived: {} };
       p.inv = p.inv.map(okItem);
       for (const k in p.equip) if (!okItem(p.equip[k] ?? null)) delete p.equip[k];
+      p.tools ??= {};
+      for (const k in p.tools) if (!okItem(p.tools[k] ?? null)) delete p.tools[k];
       for (const id in content.profs) p.profs[id] ??= { level: 1, xp: 0, next: profXpFor(1) };
       g2.state = { ...d.state, player: p, map, world: map };
       g2.ix = g2.wix = new MapIndex(map, content);
@@ -9456,6 +9532,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const s = p.equip.bouclier;
         delete p.equip.bouclier;
         give(g2, s, true);
+        g2.recalc();
+      }
+      if (d.version < 4) {
+        const r = adoptTools(g2), c = r && (r.k === "objet" ? content.items : r.k === "don" ? content.skills : content.powers)[r.id];
+        if (c) g2.note = [g2.note, `La touche R change maintenant l'équipement en main, et ta barre est pleine : ${c.name} n'a plus de case. À replacer depuis le Sac ou les Compétences.`].filter(Boolean).join(" ");
         g2.recalc();
       }
       giftGates(g2);
@@ -16372,11 +16453,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 
   // src/ui/touches.ts
   var A3 = (id, label, a, b2 = null) => ({ id, label, def: [a, b2] });
-  var SLOTS2 = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal", "KeyQ", "KeyR", "KeyZ", "KeyX", "KeyC"];
+  var slotName = (n3) => `Case ${n3 > BAR_GONE ? n3 - 1 : n3}`;
+  var SLOTS2 = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal", "KeyQ", "", "KeyZ", "KeyX", "KeyC"];
   var GROUPS = [
     { name: "Se déplacer", actions: [A3("haut", "Vers le haut", "KeyW", "ArrowUp"), A3("bas", "Vers le bas", "KeyS", "ArrowDown"), A3("gauche", "Vers la gauche", "KeyA", "ArrowLeft"), A3("droite", "Vers la droite", "KeyD", "ArrowRight"), A3("courir", "Courir", "ShiftLeft", "ShiftRight"), A3("roulade", "Roulade d'esquive", "ControlLeft", "@v")] },
-    { name: "Combattre et agir", actions: [A3("main1", "Main 1 : frapper, récolter", "Mouse0"), A3("main2", "Main 2, ou case de combat", "Mouse2"), A3("garde", "Se garder, même sans bouclier", "@f"), A3("interagir", "Interagir, boire, ramasser", "@e"), A3("pouvoir", "Capacité d'un objet porté", "@y"), A3("pause", "Pause active", "Space"), A3("attendre", "Attendre une heure", "@t")] },
-    { name: "Barre d'accès rapide", actions: SLOTS2.map((c, i) => A3(`case${i + 1}`, `Case ${i + 1}`, c)) },
+    { name: "Combattre et agir", actions: [A3("main1", "Main 1 : frapper, récolter", "Mouse0"), A3("main2", "Main 2, ou case de combat", "Mouse2"), A3("outil", "Changer d'équipement en main", "KeyR"), A3("garde", "Se garder, même sans bouclier", "@f"), A3("interagir", "Interagir, boire, ramasser", "@e"), A3("pouvoir", "Capacité d'un objet porté", "@y"), A3("pause", "Pause active", "Space"), A3("attendre", "Attendre une heure", "@t")] },
+    { name: "Barre d'accès rapide", actions: SLOTS2.flatMap((c, i) => c ? [A3(`case${i + 1}`, slotName(i + 1), c)] : []) },
     { name: "Fenêtres et vue", actions: [A3("inventaire", "Sac", "@i", "Tab"), A3("perso", "Personnage", "@p"), A3("competences", "Compétences", "@k"), A3("construction", "Construction", "@b"), A3("artisanat", "Artisanat", "@o"), A3("quetes", "Quêtes", "@j"), A3("domaine", "Domaine", "@l"), A3("carte", "Carte", "@m"), A3("menu", "Menu", "Escape"), A3("zoomPlus", "Rapprocher la vue", "WheelUp"), A3("zoomMoins", "Éloigner la vue", "WheelDown")] }
   ];
   var DEFS = new Map(GROUPS.flatMap((g2) => g2.actions).map((a) => [a.id, a]));
@@ -16397,6 +16479,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     fresh();
     if (o && typeof o === "object") {
       for (const [id, v] of Object.entries(o)) if (DEFS.has(id) && okBind(v)) binds.set(id, [v[0], v[1]]);
+    }
+    const own = o && typeof o === "object" ? Object.keys(o).filter((id) => DEFS.has(id)) : [], used = new Set(own.flatMap((id) => binds.get(id)));
+    for (const [id, b2] of binds) if (!own.includes(id)) {
+      for (const j of [0, 1]) if (b2[j] && used.has(b2[j])) b2[j] = null;
     }
   }
   function savedBinds() {
@@ -16487,7 +16573,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return codeName(b2[0] ?? b2[1], short) || "?";
   };
   var slotKey = (i) => keyName(i ? `case${i}` : "main2", true);
-  var BAR_SLOTS = Array.from({ length: BAR }, (_, i) => i);
+  var BAR_SLOTS = Array.from({ length: BAR }, (_, i) => i).filter((i) => i !== BAR_GONE);
   var row = (...k) => k.map((x) => typeof x === "string" ? [x, 4] : x);
   var KEYBOARD = [
     row("Backquote", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal"),
@@ -16612,6 +16698,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var STATION = { main: "À la main", feu: "Feu de camp", etabli: "Établi", fourneau: "Fourneau", forge: "Forge", tannerie: "Tannerie", metier: "Métier à tisser", cuisine: "Cuisine", alambic: "Alambic", moulin: "Moulin" };
   var CAT = { ressource: "Ressource", composant: "Composant", nourriture: "Nourriture", potion: "Remède", graine: "Graine", outil: "Outil", arme: "Arme", bouclier: "Bouclier", armure: "Armure", bijou: "Bijou", munition: "Munition", quete: "Objet de quête", livre: "Livre" };
   var SLOT = { arme: "Main 1", bouclier: "Main 2", tete: "Tête", torse: "Torse", jambes: "Jambes", pieds: "Pieds", anneau: "Anneau", amulette: "Amulette", dos: "Sac" };
+  var TOOL_SLOT = { hache: "Hache", pioche: "Pioche", faucille: "Faucille", canne: "Canne à pêche", marteau: "Marteau", houe: "Houe", couteau: "Couteau" };
   var DMG2 = { physique: "physiques", feu: "de feu", givre: "de givre", poison: "de poison", sacre: "sacrés" };
   var STATUS = { brulure: "Brûlure", gel: "Gel", poison: "Poison", saignement: "Saignement", etourdi: "Étourdissement" };
   var TOOL = { hache: "Hache", pioche: "Pioche", faucille: "Faucille", marteau: "Marteau", houe: "Houe", canne: "Canne à pêche", couteau: "Couteau" };
@@ -16785,15 +16872,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (q) h += `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(powerKey(g2, id))}`, passif: "passive", declenche: "déclenchée" }[q.kind]}</span><br>${powerText(q, Math.max(1, d.tier))}</p>`;
     }
     h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value * RARITY[s.rarity ?? "commun"].value * (s.quality ?? 1))}${d.durability ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ""}</p>` + extra;
-    if (compare && d.equip) {
-      const e = g2.state.player.equip[d.equip.slot];
+    if (compare && (d.equip || d.tool)) {
+      const p = g2.state.player, e = d.tool ? p.tools[d.tool.kind] : p.equip[d.equip.slot];
       if (e && e !== s) h += `<div class="compare"><p class="sous">Porté actuellement</p>${itemHtml(g2, e, "", false)}</div>`;
     }
     return h;
   }
   function slotHtml(g2, s, kind, i, o = {}) {
     const d = s && g2.content.items[s.id];
-    return `<button class="slot ${s?.rarity ? "r-" + s.rarity : ""} ${o.sel ? "sel" : ""}" data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g2.itemName(s))}, ${s.qty}"` : `aria-label="${o.ghost ?? "Case vide"}"`}>${d ? img(d.icon) + (s.qty > 1 ? `<b>${s.qty}</b>` : "") + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s.dur ?? d.durability) / d.durability)}%"></i></i>` : "") : o.ghost ? `<span>${o.ghost}</span>` : ""}${o.price ? `<em>${o.price}</em>` : ""}</button>`;
+    return `<button class="slot ${s?.rarity ? "r-" + s.rarity : ""} ${o.sel ? "sel" : ""} ${o.on ? "en-main" : ""}" ${o.ghostIcon && !d ? `title="${o.ghost} : emplacement vide"` : ""} data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g2.itemName(s))}, ${s.qty}"` : `aria-label="${o.ghost ?? "Case vide"}"`}>${d ? img(d.icon) + (s.qty > 1 ? `<b>${s.qty}</b>` : "") + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s.dur ?? d.durability) / d.durability)}%"></i></i>` : "") : o.ghostIcon ? img(o.ghostIcon, "ombre") : o.ghost ? `<span>${o.ghost}</span>` : ""}${o.price ? `<em>${o.price}</em>` : ""}</button>`;
   }
   var bar = (v, max, cls, label = "") => `<div class="barre ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / (max || 1)))}%"></i>${label ? `<span>${label}</span>` : ""}</div>`;
 
@@ -16801,7 +16888,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var NEEDS = [
     { k: "hunger", label: "Faim", icon: { shape: "cookedmeat", color: "#b5673a", color2: "#efe0c2" } },
     { k: "thirst", label: "Soif", icon: { shape: "waterskin", color: "#4d8fae", color2: "#6b4a2c" } },
-    { k: "energy", label: "Énergie", icon: { shape: "star", color: "#d9b44a", color2: "#8a6420" } },
+    { k: "energy", label: "Fatigue", icon: { shape: "moon", color: "#c9b6ee", color2: "#6f5a9c" } },
     { k: "warmth", label: "Chaleur", icon: { shape: "fire", color: "#d9582b", color2: "#f0b74a" } }
   ];
 
@@ -16814,7 +16901,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       <canvas id="portrait" width="120" height="120"></canvas>
       <div class="jauges"><p><b id="h-nom"></b> <span id="h-niv"></span></p>
         <div class="barre vie"><i id="b-vie"></i><span id="t-vie"></span></div><div class="barre sta"><i id="b-sta"></i><span id="t-sta"></span></div><div class="barre mana"><i id="b-mana"></i><span id="t-mana"></span></div></div>
-      <div class="besoins">${NEEDS.map((n3) => `<div id="n-${n3.k}" title="${n3.label}">${img(n3.icon)}<i><i></i></i></div>`).join("")}</div>
+      <div class="besoins">${NEEDS.map((n3) => `<div id="n-${n3.k}" title="${n3.label}">${img(n3.icon)}<i><i></i></i></div>`).join("")}<div id="n-poids">${img({ shape: "backpack", color: "#9a6b3c", color2: "#5e3f22" })}<b></b></div></div>
       <div id="effets"></div>
     </section>
     <section class="coin"><canvas id="minicarte" data-a="panel" data-p="carte"></canvas><p id="h-temps"></p><p id="h-lieu"></p></section>
@@ -16826,7 +16913,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       <button id="choix-b" class="fort" data-a="panel" data-p="choix" hidden></button><div id="barres"></div>
       <nav id="nav">${[["inventaire", "Sac"], ["perso", "Perso"], ["competences", "Compétences"], ["construction", "Construire"], ["artisanat", "Artisanat"], ["quetes", "Quêtes"], ["domaine", "Domaine"], ["menu", "Menu"]].map(([p, l]) => `<button data-a="panel" data-p="${p}"><span>${l}</span><kbd></kbd></button>`).join("")}</nav>
     </section>
-    <div id="tactile"><div id="manche"><i></i></div><div class="tb"><button data-t="dodge">Esquive</button><button data-t="block">Main 2</button><button data-t="inter">Agir</button><button data-t="pause">Pause</button><button data-t="attack" class="gros">Frapper</button></div></div>`;
+    <div id="tactile"><div id="manche"><i></i></div><div class="tb"><button data-t="dodge">Esquive</button><button data-t="block">Main 2</button><button data-t="inter">Agir</button><button data-t="pause">Pause</button><button data-t="outil" class="large">Changer d'outil</button><button data-t="attack" class="gros">Frapper</button></div></div>`;
     }
     app;
     root = $("#hud");
@@ -16872,7 +16959,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const v = p[n3.k];
         this.set(`#n-${n3.k} i i`, "w", v.toFixed(0) + "%");
         this.set(`#n-${n3.k}`, "c", v < 12 ? "crit" : v < 30 ? "faible" : "");
+        $(`#n-${n3.k}`, this.root).title = n3.k === "energy" ? `Fatigue : ${v.toFixed(0)} % de forces. À zéro, tu tombes de sommeil.` : `${n3.label} : ${v.toFixed(0)} %`;
       }
+      const trop = p.weight > p.derived.carry, part = 100 * p.weight / p.derived.carry, charge = trop ? Math.max(101, Math.ceil(part - 1e-6)) : Math.floor(part);
+      this.set("#n-poids b", "t", charge + " %");
+      this.set("#n-poids", "c", trop ? "crit" : charge >= 90 ? "faible" : "");
+      $("#n-poids", this.root).title = `Poids porté : ${n1(p.weight)} sur ${n0(p.derived.carry)}.${trop ? " Surchargé : tu ralentis." : " Au-delà de 100 %, tu ralentis."}`;
       this.set("#effets", "h", p.statuses.map((x) => `<span class="mal">${STATUS[x.id]} ${Math.ceil(x.t)}</span>`).join("") + p.buffs.map((b3) => `<span>${esc(b3.name)} ${b3.t > 90 ? Math.ceil(b3.t / 60) + " min" : Math.ceil(b3.t)}</span>`).join("") + (p.weight > d.carry ? '<span class="mal">Surchargé</span>' : ""));
       const h = g2.hour(), W = { clair: "", pluie: ", pluie", neige: ", neige", brume: ", brume" }[s.weather];
       this.set("#h-temps", "t", `Jour ${g2.day()}, ${String(Math.floor(h)).padStart(2, "0")} h ${String(Math.floor(h % 1 * 6) * 10).padStart(2, "0")}`);
@@ -16888,7 +16980,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         }).join("")}${q.id === "q01" && q.status === "active" ? `<p class="sous">${document.body.classList.contains("tactile") ? "Agir" : `${esc(keyName("main1"))} ou ${esc(keyName("interagir"))}`} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ""}</article>` : "";
       }).join(""));
       const pts = p.attrPoints || p.skillPoints;
-      const own = (id) => Object.values(p.equip).find((e) => e?.id === id) ?? p.inv.find((e) => e?.id === id), usure = (id) => {
+      const own = (id) => [...Object.values(p.equip), ...Object.values(p.tools)].find((e) => e?.id === id) ?? p.inv.find((e) => e?.id === id), usure = (id) => {
         const m = g2.content.items[id]?.durability, q = m ? own(id) : null;
         if (!m || !q) return "";
         const v = Math.max(0, Math.min(100, Math.ceil(100 * (q.dur ?? m) / m)));
@@ -16906,16 +16998,17 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           if (L2) return `<button class="slot don objet ${i ? "" : "main"} ${!q || short(q.def) ? "vide" : ""}" ${at2} aria-label="${esc(L2.name)}">${key2}${img(L2.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
         }
         if (it) {
-          const c = g2.count(it.id) + Object.values(p.equip).filter((e) => e?.id === it.id).length;
+          const c = g2.count(it.id) + [...Object.values(p.equip), ...Object.values(p.tools)].filter((e) => e?.id === it.id).length;
           return `<button class="slot ${it.id === p.held || !p.held && it.id === p.equip.arme?.id ? "sel" : ""} ${c ? "" : "vide"}" ${at2} title="${esc(it.name)}">${key2}${img(it.icon)}${usure(it.id)}${c > 1 ? `<b>${c}</b>` : ""}</button>`;
         }
         return `<button class="slot ${i ? "" : "main"}" ${at2} title="${i ? "Case libre : glisse ici un objet, une compétence ou une capacité" : "Case de combat : glisse ici une compétence ou une capacité. Vide, elle lève la garde."}">${key2}</button>`;
       };
+      const hd = p.held ? g2.content.items[p.held] : null, tools = Object.values(p.tools).some(Boolean);
       const main = (k) => {
-        const s2 = p.equip[k];
-        return `<button class="slot main" data-slot="eq" data-i="${k}" title="${k === "arme" ? "Main 1" : "Main 2"}, ${esc(keyName(k === "arme" ? "main1" : "main2").toLowerCase())}"><kbd>${esc(keyName(k === "arme" ? "main1" : "main2", true))}</kbd>${s2 ? img(g2.content.items[s2.id].icon) + usure(s2.id) : ""}</button>`;
+        const h2 = k === "arme" ? hd : null, s2 = h2 ? own(h2.id) : p.equip[k];
+        return `<button class="slot main ${h2 ? "outil" : ""}" data-slot="eq" data-i="${h2?.tool?.kind ?? k}" title="${k === "arme" ? "Main 1" : "Main 2"}, ${esc(keyName(k === "arme" ? "main1" : "main2").toLowerCase())}"><kbd>${esc(keyName(k === "arme" ? "main1" : "main2", true))}</kbd>${k === "arme" && tools ? `<kbd class="suite">${esc(keyName("outil", true))}</kbd>` : ""}${s2 ? img(g2.content.items[s2.id].icon) + usure(s2.id) : ""}</button>`;
       };
-      this.set("#barres", "h", `<div class="hb">${main("arme")}${g2.twoHanded() ? cell(0) : main("bouclier")}${p.bar.slice(1).map((_, i) => cell(i + 1)).join("")}${act.filter((q) => !p.bar.some((b3) => b3?.k === "pouvoir" && b3.id === q.def.id)).map((q, i) => {
+      this.set("#barres", "h", `<div class="hb">${main("arme")}${g2.twoHanded() ? cell(0) : main("bouclier")}${BAR_SLOTS.slice(1).map(cell).join("")}${act.filter((q) => !p.bar.some((b3) => b3?.k === "pouvoir" && b3.id === q.def.id)).map((q, i) => {
         const cd = p.cooldowns["objet:" + q.def.id] ?? 0, it = p.equip[q.slot];
         return `<button class="slot don objet ${short(q.def) ? "vide" : ""}" data-slot="objet" data-i="${q.def.id}" aria-label="${esc(q.def.name)}${i ? ", sans touche : à glisser dans la barre" : ""}">${i ? "" : `<kbd>${esc(keyName("pouvoir", true))}</kbd>`}${it ? img(g2.content.items[it.id].icon) : ""}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
       }).join("")}</div>`);
@@ -16962,6 +17055,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var TITRE = { inventaire: "Sac", perso: "Personnage", competences: "Compétences", artisanat: "Artisanat", construction: "Construction", quetes: "Quêtes", carte: "Carte", coffre: "Coffre", pnj: "", domaine: "Domaine", menu: "Menu", choix: "" };
   var BCAT = { survie: "Survie", atelier: "Ateliers", habitat: "Habitat", production: "Production", defense: "Défense", decor: "Décor" };
   var SKIP = ["main2Pct", "dmgFlat", "str", "dex", "int", "vit", "spi"];
+  var fiche = (h, actions = "", note = "") => {
+    const i = h.startsWith("<h3") && actions ? h.indexOf("</p>") + 4 : 0;
+    return `<div class="fiche-l">${i ? `<header><div>${h.slice(0, i)}</div><div class="rang agir">${actions}</div></header>` : ""}<div class="def lire"><div>${note}${h.slice(i)}</div></div></div>`;
+  };
   var PERIOD = { jour: "Corvée du jour", quinzaine: "Contrat, renouvelé tous les deux jours", semaine: "Chasse de la semaine" };
   var Panels = class {
     constructor(app2) {
@@ -17146,7 +17243,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       }, { capture: true, passive: false });
     }
     actLabel(id) {
-      return slotOfAction(id) ? `Case ${slotOfAction(id)}` : actionLabel(id);
+      return slotOfAction(id) ? slotName(slotOfAction(id)) : actionLabel(id);
     }
     update(dt) {
       if (!this.cur) return;
@@ -17217,12 +17314,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     stackAt(k, i) {
       const g2 = this.app.game, p = g2.state.player;
       if (k === "inv") return p.inv[+i] ?? null;
-      if (k === "eq") return p.equip[i] ?? null;
+      if (k === "eq") return p.equip[i] ?? p.tools[i] ?? null;
       if (k === "shop") return g2.shopStock(this.id)[+i] ?? null;
       if (k === "box") return g2.state.map.structs.find((s) => s.sid === this.id)?.items?.[+i] ?? null;
       if (k === "bar") {
         const b2 = p.bar[+i];
-        return b2?.k === "objet" ? p.inv.find((s) => s?.id === b2.id) ?? Object.values(p.equip).find((s) => s?.id === b2.id) ?? { id: b2.id, qty: 0 } : null;
+        return b2?.k === "objet" ? p.inv.find((s) => s?.id === b2.id) ?? [...Object.values(p.equip), ...Object.values(p.tools)].find((s) => s?.id === b2.id) ?? { id: b2.id, qty: 0 } : null;
       }
       return null;
     }
@@ -17253,6 +17350,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     grab(b2) {
       if (b2 && (this.cur === "inventaire" || this.cur === "competences")) {
         this.pose = { ...b2 };
+        this.app.options.clavierReplie = false;
         this.render();
       }
     }
@@ -17270,8 +17368,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         this.pose = null;
       }
     }
-    /** Le clavier dessiné, toujours visible au bas du panneau latéral. Les touches des autres commandes sont grisées ; les cases réglées ailleurs (souris, pavé, sans touche) suivent dessous. */
+    /** Le clavier dessiné, au bas du panneau latéral ; le bouton Raccourcis le replie et le rouvre, et ce choix est retenu. Les touches des autres commandes sont grisées ; les cases réglées ailleurs (souris, pavé, sans touche) suivent dessous. */
     keyboard() {
+      const open = !this.app.options.clavierReplie, bouton = `<button class="plier" data-a="raccourcis" aria-expanded="${open}" title="${open ? "Replier" : "Ouvrir"} le clavier">Raccourcis</button>`;
+      if (!open) return `<section class="racc"><div class="rang">${bouton}<p class="sous">Placer objets et compétences dans la barre rapide.</p></div></section>`;
       const g2 = this.app.game, B2 = g2.state.player.bar, c = this.choices(), a = this.subject(c), shown = /* @__PURE__ */ new Set(), is = (b2, o) => !!b2 && !!o && b2.k === o.k && b2.id === o.id;
       const place2 = (i, label, cls, style = "") => {
         const b2 = B2[i], me = is(b2, a), o = b2 && slotLook(g2, b2), t2 = `${label} : ${o ? o.name : "case libre"}`;
@@ -17287,10 +17387,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       }).join("")}</div>`).join("");
       const rest2 = BAR_SLOTS.filter((i) => (i || right) && !shown.has(i)), L2 = a && slotLook(g2, a), chips = this.pose && !c.list.some((b2) => is(b2, this.pose)) ? [this.pose, ...c.list] : c.list;
       const say = L2 ? `<b>${esc(L2.name)}</b> : ${B2.some((b2) => is(b2, a)) ? "autre touche pour déplacer, même touche pour retirer." : "clique la touche voulue."}` : `Choisis ${this.cur === "inventaire" ? "un objet" : "une compétence apprise"} ou une touche occupée, puis la touche voulue.`;
-      return `<section class="racc"><p class="sous"><strong>Barre rapide</strong> ${say}</p>${chips.length > 1 || chips.length && !a ? `<div class="rang capas">${chips.map((b2) => {
+      return `<section class="racc"><div class="rang">${bouton}<p class="sous">${say}</p></div><div class="rang a-poser">${chips.length > 1 || chips.length && !a ? `<div class="capas">${chips.map((b2) => {
         const o = slotLook(g2, b2);
         return o ? `<button class="puce ${is(b2, a) ? "sel" : ""} ${b2.k === "pouvoir" ? "capa" : ""}" data-a="saisir" data-k="${b2.k}" data-id="${esc(b2.id)}" aria-pressed="${is(b2, a)}">${img(o.icon)}${esc(o.name)}</button>` : "";
-      }).join("")}</div>` : ""}<div class="clavier">${keys}</div>${rest2.length ? `<div class="rang places">${rest2.map((i) => place2(i, slotKey(i), "puce")).join("")}</div>` : ""}</section>`;
+      }).join("")}</div>` : ""}${rest2.length ? `<div class="places">${rest2.map((i) => place2(i, slotKey(i), "puce")).join("")}</div>` : ""}</div><div class="clavier">${keys}</div></section>`;
     }
     /** Inventaire de base et sac porté, chacun dans son cadre. */
     spaces() {
@@ -17308,16 +17408,17 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     inventaire() {
       const g2 = this.app.game, p = g2.state.player, s = this.sel ? this.stackAt(this.sel.k, this.sel.i) : null, d = s && g2.content.items[s.id];
       let a = "";
-      if (s && d && this.sel.k === "inv") a = [d.equip && (d.weapon && !d.weapon.twoHanded ? b("equiper", "Main 1", "fort") + b("equiper2", "Main 2", "fort") : b("equiper", d.weapon ? "Équiper à deux mains" : d.cat === "bouclier" ? "Main 2" : "Équiper", "fort")), (d.use || d.seed) && !d.equip && b("utiliser", d.cat === "nourriture" ? "Consommer" : "Utiliser", "fort"), d.durability && (s.dur ?? d.durability) < d.durability && b("reparer", "Réparer"), s.qty > 1 && b("diviser", "Diviser"), b("jeter", "Jeter")].filter(Boolean).join("");
-      else if (s && this.sel.k === "eq") a = b("desequiper", "Retirer", "fort") + (this.sel.i === "arme" || this.sel.i === "bouclier" ? b("changer-main", "Changer de main") : "");
-      return `<div class="col equipement"><canvas id="poupee" width="240" height="240"></canvas><div class="grille eq">${Object.keys(SLOT).map((k) => k === "bouclier" && !p.equip.bouclier && p.equip.arme && g2.content.items[p.equip.arme.id].weapon?.twoHanded ? `<div class="slot prise" title="Ton arme à deux mains occupe aussi la main 2">${img(g2.content.items[p.equip.arme.id].icon)}</div>` : slotHtml(g2, p.equip[k], "eq", k, { ghost: SLOT[k], sel: this.sel?.k === "eq" && this.sel.i === k })).join("")}</div></div>
+      if (s && d && this.sel.k === "inv") a = [d.equip && (d.weapon && !d.weapon.twoHanded ? b("equiper", "Main 1", "fort") + b("equiper2", "Main 2", "fort") : b("equiper", d.weapon ? "Équiper à deux mains" : d.cat === "bouclier" ? "Main 2" : "Équiper", "fort")), d.tool && b("equiper", "Équiper", "fort"), (d.use || d.seed) && !d.equip && b("utiliser", d.cat === "nourriture" ? "Consommer" : "Utiliser", "fort"), d.durability && (s.dur ?? d.durability) < d.durability && b("reparer", "Réparer"), s.qty > 1 && b("diviser", "Diviser"), b("jeter", "Jeter")].filter(Boolean).join("");
+      else if (s && this.sel.k === "eq") a = b("desequiper", "Retirer", "fort") + (this.sel.i === "arme" || this.sel.i === "bouclier" ? b("changer-main", "Changer de main") : "") + (d?.durability && (s.dur ?? d.durability) < d.durability ? b("reparer", "Réparer") : "");
+      return `<div class="col equipement"><canvas id="poupee" width="240" height="240"></canvas><div class="grille eq">${Object.keys(SLOT).map((k) => k === "bouclier" && !p.equip.bouclier && p.equip.arme && g2.content.items[p.equip.arme.id].weapon?.twoHanded ? `<div class="slot prise" title="Ton arme à deux mains occupe aussi la main 2">${img(g2.content.items[p.equip.arme.id].icon)}</div>` : slotHtml(g2, p.equip[k], "eq", k, { ghost: SLOT[k], sel: this.sel?.k === "eq" && this.sel.i === k })).join("")}</div><h3>Outils</h3><div class="grille eq outils">${TOOL_KINDS.map((k) => slotHtml(g2, p.tools[k], "eq", k, { ghost: TOOL_SLOT[k], ghostIcon: Object.values(g2.content.items).find((d2) => d2.tool?.kind === k)?.icon, sel: this.sel?.k === "eq" && this.sel.i === k, on: !!p.held && p.tools[k]?.id === p.held })).join("")}</div><p class="sous">${esc(keyName("outil"))} : changer d'outil</p></div>
     <div class="col def">${this.gauge()}${this.spaces()}<div class="rang"><button data-a="trier">Trier</button></div><p class="sous">Glisse un objet pour le déplacer, ou vers la barre rapide. Double-clic pour l'équiper ou l'utiliser. Une arme à une main se glisse sur Main 1 ou Main 2.</p></div>
-    <aside class="col detail lat"><div class="def fiche-l">${s ? itemHtml(g2, s, "", true) + `<div class="rang">${a}</div>` : '<p class="sous">Choisis un objet pour voir ses propriétés.</p>'}</div>${this.keyboard()}</aside>`;
+    <aside class="col detail lat">${fiche(s ? itemHtml(g2, s, "", true) : '<p class="sous">Choisis un objet pour voir ses propriétés.</p>', a)}${this.keyboard()}</aside>`;
     }
     coffre() {
       const g2 = this.app.game, st4 = g2.state.map.structs.find((s) => s.sid === this.id);
       if (!st4?.items) return "<p>Ce coffre a disparu.</p>";
-      return `<div class="col def"><h3>Dedans</h3>${this.grid(st4.items, "box")}<div class="rang"><button data-a="tout-prendre">Tout prendre</button></div></div><div class="col def"><h3>Ton sac</h3>${this.gauge()}${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.</p></div>`;
+      const d = g2.content.builds[st4.def];
+      return `<div class="col def"><section class="espace"><h3>${esc(d.name)} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.gauge()}${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.</p></div>`;
     }
     perso() {
       const g2 = this.app.game, p = g2.state.player, d = p.derived, A4 = [["str", "Mêlée et charge portée"], ["dex", "Tir, critique et vitesse"], ["int", "Sorts et mana"], ["vit", "Vie et endurance"], ["spi", "Régénération et résistances"]];
@@ -17351,7 +17452,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const L2 = Object.values(c.skills).filter((s2) => s2.tree === T2), seul = T2 === "mains", arme2 = T2 in c.weapons || seul, rows = seul ? 1 : arme2 ? 4 : 6, cols = seul ? 1 : arme2 ? 2 : 4, d = seul ? COMMON : c.specs[T2] ?? c.weapons[T2], X = (k) => (k + 0.5) * 100 / cols, Y = (r) => (r + 0.5) * 100 / rows, m = p.mastery[T2] ?? 0, need = (r) => L2.find((s2) => s2.row === r)?.need ?? 0;
       const s = L2.find((k) => k.id === this.skill), rk = s ? p.skills[s.id] ?? 0 : 0, can = s ? g2.canLearn(s.id) : null, lit = (k) => p.auras.includes(k.id);
       const paliers = Array.from({ length: rows }, (_, r) => `<li class="${(arme2 ? p.level : m) >= need(r) ? "on" : ""}" style="top:${Y(r)}%">${arme2 ? "Niv. " : ""}${need(r)}</li>`).join("");
-      return `${tabs}<div class="col def arbre-c" style="--c:${d.color}"><div class="arbre-z r${rows}"><div class="maitrise">${arme2 ? `<ul>${paliers}</ul>` : `<div class="tube"><i style="height:${100 * m / MASTERY_MAX}%"></i></div><ul>${paliers}</ul>`}</div>
+      return `${tabs}<div class="col def arbre-c" style="--c:${d.color}">${arme2 ? "" : `<div class="barre-m"><p><b>Maîtrise ${m}/${MASTERY_MAX}</b> <span class="sous">Ouvre les paliers. Par rang : ${Object.entries(c.specs[T2].bar).map(([k, v]) => modText(k, v)).join(", ")}.</span></p><div class="rang"><button data-a="maitrise" data-q="1" ${p.skillPoints && m < MASTERY_MAX ? "" : "disabled"}>Monter</button>${(() => {
+        const n3 = L2.map((k) => k.need).filter((v) => v > m).sort((a, b2) => a - b2)[0];
+        return n3 && n3 - m > 1 ? `<button data-a="maitrise" data-q="${n3 - m}" ${p.skillPoints >= n3 - m ? "" : "disabled"}>Jusqu'au palier ${n3}</button>` : "";
+      })()}</div></div>`}<div class="arbre-z r${rows}"><div class="maitrise">${arme2 ? `<ul>${paliers}</ul>` : `<div class="tube"><i style="height:${100 * m / MASTERY_MAX}%"></i></div><ul>${paliers}</ul>`}</div>
       <div class="arbre"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L2.flatMap((k) => (k.requires ?? []).map((r) => {
         const q = c.skills[r];
         return `<line x1="${X(q.col)}" y1="${Y(q.row)}" x2="${X(k.col)}" y2="${Y(k.row)}" class="${p.skills[k.id] ? "on" : ""}"/>`;
@@ -17359,11 +17463,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const r = p.skills[k.id] ?? 0;
         return `<button class="noeud ${k.kind} ${r ? "on" : ""} ${g2.canLearn(k.id).ok ? "dispo" : ""} ${this.skill === k.id ? "sel" : ""}" style="left:${X(k.col)}%;top:${Y(k.row)}%" data-a="don" data-id="${k.id}" ${r && (k.kind === "actif" || k.kind === "aura") ? `data-slot="arbre" data-i="${k.id}"` : ""} title="${esc(k.name)}" aria-label="${esc(k.name)}, rang ${r} sur ${k.maxRank}">${img(k.icon)}<b>${r}/${k.maxRank}</b></button>`;
       }).join("")}</div></div></div>
-    <aside class="col detail lat"><div class="def fiche-l">${arme2 ? "" : `<div class="barre-m"><p><b>Maîtrise ${m}/${MASTERY_MAX}</b></p><p class="sous">Ouvre les paliers. Par rang : ${Object.entries(c.specs[T2].bar).map(([k, v]) => modText(k, v)).join(", ")}.</p><div class="rang"><button data-a="maitrise" data-q="1" ${p.skillPoints && m < MASTERY_MAX ? "" : "disabled"}>Monter</button>${(() => {
-        const n3 = L2.map((k) => k.need).filter((v) => v > m).sort((a, b2) => a - b2)[0];
-        return n3 && n3 - m > 1 ? `<button data-a="maitrise" data-q="${n3 - m}" ${p.skillPoints >= n3 - m ? "" : "disabled"}>Jusqu'au palier ${n3}</button>` : "";
-      })()}</div></div>`}
-    ${s ? skillHtml(g2, s, rk) + `<div class="rang agir"><button class="fort" data-a="apprendre" ${can.ok ? "" : "disabled"}>${rk ? "Améliorer" : "Apprendre"}</button>${s.kind === "aura" && rk ? `<button data-a="aura" data-id="${s.id}">${lit(s) ? "Éteindre" : "Allumer"}</button>` : ""}</div>${!can.ok && rk < s.maxRank ? `<p class="sous">${esc(can.msg ?? "")}</p>` : ""}` : `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="legende"><li class="actif">Active, à placer dans la barre</li><li class="passif">Passive, toujours en action</li><li class="modif">Amélioration de l'active reliée</li><li class="aura">Aura, réserve du mana</li><li class="declenche">Déclenchée, part toute seule</li></ul>`}</div>${this.keyboard()}</aside>`;
+    <aside class="col detail lat">${s ? fiche(skillHtml(g2, s, rk), `<button class="fort" data-a="apprendre" ${can.ok ? "" : "disabled"}>${rk ? "Améliorer" : "Apprendre"}</button>${s.kind === "aura" && rk ? `<button data-a="aura" data-id="${s.id}">${lit(s) ? "Éteindre" : "Allumer"}</button>` : ""}`, `${!can.ok && rk < s.maxRank ? `<p class="sous">${esc(can.msg ?? "")}</p>` : ""}`) : fiche(`<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="legende"><li class="actif">Active, à placer dans la barre</li><li class="passif">Passive, toujours en action</li><li class="modif">Amélioration de l'active reliée</li><li class="aura">Aura, réserve du mana</li><li class="declenche">Déclenchée, part toute seule</li></ul>`)}${this.keyboard()}</aside>`;
     }
     armeHtml(id) {
       const c = this.app.game.content, f = c.weapons[id], k = c.items[f.start[0].id].weapon;
@@ -17480,7 +17580,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         c = [...Q.ready.map((q) => card(q, "ready")), ...Q.offer.map((q) => card(q, "offer")), ...Q.active.map((q) => card(q, "active"))].join("") || `<p class="sous">Rien pour l'instant. Repasse plus tard.</p>`;
       } else if (this.tab === "boutique") {
         const S3 = g2.shopStock(this.id), k = this.sel?.k, s = k ? this.stackAt(k, this.sel.i) : null, buy2 = k === "shop", pr = s ? buy2 ? g2.buyPrice(this.id, s) : g2.sellPrice(this.id, s) : 0, can = s && (buy2 || d.shop.buys.includes(g2.content.items[s.id].cat)), q = [1, 5, s?.qty ?? 0].filter((v, i, a) => v > 0 && v <= (s?.qty ?? 0) && a.indexOf(v) === i);
-        return `<div class="onglets">${T2.map(([t2, l]) => `<button class="puce ${this.tab === t2 ? "sel" : ""}" data-a="onglet" data-id="${t2}">${l}</button>`).join("")}</div><div class="col def"><h3>À vendre</h3><div class="grille">${S3.map((s2, i) => slotHtml(g2, s2, "shop", i, { sel: buy2 && this.sel.i === i, price: n0(g2.buyPrice(this.id, s2)) })).join("")}</div><h3>Ton sac</h3><p class="sous">Achète : ${d.shop.buys.map((x) => CAT[x].toLowerCase()).join(", ")}.</p>${this.spaces()}</div>
+        return `<div class="onglets">${T2.map(([t2, l]) => `<button class="puce ${this.tab === t2 ? "sel" : ""}" data-a="onglet" data-id="${t2}">${l}</button>`).join("")}</div><div class="col def"><h3>À vendre</h3><div class="grille etal">${S3.map((s2, i) => slotHtml(g2, s2, "shop", i, { sel: buy2 && this.sel.i === i, price: n0(g2.buyPrice(this.id, s2)) })).join("")}</div><h3>Ton sac</h3><p class="sous">Achète : ${d.shop.buys.map((x) => CAT[x].toLowerCase()).join(", ")}.</p>${this.spaces()}</div>
       <aside class="col def detail">${s ? itemHtml(g2, s) + (can ? `<p><b>${n0(pr)} deniers</b> l'unité</p><div class="rang">${q.map((v) => `<button class="${v === 1 ? "fort" : ""}" data-a="${buy2 ? "acheter" : "vendre"}" data-q="${v}" ${buy2 && pr * v > p.gold ? "disabled" : ""}>${buy2 ? "Acheter" : "Vendre"} ${v}</button>`).join("")}</div>` : `<p class="neg">Ce marchand n'en veut pas.</p>`) : '<p class="sous">Choisis un objet à acheter ou à vendre.</p>'}</aside>`;
       } else if (this.tab === "cours") c = `<p>Un maître enseigne jusqu'à une limite. Au-delà, seule la pratique fait progresser.</p><ul class="cours">${d.trains.map((t2) => {
         const f = g2.content.profs[t2.prof], pr = g2.trainPrice(this.id, t2.prof);
@@ -17562,7 +17662,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const d = g2.content.items[s.id];
       if (this.cur === "pnj") return;
       if (k === "eq") a.act(g2.unequip(i));
-      else if (k === "inv") a.act(d.equip ? g2.equipItem(+i) : g2.useItem(+i));
+      else if (k === "inv") a.act(d.equip || d.tool ? g2.equipItem(+i) : g2.useItem(+i));
       this.sel = null;
       this.render();
     }
@@ -17649,7 +17749,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           if (!g2.state.player.inv[i]) this.sel = null;
           break;
         case "reparer":
-          A4.act(g2.repairItem(i));
+          A4.act(g2.repairItem(this.sel.k === "eq" ? this.sel.i : i));
           break;
         case "diviser":
           A4.act(g2.splitItem(i));
@@ -17698,6 +17798,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           break;
         case "don":
           this.skill = id;
+          this.pose = null;
+          break;
+        case "raccourcis":
+          A4.options.clavierReplie = !A4.options.clavierReplie;
+          A4.saveOptions();
           this.pose = null;
           break;
         case "saisir":
@@ -18430,6 +18535,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   addEventListener("beforeunload", (e) => {
     if (ctrl && game) e.preventDefault();
   });
+  function nextHand2() {
+    const r = game?.nextHand();
+    if (r && !r.ok) app.act(r);
+  }
   function run(a) {
     const g2 = game;
     if (!g2) return;
@@ -18441,6 +18550,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     } else if (a === "roulade") dodge = true;
     else if (a === "pause") togglePause();
     else if (a === "interagir") interact();
+    else if (a === "outil") nextHand2();
     else if (a === "pouvoir") app.act(g2.usePower());
     else if (a === "attendre") {
       if (!g2.state.paused) app.act(g2.wait(1));
@@ -18711,6 +18821,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       else panels.grab({ k: "pouvoir", id: d.i });
       return;
     }
+    if (d.k === "eq" && !panels.cur) {
+      if (d.i !== "bouclier") nextHand2();
+      return;
+    }
     if ((lastClick.k === key2 && now - lastClick.t < 350 || e.shiftKey) && panels.cur === "inventaire") {
       lastClick.k = "";
       panels.quick(d.k, d.i);
@@ -18767,6 +18881,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         if (t2 === "dodge") dodge = true;
         if (t2 === "inter") interact();
         if (t2 === "pause") togglePause();
+        if (t2 === "outil") nextHand2();
       });
       const u2 = () => {
         if (t2 === "attack" || t2 === "block") tbtn[t2] = false;

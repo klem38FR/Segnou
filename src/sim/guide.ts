@@ -11,7 +11,7 @@ function missing(g: Sim, o: Objective): string | null {
 }
 /** Nœud vivant le plus proche qui donne ce matériau et que l'on sait récolter. */
 function source(g: Sim, id: string): { x: number; y: number; name: string } | null {
-  const p = g.state.player, m = g.state.world, tools = [...p.inv, ...Object.values(p.equip)].map(s => s && g.content.items[s.id]?.tool).filter(t => !!t); let b: { x: number; y: number; name: string } | null = null, bd = 60;
+  const p = g.state.player, m = g.state.world, tools = [...p.inv, ...Object.values(p.tools)].map(s => s && g.content.items[s.id]?.tool).filter(t => !!t); let b: { x: number; y: number; name: string } | null = null, bd = 60;
   for (const n of m.nodes.values()) { if (n.respawnAt !== null) continue; const dx = n.x + 0.5 - p.x, dy = n.y + 0.5 - p.y; if (Math.abs(dx) > bd || Math.abs(dy) > bd) continue; const e = Math.hypot(dx, dy); if (e >= bd) continue; const d = g.content.nodes[n.def]; if (!d?.drops.some(o => o.id === id && o.chance >= 0.4) || (d.tool && !d.handAllowed && !tools.some(t => t!.kind === d.tool && t!.power >= d.minPower))) continue; bd = e; b = { x: n.x + 0.5, y: n.y + 0.5, name: d.name }; }
   return b;
 }

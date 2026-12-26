@@ -92,7 +92,7 @@ export function computeDerived(g: Sim): Derived {
 export function recalc(g: Sim) {
   const p = g.state.player; let w = 0;
   for (const s of p.inv) if (s) w += (g.content.items[s.id]?.weight ?? 0) * s.qty;
-  for (const s of Object.values(p.equip)) if (s) w += (g.content.items[s.id]?.weight ?? 0) * 0.5;
+  for (const s of [...Object.values(p.equip), ...Object.values(p.tools)]) if (s) w += (g.content.items[s.id]?.weight ?? 0) * 0.5;
   p.weight = Math.round(w * 10) / 10;
   p.derived = computeDerived(g); const d = p.derived, old = p.hpMax; fitInv(p.inv, INV_SIZE + Math.floor(d.sac));
   p.hpMax = d.hpMax; if (old > 0 && d.hpMax > old && p.hp > 0) p.hp *= d.hpMax / old;

@@ -54,7 +54,10 @@ export interface ProfDef { id: ProfId; name: string; desc: string; icon: IconSpe
 export type ItemCat = 'ressource' | 'composant' | 'nourriture' | 'potion' | 'graine' | 'outil' | 'arme' | 'bouclier' | 'armure' | 'bijou' | 'munition' | 'quete' | 'livre';
 /** 'arme' : main 1. 'bouclier' : main 2, qui tient un bouclier ou une arme à une main (l'identifiant date des sauvegardes d'avant). */
 export type EquipSlot = 'arme' | 'bouclier' | 'tete' | 'torse' | 'jambes' | 'pieds' | 'anneau' | 'amulette' | 'dos' /* sac porté : agrandit l'inventaire */;
-export type ToolKind = 'hache' | 'pioche' | 'faucille' | 'marteau' | 'houe' | 'canne' | 'couteau';
+/** Un emplacement par sorte d'outil, dans l'ordre où la touche R les prend en main. */
+export const TOOL_KINDS = ['hache', 'pioche', 'faucille', 'canne', 'marteau', 'houe', 'couteau'] as const;
+export type ToolKind = typeof TOOL_KINDS[number];
+export type WornSlot = EquipSlot | ToolKind;
 export type Rarity = 'commun' | 'magique' | 'rare' | 'epique' | 'unique'; // règles : core/rarity.ts
 export type WeaponStyle = 'melee' | 'tir' | 'magie';
 export interface ItemDef {
@@ -126,7 +129,9 @@ export type TreeId = WeaponFam | SpecId | 'mains' /* commun à tous, voir COMMON
 export const SPEC_LEVELS = [3, 10] as const;
 export const SKILL_POINTS = 3;        // par niveau
 export const MASTERY_MAX = 24;        // rang maximal de la barre de maîtrise
-export const BAR = 18;                // 0 : clic droit avec une arme à deux mains ; 1 à 12 : & é " ' ( - è _ ç à ) = ; 13 à 17 : A R W X C (clavier AZERTY, voir ui/touches.ts)
+export const BAR = 18;                // 0 : clic droit avec une arme à deux mains ; 1 à 12 : & é " ' ( - è _ ç à ) = ; 13 : A ; 15 à 17 : W X C (clavier AZERTY, voir ui/touches.ts)
+/** La case 14 était sous R, qui change maintenant l'équipement en main. Son numéro reste vide : les sauvegardes et les touches réglées gardent les leurs. */
+export const BAR_GONE = 14;
 /** Cases de l'inventaire de base ; celles du sac porté dans le dos viennent après. */
 export const INV_SIZE = 40;
 /** Case de la barre d'accès rapide : un objet, une compétence ou la capacité active d'un objet porté (id de PowerDef), au choix du joueur. */
@@ -226,7 +231,7 @@ export interface Buff { name: string; t: number; duration: number; mods: StatMod
 export interface PlayerState extends Actor {
   name: string; look: SpriteLook; weapon: WeaponFam | null /* arme de prédilection */; arms: WeaponFam[] /* toutes les armes apprises, prédilection comprise */; specs: SpecId[] /* 0 à 2 */; mastery: Partial<Record<SpecId, number>>; auras: string[]; level: number; xp: number; xpNext: number; attrPoints: number; skillPoints: number; attrs: Record<AttrKey, number>;
   stamina: number; mana: number; hunger: number; thirst: number; energy: number; warmth: number; // besoins : 0..100, 100 = comblé
-  gold: number; inv: (ItemStack | null)[]; equip: Partial<Record<EquipSlot, ItemStack>>; bar: (BarSlot | null)[] /* BAR cases */; held: string | null /* outil ou torche en main */;
+  gold: number; inv: (ItemStack | null)[]; equip: Partial<Record<EquipSlot, ItemStack>>; tools: Partial<Record<ToolKind, ItemStack>> /* outils portés, hors du sac */; bar: (BarSlot | null)[] /* BAR cases */; held: string | null /* outil porté ou torche du sac en main ; null : l'arme */;
   skills: Record<string, number>; cooldowns: Record<string, number>; buffs: Buff[];
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
   respawn: { x: number; y: number }; kills: number; deaths: number;
@@ -284,8 +289,8 @@ export interface IGame {
   // interaction contextuelle (touche E)
   interactTarget(): InteractTarget | null; interact(): Result;
   // inventaire
-  count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: EquipSlot): Result; sortInv(): void;
-  setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; twoHanded(): boolean /* arme à deux mains : le clic droit lance la case 0 */; repairItem(i: number): Result /* établi/forge à proximité, coûte des matériaux */;
+  count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: WornSlot): Result; sortInv(): void;
+  setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; nextHand(): Result /* passe de l'arme à chaque outil porté, puis à l'arme */; twoHanded(): boolean /* arme à deux mains : le clic droit lance la case 0 */; repairItem(i: number | WornSlot): Result /* établi/forge à proximité, coûte des matériaux */;
   itemName(s: ItemStack): string; itemMods(s: ItemStack): StatMods /* base × qualité + affixes */; weaponDamage(s: ItemStack): [number, number] | null;
   // conteneurs
   transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result; transferAll(sid: number, dir: 'versCoffre' | 'versSac'): Result;

@@ -113,7 +113,7 @@ function killCreature(g: Sim, c: Cr, byPlayer: boolean) {
 /** Exigence non remplie d'un outil, en toutes lettres ; null si on peut s'en servir. */
 export function toolLock(g: Sim, id: string): string | null { const r = g.content.items[id]?.req, p = g.state.player; if (!r) return null; if (r.level && p.level < r.level) return `niveau ${r.level}`; for (const k in r.attr) if (p.derived[k as 'str'] < r.attr[k as 'str']!) return `${{ str: 'Force', dex: 'Dextérité', int: 'Intelligence', vit: 'Vitalité', spi: 'Esprit' }[k as 'str']} ${r.attr[k as 'str']}`; return null; }
 export function bestTool(g: Sim, kind: ToolKind): { s: ItemStack; power: number } | null {
-  let b: { s: ItemStack; power: number } | null = null; for (const s of [...g.state.player.inv, ...Object.values(g.state.player.equip)]) { const t = s && g.content.items[s.id]?.tool; if (!s || !t || t.kind !== kind || (s.dur !== undefined && s.dur <= 0) || toolLock(g, s.id)) continue; if (!b || t.power > b.power || (t.power === b.power && (s.dur ?? 0) < (b.s.dur ?? 0))) b = { s, power: t.power }; } return b;
+  let b: { s: ItemStack; power: number } | null = null; for (const s of [...Object.values(g.state.player.tools), ...g.state.player.inv]) { const t = s && g.content.items[s.id]?.tool; if (!s || !t || t.kind !== kind || (s.dur !== undefined && s.dur <= 0) || toolLock(g, s.id)) continue; if (!b || t.power > b.power || (t.power === b.power && (s.dur ?? 0) < (b.s.dur ?? 0))) b = { s, power: t.power }; } return b;
 }
 const TOOL_NAME: Record<ToolKind, string> = { hache: 'une hache', pioche: 'une pioche', faucille: 'une faucille', marteau: 'un marteau', houe: 'une houe', canne: 'une canne à pêche', couteau: 'un couteau' };
 /** Un coup sur un nœud : l'outil d'une puissance p retire 10 x p points, la main nue 5. */
@@ -121,7 +121,7 @@ export function hitNode(g: Sim, nd: NodeState): Result {
   const p = g.state.player, d = g.content.nodes[nd.def]; if (!d || nd.respawnAt !== null) return { ok: false, msg: 'Plus rien à récolter ici.' };
   if (d.chest?.sealed && g.state.map.creatures.some(c => c.boss && c.hp > 0)) { p.atkCd = 0.5; return g.fail(`${d.name} : scellé tant que le maître des lieux vit.`); }
   const tool = d.tool ? bestTool(g, d.tool) : null; let power = tool?.power ?? 0;
-  const locked = d.tool ? g.state.player.inv.find(s => s && g.content.items[s.id]?.tool?.kind === d.tool && (g.content.items[s.id].tool!.power) >= d.minPower && toolLock(g, s.id)) : null; if (locked && power < d.minPower && !(d.handAllowed && !tool)) { p.atkCd = 0.5; return g.fail(`${g.content.items[locked.id].name} : il te faut ${toolLock(g, locked.id)}.`); }
+  const locked = d.tool ? [...Object.values(g.state.player.tools), ...g.state.player.inv].find(s => s && g.content.items[s.id]?.tool?.kind === d.tool && (g.content.items[s.id].tool!.power) >= d.minPower && toolLock(g, s.id)) : null; if (locked && power < d.minPower && !(d.handAllowed && !tool)) { p.atkCd = 0.5; return g.fail(`${g.content.items[locked.id].name} : il te faut ${toolLock(g, locked.id)}.`); }
   if (d.tool && !tool && !d.handAllowed) { p.atkCd = 0.5; return g.fail(`${d.name} : il te faut ${TOOL_NAME[d.tool]}.`); }
   if (d.tool && power < d.minPower && !(d.handAllowed && !tool)) { p.atkCd = 0.5; return g.fail(`${d.name} : outil trop faible (puissance ${d.minPower} requise).`); }
   if (!d.tool) { const f = bestTool(g, d.prof === 'cueillette' ? 'faucille' : 'pioche'); if (f && d.prof === 'cueillette') { power = f.power; wear(g, f.s, 0.5); } else power = 1; }
