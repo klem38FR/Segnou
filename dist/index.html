@@ -108,6 +108,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 .lot{gap:4px}.lot button{align-items:center;min-height:48px;padding:5px 10px}.lot .ic{flex:none}.lot button>span{flex:1;min-width:0;display:grid}.lot b{font-weight:700}.lot em{font-style:normal;font-size:14px;line-height:1.25;color:var(--gris)}.lot em.note{color:var(--ocre)}.lot small{flex:none}.coche{flex:none;width:18px;height:18px;border:2px solid var(--cadre);border-radius:3px;background:#0003}.sel>.coche{border-color:var(--pre);background:var(--pre) linear-gradient(#fff,#fff) center/8px 8px no-repeat}
 .lot .r-magique,.issues .r-magique{color:var(--magique)}.lot .r-rare,.issues .r-rare{color:var(--rare)}.lot .r-epique,.issues .r-epique{color:var(--epique)}.lot .r-unique{color:var(--unique)}.issues li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.issues .puissance{margin-left:auto}.demonte{margin-left:auto}
 .lot button:disabled{opacity:.62}.lot .non span,.lot .non .ic{opacity:1}
+@media(max-width:640px){.issues~.agir{position:static}}
 
 </style>
 </head>
@@ -3238,6 +3239,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   // src/data/text.ts
   var villagerNames = ["Aubin", "Gersende", "Thomas", "Berthe", "Clovis", "Perrine", "Martin", "Isabeau", "Guillot", "Alix", "Robin", "Jehanne", "Colas", "Mathilde", "Renaud", "Blanche", "Hubert", "Agnès", "Simon", "Hersende", "Gilles", "Marion", "Lambert", "Denise", "Fulbert", "Aénor", "Baudouin", "Sibylle", "Philibert", "Yvette"];
   var tips = [
+    "Trop de vieilles lames ? Vends-les en lot, démantèle-les à l'atelier, ou fais-en fondre trois en une chez Ferréol, à Fontforge. Pour le cuir et le tissu, vois Anselme, à Tisseranges.",
     "Espace met le jeu en pause. Réfléchis, choisis ta compétence, puis reprends.",
     "Les buissons et les cailloux se ramassent à mains nues. Les arbres préfèrent une hache.",
     "Une viande crue nourrit mal et rend malade. Un feu de camp règle les deux problèmes.",
@@ -8392,9 +8394,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       give(g2, makeStack(g2, id, q), true);
       got.push(`${q} ${g2.content.items[id].name.toLowerCase()}`);
     }
+    if (!got.length) {
+      const id = [...m.keys()].sort((a, b2) => g2.content.items[a].value - g2.content.items[b2].value)[0];
+      give(g2, makeStack(g2, id, 1), true);
+      got.push(`1 ${g2.content.items[id].name.toLowerCase()}`);
+    }
     g2.sfx("break");
     g2.invChanged();
-    return { ok: true, msg: got.length ? `Récupéré : ${got.join(", ")}.` : "Rien d'utilisable dans ces débris." };
+    return { ok: true, msg: `Récupéré : ${got.join(", ")}.` };
   }
   var FUSE_N = 3;
   var EPIC = [1 / 3, 5 / 9, 7 / 9, 1];
@@ -17630,7 +17637,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       L2.sort((a, b2) => ok(b2) - ok(a) || g2.itemScore(a.s) - g2.itemScore(b2.s));
       const l = this.chosen().filter((i) => L2.some((x) => x.i === i && !x.f.why)), y = g2.salvageYield(l);
       return `<div class="col def"><h3>Pièces de ton sac</h3>${L2.length ? this.rows(L2.map((x) => ({ s: x.s, i: x.i, off: x.f.why, note: W.get(x.i) ? `Non cochée : ${W.get(x.i)}` : W.has(x.i) ? "" : "Pas plus faible que ce que tu portes", end: `${STATION[x.f.station]}${x.f.why ? "" : `<br>${Math.round(x.f.rate * 100)} %`}` }))) : '<p class="sous">Aucune pièce à démanteler dans ton sac.</p>'}</div>
-    <aside class="col def detail"><h3>${l.length} pièce${l.length > 1 ? "s" : ""} à démanteler</h3>${y.length ? `<ul class="cout">${y.map((c) => `<li>${img(g2.content.items[c.id].icon)}${esc(g2.content.items[c.id].name)}<b>${c.min === c.max ? c.min : `${c.min} à ${c.max}`}</b></li>`).join("")}</ul>` : '<p class="sous">Coche les pièces à démonter pour voir ce que tu récupères.</p>'}<div class="rang agir"><button class="fort" data-a="lot-demanteler" ${l.length ? "" : "disabled"}>Démanteler</button><button data-a="lot-vider" ${l.length ? "" : "disabled"}>Tout décocher</button></div><p class="sous">Les pièces sont détruites. Tu récupères de 20 à 50 % de leurs matériaux, selon ta pratique du métier et leur rareté. Chaque pièce se démonte à l'atelier où elle se fabrique.</p></aside>`;
+    <aside class="col def detail"><h3>${l.length} pièce${l.length > 1 ? "s" : ""} à démanteler</h3>${y.length ? `<ul class="cout">${y.map((c) => `<li>${img(g2.content.items[c.id].icon)}${esc(g2.content.items[c.id].name)}<b>${c.min === c.max ? c.min : `${c.min} à ${c.max}`}</b></li>`).join("")}</ul>` : '<p class="sous">Coche les pièces à démonter pour voir ce que tu récupères.</p>'}<div class="rang agir"><button class="fort" data-a="lot-demanteler" ${l.length ? "" : "disabled"}>Démanteler</button><button data-a="lot-vider" ${l.length ? "" : "disabled"}>Tout décocher</button></div><p class="sous">Les pièces sont détruites. Tu récupères de 20 à 50 % de leurs matériaux, selon ta pratique du métier et leur rareté, et toujours au moins un. Chaque pièce se démonte à l'atelier où elle se fabrique.</p></aside>`;
     }
     kind(k) {
       const [a, b2] = k.split(":"), f = a === "arme" ? Object.values(this.app.game.content.weapons).find((f2) => f2.shapes.includes(b2)) : null;
