@@ -8026,12 +8026,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     g2.changed();
     return done;
   }
-  function sleep(g2, x, y, fix = true) {
+  function sleep(g2, x, y, bed) {
     const p = g2.state.player;
     if (threat(g2)) return g2.fail("Impossible de dormir : le danger rôde.");
-    if (fix) p.respawn = { x, y };
+    p.respawn = { x, y };
     const h = g2.hour(), night = h >= 18.5 || h < 6;
     if (!night && p.energy > 45) return { ok: true, msg: "Point de retour fixé. Il est trop tôt pour dormir." };
+    p.bed = { ...bed };
+    g2.emit({ type: "map" });
     const until = night ? h >= 18.5 ? 30.5 - h : 6.5 - h : Math.min(8, (100 - p.energy) / 12);
     const n3 = skip(g2, Math.max(1, until), "sommeil");
     if (g2.state.over) return { ok: true };
@@ -9251,7 +9253,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
             this.emit({ type: "open", panel: "artisanat", id: st4.sid, station: d.station });
             return { ok: true };
           }
-          if (d.beds) return sleep(this, p.x, p.y);
+          if (d.beds) return sleep(this, p.x, p.y, { x: st4.x + d.w / 2, y: st4.y + d.h / 2 });
           if (d.water) return this.drink();
           this.emit({ type: "open", panel: "domaine", id: st4.sid });
           return { ok: true };
@@ -9529,7 +9531,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const c = map.w / 2 + 0.5;
     const profs2 = {};
     for (const id in content.profs) profs2[id] = { level: 1, xp: 0, next: profXpFor(1) };
-    const p = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: "idle", animT: 0, flash: 0, name: o.name || "Sans-Nom", look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, energy: 100, warmth: 75, gold: 10, inv: new Array(INV_SIZE).fill(null), equip: {}, tools: {}, bar: new Array(BAR).fill(null), held: null, skills: {}, cooldowns: {}, buffs: [], profs: profs2, recipes: [], rank: 0, rep: {}, derived: {}, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, kills: 0, deaths: 0 };
+    const p = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: "idle", animT: 0, flash: 0, name: o.name || "Sans-Nom", look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, energy: 100, warmth: 75, gold: 10, inv: new Array(INV_SIZE).fill(null), equip: {}, tools: {}, bar: new Array(BAR).fill(null), held: null, skills: {}, cooldowns: {}, buffs: [], profs: profs2, recipes: [], rank: 0, rep: {}, derived: {}, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, bed: null, kills: 0, deaths: 0 };
     g2.state = { version: SAVE_VERSION, seed, time: 0, paused: false, player: p, map, world: map, quests: {}, flags: { "visite:depart": true, portes: true, niveaux60: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map((r) => r.minDay), 99)), raidActive: false, weather: "clair", over: false, shops: {}, handCraft: [], difficulty: o.difficulty };
     map.npcs.forEach((n3) => n3.eid = g2.nextId());
     g2.ix = g2.wix = new MapIndex(map, content);
@@ -9574,6 +9576,20 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (w3.plans) w3.plans = w3.plans.filter((q) => !plans.includes(q));
     return structs.length + plans.length;
   }
+  function oldBed(content, map, r) {
+    if (Math.hypot(r.x - map.w / 2 - 0.5, r.y - map.h / 2 - 0.5) < 0.01) return null;
+    let b2 = { ...r }, bd = 2;
+    for (const s of map.structs) {
+      const d = content.builds[s.def];
+      if (!d.beds) continue;
+      const e = Math.hypot(Math.max(s.x - r.x, 0, r.x - s.x - d.w), Math.max(s.y - r.y, 0, r.y - s.y - d.h));
+      if (e < bd) {
+        bd = e;
+        b2 = { x: s.x + d.w / 2, y: s.y + d.h / 2 };
+      }
+    }
+    return b2;
+  }
   function loadGame(content, json) {
     const d = parse2(json);
     try {
@@ -9604,6 +9620,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       p.inv = p.inv.map(okItem);
       for (const k in p.equip) if (!okItem(p.equip[k] ?? null)) delete p.equip[k];
       p.tools ??= {};
+      if (p.bed === void 0) p.bed = oldBed(content, map, p.respawn);
       for (const k in p.tools) if (!okItem(p.tools[k] ?? null)) delete p.tools[k];
       for (const id in content.profs) p.profs[id] ??= { level: 1, xp: 0, next: profXpFor(1) };
       g2.state = { ...d.state, player: p, map, world: map };
@@ -14932,8 +14949,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         if (big && p2.kind !== "cave") label(p2.label, x, y + 13 * d, 11);
       }
       for (const p2 of m.places) {
-        if (!p2.known || !vis(p2.x, p2.y, 80)) continue;
-        const x = X(p2.x), y = Y(p2.y), k = (big ? 1 : 0.75) * d;
+        const at2 = p2.kind === "depart" ? st4.player.bed : p2;
+        if (!p2.known || !at2 || !vis(at2.x, at2.y, 80)) continue;
+        const x = X(at2.x), y = Y(at2.y), k = (big ? 1 : 0.75) * d;
         if (p2.kind === "ville") {
           for (const [a2, w22, h2] of [[-6, 6, 9], [0, 7, 13], [6, 6, 8]]) {
             box(c, x + (a2 - w22 / 2) * k, y - h2 * k + 4 * k, w22 * k, h2 * k, "#e6d3a8");

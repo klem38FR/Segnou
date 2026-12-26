@@ -85,9 +85,11 @@ export function skip(g: Sim, hours: number, mode: 'sommeil' | 'attente' | 'voyag
   }
   p.buffs = p.buffs.filter(b => b.t > 0); g.dirtyStats = true; g.changed(); return done;
 }
-export function sleep(g: Sim, x: number, y: number, fix = true): Result {
-  const p = g.state.player; if (threat(g)) return g.fail('Impossible de dormir : le danger rôde.'); if (fix) p.respawn = { x, y };
+/** Dort en (x, y) dans la couche dont le centre est `bed`. Le retour est fixé même de jour ; le repère de carte ne bouge que si l'on dort vraiment. */
+export function sleep(g: Sim, x: number, y: number, bed: { x: number; y: number }): Result {
+  const p = g.state.player; if (threat(g)) return g.fail('Impossible de dormir : le danger rôde.'); p.respawn = { x, y };
   const h = g.hour(), night = h >= 18.5 || h < 6; if (!night && p.energy > 45) return { ok: true, msg: 'Point de retour fixé. Il est trop tôt pour dormir.' };
+  p.bed = { ...bed }; g.emit({ type: 'map' });
   const until = night ? (h >= 18.5 ? 30.5 - h : 6.5 - h) : Math.min(8, (100 - p.energy) / 12);
   const n = skip(g, Math.max(1, until), 'sommeil'); if (g.state.over) return { ok: true }; p.statuses = []; g.recalc(); g.toast('Repos bien mérité. Pense à sauvegarder.', 'bon'); return { ok: true, msg: `Tu as dormi ${Math.round(n)} h.` };
 }
