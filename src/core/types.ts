@@ -146,6 +146,7 @@ export const INV_SIZE = 40;
 export interface BarSlot { k: 'objet' | 'don' | 'pouvoir'; id: string }
 export const ROLL = { cost: 16, time: 0.4, speed: 10.5, rest: 0.45 } as const; // roulade : endurance, durée sans dégâts, tuiles par seconde, repos ensuite
 export const HAND2 = 0.5;             // part des dégâts d'un coup de base de la main 2
+export const CHEST_NAME = 24;         // longueur du nom donné à un coffre
 export const WORK_RADIUS = 10;        // tuiles : coffres rattachés à un atelier, et présence nécessaire du joueur
 export interface WeaponFamDef { id: WeaponFam; name: string; desc: string; icon: IconSpec; color: string; shapes: IconShape[] /* armes concernées */; start: Cost[] /* arme de base d'abord */; starter: string /* compétence offerte */; secondary?: boolean /* main secondaire : pas proposée comme première arme */; stat: AttrKey /* attribut favorisé par la facture */; traits: string /* façon de frapper, en une ligne */;
   special: { every: number /* tous les n coups d'arme ; 0 = après une parade */; name: string; effect: ActiveEffect } }
@@ -248,7 +249,7 @@ export interface CreatureState extends Actor { def: string; level: number; home:
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
-export interface StructState { sid: number; def: string; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; hitT: number }
+export interface StructState { sid: number; def: string; name?: string /* coffre renommé par le joueur */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; hitT: number }
 export interface CraftJob { recipe: string; qty: number; t: number; total: number; grade?: number }
 /** Chantier : plan posé, matériaux apportés peu à peu. Sans collision ni effet tant qu'il n'est pas fini. */
 export interface PlanState { pid: number; def: string; x: number; y: number; given: Record<string, number> }
@@ -302,7 +303,7 @@ export interface IGame {
   itemName(s: ItemStack): string; itemMods(s: ItemStack): StatMods /* base × qualité + affixes */; weaponDamage(s: ItemStack): [number, number] | null;
   itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
   // conteneurs
-  transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result; transferAll(sid: number, dir: 'versCoffre' | 'versSac'): Result;
+  transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result; transferAll(sid: number, dir: 'versCoffre' | 'versSac'): Result; canRename(st: StructState): boolean /* coffre ou grand coffre */; structName(st: StructState): string; renameChest(sid: number, name: string): Result /* vide : nom d'origine */;
   // artisanat (matériaux pris dans le sac et les coffres à moins de 10 tuiles de l'atelier ; à la main ou au chantier, à moins de 12 du joueur)
   available(id: string, station?: StationId): number; workArea(sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null /* surbrillance d'un atelier */;
   nearbyStations(): StationId[]; canCraft(recipeId: string, qty?: number, grade?: number): { ok: boolean; reasons: string[] }; craft(recipeId: string, qty: number, grade?: number): Result; gradePreview(recipeId: string, grade: number): ItemStack; gradeLevel(recipeId: string, grade: number): number | null /* pratique requise ; null = sans objet */; cancelCraft(index: number): void;

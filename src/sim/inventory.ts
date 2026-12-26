@@ -1,6 +1,6 @@
 /** Sac, équipement, objets, butin aléatoire, conteneurs. */
 import type { EquipSlot, ItemDef, ItemStack, ModKey, Rarity, Result, StationId, StatMods, StructState } from '../core/types';
-import { GEAR_LEVEL, WORK_RADIUS, tierFor } from '../core/types';
+import { GEAR_LEVEL, CHEST_NAME, WORK_RADIUS, tierFor } from '../core/types';
 import { RARITY, affinity, lineOf, rank } from '../core/rarity';
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
@@ -228,6 +228,16 @@ export function repairCost(g: Sim, s: ItemStack): { id: string; qty: number }[] 
 export function wear(g: Sim, s: ItemStack | null | undefined, n = 1) {
   if (!s || s.dur === undefined || s.dur <= 0) return; s.dur = Math.max(0, s.dur - n);
   if (s.dur <= 0) { g.toast(`${itemName(g, s)} : hors d'usage. Répare à l'établi ou à la forge.`, 'mauvais'); g.sfx('break'); g.dirtyStats = true; g.changed(); }
+}
+/** Seuls le coffre et le grand coffre se renomment, pas les ateliers ni les autres rangements. */
+export const canRename = (g: Sim, st: StructState) => ['chest', 'bigchest'].includes(g.content.builds[st.def]?.sprite);
+/** Nom choisi par le joueur : une seule ligne, longueur bornée. Vide ou identique au nom d'origine : rien à retenir. */
+export function setChestName(g: Sim, st: StructState, name: unknown) {
+  const n = typeof name === 'string' && canRename(g, st) ? [...name.replace(/[\s\p{C}]+/gu, ' ').trim()].slice(0, CHEST_NAME).join('').trim() : '';
+  if (n && n !== g.content.builds[st.def].name) st.name = n; else delete st.name;
+}
+export function renameChest(g: Sim, sid: number, name: string): Result {
+  const st = g.state.world.structs.find(s => s.sid === sid); if (!st || !canRename(g, st)) return g.fail("Ce n'est pas un coffre."); setChestName(g, st, name); g.changed(); return { ok: true };
 }
 /** Échange avec un rangement : la pile entière, ou `qty` unités. */
 export function transfer(g: Sim, sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result {

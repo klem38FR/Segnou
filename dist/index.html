@@ -115,6 +115,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 .p-perso .attributs li{padding:5px 0}.p-perso .pratiques li{grid-template-columns:36px 1fr auto;gap:0 10px;margin:0;padding:3px 0}.p-perso .pratiques .ic{width:36px;height:36px;grid-row:1/4}.pratiques small{grid-column:2/4;color:var(--gris);font-size:14px;line-height:18px}
 @media(max-width:820px){.p-perso .corps{grid-template-columns:240px minmax(0,1fr)}.identite{margin-left:0}}
 @media(max-height:719px) and (min-width:821px){.p-perso .onglets{padding:5px 14px}.p-perso .col{padding:8px 16px;gap:6px}.p-perso .attributs li{padding:3px 0}.p-perso .attributs button{min-height:36px}.p-perso .attributs span{line-height:18px}.p-perso .pratiques li{padding:1px 0}.blocs dl{line-height:20px}.blocs>div{gap:6px}.blocs h3{padding-bottom:1px;margin-bottom:2px}}
+.nom{font-weight:inherit;cursor:text;min-width:0;overflow-wrap:anywhere}.nom:hover{text-decoration:underline dotted 1px;text-underline-offset:4px}#nom-coffre{font:inherit;width:100%;min-width:0;min-height:0;padding:1px 6px}.fenetre h2:has(#nom-coffre){flex:0 1 340px;min-width:0}.fenetre h2:has(.nom){min-width:0}.p-coffre>header>:not(h2),.espace h3:is(:has(.nom),:has(#nom-coffre))>:is(span,button){flex:none;white-space:nowrap}@media(max-width:640px){.p-coffre>header{flex-wrap:wrap;row-gap:4px}.p-coffre .fermer{margin-left:auto}}
+.p-coffre .onglets{align-items:center;flex-wrap:nowrap;gap:10px}.p-coffre #filtre{flex:0 1 340px;min-width:0}#trouves{flex:none;min-width:max-content;color:var(--gris);font-size:15px;white-space:nowrap}.slot.hors{opacity:.22}.slot.hors:hover{opacity:.6}
 
 </style>
 </head>
@@ -198,6 +200,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var INV_SIZE = 40;
   var ROLL = { cost: 16, time: 0.4, speed: 10.5, rest: 0.45 };
   var HAND2 = 0.5;
+  var CHEST_NAME = 24;
   var WORK_RADIUS = 10;
 
   // src/data/items.ts
@@ -6785,6 +6788,19 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       g2.changed();
     }
   }
+  var canRename = (g2, st4) => ["chest", "bigchest"].includes(g2.content.builds[st4.def]?.sprite);
+  function setChestName(g2, st4, name) {
+    const n3 = typeof name === "string" && canRename(g2, st4) ? [...name.replace(/[\s\p{C}]+/gu, " ").trim()].slice(0, CHEST_NAME).join("").trim() : "";
+    if (n3 && n3 !== g2.content.builds[st4.def].name) st4.name = n3;
+    else delete st4.name;
+  }
+  function renameChest(g2, sid, name) {
+    const st4 = g2.state.world.structs.find((s) => s.sid === sid);
+    if (!st4 || !canRename(g2, st4)) return g2.fail("Ce n'est pas un coffre.");
+    setChestName(g2, st4, name);
+    g2.changed();
+    return { ok: true };
+  }
   function transfer(g2, sid, dir, index, qty) {
     const st4 = g2.state.world.structs.find((s2) => s2.sid === sid), p = g2.state.player;
     if (!st4?.items) return g2.fail("Ce n'est pas un coffre.");
@@ -9465,7 +9481,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         return !s.crop || !c ? "Semer" : s.crop.growth >= 1 ? `Récolter : ${c.name}` : s.crop.watered ? `${c.name} : ${Math.floor(s.crop.growth * 100)} %` : `Arroser : ${c.name}`;
       }
       if (d.station) return `Utiliser : ${d.name}`;
-      if (s.items) return `Ouvrir : ${d.name}`;
+      if (s.items) return `Ouvrir : ${this.structName(s)}`;
       if (d.beds) return `Dormir : ${d.name}`;
       if (d.water) return `Boire : ${d.name}`;
       if (d.job || d.sprite === "banner") return `Domaine : ${d.name}`;
@@ -9628,6 +9644,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     transferAll(sid, dir) {
       return transferAll(this, sid, dir);
+    }
+    canRename(st4) {
+      return canRename(this, st4);
+    }
+    structName(st4) {
+      return st4.name ?? this.content.builds[st4.def]?.name ?? "";
+    }
+    renameChest(sid, name) {
+      return renameChest(this, sid, name);
     }
     nearbyStations() {
       return nearbyStations(this);
@@ -9913,6 +9938,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       map.structs = d.world.structs.filter((s) => content.builds[s.def]);
       const rendu = freeGround(content, map, d.world);
       for (const s of map.structs) {
+        if (s.name !== void 0) setChestName(g2, s, s.name);
         const n3 = content.builds[s.def].storage;
         if (n3 && !s.items) s.items = new Array(n3).fill(null);
         if (s.items) {
@@ -17778,6 +17804,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       this.app = app2;
       this.rec = new Recycler(app2);
       const r = this.root;
+      this.renaming();
       for (const t2 of ["wheel", "touchmove"]) r.addEventListener(t2, () => {
         this.hold = performance.now() + 300;
       }, { passive: true });
@@ -17809,7 +17836,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           if (this.cur === "construction") {
             this.bq = t2.value;
             this.bsel = "";
-          } else this.rq = t2.value;
+          } else if (this.cur === "coffre") this.cq = t2.value;
+          else this.rq = t2.value;
           this.render();
         }
         if (t2.dataset.c === "vol-musique" || t2.dataset.c === "vol-effets") this.change(t2.dataset.c, t2);
@@ -17855,6 +17883,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     rsel = "";
     rq = "";
     bq = "";
+    cq = "";
     qty = 1;
     pose = null;
     skill = "";
@@ -17869,7 +17898,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     mtab = "partie";
     ptab = "stats";
     bind = null;
+    naming = null;
+    tap = { at: "", t: 0 };
     open(p, id = -1, station2) {
+      this.endName(true);
+      this.cq = "";
       this.cur = p;
       this.id = id;
       this.sel = null;
@@ -17960,6 +17993,59 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         }
       }, { capture: true, passive: false });
     }
+    /** Double clic sur le nom d'un coffre : il devient un champ. Entrée ou un clic ailleurs valide, Échap annule. */
+    renaming() {
+      const r = this.root, champ = (e) => e.target.id === "nom-coffre";
+      r.addEventListener("click", (e) => {
+        const at2 = e.target.closest("[data-nom]")?.dataset.nom ?? "", two = !!at2 && at2 === this.tap.at && e.timeStamp - this.tap.t < 450;
+        this.tap = { at: two ? "" : at2, t: e.timeStamp };
+        if (!two) return;
+        this.naming = { sid: this.id, at: at2 };
+        this.render();
+        const f = $("#nom-coffre", r);
+        f?.focus({ preventScroll: true });
+        f?.select();
+      });
+      r.addEventListener("keydown", (e) => {
+        if (!champ(e)) return;
+        e.stopPropagation();
+        if (e.isComposing || e.key !== "Enter" && e.key !== "Escape") return;
+        e.preventDefault();
+        this.endName(e.key === "Enter");
+        this.render();
+        $(".fenetre", r).focus({ preventScroll: true });
+      });
+      r.addEventListener("focusout", (e) => {
+        if (champ(e)) this.endName(true);
+      });
+    }
+    endName(keep) {
+      const n3 = this.naming, f = $("#nom-coffre", this.root);
+      if (!n3) return;
+      this.naming = null;
+      if (keep && f) this.app.act(this.app.game.renameChest(n3.sid, f.value));
+      this.dirty = true;
+    }
+    /** Nom d'un rangement, en titre de la fenêtre ou de son cadre. */
+    chestName(st4, at2) {
+      const g2 = this.app.game, n3 = esc(g2.structName(st4));
+      if (!g2.canRename(st4)) return n3;
+      return this.naming?.at === at2 ? `<input id="nom-coffre" maxlength="${CHEST_NAME}" autocomplete="off" spellcheck="false" aria-label="Nom du coffre" placeholder="${esc(g2.content.builds[st4.def].name)}" value="${n3}">` : `<b class="nom" data-nom="${at2}" title="Double clic pour renommer">${n3}</b>`;
+    }
+    /** Recherche dans un coffre et dans le sac : ce qui ne correspond pas s'estompe, sans changer de place. */
+    sift() {
+      const q = plat(this.cq), g2 = this.app.game, out2 = $("#trouves", this.root);
+      if (!q || !out2) return;
+      let n3 = 0;
+      for (const e of this.root.querySelectorAll("[data-slot=box],[data-slot=inv]")) {
+        const s = this.stackAt(e.dataset.slot, +e.dataset.i);
+        if (!s) continue;
+        const d = g2.content.items[s.id], hit = plat(`${g2.itemName(s)} ${d.name} ${CAT[d.cat]}`).includes(q);
+        if (hit) n3++;
+        e.classList.toggle("hors", !hit);
+      }
+      out2.textContent = n3 ? `${n3} case${n3 > 1 ? "s" : ""} trouvée${n3 > 1 ? "s" : ""}` : "Aucun objet trouvé";
+    }
     actLabel(id) {
       return slotOfAction(id) ? slotName(slotOfAction(id)) : actionLabel(id);
     }
@@ -17978,7 +18064,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         this.tick = 0;
         this.drawBig();
       }
-      if (this.dirty && !this.pressed && performance.now() > this.hold && document.activeElement?.tagName !== "SELECT") this.render();
+      if (this.dirty && !this.naming && !this.pressed && performance.now() > this.hold && document.activeElement?.tagName !== "SELECT") this.render();
     }
     select(k, i) {
       this.sel = { k, i };
@@ -17991,8 +18077,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (!this.cur) return;
       const sc = fresh2 ? [] : [...this.root.querySelectorAll(".def")].map((e) => e.scrollTop), foc = document.activeElement?.dataset?.a ? document.activeElement : null, onWin = !!document.activeElement?.classList.contains("fenetre"), typed = document.activeElement?.id === "filtre" ? document.activeElement.selectionStart ?? 0 : -1, fk = foc && this.root.contains(foc) ? JSON.stringify(foc.dataset) : "";
       const g2 = this.app.game, npc = this.cur === "pnj" ? g2.state.map.npcs[this.id] : null, body = this[this.cur]();
-      const title2 = npc ? esc(g2.content.npcs[npc.def].name) : this.cur === "coffre" ? esc(g2.content.builds[g2.state.map.structs.find((s) => s.sid === this.id)?.def ?? ""]?.name ?? "Coffre") : this.cur === "choix" ? g2.pendingChoice() === "arme" ? "Le coffre de Mahaut" : g2.state.player.specs.length ? "Seconde spécialisation" : "Première spécialisation" : TITRE[this.cur];
-      this.root.innerHTML = `<div class="fenetre p-${this.cur}" role="dialog" tabindex="-1" aria-label="${title2}"><header><h2>${title2}</h2>${this.cur === "inventaire" || this.cur === "coffre" ? this.gauge() : ""}${npc ? `<p>${esc(g2.content.npcs[npc.def].title)}</p>` : ""}<span class="or">${n0(g2.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
+      const box2 = this.cur === "coffre" ? g2.state.map.structs.find((s) => s.sid === this.id) : void 0;
+      const title2 = npc ? esc(g2.content.npcs[npc.def].name) : this.cur === "coffre" ? esc(box2 ? g2.structName(box2) : "Coffre") : this.cur === "choix" ? g2.pendingChoice() === "arme" ? "Le coffre de Mahaut" : g2.state.player.specs.length ? "Seconde spécialisation" : "Première spécialisation" : TITRE[this.cur];
+      this.root.innerHTML = `<div class="fenetre p-${this.cur}" role="dialog" tabindex="-1" aria-label="${title2}"><header><h2>${box2 ? this.chestName(box2, "titre") : title2}</h2>${this.cur === "inventaire" || this.cur === "coffre" ? this.gauge() : ""}${npc ? `<p>${esc(g2.content.npcs[npc.def].title)}</p>` : ""}<span class="or">${n0(g2.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
       this.root.querySelectorAll(".def").forEach((e, i) => {
         e.scrollTop = sc[i] ?? 0;
       });
@@ -18009,6 +18096,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         f?.setSelectionRange(typed, typed);
       }
       if (this.cur === "carte") this.drawBig();
+      if (this.cur === "coffre") this.sift();
       if (this.cur === "inventaire") this.doll("#poupee", 240);
       if (npc) {
         const c = $("#pnj-img", this.root);
@@ -18136,8 +18224,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     coffre() {
       const g2 = this.app.game, st4 = g2.state.map.structs.find((s) => s.sid === this.id);
       if (!st4?.items) return "<p>Ce coffre a disparu.</p>";
-      const d = g2.content.builds[st4.def];
-      return `<div class="col def"><section class="espace"><h3>${esc(d.name)} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.</p></div>`;
+      return `<div class="onglets"><input id="filtre" type="search" placeholder="Chercher dans le coffre et le sac" aria-label="Chercher dans le coffre et le sac" value="${esc(this.cq)}"><span id="trouves" role="status"></span></div><div class="col def"><section class="espace"><h3>${this.chestName(st4, "cadre")} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.${g2.canRename(st4) ? " Double clic sur le nom du coffre : le renommer." : ""}</p></div>`;
     }
     perso() {
       const g2 = this.app.game, p = g2.state.player, d = p.derived, A4 = [["str", "Mêlée et charge portée"], ["dex", "Tir, critique et vitesse"], ["int", "Sorts et mana"], ["vit", "Vie et endurance"], ["spi", "Régénération et résistances"]];
