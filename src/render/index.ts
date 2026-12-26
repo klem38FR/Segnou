@@ -8,6 +8,7 @@ import { drawHeld, drawIcon, HELD } from './icons';
 import { NODE_BOX, SWAY, TREES, drawDecor, drawFishSpot, drawNode, drawPortal } from './props';
 import { FLAT, STRUCT_UP, WALLISH, drawCrop, drawStruct, drawStructAnim, smokeAt } from './structs';
 import { Terrain } from './tiles';
+import { GARDEN } from '../sim/logis';
 import { Ctx, DYE, INK, TAU, box, clamp, ell, flame, hash, ink, lerp, limb, ln, mkCanvas, poly, rgb, rgba, setLine, shade, strHash } from './util';
 
 export { drawIcon } from './icons';
@@ -149,7 +150,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     ctx.strokeStyle = 'rgba(214,236,230,.62)'; ctx.lineWidth = 0.045; ctx.stroke(); for (let i = 0; i < lava.length; i += 2) { const k = (time * 0.5 + hash(lava[i], lava[i + 1], 2) * 3) % 1; ell(ctx, lava[i] + 0.5, lava[i + 1] + 0.5, 0.05 + k * 0.14, 0.04 + k * 0.1, rgba('#ffd66a', 1 - k), 0); }
   }
   function weather(dt: number, w: number, h: number) {
-    const g = game!, st = g.state, m = st.map; if (m.kind === 'grotte') return; screen(); if (m.kind === 'logis') { ctx.save(); ctx.beginPath(); ctx.rect(X(23), Y(22.6), 39 * S, 19.4 * S); ctx.clip(); try { sky(w, h); } finally { ctx.restore(); } } else sky(w, h); void dt;
+    const g = game!, st = g.state, m = st.map; if (m.kind === 'grotte') return; screen(); if (m.kind === 'logis') { ctx.save(); ctx.beginPath(); ctx.rect(X(GARDEN.x), Y(GARDEN.y - 0.4), GARDEN.w * S, (GARDEN.h + 0.4) * S); ctx.clip(); try { sky(w, h); } finally { ctx.restore(); } } else sky(w, h); void dt;
   }
   /** Pluie, neige, brume, feuilles et lucioles. Au logis, seul le jardin est à ciel ouvert. */
   function sky(w: number, h: number) {

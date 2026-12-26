@@ -1976,7 +1976,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     B("lit", "Lit", "habitat", "bed", 1, 2, "planche:8 toile:2 fibre:8", 120, 3, 14, "On s'y lève moins cassé que la veille.", { beds: 1, ic: ["cloth", "#b5564a"] }),
     B("chaumiere", "Chaumière", "habitat", "house", 4, 3, "bois:24 planche:16 roseau:20 pierre:12", 700, 10, 60, "Deux couchages pour des villageois. Le toit fume, c'est normal.", { beds: 2, reqRank: 1, light: 3, ic: ["wall", "#c2a569"] }),
     B("maison_longue", "Maison longue", "habitat", "longhouse", 6, 4, "bois:40 planche:40 pierre:40 clous:30 roseau:30", 1300, 22, 120, "Cinq couchages, une grande table, des disputes de famille.", { beds: 5, reqRank: 2, light: 4, ic: ["wall", "#8a6238"] }),
-    B("logis", "Logis", "habitat", "logis", 6, 4, "bois:30 planche:24 pierre:30 corde:4", 1e3, 12, 80, "Ta porte à toi. Derrière, une grande maison vide et son jardin clos, les mêmes dans tous tes mondes. Un seul par monde. S'il tombe, rien n'est perdu : rebâtis-le.", { home: true, reqLevel: 3, light: 4, ic: ["wall", "#b3563a"] }),
+    B("logis", "Logis", "habitat", "logis", 6, 4, "bois:40 planche:40 pierre:40 clous:30 roseau:30", 1e3, 12, 80, "Ta porte à toi. Derrière, une grande maison vide et son jardin clos, les mêmes dans tous tes mondes. Un seul par monde. S'il tombe, rien n'est perdu : rebâtis-le.", { home: true, reqLevel: 3, light: 4, ic: ["wall", "#b3563a"] }),
     B("manoir", "Manoir", "habitat", "manor", 7, 5, "pierre:160 bois_dur:20 brique:60 clous:60 etoffe:4 lingot_acier:8", 3500, 70, 400, "Des fenêtres. Des vraies. Quatre couchages et une place pour ton nom.", { beds: 4, reqRank: 4, light: 6, heat: 10, ic: ["wall", "#b3563a"] }),
     // ----- Production -----
     B("champ", "Parcelle", "production", "farmplot", 2, 2, "branche:4 pierre:2", 60, 1, 6, "Une graine, de l'eau chaque jour, et de la patience. Un villageois peut en tenir six voisines.", { solid: false, farm: true, ic: ["wheat", "#d9b44a"], job: { id: "cultivateur", name: "Cultivateur", prof: "agriculture", perDay: [], plots: PLOTS } }),
@@ -4761,23 +4761,120 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   var RARES = [{ from: 18, id: "eclat_rune" }, { from: 27, id: "ame_ancienne" }, { from: 36, id: "poussiere_lune" }, { from: 46, id: "ambre_solaire" }, { from: 55, id: "fragment_couronne" }];
 
   // src/sim/logis.ts
-  var LOGIS_W = 64;
-  var LOGIS_H = 44;
+  var LOGIS_W = 25;
+  var LOGIS_H = 19;
   var LOGIS_NAME = "Logis";
-  var EXIT = { x: 11.5, y: 42.1 };
-  var ENTRY = { x: 11.5, y: 41 };
-  var isDoorstep = (x, y) => x >= 10 && x <= 12 && y >= 39;
+  var GARDEN = { x: 10, y: 10, w: 13, h: 7 };
+  var EXIT = { x: 5.5, y: 17.1 };
+  var ENTRY = { x: 5.5, y: 16 };
+  var isDoorstep = (x, y) => x >= 4 && x <= 6 && y >= 15;
+  var PASSAGES = [[15, 9], [16, 9], [9, 12], [9, 13]];
+  var LOGIS_PLAN = 2;
   function makeLogis(d) {
-    const W = LOGIS_W, H = LOGIS_H, tiles = new Uint8Array(W * H).fill(T.VOID), fill = (x0, y0, x1, y1, t2) => {
+    const W = LOGIS_W, H = LOGIS_H, G = GARDEN, tiles = new Uint8Array(W * H).fill(T.VOID), fill = (x0, y0, x1, y1, t2) => {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) tiles[y * W + x] = t2;
     };
-    fill(1, 1, 62, 42, T.HOUSEWALL);
-    fill(2, 2, 61, 21, T.WOODFLOOR);
-    fill(2, 22, 21, 41, T.WOODFLOOR);
-    fill(23, 23, 61, 41, T.GRASS);
-    fill(40, 22, 41, 22, T.WOODFLOOR);
-    fill(22, 31, 22, 32, T.WOODFLOOR);
+    fill(1, 1, 23, 17, T.HOUSEWALL);
+    fill(2, 2, 22, 8, T.WOODFLOOR);
+    fill(2, 9, 8, 16, T.WOODFLOOR);
+    fill(G.x, G.y, G.x + G.w - 1, G.y + G.h - 1, T.GRASS);
+    for (const [x, y] of PASSAGES) tiles[y * W + x] = T.WOODFLOOR;
     return { id: "logis", kind: "logis", name: LOGIS_NAME, w: W, h: H, tiles, explored: new Uint8Array(W * H).fill(1), dark: false, nodes: /* @__PURE__ */ new Map(), creatures: [], npcs: [], villagers: [], structs: d?.structs ?? [], plans: d?.plans ?? [], drops: d?.drops ?? [], projectiles: [], places: [], decor: [], portals: [{ ...EXIT, kind: "sortie", cave: "", floor: 0, label: "Sortir du logis" }] };
+  }
+  function shrinkLogis(content, m, nextId) {
+    const all = [...m.structs, ...m.plans], build3 = (q) => content.builds[q.def], used = [/* @__PURE__ */ new Set(), /* @__PURE__ */ new Set()], busy = (q) => used[build3(q).floor ? 1 : 0];
+    const cells = (q, x, y) => {
+      const b2 = build3(q), l = [];
+      for (let j = y; j < y + b2.h; j++) for (let i = x; i < x + b2.w; i++) l.push([i, j]);
+      return l;
+    };
+    const fits2 = (q, x, y, tile) => cells(q, x, y).every(([i, j]) => {
+      const t2 = m.tiles[j * m.w + i];
+      return i > 0 && j > 0 && i < m.w && j < m.h && (t2 === T.GRASS || t2 === T.WOODFLOOR && !build3(q).farm) && (tile === void 0 || t2 === tile) && !isDoorstep(i, j) && !PASSAGES.some(([a, b2]) => a === i && b2 === j) && !busy(q).has(j * m.w + i);
+    });
+    const put = (q, x, y) => {
+      q.x = x;
+      q.y = y;
+      for (const [i, j] of cells(q, x, y)) busy(q).add(j * m.w + i);
+    };
+    const alone = (q, x, y) => {
+      const b2 = build3(q);
+      for (let j = y - 1; j <= y + b2.h; j++) for (let i = x - 1; i <= x + b2.w; i++) if (used[0].has(j * m.w + i)) return false;
+      return true;
+    };
+    const outside = (q) => q.x >= 23 && q.y >= 23, lost = /* @__PURE__ */ new Set(), rest2 = [];
+    for (const garden of [false, true]) {
+      const l = all.filter((q) => outside(q) === garden), tile = garden ? T.GRASS : T.WOODFLOOR;
+      if (!l.length) continue;
+      const x0 = Math.min(...l.map((q) => q.x)), y0 = Math.min(...l.map((q) => q.y));
+      let done = false;
+      for (let y = 1; y < m.h && !done; y++) for (let x = 1; x < m.w && !done; x++) if (l.every((q) => fits2(q, q.x - x0 + x, q.y - y0 + y, tile))) {
+        for (const q of l) put(q, q.x - x0 + x, q.y - y0 + y);
+        done = true;
+      }
+      if (!done) rest2.push(...l);
+    }
+    const weight = (q) => {
+      const b2 = build3(q), s = q;
+      return b2.w * b2.h * 10 + (s.items?.some(Boolean) ? 5 : 0) + (s.crop ? 5 : 0);
+    }, frame2 = (q) => {
+      const b2 = build3(q);
+      return b2.floor || b2.door || /^(mur|pal|por)/.test(b2.id);
+    };
+    for (const q of rest2.sort((a, b2) => weight(b2) - weight(a))) {
+      const tile = outside(q) ? T.GRASS : T.WOODFLOOR, tx = q.x / 3 + 1, ty = q.y / 3 + 1;
+      let best2 = null, bd = Infinity;
+      if (!frame2(q)) for (let y = 1; y < m.h; y++) for (let x = 1; x < m.w; x++) {
+        if (!fits2(q, x, y)) continue;
+        const far = Math.hypot(x - tx, y - ty) + (fits2(q, x, y, tile) ? 0 : 200) + (build3(q).farm ? (x - GARDEN.x) % 2 || (y - GARDEN.y) % 2 ? 50 : 0 : alone(q, x, y) ? 0 : 100);
+        if (far < bd) {
+          bd = far;
+          best2 = [x, y];
+        }
+      }
+      if (best2) put(q, ...best2);
+      else lost.add(q);
+    }
+    const back = [], cost = (l, n3 = 1) => {
+      for (const c of l) back.push({ id: c.id, qty: c.qty * n3 });
+    };
+    for (const q of lost) {
+      if ("given" in q) {
+        for (const [id, qty] of Object.entries(q.given)) if (qty > 0) back.push({ id, qty });
+        continue;
+      }
+      const s = q, seed = s.crop && Object.values(content.items).find((i) => i.seed?.crop === s.crop.id);
+      cost(build3(q).cost);
+      if (seed) back.push({ id: seed.id, qty: 1 });
+      for (const it of s.items ?? []) if (it) back.push(it);
+      for (const j of s.queue ?? []) cost(content.recipes.find((r) => r.id === j.recipe)?.in ?? [], j.qty);
+    }
+    const piles = [], near = (i) => ({ x: ENTRY.x - 1 + i % 5 * 0.5, y: ENTRY.y - 0.2 - Math.floor(i / 5) % 3 * 0.4 });
+    const plain2 = (it) => Object.keys(it).length === 2;
+    for (const it of back) {
+      if (!content.items[it.id]) continue;
+      let n3 = it.qty;
+      const max = content.items[it.id].stack;
+      if (plain2(it)) {
+        for (const q of piles) if (q.id === it.id && plain2(q)) {
+          const k = Math.min(n3, max - q.qty);
+          if (k > 0) {
+            q.qty += k;
+            n3 -= k;
+          }
+        }
+      }
+      while (n3 > 0) {
+        const k = Math.min(n3, max);
+        piles.push({ ...it, qty: k });
+        n3 -= k;
+      }
+    }
+    m.drops.forEach((q, i) => Object.assign(q, near(i)));
+    for (const item of piles) m.drops.push({ did: nextId(), ...near(m.drops.length), item, t: -99999 });
+    m.structs = m.structs.filter((s) => !lost.has(s));
+    m.plans = m.plans.filter((q) => !lost.has(q));
+    return lost.size;
   }
 
   // src/sim/quests.ts
@@ -6982,12 +7079,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     y = Math.floor(y);
     if (!g2.atHome) return no("On ne bâtit pas sous terre.");
     if (s.over) return no("Tu es à terre.");
-    const gift = g2.gift(id);
     if (d.home) {
       if (s.map !== s.world) return no(`${d.name} : à bâtir dehors, dans le monde.`);
       if (g2.myLogis() || s.world.plans?.some((q) => q.def === id)) return no(`${d.name} : un seul par monde.`);
     }
-    if (!gift && d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
+    if (d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
     if (d.reqRank && p.rank < d.reqRank) return no(`Rang requis : ${g2.content.ranks.find((r) => r.rank === d.reqRank)?.title ?? d.reqRank}.`);
     if (Math.hypot(x + d.w / 2 - p.x, y + d.h / 2 - p.y) > BUILD_RANGE) return no("Trop loin.");
     if (s.map === s.world && neutralZone(g2, x + d.w / 2, y + d.h / 2)) return no("Construction interdite près des lieux neutres.");
@@ -7021,10 +7117,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const d = g2.content.builds[id];
     x = Math.floor(x);
     y = Math.floor(y);
-    if (g2.gift(id)) {
-      delete g2.state.flags.logisOffert;
-      return raise(g2, id, x, y);
-    }
     if (d.cost.every((c) => availCount(g2, c.id) >= c.qty)) {
       for (const c of d.cost) takeAvail(g2, c.id, c.qty);
       return raise(g2, id, x, y);
@@ -9288,7 +9380,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       rng: g2.rng.s,
       priv: g2.priv,
       world: { explored: packBits(w3.explored), nodes: nodeDeltas(g2.content, w3), structs: w3.structs, plans: w3.plans ?? [], villagers: w3.villagers, drops: w3.drops, creatures: w3.creatures.filter((c) => c.hp > 0), known: w3.places.filter((p) => p.known).map((p) => p.id) },
-      logis: { structs: l.structs, plans: l.plans ?? [], drops: l.drops },
+      logis: { plan: LOGIS_PLAN, structs: l.structs, plans: l.plans ?? [], drops: l.drops },
       sejours: g2.sejours,
       ...s.map === l ? { lieu: "logis", out: g2.out } : {},
       cave: g2.priv.cave && s.map !== w3 && s.map !== l ? { creatures: s.map.creatures.filter((c) => c.hp > 0) } : null
@@ -9761,6 +9853,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       for (const q of [...m.drops]) {
         const d = Math.hypot(q.x - p.x, q.y - p.y);
         if (d < 40 || q.t < 0) q.t += dt;
+        if (m === this.state.logis) q.t = Math.min(q.t, 899);
         if (q.noAuto && d > 2.2) q.noAuto = false;
         if (q.t > 900 && !q.bag) {
           rm = true;
@@ -9933,9 +10026,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     /** Là où l'on peut bâtir, ranger et produire : dehors, ou chez soi. */
     get atHome() {
       return this.state.map === this.state.world || this.state.map === this.state.logis;
-    }
-    gift(id) {
-      return !!this.content.builds[id]?.home && !!this.state.flags.logisOffert;
     }
     words(t2) {
       return words(this.state.world, t2);
@@ -10627,6 +10717,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       map.npcs.forEach((n3, i) => n3.eid = i + 1);
       map.structs = d.world.structs.filter((s) => content.builds[s.def]);
       const logis = makeLogis(d.logis && { structs: d.logis.structs.filter((s) => content.builds[s.def]), plans: (d.logis.plans ?? []).filter((q) => content.builds[q.def]), drops: d.logis.drops.filter((q) => !q.item || content.items[q.item.id]) });
+      const serre = !!d.logis && d.logis.plan !== LOGIS_PLAN, repris = serre ? shrinkLogis(content, logis, () => g2.nextId()) : 0;
       g2.lix = new MapIndex(logis, content);
       const rendu = freeGround(content, map, d.world);
       for (const s of [...map.structs, ...logis.structs]) {
@@ -10658,11 +10749,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         if (g2.myLogis()) {
           g2.state.map = logis;
           g2.ix = g2.lix;
-          const f = g2.lix.nearestFree(p.x, p.y);
+          const at3 = serre ? ENTRY : p, f = g2.lix.nearestFree(at3.x, at3.y);
           p.x = f.x;
           p.y = f.y;
         } else g2.stepOut();
       }
+      if (serre && (logis.structs.length || logis.plans.length || repris)) g2.note = [g2.note, `L'intérieur du Logis est plus petit : ce que tu y avais posé a été resserré${repris ? `, et ce qui ne tenait plus t'attend à l'entrée, matériaux et contenu compris` : ""}.`].filter(Boolean).join(" ");
       const at2 = d.priv.cave, def = at2 && content.caves.find((c) => c.id === at2.id);
       if (d.cave && at2 && def) {
         at2.level ??= Math.max(1, p.level);
@@ -10744,10 +10836,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       giftGates(g2);
       g2.state.flags.niveaux60 = true;
       g2.arrive();
-      if (d.version < 7) g2.state.flags.logisOffert = true;
+      delete g2.state.flags.logisOffert;
       if (d.arrivee) resumeStory(g2);
       if (d.perdues) g2.note = [g2.note, `Te voici dans « ${g2.monde} ». Les quêtes en cours sont à reprendre auprès de qui les donne.`].filter(Boolean).join(" ");
-      if (g2.state.flags.logisOffert) g2.note = [g2.note, "Un Logis vide t'est offert : place-le où tu veux depuis Construction, rayon Habitat."].filter(Boolean).join(" ");
       g2.state.version = SAVE_VERSION;
       for (const k of Object.keys(g2.state.flags)) if (k.startsWith("choix:")) delete g2.state.flags[k];
       return g2;
@@ -16542,7 +16633,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (m.kind === "logis") {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(X(23), Y(22.6), 39 * S4, 19.4 * S4);
+        ctx.rect(X(GARDEN.x), Y(GARDEN.y - 0.4), GARDEN.w * S4, (GARDEN.h + 0.4) * S4);
         ctx.clip();
         try {
           sky(w3, h);
@@ -19117,14 +19208,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     <aside class="col def detail">${det}${this.versPoste()}<div id="file">${this.queue()}</div>${g2.state.map.structs.filter((s) => s.items && g2.content.builds[s.def].station && Math.hypot(s.x + 0.5 - p.x, s.y + 0.5 - p.y) < 6).map((s) => `<button data-a="rangement" data-id="${s.sid}">Rangement : ${esc(g2.content.builds[s.def].name)} (${s.items.filter(Boolean).length}/${s.items.length})</button>`).join("")}</aside>`;
     }
     construction() {
-      const g2 = this.app.game, p = g2.state.player, q = plat(this.bq), L2 = Object.values(g2.content.builds).filter((x) => q ? plat(`${x.name} ${BCAT[x.cat]} ${x.job?.name ?? ""} ${x.station ? STATION[x.station] : ""}`).includes(q) : x.cat === this.bcat), d = L2.find((x) => x.id === this.bsel) ?? L2[0], lock = (x) => !g2.gift(x.id) && ((x.reqLevel ?? 0) > p.level || (x.reqRank ?? 0) > p.rank), aff = (x) => g2.gift(x.id) || x.cost.every((c) => avail(g2, c.id) >= c.qty);
+      const g2 = this.app.game, p = g2.state.player, q = plat(this.bq), L2 = Object.values(g2.content.builds).filter((x) => q ? plat(`${x.name} ${BCAT[x.cat]} ${x.job?.name ?? ""} ${x.station ? STATION[x.station] : ""}`).includes(q) : x.cat === this.bcat), d = L2.find((x) => x.id === this.bsel) ?? L2[0], lock = (x) => (x.reqLevel ?? 0) > p.level || (x.reqRank ?? 0) > p.rank, aff = (x) => x.cost.every((c) => avail(g2, c.id) >= c.qty);
       const F2 = d ? [`${d.w} x ${d.h} m`, `Solidité ${d.hp}`, d.storage && `${d.storage} cases de stockage`, d.beds && `${d.beds} lit${d.beds > 1 ? "s" : ""}`, d.heat && "Réchauffe les environs", d.light && "Éclaire la nuit", d.water && "Donne de l'eau", d.station && `Atelier : ${STATION[d.station]}`, d.tower && `Tire à ${d.tower.range} m`, d.spikes && `Blesse les assaillants (${d.spikes.dmg})`, d.job?.plots && `Métier : ${d.job.name}, un villageois pour ${d.job.plots} parcelles voisines`, d.job && !d.job.plots && `Métier : ${d.job.name}, chaque jour ${d.job.perDay.map((c) => c.qty + " " + g2.content.items[c.id].name.toLowerCase()).join(", ")}${d.job.needs?.length ? ` contre ${d.job.needs.map((c) => c.qty + " " + g2.content.items[c.id].name.toLowerCase()).join(", ")}` : ""}${d.job.tasks ? `, ou ${d.job.tasks.length - 1} autre${d.job.tasks.length > 2 ? "s" : ""} production${d.job.tasks.length > 2 ? "s" : ""} au choix` : ""}`, d.prestige && `+${d.prestige} prestige`].filter(Boolean) : [];
       return `<div class="onglets">${Object.keys(BCAT).map((c) => `<button class="puce ${c === this.bcat && !q ? "sel" : ""}" data-a="bcat" data-id="${c}">${BCAT[c]}</button>`).join("")}<button data-a="outil" data-id="reparer">Réparer</button><button data-a="outil" data-id="demolir">Démolir</button></div>
     <div class="col def"><input id="filtre" type="search" placeholder="Chercher une construction" aria-label="Chercher une construction" value="${esc(this.bq)}">${(g2.state.map.plans ?? []).length ? `<h3>Chantiers en cours</h3><ul class="chantiers">${g2.state.map.plans.map((q2) => {
         const b2 = g2.content.builds[q2.def];
         return `<li><b>${esc(b2.name)}</b><span>${b2.cost.map((c) => `${esc(g2.content.items[c.id].name)} ${q2.given[c.id] ?? 0}/${c.qty}`).join(", ")}</span><div class="rang"><button data-a="chantier" data-id="${q2.pid}">Apporter</button><button data-a="retirer-plan" data-id="${q2.pid}">Retirer</button></div></li>`;
-      }).join("")}</ul>` : ""}<ul class="liste">${L2.map((x) => `<li><button data-a="plan" data-id="${x.id}" class="${x === d ? "sel" : ""} ${lock(x) || !aff(x) ? "non" : ""}">${img(x.icon)}<span>${esc(x.name)}</span><small>${g2.gift(x.id) ? "Offert" : (x.reqRank ?? 0) > p.rank ? esc(g2.content.ranks[x.reqRank]?.title ?? "") : (x.reqLevel ?? 0) > p.level ? "Niveau " + x.reqLevel : ""}</small></button></li>`).join("")}</ul>${L2.length ? "" : '<p class="sous">Aucune construction ne porte ce nom.</p>'}</div>
-    <aside class="col def detail">${d ? `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="faits">${F2.map((x) => `<li>${x}</li>`).join("")}</ul>${g2.gift(d.id) ? "<p><b>Le premier est offert.</b> Choisis où le poser.</p>" : this.cost(d.cost)}${lock(d) ? `<p class="neg">${(d.reqRank ?? 0) > p.rank ? "Rang requis : " + esc(g2.content.ranks[d.reqRank]?.title ?? "") : "Niveau " + d.reqLevel + " requis"}</p>` : ""}<div class="rang"><button class="fort" data-a="poser" data-id="${d.id}" ${lock(d) ? "disabled" : ""}>${aff(d) ? "Choisir l'emplacement" : "Poser le plan"}</button></div>${aff(d) || lock(d) ? "" : '<p class="sous">Il te manque des matériaux : pose le plan, puis apporte-les au fur et à mesure avec la touche ' + esc(keyName("interagir")) + ".</p>"}` : ""}</aside>`;
+      }).join("")}</ul>` : ""}<ul class="liste">${L2.map((x) => `<li><button data-a="plan" data-id="${x.id}" class="${x === d ? "sel" : ""} ${lock(x) || !aff(x) ? "non" : ""}">${img(x.icon)}<span>${esc(x.name)}</span><small>${(x.reqRank ?? 0) > p.rank ? esc(g2.content.ranks[x.reqRank]?.title ?? "") : (x.reqLevel ?? 0) > p.level ? "Niveau " + x.reqLevel : ""}</small></button></li>`).join("")}</ul>${L2.length ? "" : '<p class="sous">Aucune construction ne porte ce nom.</p>'}</div>
+    <aside class="col def detail">${d ? `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="faits">${F2.map((x) => `<li>${x}</li>`).join("")}</ul>${this.cost(d.cost)}${lock(d) ? `<p class="neg">${(d.reqRank ?? 0) > p.rank ? "Rang requis : " + esc(g2.content.ranks[d.reqRank]?.title ?? "") : "Niveau " + d.reqLevel + " requis"}</p>` : ""}<div class="rang"><button class="fort" data-a="poser" data-id="${d.id}" ${lock(d) ? "disabled" : ""}>${aff(d) ? "Choisir l'emplacement" : "Poser le plan"}</button></div>${aff(d) || lock(d) ? "" : '<p class="sous">Il te manque des matériaux : pose le plan, puis apporte-les au fur et à mesure avec la touche ' + esc(keyName("interagir")) + ".</p>"}` : ""}</aside>`;
     }
     rewards(D3) {
       const g2 = this.app.game, r = D3.rewards;
