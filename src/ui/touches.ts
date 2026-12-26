@@ -65,6 +65,17 @@ export const keyName = (id: string, short = false) => { const b = bindOf(id); re
 /** Étiquette d'une case de la barre ; la case 0 est celle du clic droit. */
 export const slotKey = (i: number) => keyName(i ? `case${i}` : 'main2', true);
 export const BAR_SLOTS = Array.from({ length: BAR }, (_, i) => i);
+/** Le clavier dessiné dans les fiches : rangées de touches par position, avec leur largeur en quarts de touche. */
+const row = (...k: (string | [string, number])[]): [string, number][] => k.map(x => (typeof x === 'string' ? [x, 4] : x));
+export const KEYBOARD: [string, number][][] = [
+  row('Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'),
+  row(['Tab', 6], 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'),
+  row(['CapsLock', 7], 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Backslash'),
+  row(['ShiftLeft', 5], 'IntlBackslash', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', ['ShiftRight', 6]),
+  row(['ControlLeft', 6], ['AltLeft', 6], ['Space', 27], ['AltRight', 6], ['ControlRight', 6]),
+];
+/** Action d'une touche physique, qu'elle soit réglée par sa position ou par sa lettre. */
+export const actionOfCode = (c: string) => actionOf([c, '@' + codeName(c).toLowerCase()]);
 /** Textes du jeu qui citent une touche (« touche O ») : la lettre d'origine devient celle du joueur. */
 const CITED: Record<string, string> = { I: 'inventaire', P: 'perso', K: 'competences', B: 'construction', O: 'artisanat', J: 'quetes', L: 'domaine', M: 'carte', E: 'interagir', Y: 'pouvoir' };
 export const withKeys = (s: string) => s.replace(/\btouche ([IPKBOJLMEY])(?![\p{L}\d])/gu, (_, l: string) => 'touche ' + keyName(CITED[l]));
