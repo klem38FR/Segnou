@@ -17,7 +17,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `grid.ts` | `MapIndex` (collisions et index par tuile), `Flow` (champ de distances partagé), champs internes |
 | `worldgen.ts`, `cavegen.ts`, `dungeongen.ts` | monde 288 x 288, étages de grottes, étages de donjons (pièces par divisions successives) |
 | `stats.ts` | statistiques dérivées, XP, pratiques, apprentissage |
-| `bar.ts` | barre d'accès rapide : `PlayerState.bar` (18 cases, la 0 pour le clic droit à deux mains), outil en main `held`, reprise des anciennes barres |
+| `bar.ts` | barre d'accès rapide : `PlayerState.bar` (18 cases d'objets, de compétences ou de capacités d'objet, la 0 pour le clic droit à deux mains), outil en main `held`, reprise des anciennes barres |
 | `inventory.ts`, `craft.ts`, `build.ts` | sac, butin, coffres ; files d'artisanat ; construction, cultures, prestige |
 | `combat.ts`, `ai.ts`, `raid.ts` | attaque, récolte, sorts, projectiles ; comportements, apparitions, tours ; raids |
 | `survival.ts` | horloge, saisons, météo, besoins, sommeil et attente, événements horaires |

@@ -1,6 +1,7 @@
 import type { NeedKey } from './needs';
 import { NEEDS } from './needs';
-import { App, $, img, esc, n0, SEASON, STATUS } from './dom';
+import { App, $, img, esc, n0, slotLook, SEASON, STATUS } from './dom';
+import type { PowerDef } from '../core/types';
 import { resolveSkill } from '../core/skills';
 import { drawMap, drawCharacter } from '../render';
 import { keyName, rev, slotKey, withKeys } from './touches';
@@ -58,15 +59,17 @@ export class Hud {
     // barres
     const pts = p.attrPoints || p.skillPoints;
     const own = (id: string) => Object.values(p.equip).find(e => e?.id === id) ?? p.inv.find(e => e?.id === id), usure = (id: string) => { const m = g.content.items[id]?.durability, q = m ? own(id) : null; if (!m || !q) return ''; const v = Math.max(0, Math.min(100, Math.ceil(100 * (q.dur ?? m) / m))); return `<i class="dur ${v <= 20 ? 'bas-d' : ''}" title="Solidité ${v} %"><i style="width:${v}%"></i></i>`; };
+    const act = g.itemPowers().filter(q => q.def.kind === 'actif'), short = (q: PowerDef) => (q.mana ?? 0) > p.mana || (q.stamina ?? 0) > p.stamina;
     const cell = (i: number) => {
       const b = p.bar[i], it = b?.k === 'objet' ? g.content.items[b.id] : null, k = b?.k === 'don' ? g.content.skills[b.id] : null, key = `<kbd>${esc(slotKey(i))}</kbd>`, at = `data-slot="bar" data-i="${i}"`;
       if (k) { const q = resolveSkill(g.content, p.skills, k), cd = k.kind !== 'aura' ? p.cooldowns[k.id] ?? 0 : 0; return `<button class="slot don ${i ? '' : 'main'} ${q.mana > p.mana || q.stamina > p.stamina ? 'vide' : ''} ${p.auras.includes(k.id) ? 'allumee' : ''}" ${at} title="${esc(k.name)}">${key}${img(k.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }
+      if (b?.k === 'pouvoir') { const q = act.find(q => q.def.id === b.id), L = slotLook(g, b), cd = p.cooldowns['objet:' + b.id] ?? 0; if (L) return `<button class="slot don objet ${i ? '' : 'main'} ${!q || short(q.def) ? 'vide' : ''}" ${at} aria-label="${esc(L.name)}">${key}${img(L.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }
       if (it) { const c = g.count(it.id) + Object.values(p.equip).filter(e => e?.id === it.id).length; return `<button class="slot ${it.id === p.held || !p.held && it.id === p.equip.arme?.id ? 'sel' : ''} ${c ? '' : 'vide'}" ${at} title="${esc(it.name)}">${key}${img(it.icon)}${usure(it.id)}${c > 1 ? `<b>${c}</b>` : ''}</button>`; }
-      return `<button class="slot ${i ? '' : 'main'}" ${at} title="${i ? 'Case libre : glisse ici un objet du sac ou une compétence' : 'Case de combat : glisse ici une compétence. Vide, elle lève la garde.'}">${key}</button>`;
+      return `<button class="slot ${i ? '' : 'main'}" ${at} title="${i ? 'Case libre : glisse ici un objet, une compétence ou une capacité' : 'Case de combat : glisse ici une compétence ou une capacité. Vide, elle lève la garde.'}">${key}</button>`;
     };
     // les deux clics montrent les armes équipées ; avec une arme à deux mains, le second est une case de combat
     const main = (k: 'arme' | 'bouclier') => { const s = p.equip[k]; return `<button class="slot main" data-slot="eq" data-i="${k}" title="${k === 'arme' ? 'Main 1' : 'Main 2'}, ${esc(keyName(k === 'arme' ? 'main1' : 'main2').toLowerCase())}"><kbd>${esc(keyName(k === 'arme' ? 'main1' : 'main2', true))}</kbd>${s ? img(g.content.items[s.id].icon) + usure(s.id) : ''}</button>`; };
-    this.set('#barres', 'h', `<div class="hb">${main('arme')}${g.twoHanded() ? cell(0) : main('bouclier')}${p.bar.slice(1).map((_, i) => cell(i + 1)).join('')}${g.itemPowers().filter(q => q.def.kind === 'actif').map((q, i) => { const cd = p.cooldowns['objet:' + q.def.id] ?? 0, it = p.equip[q.slot]; return `<button class="slot don objet ${(q.def.mana ?? 0) > p.mana || (q.def.stamina ?? 0) > p.stamina ? 'vide' : ''}" data-slot="objet" data-i="${q.def.id}" title="${esc(q.def.name)}"><kbd>${i ? 'clic' : esc(keyName('pouvoir', true))}</kbd>${it ? img(g.content.items[it.id].icon) : ''}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }).join('')}</div>`);
+    this.set('#barres', 'h', `<div class="hb">${main('arme')}${g.twoHanded() ? cell(0) : main('bouclier')}${p.bar.slice(1).map((_, i) => cell(i + 1)).join('')}${act.filter(q => !p.bar.some(b => b?.k === 'pouvoir' && b.id === q.def.id)).map((q, i) => { const cd = p.cooldowns['objet:' + q.def.id] ?? 0, it = p.equip[q.slot]; return `<button class="slot don objet ${short(q.def) ? 'vide' : ''}" data-slot="objet" data-i="${q.def.id}" aria-label="${esc(q.def.name)}${i ? ', sans touche : à glisser dans la barre' : ''}">${i ? '' : `<kbd>${esc(keyName('pouvoir', true))}</kbd>`}${it ? img(g.content.items[it.id].icon) : ''}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }).join('')}</div>`);
     this.root.classList.toggle('points', !!pts); const ch = g.pendingChoice(), cb = $('#choix-b', this.root); cb.hidden = !ch; if (ch) this.set('#choix-b', 't', ch === 'arme' ? 'Mahaut te demande quelle arme tu préfères' : p.specs.length ? 'Choisir ta seconde spécialisation' : 'Choisir ta spécialisation');
     // boss
     const b = s.map.creatures.find(c => c.boss && c.hp > 0 && (c.aiState === 'chase' || !!c.telegraph) && Math.hypot(c.x - p.x, c.y - p.y) < 18), be = $('#boss', this.root);

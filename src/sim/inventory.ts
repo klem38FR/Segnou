@@ -8,10 +8,11 @@ import type { Dr } from './grid';
 import { gainXp, itemMods, recalc } from './stats';
 import { plantSeed } from './build';
 import { hold, toBar } from './bar';
+import { INV_SIZE } from '../core/types';
 import { growth, reqLevel, setItemLevel, span } from './itemlevel';
 import { stationsFor } from './craft';
 
-export const INV_SIZE = 40, CRAFT_RADIUS = 12;
+export { INV_SIZE }; export const CRAFT_RADIUS = 12;
 type Bag = (ItemStack | null)[];
 /** Ajuste le nombre de cases au sac porté. Rien n'est jamais perdu : une pile sans place garde sa case en trop. */
 export function fitInv(inv: Bag, n: number) {
