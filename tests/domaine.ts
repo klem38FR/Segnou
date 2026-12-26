@@ -2,6 +2,7 @@
 import { CONTENT as C } from '../src/data/index';
 import { newGame, Sim } from '../src/sim/index';
 import { onHour } from '../src/sim/survival';
+import { updateVillagers } from '../src/sim/villagers';
 import type { ItemStack, StructState } from '../src/core/types';
 
 const look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' };
@@ -17,6 +18,16 @@ export function domaine(posts: (string | [number, string?])[], bouches: number, 
 export const total = (g: Sim, id: string) => g.state.world.structs.reduce((n, s) => n + (s.items ?? []).reduce((a: number, i: ItemStack | null) => a + (i?.id === id ? i.qty : 0), 0), 0);
 export const satiete = (g: Sim) => Math.round(g.state.world.structs.reduce((n, s) => n + (s.items ?? []).reduce((a: number, i) => a + (i && C.items[i.id].cat === 'nourriture' ? (C.items[i.id].use?.hunger ?? 0) * i.qty : 0), 0), 0));
 export function passe(g: Sim, days: number, each?: (d: number) => void) { for (let h = 0; h < days * 24; h++) { g.state.time = Math.round(g.state.time) + 1; onHour(g); if (h % 24 === 23) each?.(h / 24 + 1 | 0); } }
+
+/** Regarde vivre les villageois, image par image, joueur à côté. Pire tour sur place (secondes à marcher sans avancer d'une demi-tuile), demi-tours par seconde et sauts. */
+export function observe(g: Sim, secondes: number, dt = 1 / 30) {
+  const V = g.state.world.villagers, out = { bloque: 0, vire: 0, sauts: 0 }, at = V.map(v => ({ x: v.x, y: v.y, t: 0, px: v.x, py: v.y, dir: v.dir, n: 0 }));
+  for (let t = 0, k = 0; t < secondes; t += dt, k++) { updateVillagers(g, dt); g.state.time += dt / 35; V.forEach((v, i) => {
+    const a = at[i]; if (Math.hypot(v.x - a.px, v.y - a.py) > 0.5) out.sauts++; a.px = v.x; a.py = v.y;
+    const turn = Math.abs(Math.atan2(Math.sin(v.dir - a.dir), Math.cos(v.dir - a.dir))); if (turn > 2) a.n++; a.dir = v.dir; if (k % 60 === 59) { out.vire = Math.max(out.vire, a.n / 2); a.n = 0; }
+    if (v.anim !== 'walk' || Math.hypot(v.x - a.x, v.y - a.y) > 0.5) { a.x = v.x; a.y = v.y; a.t = 0; } else { a.t += dt; out.bloque = Math.max(out.bloque, a.t); }
+  }); } return out;
+}
 
 if (process.argv[1]?.endsWith('domaine.ts')) {
   const graines = { graine_navet: 12, graine_chou: 12 };
