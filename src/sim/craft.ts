@@ -6,6 +6,7 @@ import { addAffixes, availCount, chestsOf, give, makeStack, rectGap, slotOf, sto
 import { setItemLevel } from './itemlevel';
 import { gainProf, gainActivity, gainXp, profLevel } from './stats';
 import { questEvent } from './quests';
+import { fieldOf, stores as storesNear } from './posts';
 import { GRADES, gradeMods } from '../core/grades';
 import { familyOf, plus } from '../core/skills';
 import type { ItemStack } from '../core/types';
@@ -76,9 +77,10 @@ function tickQueue(g: Sim, q: CraftJob[], dt: number, st: StructState | null) {
 /** Atelier de la carte où l'on se trouve. Il ne travaille que si le joueur est à 10 tuiles ou moins ; sinon sa file attend, telle quelle. */
 export const stationActive = (g: Sim, s: StructState) => g.distStruct(s) <= WORK_RADIUS;
 export function updateCraft(g: Sim, dt: number) { tickQueue(g, g.state.handCraft, dt, null); for (const s of g.state.map.structs) if (s.queue?.length && stationActive(g, s)) tickQueue(g, s.queue, dt, s); }
-/** Zone d'un atelier : les tuiles à portée et les rangements qui comptent comme le sac. */
+/** Zone d'un atelier : les tuiles à portée et les rangements qui comptent comme le sac. Pour une parcelle, celles qu'un même villageois tient, et le coffre où il dépose. */
 export function workArea(g: Sim, sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null {
-  const s = g.state.map.structs.find(s => s.sid === sid), d = s && g.content.builds[s.def]; if (!s || !d?.station) return null; const R = WORK_RADIUS, tiles: { x: number; y: number }[] = [];
+  const s = g.state.map.structs.find(s => s.sid === sid), d = s && g.content.builds[s.def]; if (s && d?.farm && g.state.map === g.state.world) { const f = fieldOf(g, s)!; return { tiles: f.plots.flatMap(q => [0, 1, 2, 3].map(k => ({ x: q.x + k % 2, y: q.y + (k >> 1) }))), chests: storesNear(g, s).slice(0, 1).map(c => c.sid) }; }
+  if (!s || !d?.station) return null; const R = WORK_RADIUS, tiles: { x: number; y: number }[] = [];
   for (let y = s.y - R - 1; y <= s.y + d.h + R; y++) for (let x = s.x - R - 1; x <= s.x + d.w + R; x++) if (rectGap(s.x, s.y, d.w, d.h, x, y, 1, 1) <= R) tiles.push({ x, y });
   return { tiles, chests: chestsOf(g, s).map(c => c.sid) };
 }

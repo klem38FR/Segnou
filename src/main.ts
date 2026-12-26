@@ -28,7 +28,7 @@ const app: App = {
   get game() { return game!; }, renderer, audio, options,
   open(p: PanelId | null, id?: number, station?: StationId) { if (!game || dead || story) return; if (p === 'choix' && game.pendingChoice() === 'arme' && !nearMahaut()) return toast('Mahaut a ton arme : va la voir au Gué-Perdu.', 'quete'); if (p) { stopMode(); audio.play('open'); } else if (panels!.cur) audio.play('close'); hideTip(); panels!.open(p, id, station); document.body.classList.toggle('panneau-ouvert', !!p); held.clear(); mouse.down = false; syncPause(); if (!p) cv.focus(); },
   toast, act(r) { if (r.msg) toast(r.msg, r.ok ? 'bon' : 'mauvais'); if (!r.ok) audio.play('error'); return r.ok; },
-  refresh() { panels?.invalidate(); }, startPlacing(d) { app.open(null); placing = d; lastPlace = ''; }, startTool(t) { app.open(null); tool = t; },
+  busy: () => !!panels?.cur || !!placing || !!tool, refresh() { panels?.invalidate(); }, startPlacing(d) { app.open(null); placing = d; lastPlace = ''; }, startTool(t) { app.open(null); tool = t; },
   save(manual) { if (!game || dead) return false; let ok = false; try { ok = saves.write(game.save(), manual); } catch (e) { console.error(e); } if (manual || !ok) toast(ok ? 'Partie sauvegardée.' : "Ce navigateur refuse d'enregistrer. Télécharge la sauvegarde depuis le menu.", ok ? 'bon' : 'mauvais'); return ok; },
   quit() { end(); title(); }, loadText(t) { return start(() => loadGame(CONTENT, t)); }, saveOptions() { options.touches = savedBinds(); store.set(OPT, JSON.stringify(options)); },
 } as App;
@@ -94,7 +94,7 @@ addEventListener('keydown', e => {
   if (dead || story) return; const cur = panels!.cur, a = actionOf(tokensOf(e)), field = !!cur && !!(e.target as HTMLElement).matches?.('input'); if ((a && !field || e.ctrlKey) && !(cur && NAV.includes(e.code))) e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'Escape' && (cur || placing || tool || pause)) { if (cur) app.open(null); else if (placing || tool) stopMode(); else togglePause(); return; }
-  if (!a) return; if (cur) { if (NAV.includes(e.code)) return; if (PANELS.has(a)) run(a); else if (a === 'interagir') app.open(null); return; }
+  if (!a) return; if (cur) { if (NAV.includes(e.code)) return; if (PANELS.has(a)) run(a); else if (a === 'interagir' || a === 'gerer') app.open(null); return; }
   held.set(e.code, a); run(a);
 });
 addEventListener('keyup', e => { ctrl = e.ctrlKey; held.delete(e.code); }); addEventListener('blur', () => { ctrl = false; held.clear(); mouse.down = false; });
@@ -105,7 +105,7 @@ function nextHand() { const r = game?.nextHand(); if (r && !r.ok) app.act(r); }
 /** Effet immédiat d'une action. Celles qui durent (marcher, frapper, se garder) sont lues dans `held` à chaque image. */
 function run(a: string) {
   const g = game; if (!g) return; const n = slotOfAction(a);
-  if (PANELS.has(a)) app.open(panels!.cur === a ? null : a as PanelId); else if (n) slot(n); else if (a === 'main2') { if (combo()) slot(0); } else if (a === 'roulade') dodge = true; else if (a === 'pause') togglePause(); else if (a === 'interagir') interact(); else if (a === 'outil') nextHand(); else if (a === 'pouvoir') app.act(g.usePower());
+  if (PANELS.has(a)) app.open(panels!.cur === a ? null : a as PanelId); else if (n) slot(n); else if (a === 'main2') { if (combo()) slot(0); } else if (a === 'roulade') dodge = true; else if (a === 'pause') togglePause(); else if (a === 'interagir') interact(); else if (a === 'outil') nextHand(); else if (a === 'gerer') gerer(); else if (a === 'pouvoir') app.act(g.usePower());
   else if (a === 'attendre') { if (!g.state.paused) app.act(g.wait(1)); } else if (a === 'zoomPlus') zoomBy(1.09); else if (a === 'zoomMoins') zoomBy(.92);
 }
 /** Arme à deux mains et compétence placée sur le clic droit : il la lance au lieu de lever la garde. */
@@ -116,6 +116,8 @@ function slot(i: number) {
   if (!game) return; const b = game.state.player.bar[i]; if (!b) return toast('Case vide : glisse ici un objet, une compétence ou une capacité.');
   if (!pause) { app.act(game.useBar(i)); return; } const n = orders.length; orders = orders.filter(o => o.slot !== i); if (b.k !== 'objet' || orders.length === n) orders.push({ slot: i, ...aim() });
 }
+/** Poste de travail à portée de main : ouvre le Domaine sur sa fiche. */
+function gerer() { const sid = game?.postNear() ?? null; if (sid === null) toast('Approche-toi d\'un atelier, d\'un bâtiment de production ou d\'une parcelle.'); else app.open('domaine', sid); }
 function interact() { if (!game || pause) return; const r = game.interact(); if (r.msg) toast(r.msg, r.ok ? 'info' : 'mauvais'); }
 function aim() {
   if (touch && game) { const p = game.state.player; let b: { x: number; y: number } | null = null, d = 8; for (const c of game.state.map.creatures) if (!c.ally && c.hp > 0) { const q = Math.hypot(c.x - p.x, c.y - p.y); if (q < d) { d = q; b = c; } } if (b) return { x: b.x, y: b.y }; if (target && target.kind === 'node') return { x: target.x, y: target.y }; const m = Math.hypot(stick.x, stick.y); return m > .1 ? { x: p.x + stick.x / m * 2, y: p.y + stick.y / m * 2 } : { x: p.x + Math.cos(p.dir) * 2, y: p.y + Math.sin(p.dir) * 2 }; }
@@ -157,6 +159,7 @@ document.addEventListener('pointerup', e => {
 });
 document.addEventListener('pointercancel', () => { drag?.el?.remove(); drag = null; });
 function bindHud() {
+  $('#poste-b').addEventListener('click', gerer);
   document.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a=panel]'); if (b && game) { const p = b.dataset.p as PanelId; app.open(panels!.cur === p ? null : p); } });
   const m = $('#manche'); let id = -1; const mv = (e: PointerEvent) => { if (e.pointerId !== id) return; const r = m.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; (m.firstElementChild as HTMLElement).style.transform = `translate(${x * 34}px,${y * 34}px)`; };
   m.addEventListener('pointerdown', e => { id = e.pointerId; m.setPointerCapture(id); mv(e); }); m.addEventListener('pointermove', mv); const up = () => { id = -1; stick.x = stick.y = 0; (m.firstElementChild as HTMLElement).style.transform = ''; }; m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up);
@@ -174,11 +177,11 @@ function frame(now: number) {
   station(dt); renderer.render(dt); guide(dt); { const p = g.state.player; seenMap = g.state.map.id; seenAt = { x: p.x, y: p.y }; } if (black) { black = 0; unveil(); } hudT -= dt; if (hudT <= 0) { hudT = .1; hud!.update(.1, mode()); renderer.interactKey = keyName('interagir', true); } panels!.update(dt);
   if (!g.state.paused) { autosave += dt; if (autosave > 60) { autosave = 0; app.save(false); } }
 }
-/** Souris posée deux secondes sur un atelier : sa zone de travail apparaît en vert. */
+/** Souris posée deux secondes sur un atelier : sa zone de travail apparaît en vert ; sur une parcelle, celles qu'un même villageois tient. */
 let areaOf = -1, areaT = 0;
 function station(dt: number) {
   const g = game!, w = renderer.screenToWorld(mouse.x, mouse.y), free = !touch && !panels!.cur && !dead && !placing && !tool && g.state.map.kind !== 'grotte' && document.elementFromPoint(mouse.x, mouse.y) === cv;
-  const s = free ? g.state.map.structs.find(s => { const d = CONTENT.builds[s.def]; return d.station && w.x >= s.x && w.y >= s.y - 0.4 && w.x < s.x + d.w && w.y < s.y + d.h; }) : undefined; const id = s?.sid ?? -1;
+  const s = free ? g.state.map.structs.find(s => { const d = CONTENT.builds[s.def]; return (d.station || d.farm && g.state.map === g.state.world) && w.x >= s.x && w.y >= s.y - 0.4 && w.x < s.x + d.w && w.y < s.y + d.h; }) : undefined; const id = s?.sid ?? -1;
   if (id !== areaOf) { areaOf = id; areaT = 0; renderer.setArea(null); } else if (id >= 0 && areaT < 2) { areaT += dt; if (areaT >= 2) renderer.setArea(id); }
 }
 /** Flèche vers la prochaine étape de quête, et fiche de l'unité survolée. */

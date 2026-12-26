@@ -5,8 +5,13 @@ const B = (id: string, name: string, cat: BuildDef['cat'], sprite: BuildDef['spr
   const { ic = ['hammer', '#b98a55'], ...rest } = x;
   return { id, name, desc, cat, sprite, icon: { shape: ic[0], color: ic[1] }, w, h, cost: costs(cost), hp, solid: true, prestige, xp, ...rest };
 };
-const job = (id: string, name: string, prof: NonNullable<BuildDef['job']>['prof'], perDay: string, needs?: string) =>
-  ({ job: { id, name, prof, perDay: costs(perDay), ...(needs ? { needs: costs(needs) } : {}) } });
+/** Métier d'un bâtiment. `alt` : autres productions au choix, « sortie < entrée ». Elles rendent au plus ce que donnerait la recette, avec les mêmes matières. */
+const job = (id: string, name: string, prof: NonNullable<BuildDef['job']>['prof'], perDay: string, needs?: string, alt: string[] = []) => {
+  const task = (out: string, use?: string) => { const o = costs(out); return { id: o[0].id + (use ? ':' + costs(use)[0].id : ''), perDay: o, ...(use ? { needs: costs(use) } : {}) }; };
+  const first = task(perDay, needs); return { job: { id, name, prof, perDay: first.perDay, ...(first.needs ? { needs: first.needs } : {}), ...(alt.length ? { tasks: [first, ...alt.map(a => { const [o, i] = a.split(' < '); return task(o, i); })] } : {}) } };
+};
+/** Parcelles tenues par un seul cultivateur. */
+const PLOTS = 6;
 
 export const builds = byId<BuildDef>([
   // ----- Survie -----
@@ -16,14 +21,14 @@ export const builds = byId<BuildDef>([
   B('collecteur_pluie', 'Collecteur de pluie', 'survie', 'raincollector', 1, 1, 'planche:6 roseau:6', 90, 2, 12, "Le ciel paie enfin quelque chose. Donne de l'eau à boire.", { water: true, ic: ['waterskin', '#6d9fc4'] }),
   B('puits', 'Puits', 'survie', 'well', 2, 2, 'pierre:40 planche:8 corde:4', 500, 8, 40, "De l'eau claire à domicile, hiver compris.", { water: true, reqLevel: 4, ic: ['waterskin', '#4b7fa8'] }),
   // ----- Ateliers -----
-  B('etabli', 'Établi', 'atelier', 'workbench', 2, 1, 'bois:8 pierre:4', 150, 2, 15, "Une surface plate, donc une civilisation.", { station: 'etabli', stationTier: 1, ic: ['hammer', '#b98a55'] }),
-  B('fourneau', 'Fourneau', 'atelier', 'furnace', 2, 2, 'pierre:20 argile:10', 300, 4, 25, "Mange du minerai, recrache des lingots et de la suie.", { station: 'fourneau', stationTier: 1, light: 4, heat: 18, ic: ['fire', '#b3563a'] }),
-  B('forge', 'Forge', 'atelier', 'forge', 2, 2, 'pierre:24 brique:8 lingot_cuivre:4 bois:6', 350, 7, 40, "L'enclume réveille les voisins. C'est voulu.", { station: 'forge', stationTier: 1, light: 4, heat: 18, ic: ['hammer', '#8b9097'], ...job('forgeron', 'Forgeron', 'forge', 'clous:12', 'lingot_fer:1') }),
+  B('etabli', 'Établi', 'atelier', 'workbench', 2, 1, 'bois:8 pierre:4', 150, 2, 15, "Une surface plate, donc une civilisation.", { station: 'etabli', stationTier: 1, ic: ['hammer', '#b98a55'], ...job('menuisier', 'Menuisier', 'menuiserie', 'planche:12', 'bois:6', ['fleche:20 < branche:6 silex:2 plume:4', 'fleche:25 < lingot_fer:1 planche:2 plume:4']) }),
+  B('fourneau', 'Fourneau', 'atelier', 'furnace', 2, 2, 'pierre:20 argile:10', 300, 4, 25, "Mange du minerai, recrache des lingots et de la suie.", { station: 'fourneau', stationTier: 1, light: 4, heat: 18, ic: ['fire', '#b3563a'], ...job('fondeur', 'Fondeur', 'forge', 'brique:8', 'argile:12', ['lingot_cuivre:3 < minerai_cuivre:9 charbon_bois:3', 'lingot_fer:2 < minerai_fer:6 charbon:2']) }),
+  B('forge', 'Forge', 'atelier', 'forge', 2, 2, 'pierre:24 brique:8 lingot_cuivre:4 bois:6', 350, 7, 40, "L'enclume réveille les voisins. C'est voulu.", { station: 'forge', stationTier: 1, light: 4, heat: 18, ic: ['hammer', '#8b9097'], ...job('forgeron', 'Forgeron', 'forge', 'clous:12', 'lingot_fer:1', ['clous:12 < lingot_cuivre:1']) }),
   B('tannerie', 'Tannerie', 'atelier', 'tannery', 2, 2, 'bois:12 pierre:6 corde:2', 200, 4, 25, "À bâtir sous le vent, par respect.", { station: 'tannerie', stationTier: 1, ic: ['leather', '#8b5a33'], ...job('tanneur', 'Tanneur', 'couture', 'cuir:2', 'peau:4') }),
-  B('metier', 'Métier à tisser', 'atelier', 'loom', 2, 1, 'planche:12 corde:3', 180, 4, 25, "Clac, clac, clac. On s'y fait.", { station: 'metier', stationTier: 1, ic: ['cloth', '#d8cdb0'], ...job('tisserand', 'Tisserand', 'couture', 'toile:3', 'lin:7') }),
-  B('cuisine', 'Cuisine', 'atelier', 'kitchen', 2, 1, 'planche:8 pierre:12 brique:4', 220, 5, 25, "Là où le navet devient presque une bonne nouvelle.", { station: 'cuisine', stationTier: 1, heat: 12, light: 3, ic: ['stew', '#b98a3c'], ...job('cuisinier', 'Cuisinier', 'cuisine', 'pain:4', 'farine:6') }),
-  B('alambic', 'Alambic', 'atelier', 'alembic', 1, 1, 'lingot_cuivre:4 brique:4 planche:4', 160, 6, 30, "Goutte à goutte, la patience devient remède.", { station: 'alambic', stationTier: 1, reqLevel: 3, ic: ['potion', '#7b5bc4'] }),
-  B('moulin', 'Moulin', 'atelier', 'mill', 3, 3, 'planche:24 pierre:30 clous:16 corde:4', 600, 14, 60, "Il tourne, et le pays te regarde autrement.", { station: 'moulin', stationTier: 1, reqLevel: 4, ic: ['flour', '#efe6cf'], ...job('meunier', 'Meunier', 'agriculture', 'farine:8', 'ble:8') }),
+  B('metier', 'Métier à tisser', 'atelier', 'loom', 2, 1, 'planche:12 corde:3', 180, 4, 25, "Clac, clac, clac. On s'y fait.", { station: 'metier', stationTier: 1, ic: ['cloth', '#d8cdb0'], ...job('tisserand', 'Tisserand', 'couture', 'toile:3', 'lin:7', ['corde:6 < lin:7']) }),
+  B('cuisine', 'Cuisine', 'atelier', 'kitchen', 2, 1, 'planche:8 pierre:12 brique:4', 220, 5, 25, "Là où le navet devient presque une bonne nouvelle.", { station: 'cuisine', stationTier: 1, heat: 12, light: 3, ic: ['stew', '#b98a3c'], ...job('cuisinier', 'Cuisinier', 'cuisine', 'pain:4', 'farine:6', ['viande_cuite:5 < viande_crue:5', 'poisson_cuit:5 < poisson:5', 'soupe:3 < navet:6 oignon:3 chou:3']) }),
+  B('alambic', 'Alambic', 'atelier', 'alembic', 1, 1, 'lingot_cuivre:4 brique:4 planche:4', 160, 6, 30, "Goutte à goutte, la patience devient remède.", { station: 'alambic', stationTier: 1, reqLevel: 3, ic: ['potion', '#7b5bc4'], ...job('apothicaire', 'Apothicaire', 'alchimie', 'potion_soin:2', 'herbe:6 baies:6', ['potion_mana:2 < fleur_lune:6 baies:4', 'antidote:2 < venin:2 herbe:4', 'onguent:2 < suif:2 herbe:4 resine:2']) }),
+  B('moulin', 'Moulin', 'atelier', 'mill', 3, 3, 'planche:24 pierre:30 clous:16 corde:4', 600, 14, 60, "Il tourne, et le pays te regarde autrement.", { station: 'moulin', stationTier: 1, reqLevel: 4, ic: ['flour', '#efe6cf'], ...job('meunier', 'Meunier', 'agriculture', 'farine:8', 'ble:8', ['farine:4 < orge:8']) }),
   // ----- Habitat -----
   B('sol_bois', 'Plancher', 'habitat', 'floor_wood', 1, 1, 'planche:2', 80, 0, 1, "Les pieds au sec.", { floor: true, solid: false, ic: ['plank', '#b98a55'] }),
   B('sol_pierre', 'Dallage', 'habitat', 'floor_stone', 1, 1, 'pierre:3', 160, 0, 1, "Froid, net, durable.", { floor: true, solid: false, ic: ['stone', '#8f8d86'] }),
@@ -39,7 +44,7 @@ export const builds = byId<BuildDef>([
   B('logis', 'Logis', 'habitat', 'logis', 6, 4, 'bois:30 planche:24 pierre:30 corde:4', 1000, 12, 80, "Ta porte à toi. Derrière, une grande maison vide et son jardin clos, les mêmes dans tous tes mondes. Un seul par monde. S'il tombe, rien n'est perdu : rebâtis-le.", { home: true, reqLevel: 3, light: 4, ic: ['wall', '#b3563a'] }),
   B('manoir', 'Manoir', 'habitat', 'manor', 7, 5, 'pierre:160 bois_dur:20 brique:60 clous:60 etoffe:4 lingot_acier:8', 3500, 70, 400, "Des fenêtres. Des vraies. Quatre couchages et une place pour ton nom.", { beds: 4, reqRank: 4, light: 6, heat: 10, ic: ['wall', '#b3563a'] }),
   // ----- Production -----
-  B('champ', 'Parcelle', 'production', 'farmplot', 2, 2, 'branche:4 pierre:2', 60, 1, 6, "Une graine, de l'eau chaque jour, et de la patience.", { solid: false, farm: true, ic: ['wheat', '#d9b44a'] }),
+  B('champ', 'Parcelle', 'production', 'farmplot', 2, 2, 'branche:4 pierre:2', 60, 1, 6, "Une graine, de l'eau chaque jour, et de la patience. Un villageois peut en tenir six voisines.", { solid: false, farm: true, ic: ['wheat', '#d9b44a'], job: { id: 'cultivateur', name: 'Cultivateur', prof: 'agriculture', perDay: [], plots: PLOTS } }),
   B('cabane_bucheron', 'Cabane de bûcheron', 'production', 'woodcutter', 3, 2, 'bois:20 planche:8', 400, 6, 35, "Un villageois y fournit du bois chaque jour.", { reqRank: 1, ic: ['axe', '#8b9097'], ...job('bucheron', 'Bûcheron', 'bucheronnage', 'bois:12 branche:4') }),
   B('carriere', 'Carrière', 'production', 'quarry', 3, 3, 'bois:16 pierre:16 corde:4', 500, 7, 40, "Un villageois y tire de la pierre, et parfois de l'argile.", { reqRank: 1, ic: ['pickaxe', '#8f8d86'], ...job('carrier', 'Carrier', 'minage', 'pierre:12 argile:4') }),
   B('puits_mine', 'Puits de mine', 'production', 'quarry', 3, 3, 'planche:24 pierre:30 clous:20 corde:6', 700, 14, 80, "Descendre pauvre, remonter noir. Rapporte fer et houille.", { reqRank: 3, ic: ['ore', '#7c5a50'], ...job('mineur', 'Mineur', 'minage', 'minerai_fer:5 charbon:4', 'viande_cuite:1') }),

@@ -121,9 +121,11 @@ export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec; w: number; h: number; cost: Cost[];
   hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
   storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */;
-  job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[] }; // production d'un villageois affecté
+  job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */ }; // production d'un villageois affecté
   tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
 }
+/** Une production possible d'un poste, par jour. */
+export interface JobTask { id: string; perDay: Cost[]; needs?: Cost[] }
 export interface CropDef { id: string; name: string; days: number; yields: Cost[]; seasons: SeasonId[]; color: string }
 export type SeasonId = 'printemps' | 'ete' | 'automne' | 'hiver';
 
@@ -252,7 +254,7 @@ export interface CreatureState extends Actor { def: string; level: number; home:
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
-export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; hitT: number }
+export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; hitT: number }
 export interface CraftJob { recipe: string; qty: number; t: number; total: number; grade?: number }
 /** Chantier : plan posé, matériaux apportés peu à peu. Sans collision ni effet tant qu'il n'est pas fini. */
 export interface PlanState { pid: number; def: string; x: number; y: number; given: Record<string, number> }
@@ -270,6 +272,11 @@ export interface GameState {
   quests: Record<string, QuestState>; flags: Record<string, boolean | number>; nextRaidDay: number; raidActive: boolean; weather: 'clair' | 'pluie' | 'neige' | 'brume'; over: boolean /* mort en cours */; shops: Record<string, { stock: ItemStack[]; day: number }>; handCraft: CraftJob[]; difficulty: Difficulty;
 }
 export type Difficulty = 'paisible' | 'normal' | 'rude';
+/** Poste de travail d'un villageois : un bâtiment, ou un groupe de parcelles voisines. */
+export interface PostInfo {
+  sid: number /* bâtiment, ou première parcelle du groupe */; job: string; place: string /* bâtiment, ou nombre de parcelles */; worker: VillagerState | null; rate: number /* rendement selon l'humeur, 0..1 */;
+  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; blocks: string[] /* ce qui l'arrête ou le ralentit */;
+}
 
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
 export interface InputState { mx: number; my: number /* -1..1 */; aimX: number; aimY: number /* tuiles */; attack: boolean /* main 1 */; attack2?: boolean /* main 2 : coup, ou garde avec un bouclier ou une main libre */; sprint: boolean; block: boolean; dodge: boolean /* impulsion */ }
@@ -325,6 +332,7 @@ export interface IGame {
   // quêtes
   questDef(id: string): QuestDef; questsAt(npc: number): { offer: QuestDef[]; active: QuestDef[]; ready: QuestDef[] }; acceptQuest(npc: number, id: string): Result; turnIn(npc: number, id: string, choice?: string): Result; questXp(d: QuestDef): number; npcLine(def: string): string | null /* réplique de quête du dernier échange */; abandonQuest(id: string): void;
   // domaine
+  posts(): PostInfo[]; postInfo(sid: number): PostInfo | null /* poste d'un bâtiment ou d'une parcelle */; postNear(): number | null /* poste à portée de main */; setTask(sid: number, task: string): Result /* '' : la production par défaut */;
   assignVillager(id: number, sid: number | null): Result; dismissVillager(id: number): Result; nextRank(): RankDef | null; canRankUp(): Result; rankUp(): Result; respawn(): void;
 }
 /** src/sim/index.ts exporte : newGame(content: Content, opts: NewGameOpts): IGame ; loadGame(content: Content, json: string): IGame */

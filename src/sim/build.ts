@@ -7,6 +7,7 @@ import { isDoorstep } from './logis';
 import { availCount, give, makeStack, takeAvail } from './inventory';
 import { gainProf, gainActivity, gainXp, profLevel } from './stats';
 import { questEvent } from './quests';
+import { heir } from './posts';
 
 export const BUILD_RANGE = 12;
 export const structHpMax = (g: Sim, d: BuildDef) => Math.round(d.hp * (1 + 0.015 * (profLevel(g, 'construction') - 1)));
@@ -73,8 +74,9 @@ function raise(g: Sim, id: string, x: number, y: number): Result {
   questEvent(g, 'build', id, 1); g.invChanged(); return { ok: true, msg: `${d.name} : construit.` };
 }
 function removeStruct(g: Sim, st: StructState) {
+  const next = heir(g, st); // un champ perd une parcelle : son cultivateur garde les autres
   const w = g.state.map; w.structs = w.structs.filter(s => s !== st); g.ix.syncStructs(); g.flowDirty = true;
-  for (const v of w.villagers) if (v.job === st.sid) v.job = null;
+  for (const v of w.villagers) if (v.job === st.sid) v.job = next;
   const cx = st.x + 0.5, cy = st.y + 0.5;
   if (st.items) for (const it of st.items) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
   for (const j of st.queue ?? []) for (const c of g.recipe(j.recipe)?.in ?? []) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty * j.qty), t: -99999 });

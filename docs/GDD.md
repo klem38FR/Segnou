@@ -215,11 +215,15 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 
 | Métier | Bâtiment | Produit par jour | Consomme |
 |---|---|---|---|
-| Forgeron | Forge | 12 Clous | 1 Lingot de fer |
+| Cultivateur | Parcelle, par groupe de six au plus | Selon la culture | Une graine par semis |
+| Menuisier | Établi | 12 Planche, ou 20 Flèche, ou 25 Flèche | 6 Bûche, ou 6 Branche, 2 Silex et 4 Plume, ou 1 Lingot de fer, 2 Planche et 4 Plume |
+| Fondeur | Fourneau | 8 Brique, ou 3 Lingot de cuivre, ou 2 Lingot de fer | 12 Argile, ou 9 Minerai de cuivre et 3 Charbon de bois, ou 6 Minerai de fer et 2 Houille |
+| Apothicaire | Alambic | 2 potions : soin, mana, antidote ou onguent | Le double de la recette |
+| Forgeron | Forge | 12 Clous | 1 Lingot de fer ou de cuivre |
 | Tanneur | Tannerie | 2 Cuir | 4 Peau brute |
-| Tisserand | Métier à tisser | 3 Toile de lin | 7 Lin |
-| Cuisinier | Cuisine | 4 Pain de campagne | 6 Farine |
-| Meunier | Moulin | 8 Farine | 8 Blé |
+| Tisserand | Métier à tisser | 3 Toile de lin, ou 6 Corde | 7 Lin |
+| Cuisinier | Cuisine | 4 Pain de campagne, ou 5 Viande rôtie, ou 5 Poisson grillé, ou 3 Soupe de racines | 6 Farine, ou 5 Viande crue, ou 5 Poisson, ou 6 Navet, 3 Oignon et 3 Chou |
+| Meunier | Moulin | 8 Farine, ou 4 Farine | 8 Blé, ou 8 Orge |
 | Bûcheron | Cabane de bûcheron | 12 Bûche, 4 Branche | - |
 | Carrier | Carrière | 12 Pierre, 4 Argile | - |
 | Mineur | Puits de mine | 5 Minerai de fer, 4 Houille | 1 Viande rôtie |
@@ -228,6 +232,16 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Paysan | Grange | 8 Blé, 4 Orge, 4 Lin | - |
 | Volailler | Poulailler | 5 Œuf, 3 Plume | 1 Orge |
 | Colporteur | Étal de marché | 4 Sel gemme, 3 Corde, 6 Clous | 4 Planche |
+
+Quand un poste a plusieurs productions, le joueur choisit ; la première est celle par défaut. Les productions au choix ne rendent jamais plus que la recette du joueur avec les mêmes matières. Celles par défaut des métiers déjà en place n'ont pas changé.
+
+**Affecter.** Depuis le panneau Domaine, ou sur place : près d'un poste, la touche G (ou le bouton au-dessus de la barre) ouvre sa fiche, avec le villageois, la production, les matières et ce qui bloque. Les fenêtres des ateliers et de la grange y mènent aussi.
+
+**Cultivateur.** Un villageois tient jusqu'à six parcelles, à dix tuiles au plus de la première. Tant qu'il fait jour, il récolte ce qui est mûr, sème ce qui est vide et arrose. Les graines viennent des coffres, la récolte et ses graines y retournent. Coffres pleins : la récolte attend sur pied. Le joueur choisit la culture, ou laisse « Légumes de saison » : le légume le plus nourrissant dont il reste des graines et qui mûrira avant la mauvaise saison. Une culture en place va toujours à son terme. Le rendement suit l'humeur, sans le bonus de pratique ni l'expérience du joueur. Les parcelles du Logis ne sont pas concernées : les villageois appartiennent au monde.
+
+**Équilibre visé.** Un villageois mange 30 points de satiété par jour. Un cultivateur de légumes en nourrit trois, lui compris, mais pas quatre, sur deux années de jeu (`npx tsx tests/domaine.ts`, cinq pains par bouche au départ). Environ un tiers des bras va donc aux champs. L'hiver, seul le chou pousse.
+
+**Repas.** Les villageois mangent le plus simple d'abord. Blé et orge, presque sans valeur crus, passent après le pain et la soupe, pour laisser du grain au moulin ; seuls les plats fins (ragoût, tourte, festin) sont gardés après eux.
 
 ### Rangs
 

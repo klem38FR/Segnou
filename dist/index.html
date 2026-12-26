@@ -120,6 +120,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 .nom{font-weight:inherit;cursor:text;min-width:0;overflow-wrap:anywhere}.nom:hover{text-decoration:underline dotted 1px;text-underline-offset:4px}#nom-coffre{font:inherit;width:100%;min-width:0;min-height:0;padding:1px 6px}.fenetre h2:has(#nom-coffre){flex:0 1 340px;min-width:0}.fenetre h2:has(.nom){min-width:0}.p-coffre>header>:not(h2),.espace h3:is(:has(.nom),:has(#nom-coffre))>:is(span,button){flex:none;white-space:nowrap}@media(max-width:640px){.p-coffre>header{flex-wrap:wrap;row-gap:4px}.p-coffre .fermer{margin-left:auto}}
 .p-coffre .onglets{align-items:center;flex-wrap:nowrap;gap:10px}.p-coffre #filtre{flex:0 1 340px;min-width:0}#trouves{flex:none;min-width:max-content;color:var(--gris);font-size:15px;white-space:nowrap}.slot.hors{opacity:.22}.slot.hors:hover{opacity:.6}
 @media(max-width:640px){.p-competences>header{flex-wrap:wrap}.p-competences>header h2{font-size:26px}.p-competences.demande>header .or{display:none}.p-competences.demande>header .fermer{margin-left:auto}.p-competences .raz{order:3;flex:1 0 100%}}
+.poste{background:var(--bois2);border-radius:3px;padding:10px 14px;display:grid;gap:7px;margin-bottom:6px}.poste h3 small{color:var(--gris);font-size:15px;font-weight:500;margin-left:6px}.reglages{display:flex;flex-wrap:wrap;gap:10px}.reglages label{flex:1 1 180px;display:grid;gap:3px;color:var(--gris);font-size:15px}.poste .cout{max-width:320px}.rang .puce small{color:var(--gris);margin-left:4px}#poste-b{padding:2px 12px;min-height:32px;background:#26201be6}#poste-b kbd{color:var(--ocre);margin-left:5px}.tactile #poste-b kbd{display:none}#poste-b[hidden]{display:none}
 
 </style>
 </head>
@@ -1935,7 +1936,18 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const { ic = ["hammer", "#b98a55"], ...rest2 } = x;
     return { id, name, desc, cat, sprite, icon: { shape: ic[0], color: ic[1] }, w: w3, h, cost: costs(cost), hp, solid: true, prestige: prestige2, xp, ...rest2 };
   };
-  var job = (id, name, prof, perDay, needs) => ({ job: { id, name, prof, perDay: costs(perDay), ...needs ? { needs: costs(needs) } : {} } });
+  var job = (id, name, prof, perDay, needs, alt = []) => {
+    const task = (out2, use) => {
+      const o = costs(out2);
+      return { id: o[0].id + (use ? ":" + costs(use)[0].id : ""), perDay: o, ...use ? { needs: costs(use) } : {} };
+    };
+    const first = task(perDay, needs);
+    return { job: { id, name, prof, perDay: first.perDay, ...first.needs ? { needs: first.needs } : {}, ...alt.length ? { tasks: [first, ...alt.map((a) => {
+      const [o, i] = a.split(" < ");
+      return task(o, i);
+    })] } : {} } };
+  };
+  var PLOTS = 6;
   var builds = byId([
     // ----- Survie -----
     B("feu_camp", "Feu de camp", "survie", "campfire", 1, 1, "branche:4 pierre:5", 60, 1, 8, "Cuit, chauffe, éclaire. Le début de tout.", { solid: false, station: "feu", stationTier: 1, light: 6, heat: 25, ic: ["fire", "#e8963a"] }),
@@ -1944,14 +1956,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     B("collecteur_pluie", "Collecteur de pluie", "survie", "raincollector", 1, 1, "planche:6 roseau:6", 90, 2, 12, "Le ciel paie enfin quelque chose. Donne de l'eau à boire.", { water: true, ic: ["waterskin", "#6d9fc4"] }),
     B("puits", "Puits", "survie", "well", 2, 2, "pierre:40 planche:8 corde:4", 500, 8, 40, "De l'eau claire à domicile, hiver compris.", { water: true, reqLevel: 4, ic: ["waterskin", "#4b7fa8"] }),
     // ----- Ateliers -----
-    B("etabli", "Établi", "atelier", "workbench", 2, 1, "bois:8 pierre:4", 150, 2, 15, "Une surface plate, donc une civilisation.", { station: "etabli", stationTier: 1, ic: ["hammer", "#b98a55"] }),
-    B("fourneau", "Fourneau", "atelier", "furnace", 2, 2, "pierre:20 argile:10", 300, 4, 25, "Mange du minerai, recrache des lingots et de la suie.", { station: "fourneau", stationTier: 1, light: 4, heat: 18, ic: ["fire", "#b3563a"] }),
-    B("forge", "Forge", "atelier", "forge", 2, 2, "pierre:24 brique:8 lingot_cuivre:4 bois:6", 350, 7, 40, "L'enclume réveille les voisins. C'est voulu.", { station: "forge", stationTier: 1, light: 4, heat: 18, ic: ["hammer", "#8b9097"], ...job("forgeron", "Forgeron", "forge", "clous:12", "lingot_fer:1") }),
+    B("etabli", "Établi", "atelier", "workbench", 2, 1, "bois:8 pierre:4", 150, 2, 15, "Une surface plate, donc une civilisation.", { station: "etabli", stationTier: 1, ic: ["hammer", "#b98a55"], ...job("menuisier", "Menuisier", "menuiserie", "planche:12", "bois:6", ["fleche:20 < branche:6 silex:2 plume:4", "fleche:25 < lingot_fer:1 planche:2 plume:4"]) }),
+    B("fourneau", "Fourneau", "atelier", "furnace", 2, 2, "pierre:20 argile:10", 300, 4, 25, "Mange du minerai, recrache des lingots et de la suie.", { station: "fourneau", stationTier: 1, light: 4, heat: 18, ic: ["fire", "#b3563a"], ...job("fondeur", "Fondeur", "forge", "brique:8", "argile:12", ["lingot_cuivre:3 < minerai_cuivre:9 charbon_bois:3", "lingot_fer:2 < minerai_fer:6 charbon:2"]) }),
+    B("forge", "Forge", "atelier", "forge", 2, 2, "pierre:24 brique:8 lingot_cuivre:4 bois:6", 350, 7, 40, "L'enclume réveille les voisins. C'est voulu.", { station: "forge", stationTier: 1, light: 4, heat: 18, ic: ["hammer", "#8b9097"], ...job("forgeron", "Forgeron", "forge", "clous:12", "lingot_fer:1", ["clous:12 < lingot_cuivre:1"]) }),
     B("tannerie", "Tannerie", "atelier", "tannery", 2, 2, "bois:12 pierre:6 corde:2", 200, 4, 25, "À bâtir sous le vent, par respect.", { station: "tannerie", stationTier: 1, ic: ["leather", "#8b5a33"], ...job("tanneur", "Tanneur", "couture", "cuir:2", "peau:4") }),
-    B("metier", "Métier à tisser", "atelier", "loom", 2, 1, "planche:12 corde:3", 180, 4, 25, "Clac, clac, clac. On s'y fait.", { station: "metier", stationTier: 1, ic: ["cloth", "#d8cdb0"], ...job("tisserand", "Tisserand", "couture", "toile:3", "lin:7") }),
-    B("cuisine", "Cuisine", "atelier", "kitchen", 2, 1, "planche:8 pierre:12 brique:4", 220, 5, 25, "Là où le navet devient presque une bonne nouvelle.", { station: "cuisine", stationTier: 1, heat: 12, light: 3, ic: ["stew", "#b98a3c"], ...job("cuisinier", "Cuisinier", "cuisine", "pain:4", "farine:6") }),
-    B("alambic", "Alambic", "atelier", "alembic", 1, 1, "lingot_cuivre:4 brique:4 planche:4", 160, 6, 30, "Goutte à goutte, la patience devient remède.", { station: "alambic", stationTier: 1, reqLevel: 3, ic: ["potion", "#7b5bc4"] }),
-    B("moulin", "Moulin", "atelier", "mill", 3, 3, "planche:24 pierre:30 clous:16 corde:4", 600, 14, 60, "Il tourne, et le pays te regarde autrement.", { station: "moulin", stationTier: 1, reqLevel: 4, ic: ["flour", "#efe6cf"], ...job("meunier", "Meunier", "agriculture", "farine:8", "ble:8") }),
+    B("metier", "Métier à tisser", "atelier", "loom", 2, 1, "planche:12 corde:3", 180, 4, 25, "Clac, clac, clac. On s'y fait.", { station: "metier", stationTier: 1, ic: ["cloth", "#d8cdb0"], ...job("tisserand", "Tisserand", "couture", "toile:3", "lin:7", ["corde:6 < lin:7"]) }),
+    B("cuisine", "Cuisine", "atelier", "kitchen", 2, 1, "planche:8 pierre:12 brique:4", 220, 5, 25, "Là où le navet devient presque une bonne nouvelle.", { station: "cuisine", stationTier: 1, heat: 12, light: 3, ic: ["stew", "#b98a3c"], ...job("cuisinier", "Cuisinier", "cuisine", "pain:4", "farine:6", ["viande_cuite:5 < viande_crue:5", "poisson_cuit:5 < poisson:5", "soupe:3 < navet:6 oignon:3 chou:3"]) }),
+    B("alambic", "Alambic", "atelier", "alembic", 1, 1, "lingot_cuivre:4 brique:4 planche:4", 160, 6, 30, "Goutte à goutte, la patience devient remède.", { station: "alambic", stationTier: 1, reqLevel: 3, ic: ["potion", "#7b5bc4"], ...job("apothicaire", "Apothicaire", "alchimie", "potion_soin:2", "herbe:6 baies:6", ["potion_mana:2 < fleur_lune:6 baies:4", "antidote:2 < venin:2 herbe:4", "onguent:2 < suif:2 herbe:4 resine:2"]) }),
+    B("moulin", "Moulin", "atelier", "mill", 3, 3, "planche:24 pierre:30 clous:16 corde:4", 600, 14, 60, "Il tourne, et le pays te regarde autrement.", { station: "moulin", stationTier: 1, reqLevel: 4, ic: ["flour", "#efe6cf"], ...job("meunier", "Meunier", "agriculture", "farine:8", "ble:8", ["farine:4 < orge:8"]) }),
     // ----- Habitat -----
     B("sol_bois", "Plancher", "habitat", "floor_wood", 1, 1, "planche:2", 80, 0, 1, "Les pieds au sec.", { floor: true, solid: false, ic: ["plank", "#b98a55"] }),
     B("sol_pierre", "Dallage", "habitat", "floor_stone", 1, 1, "pierre:3", 160, 0, 1, "Froid, net, durable.", { floor: true, solid: false, ic: ["stone", "#8f8d86"] }),
@@ -1967,7 +1979,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     B("logis", "Logis", "habitat", "logis", 6, 4, "bois:30 planche:24 pierre:30 corde:4", 1e3, 12, 80, "Ta porte à toi. Derrière, une grande maison vide et son jardin clos, les mêmes dans tous tes mondes. Un seul par monde. S'il tombe, rien n'est perdu : rebâtis-le.", { home: true, reqLevel: 3, light: 4, ic: ["wall", "#b3563a"] }),
     B("manoir", "Manoir", "habitat", "manor", 7, 5, "pierre:160 bois_dur:20 brique:60 clous:60 etoffe:4 lingot_acier:8", 3500, 70, 400, "Des fenêtres. Des vraies. Quatre couchages et une place pour ton nom.", { beds: 4, reqRank: 4, light: 6, heat: 10, ic: ["wall", "#b3563a"] }),
     // ----- Production -----
-    B("champ", "Parcelle", "production", "farmplot", 2, 2, "branche:4 pierre:2", 60, 1, 6, "Une graine, de l'eau chaque jour, et de la patience.", { solid: false, farm: true, ic: ["wheat", "#d9b44a"] }),
+    B("champ", "Parcelle", "production", "farmplot", 2, 2, "branche:4 pierre:2", 60, 1, 6, "Une graine, de l'eau chaque jour, et de la patience. Un villageois peut en tenir six voisines.", { solid: false, farm: true, ic: ["wheat", "#d9b44a"], job: { id: "cultivateur", name: "Cultivateur", prof: "agriculture", perDay: [], plots: PLOTS } }),
     B("cabane_bucheron", "Cabane de bûcheron", "production", "woodcutter", 3, 2, "bois:20 planche:8", 400, 6, 35, "Un villageois y fournit du bois chaque jour.", { reqRank: 1, ic: ["axe", "#8b9097"], ...job("bucheron", "Bûcheron", "bucheronnage", "bois:12 branche:4") }),
     B("carriere", "Carrière", "production", "quarry", 3, 3, "bois:16 pierre:16 corde:4", 500, 7, 40, "Un villageois y tire de la pierre, et parfois de l'argile.", { reqRank: 1, ic: ["pickaxe", "#8f8d86"], ...job("carrier", "Carrier", "minage", "pierre:12 argile:4") }),
     B("puits_mine", "Puits de mine", "production", "quarry", 3, 3, "planche:24 pierre:30 clous:20 corde:6", 700, 14, 80, "Descendre pauvre, remonter noir. Rapporte fer et houille.", { reqRank: 3, ic: ["ore", "#7c5a50"], ...job("mineur", "Mineur", "minage", "minerai_fer:5 charbon:4", "viande_cuite:1") }),
@@ -2722,7 +2734,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 
   // src/data/npcs.ts
   var L = (skin, hair, cloth, cloth2, x = {}) => ({ skin, hair, cloth, cloth2, ...x });
-  var t = (label, text) => ({ label, text });
+  var t = (label2, text) => ({ label: label2, text });
   var npcs = byId([
     // ===== Le Gué-Perdu =====
     {
@@ -3520,7 +3532,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     "Esquive au bon moment : les cercles au sol annoncent les gros coups.",
     "L'arc demande des flèches. Garde plumes et silex, tu en feras vite.",
     "Un villageois veut un lit, à manger, puis un métier. Dans cet ordre.",
-    "Le moulin, la forge ou le métier à tisser peuvent aussi employer un villageois.",
+    "Ateliers et parcelles emploient aussi des villageois. Approche-toi et presse la touche G pour choisir qui, et quoi.",
+    "Un villageois tient six parcelles voisines. Laisse des graines dans un coffre : il fait le reste.",
+    "L'hiver, seul le chou pousse. Un cultivateur sans graines de chou regarde tomber la neige.",
     "Trop chargé, on marche mal. Un coffre au bon endroit vaut une mule.",
     "Les rouliers et passeurs mènent aux lieux déjà découverts, contre quelques pièces.",
     "Plus ton artisanat est élevé, meilleure est la qualité de tes objets.",
@@ -4702,14 +4716,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         }
       }
     }
-    const pave = (i, main) => {
+    const pave = (i, main2) => {
       const t2 = tiles[i];
       if (zone3[i]) {
-        if (main && (tileSolid(t2) || zone3[i] === 2)) tiles[i] = T.PATH;
+        if (main2 && (tileSolid(t2) || zone3[i] === 2)) tiles[i] = T.PATH;
         return;
       }
       if (t2 === T.WATER || t2 === T.DEEP) tiles[i] = T.BRIDGE;
-      else if (main ? t2 !== T.BRIDGE : t2 === T.MOUNTAIN || NATURAL.has(t2) && hash2(seed + 8, i, 0) < 0.7) tiles[i] = T.PATH;
+      else if (main2 ? t2 !== T.BRIDGE : t2 === T.MOUNTAIN || NATURAL.has(t2) && hash2(seed + 8, i, 0) < 0.7) tiles[i] = T.PATH;
     };
     const seen = new Uint8Array(N6);
     for (const t2 of targets) for (let i = t2; i >= 0 && !seen[i]; i = prev2[i]) {
@@ -4957,7 +4971,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
   function checkVictory(g2) {
     if (g2.state.flags.victoire) return;
-    const main = Object.values(g2.content.quests).filter((q) => q.kind === "principale"), last = main.filter((q) => !main.some((o) => o.requires?.includes(q.id)));
+    const main2 = Object.values(g2.content.quests).filter((q) => q.kind === "principale"), last = main2.filter((q) => !main2.some((o) => o.requires?.includes(q.id)));
     if (last.length && last.every((q) => g2.state.quests[q.id]?.status === "finie")) {
       g2.state.flags.victoire = true;
       g2.emit({ type: "victory" });
@@ -5119,262 +5133,425 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     return { ok: true, msg: n3.desc };
   }
 
-  // src/sim/build.ts
-  var BUILD_RANGE = 12;
-  var structHpMax = (g2, d) => Math.round(d.hp * (1 + 0.015 * (profLevel(g2, "construction") - 1)));
-  function neutralZone(g2, x, y, pad = 3) {
-    return g2.state.world.places.some((p) => p.kind !== "depart" && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) < (p.kind === "cave" ? 4 : p.r + pad));
+  // src/sim/villagers.ts
+  var bedCount = (g2) => g2.state.world.structs.reduce((n3, s) => n3 + (g2.content.builds[s.def]?.beds ?? 0), 0);
+  var villagerCap = (g2) => g2.content.ranks.find((r) => r.rank === g2.state.player.rank)?.villagerCap ?? 0;
+  var recruitPrice = (g2) => Math.round((40 + 30 * g2.state.world.villagers.length) * (1 - Math.min(30, Math.max(0, g2.state.player.derived.pricePct)) / 100));
+  var freeBeds = (g2) => Math.max(0, bedCount(g2) - (g2.state.world.structs.some((s) => ["bed", "bedroll"].includes(g2.content.builds[s.def]?.sprite)) ? 1 : 0) - g2.state.world.villagers.length);
+  function homeOf(g2) {
+    const h = g2.state.world.structs.find((s) => {
+      const d2 = g2.content.builds[s.def];
+      return d2?.beds && d2.solid;
+    }) ?? g2.state.world.structs.find((s) => g2.content.builds[s.def]?.beds) ?? g2.state.world.structs[0];
+    if (!h) return g2.state.player.respawn;
+    const d = g2.content.builds[h.def];
+    return g2.wix.nearestFree(h.x + d.w / 2, h.y + d.h + 0.5, "villageois");
   }
-  function canPlace(g2, id, x, y) {
-    const d = g2.content.builds[id], s = g2.state, p = s.player;
-    const no = (msg) => ({ ok: false, msg });
-    if (!d) return no("Construction inconnue.");
-    x = Math.floor(x);
-    y = Math.floor(y);
-    if (!g2.atHome) return no("On ne bâtit pas sous terre.");
-    if (s.over) return no("Tu es à terre.");
-    const gift = g2.gift(id);
-    if (d.home) {
-      if (s.map !== s.world) return no(`${d.name} : à bâtir dehors, dans le monde.`);
-      if (g2.myLogis() || s.world.plans?.some((q) => q.def === id)) return no(`${d.name} : un seul par monde.`);
-    }
-    if (!gift && d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
-    if (d.reqRank && p.rank < d.reqRank) return no(`Rang requis : ${g2.content.ranks.find((r) => r.rank === d.reqRank)?.title ?? d.reqRank}.`);
-    if (Math.hypot(x + d.w / 2 - p.x, y + d.h / 2 - p.y) > BUILD_RANGE) return no("Trop loin.");
-    if (s.map === s.world && neutralZone(g2, x + d.w / 2, y + d.h / 2)) return no("Construction interdite près des lieux neutres.");
-    const m = s.map, ix = g2.ix, solid = d.solid || !!d.door;
-    for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) {
-      if (!ix.inside(i, j)) return no("Hors de la carte.");
-      const k = j * m.w + i, t2 = m.tiles[k];
-      if (!isNatural(t2) && t2 !== T.PATH && t2 !== T.FIELD && !(m === s.logis && t2 === T.WOODFLOOR && !isDoorstep(i, j))) return no(t2 === T.WATER || t2 === T.DEEP ? "Impossible de bâtir sur l'eau." : m === s.logis && isDoorstep(i, j) ? "Laisse le seuil dégagé." : "Terrain impraticable.");
-      if (d.farm && t2 !== T.GRASS && t2 !== T.FOREST && t2 !== T.MARSH && t2 !== T.FIELD) return no("La terre est trop pauvre pour une culture.");
-      if (d.floor ? ix.floor[k] : ix.sid[k]) return no("Emplacement déjà occupé.");
-      const nd = m.nodes.get(k);
-      if (nd && nd.respawnAt === null) return no(`Dégage d'abord : ${g2.content.nodes[nd.def]?.name ?? "obstacle"}.`);
-    }
-    if (solid) {
-      const over = (a) => a.x > x - 0.28 && a.x < x + d.w + 0.28 && a.y > y - 0.28 && a.y < y + d.h + 0.28;
-      if (over(p)) return no("Tu es sur le chantier : recule.");
-      if (m.creatures.some((c) => c.hp > 0 && over(c)) || m.villagers.some(over)) return no("Quelqu'un gêne le chantier.");
-    }
-    const box2 = (q) => {
-      const e = g2.content.builds[q.def];
-      return e && !!e.floor === !!d.floor && x < q.x + e.w && q.x < x + d.w && y < q.y + e.h && q.y < y + d.h;
-    };
-    if (m.plans?.some(box2)) return no("Un chantier occupe déjà la place.");
-    return { ok: true };
-  }
-  var plansOf = (g2) => g2.state.map.plans ??= [];
-  var missingFor = (g2, d, given = {}) => d.cost.map((c) => ({ id: c.id, qty: c.qty - (given[c.id] ?? 0) })).filter((c) => c.qty > 0);
-  function place(g2, id, x, y) {
-    const r = canPlace(g2, id, x, y);
-    if (!r.ok) return g2.fail(r.msg);
-    const d = g2.content.builds[id];
-    x = Math.floor(x);
-    y = Math.floor(y);
-    if (g2.gift(id)) {
-      delete g2.state.flags.logisOffert;
-      return raise(g2, id, x, y);
-    }
-    if (d.cost.every((c) => availCount(g2, c.id) >= c.qty)) {
-      for (const c of d.cost) takeAvail(g2, c.id, c.qty);
-      return raise(g2, id, x, y);
-    }
-    plansOf(g2).push({ pid: g2.nextId(), def: id, x, y, given: {} });
-    g2.sfx("click");
-    g2.emit({ type: "fx", kind: "build", x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 });
+  var SKIN = ["#e8c4a0", "#d9a87c", "#c98f63", "#f0d2b4"];
+  var HAIR = ["#3b2a1c", "#6b4526", "#a5703a", "#8d8d8d", "#c9a25a"];
+  var CLOTH = ["#7a5b3a", "#5d6b45", "#6d4b4b", "#4e5f73", "#8a7a4a"];
+  function recruit(g2, npc) {
+    const s = g2.state, n3 = g2.npcAt(npc);
+    if (!n3.ok) return n3;
+    if (!n3.def.recruits) return g2.fail("Cette personne ne recrute pas.");
+    const cap = villagerCap(g2);
+    if (s.world.villagers.length >= cap) return g2.fail(cap ? `Ton rang ne permet que ${cap} villageois.` : "Ton rang ne permet pas encore de recruter.");
+    if (freeBeds(g2) <= 0) return g2.fail("Il faut un lit libre dans ton domaine.");
+    const price = recruitPrice(g2);
+    if (s.player.gold < price) return g2.fail(`Il te faut ${price} deniers.`);
+    s.player.gold -= price;
+    const used = new Set(s.world.villagers.map((v2) => v2.name)), names = g2.content.villagerNames.filter((x) => !used.has(x)), h = homeOf(g2);
+    const woman = g2.rng.chance(0.5);
+    const look2 = { skin: g2.rng.pick(SKIN), hair: g2.rng.pick(HAIR), cloth: g2.rng.pick(CLOTH), cloth2: g2.rng.pick(CLOTH), hat: g2.rng.chance(0.35) ? "straw" : "none", beard: !woman && g2.rng.chance(0.5), dress: woman };
+    const id = g2.nextId();
+    const v = { eid: id, id, x: h.x, y: h.y, vx: 0, vy: 0, dir: Math.PI / 2, hp: 60, hpMax: 60, statuses: [], anim: "idle", animT: 0, flash: 0, name: names.length ? g2.rng.pick(names) : `Colon ${id}`, look: look2, job: null, mood: 70 };
+    s.world.villagers.push(v);
+    g2.sfx("coin");
     g2.changed();
-    return { ok: true, msg: `Plan posé : ${d.name}. Apporte les matériaux avec la touche E.` };
+    return { ok: true, msg: `${v.name} rejoint ton domaine. Affecte-lui un travail.` };
   }
-  function contribute(g2, pid) {
-    const l = plansOf(g2), q = l.find((q2) => q2.pid === pid), d = q && g2.content.builds[q.def];
-    if (!q || !d) return g2.fail("Chantier introuvable.");
-    if (Math.hypot(q.x + d.w / 2 - g2.state.player.x, q.y + d.h / 2 - g2.state.player.y) > BUILD_RANGE) return g2.fail("Trop loin.");
-    const miss = missingFor(g2, d, q.given), give2 = [];
-    for (const c of miss) {
-      const n3 = Math.min(c.qty, availCount(g2, c.id));
-      if (n3 > 0) {
-        takeAvail(g2, c.id, n3);
-        q.given[c.id] = (q.given[c.id] ?? 0) + n3;
-        give2.push(`${n3} ${g2.content.items[c.id].name.toLowerCase()}`);
-      }
-    }
-    const left = missingFor(g2, d, q.given), todo = left.map((c) => `${g2.content.items[c.id].name.toLowerCase()} ${q.given[c.id] ?? 0}/${d.cost.find((k) => k.id === c.id).qty}`).join(", ");
-    if (left.length) {
-      if (!give2.length) return g2.fail(`${d.name}, il manque : ${todo}.`);
-      g2.sfx("build");
-      g2.emit({ type: "fx", kind: "build", x: q.x + d.w / 2, y: q.y + d.h / 2, r: 0.6 });
-      gainProf(g2, "construction", 1 + give2.length);
-      g2.invChanged();
-      return { ok: true, msg: `Apporté : ${give2.join(", ")}. Reste : ${todo}.` };
-    }
-    const solid = d.solid || !!d.door, over = (a) => a.x > q.x - 0.28 && a.x < q.x + d.w + 0.28 && a.y > q.y - 0.28 && a.y < q.y + d.h + 0.28;
-    if (solid && (over(g2.state.player) || g2.state.map.villagers.some(over) || g2.state.map.creatures.some((c) => c.hp > 0 && over(c)))) {
-      g2.invChanged();
-      return g2.fail("Tout est là, mais quelqu'un est sur le chantier : recule et recommence.");
-    }
-    g2.state.map.plans = l.filter((o) => o !== q);
-    return raise(g2, q.def, q.x, q.y);
-  }
-  function removePlan(g2, pid) {
-    const l = plansOf(g2), q = l.find((q2) => q2.pid === pid);
-    if (!q) return g2.fail("Chantier introuvable.");
-    g2.state.map.plans = l.filter((o) => o !== q);
-    for (const id in q.given) give(g2, makeStack(g2, id, q.given[id]), true);
-    g2.sfx("break");
-    g2.invChanged();
-    return { ok: true, msg: "Plan retiré, tous les matériaux sont rendus." };
-  }
-  function raise(g2, id, x, y) {
-    const d = g2.content.builds[id], w3 = g2.state.map;
-    const st4 = { sid: g2.nextId(), def: id, x, y, hp: structHpMax(g2, d), hitT: 9 };
-    if (d.door) st4.open = false;
-    if (d.storage) st4.items = new Array(d.storage).fill(null);
-    if (d.station) st4.queue = [];
-    if (d.home) st4.owner = { id: g2.ids.perso, name: g2.state.player.name };
-    for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) {
-      const k = j * w3.w + i;
-      if (w3.nodes.has(k)) {
-        g2.ix.removeNode(k);
-        g2.priv.removed.push(k);
-      }
-    }
-    w3.structs.push(st4);
-    g2.ix.syncStructs();
-    g2.flowDirty = true;
-    gainActivity(g2, d.xp, d.reqLevel ?? 1);
-    gainProf(g2, "construction", 2 + d.xp * 0.5);
-    g2.emit({ type: "fx", kind: "build", x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 });
-    g2.sfx("build");
-    questEvent(g2, "build", id, 1);
-    g2.invChanged();
-    return { ok: true, msg: `${d.name} : construit.` };
-  }
-  function removeStruct(g2, st4) {
-    const w3 = g2.state.map;
-    w3.structs = w3.structs.filter((s) => s !== st4);
-    g2.ix.syncStructs();
-    g2.flowDirty = true;
-    for (const v of w3.villagers) if (v.job === st4.sid) v.job = null;
-    const cx = st4.x + 0.5, cy = st4.y + 0.5;
-    if (st4.items) {
-      for (const it of st4.items) if (it) w3.drops.push({ did: g2.nextId(), x: cx + g2.rng.range(-0.6, 0.6), y: cy + g2.rng.range(-0.6, 0.6), item: it, t: -99999 });
-    }
-    for (const j of st4.queue ?? []) for (const c of g2.recipe(j.recipe)?.in ?? []) w3.drops.push({ did: g2.nextId(), x: cx, y: cy, item: makeStack(g2, c.id, c.qty * j.qty), t: -99999 });
-    const crop = st4.crop && g2.content.crops[st4.crop.id];
-    if (crop) {
-      const seed = Object.values(g2.content.items).find((i) => i.seed?.crop === crop.id);
-      if (seed) w3.drops.push({ did: g2.nextId(), x: cx, y: cy, item: makeStack(g2, seed.id), t: 0 });
-    }
-  }
-  function demolish(g2, sid) {
-    const st4 = g2.ix.byId.get(sid);
-    if (!st4) return g2.fail("Construction introuvable.");
-    if (g2.distStruct(st4) > BUILD_RANGE) return g2.fail("Trop loin.");
-    const d = g2.content.builds[st4.def];
-    removeStruct(g2, st4);
-    for (const c of d.cost) {
-      const n3 = Math.floor(c.qty * 0.5);
-      if (n3 > 0) give(g2, makeStack(g2, c.id, n3), true);
-    }
-    g2.sfx("break");
-    g2.emit({ type: "fx", kind: "build", x: st4.x + d.w / 2, y: st4.y + d.h / 2 });
-    g2.invChanged();
-    return { ok: true, msg: `${d.name} : démoli, la moitié des matériaux est récupérée.${d.home && st4.owner?.id === g2.ids.perso ? " L'intérieur et son contenu t'attendent : rebâtis-le pour y revenir." : ""}` };
-  }
-  function repairStruct(g2, sid) {
-    const st4 = g2.ix.byId.get(sid);
-    if (!st4) return g2.fail("Construction introuvable.");
-    if (g2.distStruct(st4) > BUILD_RANGE) return g2.fail("Trop loin.");
-    const d = g2.content.builds[st4.def], max = structHpMax(g2, d);
-    if (st4.hp >= max) return g2.fail("Aucune réparation nécessaire.");
-    const cost = d.cost.slice(0, 2).map((c) => ({ id: c.id, qty: Math.max(1, Math.floor(c.qty * 0.4 * (1 - st4.hp / max))) }));
-    for (const c of cost) if (availCount(g2, c.id) < c.qty) return g2.fail(`Il manque : ${g2.content.items[c.id]?.name ?? c.id} (${availCount(g2, c.id)}/${c.qty}).`);
-    for (const c of cost) takeAvail(g2, c.id, c.qty);
-    st4.hp = max;
-    gainProf(g2, "construction", 2);
-    g2.sfx("build");
-    g2.emit({ type: "fx", kind: "build", x: st4.x + d.w / 2, y: st4.y + d.h / 2 });
-    g2.invChanged();
-    return { ok: true, msg: `${d.name} : réparé.` };
-  }
-  function damageStruct(g2, st4, dmg) {
-    const d = g2.content.builds[st4.def];
-    if (!d || st4.hp <= 0) return;
-    const n3 = Math.max(1, Math.round(dmg));
-    st4.hp -= n3;
-    st4.hitT = 0;
-    g2.emit({ type: "damage", x: st4.x + d.w / 2, y: st4.y + d.h / 2, amount: n3, crit: false, on: "struct" });
-    if (st4.hp <= 0) {
-      removeStruct(g2, st4);
-      g2.sfx("break");
-      g2.emit({ type: "fx", kind: "explosion", x: st4.x + d.w / 2, y: st4.y + d.h / 2, r: Math.max(d.w, d.h) / 2 });
-      g2.toast(`${d.name} : détruit !${d.home ? " L'intérieur est intact, rebâtis-le pour y revenir." : ""}`, "mauvais");
+  function assign(g2, id, sid) {
+    const v = g2.state.world.villagers.find((v2) => v2.id === id);
+    if (!v) return g2.fail("Villageois introuvable.");
+    if (sid === null) {
+      v.job = null;
       g2.changed();
+      return { ok: true, msg: `${v.name} est au repos.` };
+    }
+    sid = postSid(g2, sid);
+    const st4 = g2.wix.byId.get(sid), d = st4 && g2.content.builds[st4.def];
+    if (!d?.job) return g2.fail("Aucun travail dans ce bâtiment.");
+    if (g2.state.world.villagers.some((o) => o !== v && o.job === sid)) return g2.fail("Ce poste est déjà occupé.");
+    v.job = sid;
+    g2.changed();
+    return { ok: true, msg: `${v.name} : ${d.job.name}.` };
+  }
+  function dismiss(g2, id) {
+    const w3 = g2.state.world, v = w3.villagers.find((v2) => v2.id === id);
+    if (!v) return g2.fail("Villageois introuvable.");
+    w3.villagers = w3.villagers.filter((o) => o !== v);
+    g2.changed();
+    return { ok: true, msg: `${v.name} quitte ton domaine.` };
+  }
+  var workRate = (v) => v.mood >= 60 ? 1 : v.mood >= 30 ? 0.7 : 0.4;
+  function dailyVillagers(g2) {
+    const w3 = g2.state.world;
+    if (!w3.villagers.length) return;
+    const chests = stores(g2);
+    let hungry = 0, made = 0, lost = 0;
+    const beds = bedCount(g2);
+    w3.villagers.forEach((v, idx) => {
+      let need = 30;
+      while (need > 0) {
+        const best2 = meals(g2, chests);
+        if (!best2) break;
+        takeFrom(best2.bag, best2.id, 1);
+        need -= best2.hunger;
+      }
+      const fed = need <= 0;
+      if (!fed) hungry++;
+      v.mood = Math.max(0, Math.min(100, v.mood + (fed ? 7 : need < 30 ? -10 : -24) + (idx < beds ? 0 : -15) + Math.min(4, g2.state.player.rank)));
+      v.hp = v.hpMax;
+      const st4 = v.job !== null ? g2.wix.byId.get(v.job) : void 0, def = st4 && g2.content.builds[st4.def]?.job;
+      if (!st4 || !def) return;
+      const near = stores(g2, st4), rate2 = workRate(v);
+      if (def.plots) {
+        const r = tend(g2, v, st4, true);
+        made += r.made;
+        if (r.why) g2.toast(`${v.name} (${def.name}) : ${r.why}`, "mauvais");
+        if (r.made) worked(v);
+        return;
+      }
+      const job2 = taskOf(g2, st4);
+      if (job2.needs && !job2.needs.every((n3) => stock(chests, n3.id) >= n3.qty)) {
+        g2.toast(`${v.name} (${def.name}) manque de matériaux.`, "mauvais");
+        return;
+      }
+      if (!near.length) {
+        g2.toast("Tes villageois ont besoin d'un coffre pour déposer leur production.", "mauvais");
+        return;
+      }
+      for (const n3 of job2.needs ?? []) {
+        let left = n3.qty;
+        for (const c of near) left -= takeFrom(c.items, n3.id, left);
+      }
+      worked(v);
+      for (const o of job2.perDay) {
+        const f = o.qty * rate2;
+        let q = Math.floor(f) + (g2.rng.chance(f % 1) ? 1 : 0);
+        for (const c of near) {
+          if (q <= 0) break;
+          const l = addTo(g2, c.items, makeStack(g2, o.id, q));
+          made += q - l;
+          q = l;
+        }
+        lost += q;
+      }
+    });
+    const gone = w3.villagers.filter((v) => v.mood <= 0);
+    if (gone.length) {
+      w3.villagers = w3.villagers.filter((v) => v.mood > 0);
+      g2.toast(`${gone.map((v) => v.name).join(", ")} : départ du domaine, faute de vivres.`, "mauvais");
+    }
+    if (hungry) g2.toast(`${hungry} villageois ${hungry > 1 ? "ont" : "a"} le ventre creux : garnis tes coffres de nourriture.`, "mauvais");
+    if (made) g2.toast("Tes villageois ont déposé leur production du jour.", "bon");
+    if (lost) g2.toast("Tes coffres débordent : une partie de la production est perdue.", "mauvais");
+  }
+  var worked = (v) => {
+    const w3 = v;
+    w3.worked = (w3.worked ?? 0) + 1;
+  };
+  function hourlyVillagers(g2, hour) {
+    const w3 = g2.state.world;
+    for (const v of w3.villagers) {
+      v.mood = Math.min(100, v.mood + 0.1);
+      if (hour <= 6 || hour > 18 || v.job === null) continue;
+      const st4 = g2.wix.byId.get(v.job);
+      if (st4 && g2.content.builds[st4.def]?.farm && tend(g2, v, st4, false).made) worked(v);
     }
   }
-  var prestige = (g2) => {
-    let n3 = 0;
-    for (const s of g2.state.world.structs) n3 += g2.content.builds[s.def]?.prestige ?? 0;
-    return n3;
+  function stroll(g2, ix, a, home, radius, dt) {
+    a.wt = (a.wt ?? 0) - dt;
+    a.animT += dt;
+    if (a.wt <= 0) {
+      a.wt = g2.rng.range(3, 9);
+      a.wx = a.x;
+      a.wy = a.y;
+      if (g2.rng.chance(0.6)) for (let k = 0; k < 4; k++) {
+        const x = home.x + g2.rng.range(-radius, radius), y = home.y + g2.rng.range(-radius, radius);
+        if (!ix.blocked(Math.floor(x), Math.floor(y), "villageois") && ix.clear(a.x, a.y, x, y, true, "villageois")) {
+          a.wx = x;
+          a.wy = y;
+          break;
+        }
+      }
+    }
+    const dx = (a.wx ?? a.x) - a.x, dy = (a.wy ?? a.y) - a.y, d = Math.hypot(dx, dy);
+    let moved = 0;
+    if (d > 0.12) {
+      const v = Math.min(1.1 * dt, d);
+      moved = ix.move(a, dx / d * v, dy / d * v, 0.26, "villageois");
+      a.dir = Math.atan2(dy, dx);
+      if (moved < v * 0.3) {
+        a.wx = a.x;
+        a.wy = a.y;
+      }
+    }
+    const st4 = moved > 1e-4 ? "walk" : "idle";
+    a.vx = st4 === "walk" ? dx / d * 1.1 : 0;
+    a.vy = st4 === "walk" ? dy / d * 1.1 : 0;
+    if (a.anim !== st4) {
+      a.anim = st4;
+      a.animT = 0;
+    }
+  }
+  function updateVillagers(g2, dt) {
+    const w3 = g2.state.world, p = g2.state.player;
+    if (!w3.villagers.length) return;
+    const night = g2.daylight() < 0.3;
+    let home = null, land = null;
+    for (const v of w3.villagers) {
+      if (Math.hypot(v.x - p.x, v.y - p.y) > 45) continue;
+      const st4 = !night && v.job !== null ? g2.wix.byId.get(v.job) : void 0;
+      let c;
+      if (st4) {
+        const d = g2.content.builds[st4.def];
+        c = { x: st4.x + d.w / 2, y: st4.y + d.h + 0.8 };
+        if (d.farm) {
+          const l = (land ??= fields(g2)).find((f) => f.worker === v)?.plots;
+          if (l) {
+            const q = l[(Math.floor(g2.state.time * 2) + v.id) % l.length];
+            c = { x: q.x + d.w / 2, y: q.y + d.h / 2 };
+          }
+        }
+      } else c = home ??= homeOf(g2);
+      const far = Math.hypot(v.x - c.x, v.y - c.y);
+      if (far > 5 && far < 40) {
+        const m = g2.wix.move(v, (c.x - v.x) / far * 1.7 * dt, (c.y - v.y) / far * 1.7 * dt, 0.26, "villageois");
+        v.dir = Math.atan2(c.y - v.y, c.x - v.x);
+        v.animT += dt;
+        if (v.anim !== "walk") {
+          v.anim = "walk";
+          v.animT = 0;
+        }
+        v.wt = m < dt * 0.6 ? (v.wt ?? 0) - dt : 6;
+        if (v.wt > -4) continue;
+      }
+      if (far > 5) {
+        const f = g2.wix.nearestFree(c.x, c.y, "villageois");
+        v.x = f.x;
+        v.y = f.y;
+        v.wt = 0;
+      }
+      stroll(g2, g2.wix, v, c, st4 ? g2.content.builds[st4.def].farm ? 1.2 : 2.2 : 4, dt);
+    }
+  }
+
+  // src/sim/itemlevel.ts
+  var span = (tier) => (GEAR_LEVEL[tier + 1] ?? GEAR_LEVEL[tier]) - GEAR_LEVEL[tier];
+  var growth = (mod, from, t2) => 1 + Math.max(0, t2 - from) * (mod.endsWith("Pct") || mod === "sac" ? 0.05 : 0.16);
+  function best(g2, mod, t2) {
+    let v = 0;
+    for (const a of g2.content.affixes) if (a.mod === mod && a.tier <= t2) v = Math.max(v, a.max * growth(mod, a.tier, t2));
+    return v;
+  }
+  function bonusScore(g2, s) {
+    const d = g2.content.items[s.id];
+    if (!d) return 0;
+    let v = [0, 0.04, 0.1, 0.2, 0.25][rank(s.rarity)] + Math.max(0, (s.quality ?? 1) - 1) * 0.45 + (s.powers?.length ?? 0) * 0.05;
+    for (const k in s.mods) {
+      const ref = best(g2, k, d.tier), n3 = s.mods[k] ?? 0;
+      if (n3 > 0) v += ref ? Math.min(1.6, n3 / ref) * 0.1 : 0.05;
+    }
+    return Math.min(1, v);
+  }
+  function setItemLevel(g2, s, cap = 99) {
+    const d = g2.content.items[s.id], base = d?.equip?.reqLevel;
+    if (!d || !base || !d.equip) return s;
+    const n3 = base + Math.round(bonusScore(g2, s) * Math.max(0, span(d.tier) - 1)), lv = Math.min(n3, Math.max(base, cap));
+    if (lv > base) s.lvl = lv;
+    else delete s.lvl;
+    return s;
+  }
+  var reqLevel = (g2, s) => s.lvl ?? g2.content.items[s.id]?.equip?.reqLevel ?? 1;
+
+  // src/core/grades.ts
+  var GRADES = [
+    { name: "", label: "Ordinaire", offset: 0, power: 0, mat: 1 },
+    { name: "de bonne facture", label: "Bonne facture", offset: 3, power: 8, mat: 1.5 },
+    { name: "de belle facture", label: "Belle facture", offset: 6, power: 17, mat: 2 },
+    { name: "de grande facture", label: "Grande facture", offset: 10, power: 28, mat: 2.5 },
+    { name: "de maître", label: "Main de maître", offset: 15, power: 42, mat: 3 }
+  ];
+  var PTS = [0, 1, 2, 3.5, 5];
+  function gradeMods(d, grade, stat) {
+    if (!grade) return {};
+    const n3 = Math.max(1, Math.round(PTS[grade] * (0.7 + d.tier * 0.35))), m = {};
+    m[d.weapon ? stat : "vit"] = n3;
+    if (grade >= 3) m[d.weapon ? "vit" : "spi"] = Math.max(1, Math.round(n3 / 2));
+    if (grade >= 4) {
+      if (d.weapon) m.critPct = 3;
+      else m.hpMax = 8 + d.tier * 5;
+    }
+    return m;
+  }
+
+  // src/sim/craft.ts
+  var stationRange = (tier = 1) => Math.min(WORK_RADIUS, 4 + 2 * tier);
+  var serves = (g2, s, st4) => {
+    const d = g2.content.builds[s.def];
+    return d?.station === st4 || st4 === "feu" && d?.station === "cuisine";
   };
-  function plotNear(g2) {
-    const p = g2.state.player;
-    let b2 = null, bd = 2.2;
-    for (const s of g2.state.map.structs) if (g2.content.builds[s.def]?.farm && !s.crop) {
-      const d = g2.distStruct(s);
-      if (d < bd) {
-        bd = d;
+  function stationsOf(g2) {
+    return g2.state.map.structs.filter((s) => {
+      const d = g2.content.builds[s.def];
+      return d?.station && g2.distStruct(s) <= stationRange(d.stationTier);
+    });
+  }
+  var stationsFor = (g2, st4) => stationsOf(g2).filter((s) => serves(g2, s, st4));
+  function nearbyStations(g2) {
+    const out2 = /* @__PURE__ */ new Set(["main"]);
+    for (const s of stationsOf(g2)) {
+      out2.add(g2.content.builds[s.def].station);
+      if (serves(g2, s, "feu")) out2.add("feu");
+    }
+    return [...out2];
+  }
+  function bestStation(g2, st4) {
+    let b2 = null, bv = -1e9;
+    for (const s of stationsOf(g2)) if (serves(g2, s, st4)) {
+      const v = (g2.content.builds[s.def].stationTier ?? 1) * 10 - (s.queue?.length ?? 0) * 3 - g2.distStruct(s) * 0.1;
+      if (v > bv) {
+        bv = v;
         b2 = s;
       }
     }
     return b2;
   }
-  function plantSeed(g2, seedId, plot = plotNear(g2)) {
-    const d = g2.content.items[seedId], crop = d?.seed && g2.content.crops[d.seed.crop];
-    if (!crop) return g2.fail("Ce n'est pas une graine.");
-    if (!plot) return g2.fail("Approche-toi d'une parcelle vide.");
-    if (!crop.seasons.includes(g2.season())) return g2.fail(`${crop.name} : ce n'est pas la saison.`);
-    const inv = g2.state.player.inv, i = inv.findIndex((s) => s?.id === seedId);
-    if (i < 0) return g2.fail("Tu n'as pas cette graine.");
-    inv[i].qty--;
-    if (inv[i].qty <= 0) inv[i] = null;
-    plot.crop = { id: crop.id, plantedDay: g2.dayf(), watered: g2.state.weather === "pluie", growth: 0 };
-    gainProf(g2, "agriculture", 4);
-    g2.sfx("pick");
-    g2.invChanged();
-    return { ok: true, msg: `${crop.name} : semé. Pense à arroser.` };
+  var STN = { main: "À la main", feu: "Feu", etabli: "Établi", fourneau: "Fourneau", forge: "Forge", tannerie: "Tannerie", metier: "Métier à tisser", cuisine: "Cuisine", alambic: "Alambic", moulin: "Moulin" };
+  var PROF_CAP = 30;
+  function gradeLevel(g2, id, grade) {
+    const r = g2.recipe(id), d = r && g2.content.items[r.out.id];
+    if (!r || !d || !slotOf(d) || r.out.qty !== 1 || !r.prof) return null;
+    return Math.min(PROF_CAP, (r.profLevel ?? 0) + GRADES[grade].offset);
   }
-  function interactPlot(g2, st4) {
-    const p = g2.state.player, c = st4.crop && g2.content.crops[st4.crop.id];
-    if (!st4.crop || !c) {
-      st4.crop = void 0;
-      const seeds = p.inv.filter((s2) => s2 && g2.content.items[s2.id]?.seed);
-      if (!seeds.length) return g2.fail("Il te faut des graines.");
-      const inSeason = (id) => g2.content.crops[g2.content.items[id].seed.crop]?.seasons.includes(g2.season());
-      const s = seeds.find((s2) => inSeason(s2.id)) ?? seeds[0];
-      return plantSeed(g2, s.id, st4);
+  var gradeCost = (r, grade) => r.in.map((c) => ({ id: c.id, qty: Math.ceil(c.qty * GRADES[grade].mat) }));
+  function applyGrade(g2, s, grade) {
+    if (!grade) return;
+    const d = g2.content.items[s.id], f = familyOf(g2.content, s.id);
+    s.grade = grade;
+    s.quality = Math.round((s.quality ?? 1) * (1 + GRADES[grade].power / 100) * 100) / 100;
+    s.mods = plus(s.mods ?? {}, gradeMods(d, grade, f ? g2.content.weapons[f].stat : "vit"), 1);
+    s.name = `${s.name ?? d.name} ${GRADES[grade].name}`;
+  }
+  function gradePreview(g2, id, grade) {
+    const r = g2.recipe(id), s = makeStack(g2, r.out.id, r.out.qty);
+    if (gradeLevel(g2, id, grade) !== null) {
+      applyGrade(g2, s, grade);
+      setItemLevel(g2, s);
     }
-    if (st4.crop.growth >= 1) {
-      const bonus = 1 + 0.02 * (profLevel(g2, "agriculture") - 1);
-      st4.crop = void 0;
-      for (const y of c.yields) {
-        const f = y.qty * (g2.content.items[y.id]?.seed ? 1 : bonus);
-        give(g2, makeStack(g2, y.id, Math.floor(f) + (g2.rng.chance(f % 1) ? 1 : 0)));
+    return s;
+  }
+  function canCraft(g2, id, qty = 1, grade = 0) {
+    const r = g2.recipe(id), p = g2.state.player, reasons = [];
+    if (!r) return { ok: false, reasons: ["Recette inconnue."] };
+    if (!r.known && !p.recipes.includes(id)) reasons.push("Recette à découvrir.");
+    if (r.station !== "main" && !nearbyStations(g2).includes(r.station)) reasons.push(`Atelier requis : ${STN[r.station]}.`);
+    if (r.prof && r.profLevel && profLevel(g2, r.prof) < r.profLevel) reasons.push(`${g2.content.profs[r.prof]?.name ?? r.prof} niveau ${r.profLevel} requis.`);
+    if (grade) {
+      const lv = GRADES[grade] ? gradeLevel(g2, id, grade) : null;
+      if (lv === null) return { ok: false, reasons: ["Pas de facture pour cet objet."] };
+      if (profLevel(g2, r.prof) < lv) reasons.push(`${GRADES[grade].label} : ${g2.content.profs[r.prof].name} niveau ${lv} requis.`);
+    }
+    const from = stores2(g2, r.station);
+    for (const c of gradeCost(r, grade)) {
+      const n3 = availCount(g2, c.id, from);
+      if (n3 < c.qty * qty) reasons.push(`${g2.content.items[c.id]?.name ?? c.id} : ${n3}/${c.qty * qty}`);
+    }
+    return { ok: !reasons.length, reasons };
+  }
+  function craft3(g2, id, qty, grade = 0) {
+    const r = g2.recipe(id);
+    if (!r) return g2.fail("Recette inconnue.");
+    qty = Math.max(1, Math.min(50, Math.floor(qty) || 1));
+    const k = canCraft(g2, id, qty, grade);
+    if (!k.ok) return g2.fail(k.reasons.join(" "));
+    const st4 = r.station === "main" ? null : bestStation(g2, r.station);
+    const q = st4 ? st4.queue ??= [] : g2.state.handCraft;
+    if (q.length >= 6) return g2.fail("La file d'attente est pleine.");
+    const from = stores2(g2, r.station);
+    for (const c of gradeCost(r, grade)) takeAvail(g2, c.id, c.qty * qty, from);
+    const tier = st4 ? g2.content.builds[st4.def].stationTier ?? 1 : 1;
+    q.push({ recipe: id, qty, t: 0, ...grade ? { grade } : {}, total: Math.max(0.3, r.time * (1 + grade * 0.35) / (1 + 0.2 * (tier - 1) + 0.015 * (profLevel(g2, r.prof) - 1))) });
+    g2.sfx("craft");
+    g2.invChanged();
+    return { ok: true, msg: `Fabrication lancée : ${g2.content.items[r.out.id]?.name ?? id}.` };
+  }
+  function cancelCraft(g2, index) {
+    const s = g2.state, qs = [s.handCraft, ...s.map.structs.filter((x) => x.queue).map((x) => x.queue)];
+    let i = index;
+    for (const q of qs) {
+      if (i >= 0 && i < q.length) {
+        const [j] = q.splice(i, 1), r = g2.recipe(j.recipe);
+        if (r) for (const c of gradeCost(r, j.grade ?? 0)) give(g2, makeStack(g2, c.id, c.qty * j.qty), true);
+        g2.invChanged();
+        return;
       }
-      gainActivity(g2, 4 + c.days * 2);
-      gainProf(g2, "agriculture", 8 + c.days * 2);
-      g2.sfx("pick");
-      g2.emit({ type: "fx", kind: "pick", x: st4.x + 1, y: st4.y + 1 });
-      return { ok: true, msg: `${c.name} : récolté.` };
+      i -= q.length;
     }
-    if (st4.crop.watered) return { ok: true, msg: `${c.name} : ${Math.floor(st4.crop.growth * 100)} % de croissance, déjà arrosé.` };
-    st4.crop.watered = true;
-    gainProf(g2, "agriculture", 2);
-    g2.sfx("splash");
-    g2.emit({ type: "fx", kind: "splash", x: st4.x + 1, y: st4.y + 1 });
-    g2.changed();
-    return { ok: true, msg: `${c.name} : arrosé.` };
+  }
+  function finish(g2, r, st4, grade = 0) {
+    const p = g2.state.player, d = g2.content.items[r.out.id];
+    if (!d) return;
+    const tier = st4 ? g2.content.builds[st4.def]?.stationTier ?? 1 : 1;
+    const s = makeStack(g2, r.out.id, r.out.qty);
+    if (slotOf(d) && r.out.qty === 1) {
+      const q = 0.84 + 0.02 * (profLevel(g2, r.prof) - 1) + 0.05 * (tier - 1) + p.derived.craftQualityPct / 100 + g2.rng.range(-0.08, 0.12);
+      s.quality = Math.round(Math.max(0.6, Math.min(1.6, q)) * 100) / 100;
+      if (s.quality >= 1.2 && g2.rng.chance((s.quality - 1.1) * 0.8)) addAffixes(g2, s, grade >= 4 && g2.rng.chance(0.15) ? "epique" : (s.quality >= 1.45 || grade >= 3) && g2.rng.chance(0.3) ? "rare" : "magique", g2.rng);
+      applyGrade(g2, s, grade);
+      setItemLevel(g2, s);
+    }
+    gainActivity(g2, r.xp, GEAR_LEVEL[d.tier]);
+    if (r.prof) gainProf(g2, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3));
+    give(g2, s);
+    questEvent(g2, "craft", r.out.id, r.out.qty);
+    g2.sfx("craft");
+  }
+  function tickQueue(g2, q, dt, st4) {
+    while (q.length && dt > 0) {
+      const j = q[0], r = g2.recipe(j.recipe);
+      if (!r) {
+        q.shift();
+        continue;
+      }
+      const need = j.total - j.t;
+      if (dt < need) {
+        j.t += dt;
+        return;
+      }
+      dt -= need;
+      j.t = 0;
+      j.qty--;
+      if (j.qty <= 0) q.shift();
+      finish(g2, r, st4, j.grade);
+    }
+  }
+  var stationActive = (g2, s) => g2.distStruct(s) <= WORK_RADIUS;
+  function updateCraft(g2, dt) {
+    tickQueue(g2, g2.state.handCraft, dt, null);
+    for (const s of g2.state.map.structs) if (s.queue?.length && stationActive(g2, s)) tickQueue(g2, s.queue, dt, s);
+  }
+  function workArea(g2, sid) {
+    const s = g2.state.map.structs.find((s2) => s2.sid === sid), d = s && g2.content.builds[s.def];
+    if (s && d?.farm && g2.state.map === g2.state.world) {
+      const f = fieldOf(g2, s);
+      return { tiles: f.plots.flatMap((q) => [0, 1, 2, 3].map((k) => ({ x: q.x + k % 2, y: q.y + (k >> 1) }))), chests: stores(g2, s).slice(0, 1).map((c) => c.sid) };
+    }
+    if (!s || !d?.station) return null;
+    const R2 = WORK_RADIUS, tiles = [];
+    for (let y = s.y - R2 - 1; y <= s.y + d.h + R2; y++) for (let x = s.x - R2 - 1; x <= s.x + d.w + R2; x++) if (rectGap(s.x, s.y, d.w, d.h, x, y, 1, 1) <= R2) tiles.push({ x, y });
+    return { tiles, chests: chestsOf(g2, s).map((c) => c.sid) };
   }
 
   // src/core/damage.ts
@@ -6325,207 +6502,729 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
   }
 
-  // src/sim/itemlevel.ts
-  var span = (tier) => (GEAR_LEVEL[tier + 1] ?? GEAR_LEVEL[tier]) - GEAR_LEVEL[tier];
-  var growth = (mod, from, t2) => 1 + Math.max(0, t2 - from) * (mod.endsWith("Pct") || mod === "sac" ? 0.05 : 0.16);
-  function best(g2, mod, t2) {
-    let v = 0;
-    for (const a of g2.content.affixes) if (a.mod === mod && a.tier <= t2) v = Math.max(v, a.max * growth(mod, a.tier, t2));
-    return v;
-  }
-  function bonusScore(g2, s) {
-    const d = g2.content.items[s.id];
-    if (!d) return 0;
-    let v = [0, 0.04, 0.1, 0.2, 0.25][rank(s.rarity)] + Math.max(0, (s.quality ?? 1) - 1) * 0.45 + (s.powers?.length ?? 0) * 0.05;
-    for (const k in s.mods) {
-      const ref = best(g2, k, d.tier), n3 = s.mods[k] ?? 0;
-      if (n3 > 0) v += ref ? Math.min(1.6, n3 / ref) * 0.1 : 0.05;
+  // src/sim/raid.ts
+  function baseCenter(g2) {
+    const l = g2.state.world.structs;
+    if (!l.length) return null;
+    let x = 0, y = 0, w3 = 0;
+    let best2 = l[0], bn = -1;
+    for (const s of l) {
+      let n3 = 0;
+      for (const o of l) if (Math.abs(o.x - s.x) < 12 && Math.abs(o.y - s.y) < 12) n3++;
+      if (n3 > bn) {
+        bn = n3;
+        best2 = s;
+      }
     }
-    return Math.min(1, v);
-  }
-  function setItemLevel(g2, s, cap = 99) {
-    const d = g2.content.items[s.id], base = d?.equip?.reqLevel;
-    if (!d || !base || !d.equip) return s;
-    const n3 = base + Math.round(bonusScore(g2, s) * Math.max(0, span(d.tier) - 1)), lv = Math.min(n3, Math.max(base, cap));
-    if (lv > base) s.lvl = lv;
-    else delete s.lvl;
-    return s;
-  }
-  var reqLevel = (g2, s) => s.lvl ?? g2.content.items[s.id]?.equip?.reqLevel ?? 1;
-
-  // src/core/grades.ts
-  var GRADES = [
-    { name: "", label: "Ordinaire", offset: 0, power: 0, mat: 1 },
-    { name: "de bonne facture", label: "Bonne facture", offset: 3, power: 8, mat: 1.5 },
-    { name: "de belle facture", label: "Belle facture", offset: 6, power: 17, mat: 2 },
-    { name: "de grande facture", label: "Grande facture", offset: 10, power: 28, mat: 2.5 },
-    { name: "de maître", label: "Main de maître", offset: 15, power: 42, mat: 3 }
-  ];
-  var PTS = [0, 1, 2, 3.5, 5];
-  function gradeMods(d, grade, stat) {
-    if (!grade) return {};
-    const n3 = Math.max(1, Math.round(PTS[grade] * (0.7 + d.tier * 0.35))), m = {};
-    m[d.weapon ? stat : "vit"] = n3;
-    if (grade >= 3) m[d.weapon ? "vit" : "spi"] = Math.max(1, Math.round(n3 / 2));
-    if (grade >= 4) {
-      if (d.weapon) m.critPct = 3;
-      else m.hpMax = 8 + d.tier * 5;
+    for (const s of l) if (Math.abs(s.x - best2.x) < 12 && Math.abs(s.y - best2.y) < 12) {
+      x += s.x + 0.5;
+      y += s.y + 0.5;
+      w3++;
     }
-    return m;
+    return { x: x / w3, y: y / w3 };
   }
-
-  // src/sim/craft.ts
-  var stationRange = (tier = 1) => Math.min(WORK_RADIUS, 4 + 2 * tier);
-  var serves = (g2, s, st4) => {
-    const d = g2.content.builds[s.def];
-    return d?.station === st4 || st4 === "feu" && d?.station === "cuisine";
+  var eligible = (g2) => {
+    const b2 = baseCenter(g2), p = g2.state.player;
+    return g2.state.map === g2.state.world && !!b2 && prestige(g2) >= 8 && Math.hypot(b2.x - p.x, b2.y - p.y) < 55;
   };
-  function stationsOf(g2) {
-    return g2.state.map.structs.filter((s) => {
-      const d = g2.content.builds[s.def];
-      return d?.station && g2.distStruct(s) <= stationRange(d.stationTier);
+  function raidClock(g2, hour) {
+    const s = g2.state;
+    if (s.raidActive) {
+      if (hour === 5) endRaid(g2, false);
+      return;
+    }
+    if (g2.day() < s.nextRaidDay) return;
+    if (hour === 18 && eligible(g2)) {
+      g2.toast("Des feux approchent à l'horizon : ton domaine sera attaqué cette nuit, vers 22 h.", "mauvais");
+      g2.sfx("horn");
+      s.flags.raidAnnonce = g2.day();
+    }
+    if (hour === 22) {
+      if (eligible(g2) && s.flags.raidAnnonce === g2.day()) startRaid(g2);
+      else s.nextRaidDay = g2.day() + 1;
+    }
+  }
+  function startRaid(g2) {
+    const s = g2.state, day = g2.day(), pool = g2.content.raids.filter((r3) => r3.minDay <= day), all = pool.length ? pool.slice(-3) : g2.content.raids.slice(0, 1), b2 = baseCenter(g2);
+    if (!all.length || !b2 || s.map !== s.world) {
+      s.nextRaidDay = day + 1;
+      return false;
+    }
+    const r = g2.rng.pick(all), k = Math.max(0.5, Math.min(2.4, 0.55 + prestige(g2) / 130)) * (s.difficulty === "paisible" ? 0.5 : s.difficulty === "rude" ? 1.3 : 1);
+    const f = g2.flowBase(true), spots = [];
+    for (let y = f.oy; y < f.oy + f.size; y++) for (let x = f.ox; x < f.ox + f.size; x++) {
+      const d = Math.hypot(x - b2.x, y - b2.y);
+      if (d > 16 && d < 22 && f.at(x, y) < 1e9 && Math.hypot(x - s.player.x, y - s.player.y) > 12 && !g2.wix.blocked(x, y, "creature")) spots.push({ x: x + 0.5, y: y + 0.5 });
+    }
+    if (!spots.length) {
+      s.nextRaidDay = day + 1;
+      return false;
+    }
+    const o = g2.rng.pick(spots), side = spots.filter((q) => Math.hypot(q.x - o.x, q.y - o.y) < 7);
+    let n3 = 0;
+    const ref = Math.round(groupLevel(g2.levels()));
+    for (const e of r.enemies) {
+      const d = g2.content.enemies[e.id];
+      if (!d) continue;
+      const q = d.ai === "boss" ? 1 : Math.max(1, Math.round(e.qty * k));
+      for (let i = 0; i < q && n3 < 28; i++) {
+        const p = g2.rng.pick(side), c = g2.spawn(e.id, p.x, p.y, Math.max(1, ref - 3, Math.min(ref + 2, d.level + Math.floor(day / 10))), false, true);
+        if (c) {
+          c.raid = true;
+          c.aiState = "chase";
+          n3++;
+        }
+      }
+    }
+    if (!n3) {
+      s.nextRaidDay = day + 1;
+      return false;
+    }
+    s.raidActive = true;
+    s.flags.raidNombre = n3;
+    g2.emit({ type: "raid", name: r.name, on: true });
+    g2.sfx("horn");
+    g2.toast(`${r.name} : défends ton domaine !`, "mauvais");
+    g2.changed();
+    return true;
+  }
+  function endRaid(g2, won) {
+    const s = g2.state, day = g2.day();
+    if (!s.raidActive) return;
+    s.raidActive = false;
+    s.nextRaidDay = day + g2.rng.int(4, 6);
+    g2.emit({ type: "raid", name: "", on: false });
+    for (const c of s.world.creatures) if (c.raid) {
+      c.raid = false;
+      if (!won) {
+        c.hp = -1;
+        c.animT = 9;
+      }
+    }
+    if (!won) s.world.creatures = s.world.creatures.filter((c) => c.hp > 0);
+    if (won) {
+      const n3 = Number(s.flags.raidNombre ?? 1), gold = 15 + day * 3 + n3 * 5;
+      s.player.gold += gold;
+      const it = genGear(g2, s.player.level, g2.rng, "magique", 0.05);
+      if (it) give(g2, it);
+      s.flags.raidsRepousses = Number(s.flags.raidsRepousses ?? 0) + 1;
+      g2.toast(`Assaut repoussé ! Tu récupères ${gold} deniers sur les assaillants.`, "bon");
+      g2.sfx("quest");
+      gainXp(g2, xpFor(s.player.level) * Math.min(0.4, 0.12 + n3 * 0.01));
+    } else g2.toast("L'aube disperse les assaillants.", "info");
+    g2.changed();
+  }
+  function updateRaid(g2) {
+    const s = g2.state;
+    if (s.raidActive && !s.world.creatures.some((c) => c.raid && c.hp > 0)) endRaid(g2, true);
+  }
+
+  // src/sim/survival.ts
+  var SEC_PER_HOUR = 35;
+  var START_HOUR = 8;
+  var DAYS_PER_SEASON = 4;
+  var SEASONS = ["printemps", "ete", "automne", "hiver"];
+  var SEASON_WARM = { printemps: 0, ete: 8, automne: -5, hiver: -16 };
+  var seasonOf = (day) => SEASONS[Math.floor((day - 1) / DAYS_PER_SEASON) % 4];
+  var NEED = { paisible: 0.6, normal: 1, rude: 1.3 };
+  function warmthTarget(g2) {
+    const s = g2.state, p = s.player;
+    let v = 62 + p.derived.warmth;
+    if (s.map.kind !== "grotte") {
+      const night = 1 - g2.daylight();
+      v += (g2.content.biomes[g2.biomeAt(p.x, p.y)]?.warmth ?? 0) + SEASON_WARM[g2.season()] - 12 * night;
+      const i = Math.floor(p.y) * s.map.w + Math.floor(p.x), t2 = s.map.tiles[i], shelter = t2 === T.WOODFLOOR || g2.ix.floor[i] > 0 || s.map.structs.some((x) => (g2.content.builds[x.def]?.beds ?? 0) > 0 && g2.content.builds[x.def].solid && g2.distStruct(x) < 2);
+      if (shelter) v += 12;
+      else if (s.weather === "pluie") v -= 7;
+      else if (s.weather === "neige") v -= 9;
+      if (t2 === T.WATER) v -= 10;
+    } else v -= 4;
+    let heat = 0;
+    for (const h of g2.ix.heats) if (Math.hypot(h.x - p.x, h.y - p.y) < h.r + 0.5) {
+      const st4 = g2.ix.structAt(Math.floor(h.x), Math.floor(h.y));
+      heat = Math.max(heat, st4 && g2.content.builds[st4.def]?.heat || 20);
+    }
+    if (g2.torchLit()) heat = Math.max(heat, 5);
+    return Math.max(0, Math.min(100, v + heat));
+  }
+  function updateNeeds(g2, dt, rate2 = 1) {
+    const s = g2.state, p = s.player, d = p.derived, h = dt / SEC_PER_HOUR * NEED[s.difficulty] * rate2;
+    const moving = Math.hypot(p.vx, p.vy) > d.moveSpeed * 1.15 ? 1.6 : 1;
+    const k = (v) => Math.max(0.2, 1 + v / 100), c = (v) => Math.max(0, Math.min(100, v));
+    p.hunger = c(p.hunger - 2.7 * h * k(d.hungerPct) * moving);
+    p.thirst = c(p.thirst - 3.8 * h * k(d.thirstPct) * moving);
+    p.energy = c(p.energy - 3.6 * h * (moving > 1 ? 1.3 : 1));
+    p.warmth = c(p.warmth + (warmthTarget(g2) - p.warmth) * (1 - Math.exp(-dt / 45)));
+    const n3 = (p.hunger <= 0 ? 1 : 0) + (p.thirst <= 0 ? 1.4 : 0) + (p.warmth <= 3 ? 1.2 : 0) + (p.energy <= 0 ? 0.4 : 0);
+    if (n3 > 0 && !s.over) hurtRaw(g2, p.hpMax * 35e-4 * n3 * dt * (s.difficulty === "paisible" ? 0.5 : 1), "privation");
+  }
+  var WARN = [["hunger", "Tu as faim.", "Tu meurs de faim !"], ["thirst", "Tu as soif.", "Tu meurs de soif !"], ["energy", "La fatigue te gagne : dors.", "Tu tombes de sommeil !"], ["warmth", "Tu as froid : cherche un feu.", "Tu gèles sur place !"]];
+  function warnNeeds(g2) {
+    const p = g2.state.player;
+    for (const [k, a, b2] of WARN) {
+      const l = p[k] <= 4 ? 2 : p[k] < 25 ? 1 : 0, o = g2.warned[k] ?? 0;
+      if (l > o) g2.toast(l === 2 ? b2 : a, "mauvais");
+      if (l !== o) {
+        g2.warned[k] = l;
+        g2.dirtyStats = true;
+      }
+    }
+  }
+  function onHour(g2) {
+    const s = g2.state, now = g2.dayf(), w3 = s.world, hour = Math.floor(g2.hour() + 1e-6) % 24, sea = g2.season();
+    for (const [m, ix] of g2.state.map === w3 ? [[w3, g2.wix]] : [[w3, g2.wix], [s.map, g2.ix]]) for (const nid of [...ix.depleted]) {
+      const nd = m.nodes.get(nid);
+      if (!nd || nd.respawnAt === null || nd.respawnAt > now) continue;
+      if (ix.sid[nid] || ix.floor[nid] || m === s.map && Math.hypot(nd.x + 0.5 - s.player.x, nd.y + 0.5 - s.player.y) < 1.5) continue;
+      nd.respawnAt = null;
+      nd.hp = g2.content.nodes[nd.def].hp;
+      ix.syncNode(nd);
+    }
+    const kept = new Set(fields(g2).filter((f) => f.worker).flatMap((f) => f.plots));
+    for (const st4 of [...w3.structs, ...s.logis.structs]) if (st4.crop) {
+      const c = g2.content.crops[st4.crop.id];
+      if (!c) {
+        st4.crop = void 0;
+        continue;
+      }
+      if (s.weather === "pluie") st4.crop.watered = true;
+      if (st4.crop.growth < 1 && c.seasons.includes(sea)) {
+        st4.crop.growth = Math.min(1, st4.crop.growth + (st4.crop.watered ? 1 : 0.4) / (c.days * 24));
+        if (st4.crop.growth >= 1 && !kept.has(st4)) g2.toast(`${c.name} : prêt à récolter.`, "bon");
+      }
+      if (hour === 5 && s.weather !== "pluie") st4.crop.watered = false;
+    }
+    if (hour % 6 === 2) rollWeather(g2);
+    if (hour === 0) {
+      if ((g2.day() - 1) % DAYS_PER_SEASON === 0) g2.toast({ printemps: "Le printemps revient : la terre se réveille.", ete: "L'été s'installe : longues journées, bonnes récoltes.", automne: "L'automne arrive : fais des réserves.", hiver: "L'hiver tombe : fourrures et feu de bois." }[sea], "info");
+    }
+    if (hour === 6) {
+      dailyVillagers(g2);
+      gainActivity(g2, 3);
+      if (g2.day() > 1 && s.map === w3) g2.toast(`Jour ${g2.day()}.`, "info");
+    }
+    hourlyVillagers(g2, hour);
+    raidClock(g2, hour);
+    g2.changed();
+  }
+  function rollWeather(g2) {
+    const r = g2.rng.next(), sea = g2.season();
+    g2.state.weather = sea === "hiver" ? r < 0.45 ? "neige" : r < 0.6 ? "brume" : "clair" : sea === "ete" ? r < 0.16 ? "pluie" : "clair" : r < 0.3 ? "pluie" : r < 0.42 ? "brume" : "clair";
+  }
+  function advance(g2, dt) {
+    const s = g2.state, a = Math.floor(s.time + 1e-9);
+    s.time += dt / SEC_PER_HOUR;
+    const b2 = Math.floor(s.time + 1e-9);
+    for (let h = a; h < b2; h++) onHour(g2);
+  }
+  function threat(g2) {
+    const p = g2.state.player;
+    return g2.state.raidActive || g2.state.map.creatures.some((c) => c.hp > 0 && !c.ally && (c.aiState === "chase" || c.boss) && Math.hypot(c.x - p.x, c.y - p.y) < 14);
+  }
+  function skip(g2, hours, mode2) {
+    const p = g2.state.player;
+    let left = hours, done = 0;
+    const step2 = 0.1;
+    p.vx = p.vy = 0;
+    while (left > 1e-6) {
+      const h = Math.min(step2, left), dt = h * SEC_PER_HOUR;
+      left -= h;
+      done += h;
+      updateNeeds(g2, dt, mode2 === "sommeil" ? 0.45 : 1);
+      if (mode2 === "sommeil") {
+        p.energy = Math.min(100, p.energy + 11.5 * h + 0.45 * 3.6 * h * 1.3);
+        if (p.hunger > 0 && p.thirst > 0) p.hp = Math.min(p.hpMax, p.hp + p.hpMax * 0.12 * h);
+      }
+      p.mana = Math.min(p.derived.manaMax, p.mana + p.derived.manaMax * 0.2 * h);
+      p.stamina = p.derived.staMax;
+      for (const b2 of p.buffs) b2.t -= dt;
+      for (const k in p.cooldowns) p.cooldowns[k] = 0;
+      updateCraft(g2, dt);
+      advance(g2, dt);
+      if (g2.state.over) break;
+      if (g2.state.raidActive) {
+        g2.toast("Le cor te tire de ta torpeur !", "mauvais");
+        break;
+      }
+      if (mode2 === "attente" && (p.hunger <= 1 || p.thirst <= 1)) {
+        g2.toast("Ton corps te rappelle à l'ordre.", "mauvais");
+        break;
+      }
+    }
+    p.buffs = p.buffs.filter((b2) => b2.t > 0);
+    g2.dirtyStats = true;
+    g2.changed();
+    return done;
+  }
+  function sleep(g2, x, y, bed) {
+    const p = g2.state.player;
+    if (threat(g2)) return g2.fail("Impossible de dormir : le danger rôde.");
+    if (g2.state.map === g2.state.logis) {
+      const d = g2.logisDoor();
+      if (d) {
+        ({ x, y } = d.front);
+        bed = d.center;
+      } else {
+        ({ x, y } = p.respawn);
+        bed = p.bed ?? p.respawn;
+      }
+    }
+    p.respawn = { x, y };
+    const h = g2.hour(), night = h >= 18.5 || h < 6;
+    if (!night && p.energy > 45) return { ok: true, msg: "Point de retour fixé. Il est trop tôt pour dormir." };
+    p.bed = { ...bed };
+    g2.emit({ type: "map" });
+    const until = night ? h >= 18.5 ? 30.5 - h : 6.5 - h : Math.min(8, (100 - p.energy) / 12);
+    const n3 = skip(g2, Math.max(1, until), "sommeil");
+    if (g2.state.over) return { ok: true };
+    p.statuses = [];
+    g2.recalc();
+    g2.toast("Repos bien mérité. Pense à sauvegarder.", "bon");
+    return { ok: true, msg: `Tu as dormi ${Math.round(n3)} h.` };
+  }
+  function wait(g2, hours) {
+    if (g2.state.over) return g2.fail("Tu es à terre.");
+    if (threat(g2)) return g2.fail("Impossible d'attendre : le danger rôde.");
+    const h = Math.max(0.5, Math.min(24, Number(hours) || 1));
+    const n3 = skip(g2, h, "attente");
+    return { ok: true, msg: `${String(Math.round(n3 * 10) / 10).replace(".", ",")} h ${n3 >= 1.95 ? "ont" : "a"} passé.` };
+  }
+
+  // src/sim/posts.ts
+  var stores = (g2, near) => {
+    const l = g2.state.world.structs.filter((s) => s.items);
+    return near ? l.sort((a, b2) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b2.x - near.x, b2.y - near.y)) : l;
+  };
+  var stock = (chests, id) => chests.reduce((n3, c) => n3 + countIn(c.items, id), 0);
+  var jobOf = (g2, st4) => st4 ? g2.content.builds[st4.def]?.job : void 0;
+  function meals(g2, chests) {
+    let b2 = null, bw = 1e9;
+    for (const c of chests) for (const s of c.items) {
+      const d = s && g2.content.items[s.id], h = d?.cat === "nourriture" ? d.use?.hunger ?? 0 : 0;
+      if (!s || h <= 0) continue;
+      const w3 = h < 5 ? 45 + h : h;
+      if (w3 < bw) {
+        bw = w3;
+        b2 = { bag: c.items, id: s.id, hunger: h };
+      }
+    }
+    return b2;
+  }
+  function fields(g2) {
+    const w3 = g2.state.world, out2 = [], held3 = new Map(w3.villagers.filter((v) => v.job !== null).map((v) => [v.job, v])), l = w3.structs.filter((s) => g2.content.builds[s.def]?.farm);
+    if (!l.length) return out2;
+    const max = jobOf(g2, l[0])?.plots ?? 1;
+    for (const s of l) if (held3.has(s.sid)) out2.push({ plots: [s], worker: held3.get(s.sid) });
+    for (const s of l) if (!held3.has(s.sid)) {
+      const f = out2.filter((f2) => f2.plots.length < max && Math.hypot(f2.plots[0].x - s.x, f2.plots[0].y - s.y) <= WORK_RADIUS).sort((a, b2) => l.indexOf(a.plots[0]) - l.indexOf(b2.plots[0]))[0];
+      if (f) f.plots.push(s);
+      else out2.push({ plots: [s], worker: null });
+    }
+    return out2;
+  }
+  var fieldOf = (g2, st4) => fields(g2).find((f) => f.plots.includes(st4));
+  function postSid(g2, sid) {
+    const st4 = g2.wix.byId.get(sid);
+    return st4 && g2.content.builds[st4.def]?.farm ? fieldOf(g2, st4)?.plots[0].sid ?? sid : sid;
+  }
+  function heir(g2, st4) {
+    if (!g2.content.builds[st4.def]?.farm || !g2.state.world.structs.includes(st4)) return null;
+    const f = fieldOf(g2, st4), n3 = f?.plots[0] === st4 ? f.plots[1] : void 0;
+    if (!n3) return null;
+    if (st4.task) n3.task = st4.task;
+    else delete n3.task;
+    return n3.sid;
+  }
+  function taskOf(g2, st4) {
+    const j = jobOf(g2, st4);
+    return j ? j.tasks?.find((t2) => t2.id === st4.task) ?? j.tasks?.[0] ?? { id: "", perDay: j.perDay, needs: j.needs } : null;
+  }
+  var main = (c) => c.yields[0];
+  var filling = (g2, c) => {
+    const h = g2.content.items[main(c).id]?.use?.hunger ?? 0;
+    return h >= 5 ? h * main(c).qty / c.days : 0;
+  };
+  var seedOf = (g2, crop) => Object.values(g2.content.items).find((d) => d.seed?.crop === crop)?.id ?? "";
+  function inTime(g2, c) {
+    let n3 = 0;
+    while (n3 < 16 && c.seasons.includes(seasonOf(g2.day() + n3))) n3++;
+    return n3 * 24 - g2.hour() >= c.days * 24;
+  }
+  function toSow(g2, task, chests) {
+    const c = task ? g2.content.crops[task] : void 0, sea = g2.season();
+    if (c) {
+      const seed = seedOf(g2, c.id);
+      return !c.seasons.includes(sea) ? `${c.name} : ce n'est pas la saison.` : stock(chests, seed) ? { crop: c, seed } : `il manque « ${g2.content.items[seed].name} » dans tes coffres.`;
+    }
+    const l = Object.values(g2.content.crops).filter((c2) => c2.seasons.includes(sea) && filling(g2, c2) > 0), ok = l.map((crop) => ({ crop, seed: seedOf(g2, crop.id) })).filter((q) => stock(chests, q.seed) > 0).sort((a, b2) => Number(inTime(g2, b2.crop)) - Number(inTime(g2, a.crop)) || filling(g2, b2.crop) - filling(g2, a.crop));
+    return ok[0] ?? `aucune graine de saison dans tes coffres (${l.map((c2) => c2.name.toLowerCase()).join(", ")}).`;
+  }
+  function setTask(g2, sid, task) {
+    const st4 = g2.wix.byId.get(postSid(g2, sid)), d = st4 && g2.content.builds[st4.def];
+    if (!st4 || !d?.job) return g2.fail("Aucun travail dans ce bâtiment.");
+    if (task && !(d.farm ? g2.content.crops[task] : d.job.tasks?.some((t2) => t2.id === task))) return g2.fail("Production inconnue.");
+    if (task && task !== d.job.tasks?.[0].id) st4.task = task;
+    else delete st4.task;
+    g2.changed();
+    return { ok: true };
+  }
+  function fits(g2, chests, l) {
+    const bags = chests.map((c) => c.items.map((i) => i ? { ...i } : null));
+    return l.every((q) => bags.reduce((left, b2) => left > 0 ? addTo(g2, b2, { ...q, qty: left }) : 0, q.qty) <= 0);
+  }
+  function tend(g2, v, st4, dawn) {
+    const f = fieldOf(g2, st4);
+    let made = 0, why = "";
+    if (!f || f.worker !== v) return { made, why };
+    const near = stores(g2, st4);
+    if (!near.length) return { made, why: "il lui faut un coffre pour les graines et la récolte." };
+    const seen = g2.state.map === g2.state.world, rate2 = workRate(v);
+    for (const s of f.plots) {
+      const c = s.crop && g2.content.crops[s.crop.id];
+      if (s.crop && c && s.crop.growth >= 1) {
+        const got = c.yields.map((y) => {
+          const k = y.qty * (g2.content.items[y.id]?.seed ? 1 : rate2);
+          return makeStack(g2, y.id, Math.floor(k) + (g2.rng.chance(k % 1) ? 1 : 0));
+        }).filter((q) => q.qty > 0);
+        if (!fits(g2, near, got)) {
+          why = "tes coffres sont pleins, la récolte attend.";
+          continue;
+        }
+        for (const q of got) {
+          let left = q.qty;
+          for (const c2 of near) if (left > 0) left = addTo(g2, c2.items, { ...q, qty: left });
+          made += q.qty;
+        }
+        s.crop = void 0;
+        if (seen) g2.emit({ type: "fx", kind: "pick", x: s.x + 1, y: s.y + 1 });
+      }
+      if (!s.crop) {
+        const q = toSow(g2, f.plots[0].task, near);
+        if (typeof q === "string") {
+          why ||= q;
+          continue;
+        }
+        for (const c2 of near) if (takeFrom(c2.items, q.seed, 1)) break;
+        s.crop = { id: q.crop.id, plantedDay: g2.dayf(), watered: true, growth: 0 };
+      } else if (!s.crop.watered && s.crop.growth < 1) {
+        s.crop.watered = true;
+        if (seen && !dawn) g2.emit({ type: "fx", kind: "splash", x: s.x + 1, y: s.y + 1 });
+      }
+    }
+    return { made, why };
+  }
+  var label = (g2, t2) => `${t2.perDay.map((c) => g2.content.items[c.id].name).join(" et ")}${t2.needs ? ` (${t2.needs.map((c) => g2.content.items[c.id].name.toLowerCase()).join(", ")})` : ""}`;
+  function info(g2, st4, d, f) {
+    const w3 = g2.state.world, j = d.job, chests = stores(g2, st4), worker = f ? f.worker : w3.villagers.find((v) => v.job === st4.sid) ?? null, t2 = taskOf(g2, st4), blocks = [];
+    let perDay = t2.perDay;
+    const crops2 = [];
+    if (!chests.length) blocks.push("Il faut un coffre pour déposer la production.");
+    if (f) {
+      const q = toSow(g2, st4.task, chests), c = st4.task ? g2.content.crops[st4.task] : typeof q === "string" ? void 0 : q.crop, idle = f.plots.some((p) => !p.crop);
+      perDay = c ? c.yields.filter((y) => !g2.content.items[y.id]?.seed).map((y) => ({ id: y.id, qty: Math.round(y.qty * f.plots.length / c.days * 10) / 10 })) : [];
+      if (typeof q === "string" && chests.length && (idle || !worker)) blocks.push(q[0].toUpperCase() + q.slice(1));
+      for (const p of f.plots) if (p.crop) {
+        const n3 = g2.content.crops[p.crop.id]?.name;
+        if (!n3) continue;
+        const o = crops2.find((x) => x.name === n3);
+        if (o) {
+          o.n++;
+          o.ripe = Math.max(o.ripe, p.crop.growth);
+        } else crops2.push({ name: n3, n: 1, ripe: p.crop.growth });
+      }
+      const off2 = f.plots.filter((p) => p.crop && p.crop.growth < 1 && !g2.content.crops[p.crop.id]?.seasons.includes(g2.season())).length;
+      if (off2) blocks.push(`${off2} parcelle${off2 > 1 ? "s attendent" : " attend"} la bonne saison pour pousser.`);
+    }
+    const needs = (t2.needs ?? []).map((n3) => ({ ...n3, have: stock(chests, n3.id) }));
+    if (needs.some((n3) => n3.have < n3.qty)) blocks.push(`Il manque dans tes coffres : ${needs.filter((n3) => n3.have < n3.qty).map((n3) => `${g2.content.items[n3.id].name.toLowerCase()} (${n3.have}/${n3.qty})`).join(", ")}.`);
+    const ripe = f?.plots.find((p) => p.crop && p.crop.growth >= 1), out2 = ripe ? g2.content.crops[ripe.crop.id]?.yields ?? [] : perDay;
+    if (chests.length && !fits(g2, chests, out2.map((o) => makeStack(g2, o.id, Math.ceil(o.qty))))) blocks.push("Tes coffres sont pleins.");
+    const rate2 = worker ? workRate(worker) : 1;
+    if (worker && !meals(g2, chests)) blocks.push("Aucune nourriture dans tes coffres : son humeur va baisser.");
+    if (rate2 < 1) blocks.push(`Humeur basse : ${Math.round(rate2 * 100)} % de la production seulement.`);
+    return { sid: st4.sid, job: j.name, place: f ? `${f.plots.length} parcelle${f.plots.length > 1 ? "s" : ""}` : d.name, worker, rate: rate2, task: st4.task ?? (f ? "" : t2.id), tasks: f ? [{ id: "", name: "Légumes de saison" }, ...Object.values(g2.content.crops).map((c) => ({ id: c.id, name: c.name }))] : (j.tasks ?? []).map((t3) => ({ id: t3.id, name: label(g2, t3) })), perDay, needs, crops: crops2, blocks, ...f ? { plots: f.plots.map((p) => p.sid) } : {} };
+  }
+  function postInfo(g2, sid) {
+    const st4 = g2.wix.byId.get(postSid(g2, sid)), d = st4 && g2.content.builds[st4.def];
+    return st4 && d?.job ? info(g2, st4, d, d.farm ? fieldOf(g2, st4) : null) : null;
+  }
+  function posts(g2) {
+    const F2 = fields(g2), B2 = g2.content.builds;
+    return g2.state.world.structs.flatMap((s) => {
+      const d = B2[s.def], f = d?.farm ? F2.find((f2) => f2.plots[0] === s) : null;
+      return !d?.job || d.farm && !f ? [] : [info(g2, s, d, f ?? null)];
     });
   }
-  var stationsFor = (g2, st4) => stationsOf(g2).filter((s) => serves(g2, s, st4));
-  function nearbyStations(g2) {
-    const out2 = /* @__PURE__ */ new Set(["main"]);
-    for (const s of stationsOf(g2)) {
-      out2.add(g2.content.builds[s.def].station);
-      if (serves(g2, s, "feu")) out2.add("feu");
+  function postNear(g2) {
+    if (g2.state.map !== g2.state.world) return null;
+    let b2 = null, bd = 1.8;
+    for (const s of g2.state.world.structs) if (jobOf(g2, s)) {
+      const d = g2.distStruct(s);
+      if (d < bd) {
+        bd = d;
+        b2 = s.sid;
+      }
     }
-    return [...out2];
+    return b2;
   }
-  function bestStation(g2, st4) {
-    let b2 = null, bv = -1e9;
-    for (const s of stationsOf(g2)) if (serves(g2, s, st4)) {
-      const v = (g2.content.builds[s.def].stationTier ?? 1) * 10 - (s.queue?.length ?? 0) * 3 - g2.distStruct(s) * 0.1;
-      if (v > bv) {
-        bv = v;
+
+  // src/sim/build.ts
+  var BUILD_RANGE = 12;
+  var structHpMax = (g2, d) => Math.round(d.hp * (1 + 0.015 * (profLevel(g2, "construction") - 1)));
+  function neutralZone(g2, x, y, pad = 3) {
+    return g2.state.world.places.some((p) => p.kind !== "depart" && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) < (p.kind === "cave" ? 4 : p.r + pad));
+  }
+  function canPlace(g2, id, x, y) {
+    const d = g2.content.builds[id], s = g2.state, p = s.player;
+    const no = (msg) => ({ ok: false, msg });
+    if (!d) return no("Construction inconnue.");
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (!g2.atHome) return no("On ne bâtit pas sous terre.");
+    if (s.over) return no("Tu es à terre.");
+    const gift = g2.gift(id);
+    if (d.home) {
+      if (s.map !== s.world) return no(`${d.name} : à bâtir dehors, dans le monde.`);
+      if (g2.myLogis() || s.world.plans?.some((q) => q.def === id)) return no(`${d.name} : un seul par monde.`);
+    }
+    if (!gift && d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
+    if (d.reqRank && p.rank < d.reqRank) return no(`Rang requis : ${g2.content.ranks.find((r) => r.rank === d.reqRank)?.title ?? d.reqRank}.`);
+    if (Math.hypot(x + d.w / 2 - p.x, y + d.h / 2 - p.y) > BUILD_RANGE) return no("Trop loin.");
+    if (s.map === s.world && neutralZone(g2, x + d.w / 2, y + d.h / 2)) return no("Construction interdite près des lieux neutres.");
+    const m = s.map, ix = g2.ix, solid = d.solid || !!d.door;
+    for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) {
+      if (!ix.inside(i, j)) return no("Hors de la carte.");
+      const k = j * m.w + i, t2 = m.tiles[k];
+      if (!isNatural(t2) && t2 !== T.PATH && t2 !== T.FIELD && !(m === s.logis && t2 === T.WOODFLOOR && !isDoorstep(i, j))) return no(t2 === T.WATER || t2 === T.DEEP ? "Impossible de bâtir sur l'eau." : m === s.logis && isDoorstep(i, j) ? "Laisse le seuil dégagé." : "Terrain impraticable.");
+      if (d.farm && t2 !== T.GRASS && t2 !== T.FOREST && t2 !== T.MARSH && t2 !== T.FIELD) return no("La terre est trop pauvre pour une culture.");
+      if (d.floor ? ix.floor[k] : ix.sid[k]) return no("Emplacement déjà occupé.");
+      const nd = m.nodes.get(k);
+      if (nd && nd.respawnAt === null) return no(`Dégage d'abord : ${g2.content.nodes[nd.def]?.name ?? "obstacle"}.`);
+    }
+    if (solid) {
+      const over = (a) => a.x > x - 0.28 && a.x < x + d.w + 0.28 && a.y > y - 0.28 && a.y < y + d.h + 0.28;
+      if (over(p)) return no("Tu es sur le chantier : recule.");
+      if (m.creatures.some((c) => c.hp > 0 && over(c)) || m.villagers.some(over)) return no("Quelqu'un gêne le chantier.");
+    }
+    const box2 = (q) => {
+      const e = g2.content.builds[q.def];
+      return e && !!e.floor === !!d.floor && x < q.x + e.w && q.x < x + d.w && y < q.y + e.h && q.y < y + d.h;
+    };
+    if (m.plans?.some(box2)) return no("Un chantier occupe déjà la place.");
+    return { ok: true };
+  }
+  var plansOf = (g2) => g2.state.map.plans ??= [];
+  var missingFor = (g2, d, given = {}) => d.cost.map((c) => ({ id: c.id, qty: c.qty - (given[c.id] ?? 0) })).filter((c) => c.qty > 0);
+  function place(g2, id, x, y) {
+    const r = canPlace(g2, id, x, y);
+    if (!r.ok) return g2.fail(r.msg);
+    const d = g2.content.builds[id];
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (g2.gift(id)) {
+      delete g2.state.flags.logisOffert;
+      return raise(g2, id, x, y);
+    }
+    if (d.cost.every((c) => availCount(g2, c.id) >= c.qty)) {
+      for (const c of d.cost) takeAvail(g2, c.id, c.qty);
+      return raise(g2, id, x, y);
+    }
+    plansOf(g2).push({ pid: g2.nextId(), def: id, x, y, given: {} });
+    g2.sfx("click");
+    g2.emit({ type: "fx", kind: "build", x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 });
+    g2.changed();
+    return { ok: true, msg: `Plan posé : ${d.name}. Apporte les matériaux avec la touche E.` };
+  }
+  function contribute(g2, pid) {
+    const l = plansOf(g2), q = l.find((q2) => q2.pid === pid), d = q && g2.content.builds[q.def];
+    if (!q || !d) return g2.fail("Chantier introuvable.");
+    if (Math.hypot(q.x + d.w / 2 - g2.state.player.x, q.y + d.h / 2 - g2.state.player.y) > BUILD_RANGE) return g2.fail("Trop loin.");
+    const miss = missingFor(g2, d, q.given), give2 = [];
+    for (const c of miss) {
+      const n3 = Math.min(c.qty, availCount(g2, c.id));
+      if (n3 > 0) {
+        takeAvail(g2, c.id, n3);
+        q.given[c.id] = (q.given[c.id] ?? 0) + n3;
+        give2.push(`${n3} ${g2.content.items[c.id].name.toLowerCase()}`);
+      }
+    }
+    const left = missingFor(g2, d, q.given), todo = left.map((c) => `${g2.content.items[c.id].name.toLowerCase()} ${q.given[c.id] ?? 0}/${d.cost.find((k) => k.id === c.id).qty}`).join(", ");
+    if (left.length) {
+      if (!give2.length) return g2.fail(`${d.name}, il manque : ${todo}.`);
+      g2.sfx("build");
+      g2.emit({ type: "fx", kind: "build", x: q.x + d.w / 2, y: q.y + d.h / 2, r: 0.6 });
+      gainProf(g2, "construction", 1 + give2.length);
+      g2.invChanged();
+      return { ok: true, msg: `Apporté : ${give2.join(", ")}. Reste : ${todo}.` };
+    }
+    const solid = d.solid || !!d.door, over = (a) => a.x > q.x - 0.28 && a.x < q.x + d.w + 0.28 && a.y > q.y - 0.28 && a.y < q.y + d.h + 0.28;
+    if (solid && (over(g2.state.player) || g2.state.map.villagers.some(over) || g2.state.map.creatures.some((c) => c.hp > 0 && over(c)))) {
+      g2.invChanged();
+      return g2.fail("Tout est là, mais quelqu'un est sur le chantier : recule et recommence.");
+    }
+    g2.state.map.plans = l.filter((o) => o !== q);
+    return raise(g2, q.def, q.x, q.y);
+  }
+  function removePlan(g2, pid) {
+    const l = plansOf(g2), q = l.find((q2) => q2.pid === pid);
+    if (!q) return g2.fail("Chantier introuvable.");
+    g2.state.map.plans = l.filter((o) => o !== q);
+    for (const id in q.given) give(g2, makeStack(g2, id, q.given[id]), true);
+    g2.sfx("break");
+    g2.invChanged();
+    return { ok: true, msg: "Plan retiré, tous les matériaux sont rendus." };
+  }
+  function raise(g2, id, x, y) {
+    const d = g2.content.builds[id], w3 = g2.state.map;
+    const st4 = { sid: g2.nextId(), def: id, x, y, hp: structHpMax(g2, d), hitT: 9 };
+    if (d.door) st4.open = false;
+    if (d.storage) st4.items = new Array(d.storage).fill(null);
+    if (d.station) st4.queue = [];
+    if (d.home) st4.owner = { id: g2.ids.perso, name: g2.state.player.name };
+    for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) {
+      const k = j * w3.w + i;
+      if (w3.nodes.has(k)) {
+        g2.ix.removeNode(k);
+        g2.priv.removed.push(k);
+      }
+    }
+    w3.structs.push(st4);
+    g2.ix.syncStructs();
+    g2.flowDirty = true;
+    gainActivity(g2, d.xp, d.reqLevel ?? 1);
+    gainProf(g2, "construction", 2 + d.xp * 0.5);
+    g2.emit({ type: "fx", kind: "build", x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 });
+    g2.sfx("build");
+    questEvent(g2, "build", id, 1);
+    g2.invChanged();
+    return { ok: true, msg: `${d.name} : construit.` };
+  }
+  function removeStruct(g2, st4) {
+    const next = heir(g2, st4);
+    const w3 = g2.state.map;
+    w3.structs = w3.structs.filter((s) => s !== st4);
+    g2.ix.syncStructs();
+    g2.flowDirty = true;
+    for (const v of w3.villagers) if (v.job === st4.sid) v.job = next;
+    const cx = st4.x + 0.5, cy = st4.y + 0.5;
+    if (st4.items) {
+      for (const it of st4.items) if (it) w3.drops.push({ did: g2.nextId(), x: cx + g2.rng.range(-0.6, 0.6), y: cy + g2.rng.range(-0.6, 0.6), item: it, t: -99999 });
+    }
+    for (const j of st4.queue ?? []) for (const c of g2.recipe(j.recipe)?.in ?? []) w3.drops.push({ did: g2.nextId(), x: cx, y: cy, item: makeStack(g2, c.id, c.qty * j.qty), t: -99999 });
+    const crop = st4.crop && g2.content.crops[st4.crop.id];
+    if (crop) {
+      const seed = Object.values(g2.content.items).find((i) => i.seed?.crop === crop.id);
+      if (seed) w3.drops.push({ did: g2.nextId(), x: cx, y: cy, item: makeStack(g2, seed.id), t: 0 });
+    }
+  }
+  function demolish(g2, sid) {
+    const st4 = g2.ix.byId.get(sid);
+    if (!st4) return g2.fail("Construction introuvable.");
+    if (g2.distStruct(st4) > BUILD_RANGE) return g2.fail("Trop loin.");
+    const d = g2.content.builds[st4.def];
+    removeStruct(g2, st4);
+    for (const c of d.cost) {
+      const n3 = Math.floor(c.qty * 0.5);
+      if (n3 > 0) give(g2, makeStack(g2, c.id, n3), true);
+    }
+    g2.sfx("break");
+    g2.emit({ type: "fx", kind: "build", x: st4.x + d.w / 2, y: st4.y + d.h / 2 });
+    g2.invChanged();
+    return { ok: true, msg: `${d.name} : démoli, la moitié des matériaux est récupérée.${d.home && st4.owner?.id === g2.ids.perso ? " L'intérieur et son contenu t'attendent : rebâtis-le pour y revenir." : ""}` };
+  }
+  function repairStruct(g2, sid) {
+    const st4 = g2.ix.byId.get(sid);
+    if (!st4) return g2.fail("Construction introuvable.");
+    if (g2.distStruct(st4) > BUILD_RANGE) return g2.fail("Trop loin.");
+    const d = g2.content.builds[st4.def], max = structHpMax(g2, d);
+    if (st4.hp >= max) return g2.fail("Aucune réparation nécessaire.");
+    const cost = d.cost.slice(0, 2).map((c) => ({ id: c.id, qty: Math.max(1, Math.floor(c.qty * 0.4 * (1 - st4.hp / max))) }));
+    for (const c of cost) if (availCount(g2, c.id) < c.qty) return g2.fail(`Il manque : ${g2.content.items[c.id]?.name ?? c.id} (${availCount(g2, c.id)}/${c.qty}).`);
+    for (const c of cost) takeAvail(g2, c.id, c.qty);
+    st4.hp = max;
+    gainProf(g2, "construction", 2);
+    g2.sfx("build");
+    g2.emit({ type: "fx", kind: "build", x: st4.x + d.w / 2, y: st4.y + d.h / 2 });
+    g2.invChanged();
+    return { ok: true, msg: `${d.name} : réparé.` };
+  }
+  function damageStruct(g2, st4, dmg) {
+    const d = g2.content.builds[st4.def];
+    if (!d || st4.hp <= 0) return;
+    const n3 = Math.max(1, Math.round(dmg));
+    st4.hp -= n3;
+    st4.hitT = 0;
+    g2.emit({ type: "damage", x: st4.x + d.w / 2, y: st4.y + d.h / 2, amount: n3, crit: false, on: "struct" });
+    if (st4.hp <= 0) {
+      removeStruct(g2, st4);
+      g2.sfx("break");
+      g2.emit({ type: "fx", kind: "explosion", x: st4.x + d.w / 2, y: st4.y + d.h / 2, r: Math.max(d.w, d.h) / 2 });
+      g2.toast(`${d.name} : détruit !${d.home ? " L'intérieur est intact, rebâtis-le pour y revenir." : ""}`, "mauvais");
+      g2.changed();
+    }
+  }
+  var prestige = (g2) => {
+    let n3 = 0;
+    for (const s of g2.state.world.structs) n3 += g2.content.builds[s.def]?.prestige ?? 0;
+    return n3;
+  };
+  function plotNear(g2) {
+    const p = g2.state.player;
+    let b2 = null, bd = 2.2;
+    for (const s of g2.state.map.structs) if (g2.content.builds[s.def]?.farm && !s.crop) {
+      const d = g2.distStruct(s);
+      if (d < bd) {
+        bd = d;
         b2 = s;
       }
     }
     return b2;
   }
-  var STN = { main: "À la main", feu: "Feu", etabli: "Établi", fourneau: "Fourneau", forge: "Forge", tannerie: "Tannerie", metier: "Métier à tisser", cuisine: "Cuisine", alambic: "Alambic", moulin: "Moulin" };
-  var PROF_CAP = 30;
-  function gradeLevel(g2, id, grade) {
-    const r = g2.recipe(id), d = r && g2.content.items[r.out.id];
-    if (!r || !d || !slotOf(d) || r.out.qty !== 1 || !r.prof) return null;
-    return Math.min(PROF_CAP, (r.profLevel ?? 0) + GRADES[grade].offset);
-  }
-  var gradeCost = (r, grade) => r.in.map((c) => ({ id: c.id, qty: Math.ceil(c.qty * GRADES[grade].mat) }));
-  function applyGrade(g2, s, grade) {
-    if (!grade) return;
-    const d = g2.content.items[s.id], f = familyOf(g2.content, s.id);
-    s.grade = grade;
-    s.quality = Math.round((s.quality ?? 1) * (1 + GRADES[grade].power / 100) * 100) / 100;
-    s.mods = plus(s.mods ?? {}, gradeMods(d, grade, f ? g2.content.weapons[f].stat : "vit"), 1);
-    s.name = `${s.name ?? d.name} ${GRADES[grade].name}`;
-  }
-  function gradePreview(g2, id, grade) {
-    const r = g2.recipe(id), s = makeStack(g2, r.out.id, r.out.qty);
-    if (gradeLevel(g2, id, grade) !== null) {
-      applyGrade(g2, s, grade);
-      setItemLevel(g2, s);
-    }
-    return s;
-  }
-  function canCraft(g2, id, qty = 1, grade = 0) {
-    const r = g2.recipe(id), p = g2.state.player, reasons = [];
-    if (!r) return { ok: false, reasons: ["Recette inconnue."] };
-    if (!r.known && !p.recipes.includes(id)) reasons.push("Recette à découvrir.");
-    if (r.station !== "main" && !nearbyStations(g2).includes(r.station)) reasons.push(`Atelier requis : ${STN[r.station]}.`);
-    if (r.prof && r.profLevel && profLevel(g2, r.prof) < r.profLevel) reasons.push(`${g2.content.profs[r.prof]?.name ?? r.prof} niveau ${r.profLevel} requis.`);
-    if (grade) {
-      const lv = GRADES[grade] ? gradeLevel(g2, id, grade) : null;
-      if (lv === null) return { ok: false, reasons: ["Pas de facture pour cet objet."] };
-      if (profLevel(g2, r.prof) < lv) reasons.push(`${GRADES[grade].label} : ${g2.content.profs[r.prof].name} niveau ${lv} requis.`);
-    }
-    const from = stores(g2, r.station);
-    for (const c of gradeCost(r, grade)) {
-      const n3 = availCount(g2, c.id, from);
-      if (n3 < c.qty * qty) reasons.push(`${g2.content.items[c.id]?.name ?? c.id} : ${n3}/${c.qty * qty}`);
-    }
-    return { ok: !reasons.length, reasons };
-  }
-  function craft3(g2, id, qty, grade = 0) {
-    const r = g2.recipe(id);
-    if (!r) return g2.fail("Recette inconnue.");
-    qty = Math.max(1, Math.min(50, Math.floor(qty) || 1));
-    const k = canCraft(g2, id, qty, grade);
-    if (!k.ok) return g2.fail(k.reasons.join(" "));
-    const st4 = r.station === "main" ? null : bestStation(g2, r.station);
-    const q = st4 ? st4.queue ??= [] : g2.state.handCraft;
-    if (q.length >= 6) return g2.fail("La file d'attente est pleine.");
-    const from = stores(g2, r.station);
-    for (const c of gradeCost(r, grade)) takeAvail(g2, c.id, c.qty * qty, from);
-    const tier = st4 ? g2.content.builds[st4.def].stationTier ?? 1 : 1;
-    q.push({ recipe: id, qty, t: 0, ...grade ? { grade } : {}, total: Math.max(0.3, r.time * (1 + grade * 0.35) / (1 + 0.2 * (tier - 1) + 0.015 * (profLevel(g2, r.prof) - 1))) });
-    g2.sfx("craft");
+  function plantSeed(g2, seedId, plot = plotNear(g2)) {
+    const d = g2.content.items[seedId], crop = d?.seed && g2.content.crops[d.seed.crop];
+    if (!crop) return g2.fail("Ce n'est pas une graine.");
+    if (!plot) return g2.fail("Approche-toi d'une parcelle vide.");
+    if (!crop.seasons.includes(g2.season())) return g2.fail(`${crop.name} : ce n'est pas la saison.`);
+    const inv = g2.state.player.inv, i = inv.findIndex((s) => s?.id === seedId);
+    if (i < 0) return g2.fail("Tu n'as pas cette graine.");
+    inv[i].qty--;
+    if (inv[i].qty <= 0) inv[i] = null;
+    plot.crop = { id: crop.id, plantedDay: g2.dayf(), watered: g2.state.weather === "pluie", growth: 0 };
+    gainProf(g2, "agriculture", 4);
+    g2.sfx("pick");
     g2.invChanged();
-    return { ok: true, msg: `Fabrication lancée : ${g2.content.items[r.out.id]?.name ?? id}.` };
+    return { ok: true, msg: `${crop.name} : semé. Pense à arroser.` };
   }
-  function cancelCraft(g2, index) {
-    const s = g2.state, qs = [s.handCraft, ...s.map.structs.filter((x) => x.queue).map((x) => x.queue)];
-    let i = index;
-    for (const q of qs) {
-      if (i >= 0 && i < q.length) {
-        const [j] = q.splice(i, 1), r = g2.recipe(j.recipe);
-        if (r) for (const c of gradeCost(r, j.grade ?? 0)) give(g2, makeStack(g2, c.id, c.qty * j.qty), true);
-        g2.invChanged();
-        return;
-      }
-      i -= q.length;
+  function interactPlot(g2, st4) {
+    const p = g2.state.player, c = st4.crop && g2.content.crops[st4.crop.id];
+    if (!st4.crop || !c) {
+      st4.crop = void 0;
+      const seeds = p.inv.filter((s2) => s2 && g2.content.items[s2.id]?.seed);
+      if (!seeds.length) return g2.fail("Il te faut des graines.");
+      const inSeason = (id) => g2.content.crops[g2.content.items[id].seed.crop]?.seasons.includes(g2.season());
+      const s = seeds.find((s2) => inSeason(s2.id)) ?? seeds[0];
+      return plantSeed(g2, s.id, st4);
     }
-  }
-  function finish(g2, r, st4, grade = 0) {
-    const p = g2.state.player, d = g2.content.items[r.out.id];
-    if (!d) return;
-    const tier = st4 ? g2.content.builds[st4.def]?.stationTier ?? 1 : 1;
-    const s = makeStack(g2, r.out.id, r.out.qty);
-    if (slotOf(d) && r.out.qty === 1) {
-      const q = 0.84 + 0.02 * (profLevel(g2, r.prof) - 1) + 0.05 * (tier - 1) + p.derived.craftQualityPct / 100 + g2.rng.range(-0.08, 0.12);
-      s.quality = Math.round(Math.max(0.6, Math.min(1.6, q)) * 100) / 100;
-      if (s.quality >= 1.2 && g2.rng.chance((s.quality - 1.1) * 0.8)) addAffixes(g2, s, grade >= 4 && g2.rng.chance(0.15) ? "epique" : (s.quality >= 1.45 || grade >= 3) && g2.rng.chance(0.3) ? "rare" : "magique", g2.rng);
-      applyGrade(g2, s, grade);
-      setItemLevel(g2, s);
-    }
-    gainActivity(g2, r.xp, GEAR_LEVEL[d.tier]);
-    if (r.prof) gainProf(g2, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3));
-    give(g2, s);
-    questEvent(g2, "craft", r.out.id, r.out.qty);
-    g2.sfx("craft");
-  }
-  function tickQueue(g2, q, dt, st4) {
-    while (q.length && dt > 0) {
-      const j = q[0], r = g2.recipe(j.recipe);
-      if (!r) {
-        q.shift();
-        continue;
+    if (st4.crop.growth >= 1) {
+      const bonus = 1 + 0.02 * (profLevel(g2, "agriculture") - 1);
+      st4.crop = void 0;
+      for (const y of c.yields) {
+        const f = y.qty * (g2.content.items[y.id]?.seed ? 1 : bonus);
+        give(g2, makeStack(g2, y.id, Math.floor(f) + (g2.rng.chance(f % 1) ? 1 : 0)));
       }
-      const need = j.total - j.t;
-      if (dt < need) {
-        j.t += dt;
-        return;
-      }
-      dt -= need;
-      j.t = 0;
-      j.qty--;
-      if (j.qty <= 0) q.shift();
-      finish(g2, r, st4, j.grade);
+      gainActivity(g2, 4 + c.days * 2);
+      gainProf(g2, "agriculture", 8 + c.days * 2);
+      g2.sfx("pick");
+      g2.emit({ type: "fx", kind: "pick", x: st4.x + 1, y: st4.y + 1 });
+      return { ok: true, msg: `${c.name} : récolté.` };
     }
-  }
-  var stationActive = (g2, s) => g2.distStruct(s) <= WORK_RADIUS;
-  function updateCraft(g2, dt) {
-    tickQueue(g2, g2.state.handCraft, dt, null);
-    for (const s of g2.state.map.structs) if (s.queue?.length && stationActive(g2, s)) tickQueue(g2, s.queue, dt, s);
-  }
-  function workArea(g2, sid) {
-    const s = g2.state.map.structs.find((s2) => s2.sid === sid), d = s && g2.content.builds[s.def];
-    if (!s || !d?.station) return null;
-    const R2 = WORK_RADIUS, tiles = [];
-    for (let y = s.y - R2 - 1; y <= s.y + d.h + R2; y++) for (let x = s.x - R2 - 1; x <= s.x + d.w + R2; x++) if (rectGap(s.x, s.y, d.w, d.h, x, y, 1, 1) <= R2) tiles.push({ x, y });
-    return { tiles, chests: chestsOf(g2, s).map((c) => c.sid) };
+    if (st4.crop.watered) return { ok: true, msg: `${c.name} : ${Math.floor(st4.crop.growth * 100)} % de croissance, déjà arrosé.` };
+    st4.crop.watered = true;
+    gainProf(g2, "agriculture", 2);
+    g2.sfx("splash");
+    g2.emit({ type: "fx", kind: "splash", x: st4.x + 1, y: st4.y + 1 });
+    g2.changed();
+    return { ok: true, msg: `${c.name} : arrosé.` };
   }
 
   // src/sim/inventory.ts
@@ -6617,17 +7316,17 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const B2 = g2.content.builds, d = B2[st4.def];
     return g2.state.map.structs.filter((s) => s.items && rectGap(st4.x, st4.y, d.w, d.h, s.x, s.y, B2[s.def].w, B2[s.def].h) <= WORK_RADIUS);
   }
-  function stores(g2, station2 = "main") {
+  function stores2(g2, station2 = "main") {
     const p = g2.state.player;
     if (station2 === "main" || !g2.atHome) return chestsNear(g2, p.x, p.y, CRAFT_RADIUS);
     return [...new Set(stationsFor(g2, station2).flatMap((s) => chestsOf(g2, s)))];
   }
-  function availCount(g2, id, from = stores(g2)) {
+  function availCount(g2, id, from = stores2(g2)) {
     let n3 = countIn(g2.state.player.inv, id);
     for (const s of from) n3 += countIn(s.items, id);
     return n3;
   }
-  function takeAvail(g2, id, qty, from = stores(g2)) {
+  function takeAvail(g2, id, qty, from = stores2(g2)) {
     let left = qty - takeFrom(g2.state.player.inv, id, qty);
     for (const s of from) {
       if (left <= 0) break;
@@ -6936,7 +7635,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!d.durability || s.dur === void 0) return g2.fail("Cet objet ne s'use pas.");
     if (s.dur >= d.durability) return g2.fail("Cet objet est en parfait état.");
     if (!g2.nearbyStations().some((t2) => t2 === "etabli" || t2 === "forge")) return g2.fail("Il faut un établi ou une forge à proximité.");
-    const from = [.../* @__PURE__ */ new Set([...stores(g2, "etabli"), ...stores(g2, "forge")])], cost = repairCost(g2, s);
+    const from = [.../* @__PURE__ */ new Set([...stores2(g2, "etabli"), ...stores2(g2, "forge")])], cost = repairCost(g2, s);
     for (const c of cost) if (availCount(g2, c.id, from) < c.qty) return g2.fail(`Il manque : ${g2.content.items[c.id]?.name ?? c.id} (${availCount(g2, c.id, from)}/${c.qty}).`);
     for (const c of cost) takeAvail(g2, c.id, c.qty, from);
     s.dur = d.durability;
@@ -7951,492 +8650,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
   }
 
-  // src/sim/villagers.ts
-  var bedCount = (g2) => g2.state.world.structs.reduce((n3, s) => n3 + (g2.content.builds[s.def]?.beds ?? 0), 0);
-  var villagerCap = (g2) => g2.content.ranks.find((r) => r.rank === g2.state.player.rank)?.villagerCap ?? 0;
-  var recruitPrice = (g2) => Math.round((40 + 30 * g2.state.world.villagers.length) * (1 - Math.min(30, Math.max(0, g2.state.player.derived.pricePct)) / 100));
-  var freeBeds = (g2) => Math.max(0, bedCount(g2) - (g2.state.world.structs.some((s) => ["bed", "bedroll"].includes(g2.content.builds[s.def]?.sprite)) ? 1 : 0) - g2.state.world.villagers.length);
-  var stores2 = (g2, near) => {
-    const l = g2.state.world.structs.filter((s) => s.items);
-    return near ? l.sort((a, b2) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b2.x - near.x, b2.y - near.y)) : l;
-  };
-  function homeOf(g2) {
-    const h = g2.state.world.structs.find((s) => {
-      const d2 = g2.content.builds[s.def];
-      return d2?.beds && d2.solid;
-    }) ?? g2.state.world.structs.find((s) => g2.content.builds[s.def]?.beds) ?? g2.state.world.structs[0];
-    if (!h) return g2.state.player.respawn;
-    const d = g2.content.builds[h.def];
-    return g2.wix.nearestFree(h.x + d.w / 2, h.y + d.h + 0.5, "villageois");
-  }
-  var SKIN = ["#e8c4a0", "#d9a87c", "#c98f63", "#f0d2b4"];
-  var HAIR = ["#3b2a1c", "#6b4526", "#a5703a", "#8d8d8d", "#c9a25a"];
-  var CLOTH = ["#7a5b3a", "#5d6b45", "#6d4b4b", "#4e5f73", "#8a7a4a"];
-  function recruit(g2, npc) {
-    const s = g2.state, n3 = g2.npcAt(npc);
-    if (!n3.ok) return n3;
-    if (!n3.def.recruits) return g2.fail("Cette personne ne recrute pas.");
-    const cap = villagerCap(g2);
-    if (s.world.villagers.length >= cap) return g2.fail(cap ? `Ton rang ne permet que ${cap} villageois.` : "Ton rang ne permet pas encore de recruter.");
-    if (freeBeds(g2) <= 0) return g2.fail("Il faut un lit libre dans ton domaine.");
-    const price = recruitPrice(g2);
-    if (s.player.gold < price) return g2.fail(`Il te faut ${price} deniers.`);
-    s.player.gold -= price;
-    const used = new Set(s.world.villagers.map((v2) => v2.name)), names = g2.content.villagerNames.filter((x) => !used.has(x)), h = homeOf(g2);
-    const woman = g2.rng.chance(0.5);
-    const look2 = { skin: g2.rng.pick(SKIN), hair: g2.rng.pick(HAIR), cloth: g2.rng.pick(CLOTH), cloth2: g2.rng.pick(CLOTH), hat: g2.rng.chance(0.35) ? "straw" : "none", beard: !woman && g2.rng.chance(0.5), dress: woman };
-    const id = g2.nextId();
-    const v = { eid: id, id, x: h.x, y: h.y, vx: 0, vy: 0, dir: Math.PI / 2, hp: 60, hpMax: 60, statuses: [], anim: "idle", animT: 0, flash: 0, name: names.length ? g2.rng.pick(names) : `Colon ${id}`, look: look2, job: null, mood: 70 };
-    s.world.villagers.push(v);
-    g2.sfx("coin");
-    g2.changed();
-    return { ok: true, msg: `${v.name} rejoint ton domaine. Affecte-lui un travail.` };
-  }
-  function assign(g2, id, sid) {
-    const v = g2.state.world.villagers.find((v2) => v2.id === id);
-    if (!v) return g2.fail("Villageois introuvable.");
-    if (sid === null) {
-      v.job = null;
-      g2.changed();
-      return { ok: true, msg: `${v.name} est au repos.` };
-    }
-    const st4 = g2.wix.byId.get(sid), d = st4 && g2.content.builds[st4.def];
-    if (!d?.job) return g2.fail("Aucun travail dans ce bâtiment.");
-    if (g2.state.world.villagers.some((o) => o !== v && o.job === sid)) return g2.fail("Ce poste est déjà occupé.");
-    v.job = sid;
-    g2.changed();
-    return { ok: true, msg: `${v.name} : ${d.job.name}.` };
-  }
-  function dismiss(g2, id) {
-    const w3 = g2.state.world, v = w3.villagers.find((v2) => v2.id === id);
-    if (!v) return g2.fail("Villageois introuvable.");
-    w3.villagers = w3.villagers.filter((o) => o !== v);
-    g2.changed();
-    return { ok: true, msg: `${v.name} quitte ton domaine.` };
-  }
-  function dailyVillagers(g2) {
-    const w3 = g2.state.world;
-    if (!w3.villagers.length) return;
-    const chests = stores2(g2);
-    let hungry = 0, made = 0, lost = 0;
-    const beds = bedCount(g2);
-    const foodValue = (s) => {
-      const u2 = g2.content.items[s.id];
-      return u2?.cat === "nourriture" && (u2.use?.hunger ?? 0) > 0 ? u2.use.hunger : 0;
-    };
-    w3.villagers.forEach((v, idx) => {
-      let need = 30;
-      while (need > 0) {
-        let best2 = null;
-        for (const c of chests) for (const s of c.items) if (s) {
-          const f = foodValue(s);
-          if (f > 0 && (!best2 || f < best2.v)) best2 = { b: c.items, id: s.id, v: f };
-        }
-        if (!best2) break;
-        takeFrom(best2.b, best2.id, 1);
-        need -= best2.v;
-      }
-      const fed = need <= 0;
-      if (!fed) hungry++;
-      v.mood = Math.max(0, Math.min(100, v.mood + (fed ? 7 : need < 30 ? -10 : -24) + (idx < beds ? 0 : -15) + Math.min(4, g2.state.player.rank)));
-      v.hp = v.hpMax;
-      const st4 = v.job !== null ? g2.wix.byId.get(v.job) : void 0, job2 = st4 && g2.content.builds[st4.def]?.job;
-      if (!st4 || !job2) return;
-      const near = stores2(g2, st4), rate2 = v.mood >= 60 ? 1 : v.mood >= 30 ? 0.7 : 0.4;
-      if (job2.needs && !job2.needs.every((n3) => chests.reduce((k, c) => k + countIn(c.items, n3.id), 0) >= n3.qty)) {
-        g2.toast(`${v.name} (${job2.name}) manque de matériaux.`, "mauvais");
-        return;
-      }
-      if (!near.length) {
-        g2.toast("Tes villageois ont besoin d'un coffre pour déposer leur production.", "mauvais");
-        return;
-      }
-      for (const n3 of job2.needs ?? []) {
-        let left = n3.qty;
-        for (const c of near) left -= takeFrom(c.items, n3.id, left);
-      }
-      v.worked = (v.worked ?? 0) + 1;
-      for (const o of job2.perDay) {
-        const f = o.qty * rate2;
-        let q = Math.floor(f) + (g2.rng.chance(f % 1) ? 1 : 0);
-        for (const c of near) {
-          if (q <= 0) break;
-          const l = addTo(g2, c.items, makeStack(g2, o.id, q));
-          made += q - l;
-          q = l;
-        }
-        lost += q;
-      }
-    });
-    const gone = w3.villagers.filter((v) => v.mood <= 0);
-    if (gone.length) {
-      w3.villagers = w3.villagers.filter((v) => v.mood > 0);
-      g2.toast(`${gone.map((v) => v.name).join(", ")} : départ du domaine, faute de vivres.`, "mauvais");
-    }
-    if (hungry) g2.toast(`${hungry} villageois ${hungry > 1 ? "ont" : "a"} le ventre creux : garnis tes coffres de nourriture.`, "mauvais");
-    if (made) g2.toast("Tes villageois ont déposé leur production du jour.", "bon");
-    if (lost) g2.toast("Tes coffres débordent : une partie de la production est perdue.", "mauvais");
-  }
-  function hourlyVillagers(g2) {
-    for (const v of g2.state.world.villagers) v.mood = Math.min(100, v.mood + 0.1);
-  }
-  function stroll(g2, ix, a, home, radius, dt) {
-    a.wt = (a.wt ?? 0) - dt;
-    a.animT += dt;
-    if (a.wt <= 0) {
-      a.wt = g2.rng.range(3, 9);
-      a.wx = a.x;
-      a.wy = a.y;
-      if (g2.rng.chance(0.6)) for (let k = 0; k < 4; k++) {
-        const x = home.x + g2.rng.range(-radius, radius), y = home.y + g2.rng.range(-radius, radius);
-        if (!ix.blocked(Math.floor(x), Math.floor(y), "villageois") && ix.clear(a.x, a.y, x, y, true, "villageois")) {
-          a.wx = x;
-          a.wy = y;
-          break;
-        }
-      }
-    }
-    const dx = (a.wx ?? a.x) - a.x, dy = (a.wy ?? a.y) - a.y, d = Math.hypot(dx, dy);
-    let moved = 0;
-    if (d > 0.12) {
-      const v = Math.min(1.1 * dt, d);
-      moved = ix.move(a, dx / d * v, dy / d * v, 0.26, "villageois");
-      a.dir = Math.atan2(dy, dx);
-      if (moved < v * 0.3) {
-        a.wx = a.x;
-        a.wy = a.y;
-      }
-    }
-    const st4 = moved > 1e-4 ? "walk" : "idle";
-    a.vx = st4 === "walk" ? dx / d * 1.1 : 0;
-    a.vy = st4 === "walk" ? dy / d * 1.1 : 0;
-    if (a.anim !== st4) {
-      a.anim = st4;
-      a.animT = 0;
-    }
-  }
-  function updateVillagers(g2, dt) {
-    const w3 = g2.state.world, p = g2.state.player;
-    if (!w3.villagers.length) return;
-    const night = g2.daylight() < 0.3;
-    let home = null;
-    for (const v of w3.villagers) {
-      if (Math.hypot(v.x - p.x, v.y - p.y) > 45) continue;
-      const st4 = !night && v.job !== null ? g2.wix.byId.get(v.job) : void 0;
-      let c;
-      if (st4) {
-        const d = g2.content.builds[st4.def];
-        c = { x: st4.x + d.w / 2, y: st4.y + d.h + 0.8 };
-      } else c = home ??= homeOf(g2);
-      const far = Math.hypot(v.x - c.x, v.y - c.y);
-      if (far > 5 && far < 40) {
-        const m = g2.wix.move(v, (c.x - v.x) / far * 1.7 * dt, (c.y - v.y) / far * 1.7 * dt, 0.26, "villageois");
-        v.dir = Math.atan2(c.y - v.y, c.x - v.x);
-        v.animT += dt;
-        if (v.anim !== "walk") {
-          v.anim = "walk";
-          v.animT = 0;
-        }
-        v.wt = m < dt * 0.6 ? (v.wt ?? 0) - dt : 6;
-        if (v.wt > -4) continue;
-      }
-      if (far > 5) {
-        const f = g2.wix.nearestFree(c.x, c.y, "villageois");
-        v.x = f.x;
-        v.y = f.y;
-        v.wt = 0;
-      }
-      stroll(g2, g2.wix, v, c, st4 ? 2.2 : 4, dt);
-    }
-  }
-
-  // src/sim/raid.ts
-  function baseCenter(g2) {
-    const l = g2.state.world.structs;
-    if (!l.length) return null;
-    let x = 0, y = 0, w3 = 0;
-    let best2 = l[0], bn = -1;
-    for (const s of l) {
-      let n3 = 0;
-      for (const o of l) if (Math.abs(o.x - s.x) < 12 && Math.abs(o.y - s.y) < 12) n3++;
-      if (n3 > bn) {
-        bn = n3;
-        best2 = s;
-      }
-    }
-    for (const s of l) if (Math.abs(s.x - best2.x) < 12 && Math.abs(s.y - best2.y) < 12) {
-      x += s.x + 0.5;
-      y += s.y + 0.5;
-      w3++;
-    }
-    return { x: x / w3, y: y / w3 };
-  }
-  var eligible = (g2) => {
-    const b2 = baseCenter(g2), p = g2.state.player;
-    return g2.state.map === g2.state.world && !!b2 && prestige(g2) >= 8 && Math.hypot(b2.x - p.x, b2.y - p.y) < 55;
-  };
-  function raidClock(g2, hour) {
-    const s = g2.state;
-    if (s.raidActive) {
-      if (hour === 5) endRaid(g2, false);
-      return;
-    }
-    if (g2.day() < s.nextRaidDay) return;
-    if (hour === 18 && eligible(g2)) {
-      g2.toast("Des feux approchent à l'horizon : ton domaine sera attaqué cette nuit, vers 22 h.", "mauvais");
-      g2.sfx("horn");
-      s.flags.raidAnnonce = g2.day();
-    }
-    if (hour === 22) {
-      if (eligible(g2) && s.flags.raidAnnonce === g2.day()) startRaid(g2);
-      else s.nextRaidDay = g2.day() + 1;
-    }
-  }
-  function startRaid(g2) {
-    const s = g2.state, day = g2.day(), pool = g2.content.raids.filter((r3) => r3.minDay <= day), all = pool.length ? pool.slice(-3) : g2.content.raids.slice(0, 1), b2 = baseCenter(g2);
-    if (!all.length || !b2 || s.map !== s.world) {
-      s.nextRaidDay = day + 1;
-      return false;
-    }
-    const r = g2.rng.pick(all), k = Math.max(0.5, Math.min(2.4, 0.55 + prestige(g2) / 130)) * (s.difficulty === "paisible" ? 0.5 : s.difficulty === "rude" ? 1.3 : 1);
-    const f = g2.flowBase(true), spots = [];
-    for (let y = f.oy; y < f.oy + f.size; y++) for (let x = f.ox; x < f.ox + f.size; x++) {
-      const d = Math.hypot(x - b2.x, y - b2.y);
-      if (d > 16 && d < 22 && f.at(x, y) < 1e9 && Math.hypot(x - s.player.x, y - s.player.y) > 12 && !g2.wix.blocked(x, y, "creature")) spots.push({ x: x + 0.5, y: y + 0.5 });
-    }
-    if (!spots.length) {
-      s.nextRaidDay = day + 1;
-      return false;
-    }
-    const o = g2.rng.pick(spots), side = spots.filter((q) => Math.hypot(q.x - o.x, q.y - o.y) < 7);
-    let n3 = 0;
-    const ref = Math.round(groupLevel(g2.levels()));
-    for (const e of r.enemies) {
-      const d = g2.content.enemies[e.id];
-      if (!d) continue;
-      const q = d.ai === "boss" ? 1 : Math.max(1, Math.round(e.qty * k));
-      for (let i = 0; i < q && n3 < 28; i++) {
-        const p = g2.rng.pick(side), c = g2.spawn(e.id, p.x, p.y, Math.max(1, ref - 3, Math.min(ref + 2, d.level + Math.floor(day / 10))), false, true);
-        if (c) {
-          c.raid = true;
-          c.aiState = "chase";
-          n3++;
-        }
-      }
-    }
-    if (!n3) {
-      s.nextRaidDay = day + 1;
-      return false;
-    }
-    s.raidActive = true;
-    s.flags.raidNombre = n3;
-    g2.emit({ type: "raid", name: r.name, on: true });
-    g2.sfx("horn");
-    g2.toast(`${r.name} : défends ton domaine !`, "mauvais");
-    g2.changed();
-    return true;
-  }
-  function endRaid(g2, won) {
-    const s = g2.state, day = g2.day();
-    if (!s.raidActive) return;
-    s.raidActive = false;
-    s.nextRaidDay = day + g2.rng.int(4, 6);
-    g2.emit({ type: "raid", name: "", on: false });
-    for (const c of s.world.creatures) if (c.raid) {
-      c.raid = false;
-      if (!won) {
-        c.hp = -1;
-        c.animT = 9;
-      }
-    }
-    if (!won) s.world.creatures = s.world.creatures.filter((c) => c.hp > 0);
-    if (won) {
-      const n3 = Number(s.flags.raidNombre ?? 1), gold = 15 + day * 3 + n3 * 5;
-      s.player.gold += gold;
-      const it = genGear(g2, s.player.level, g2.rng, "magique", 0.05);
-      if (it) give(g2, it);
-      s.flags.raidsRepousses = Number(s.flags.raidsRepousses ?? 0) + 1;
-      g2.toast(`Assaut repoussé ! Tu récupères ${gold} deniers sur les assaillants.`, "bon");
-      g2.sfx("quest");
-      gainXp(g2, xpFor(s.player.level) * Math.min(0.4, 0.12 + n3 * 0.01));
-    } else g2.toast("L'aube disperse les assaillants.", "info");
-    g2.changed();
-  }
-  function updateRaid(g2) {
-    const s = g2.state;
-    if (s.raidActive && !s.world.creatures.some((c) => c.raid && c.hp > 0)) endRaid(g2, true);
-  }
-
-  // src/sim/survival.ts
-  var SEC_PER_HOUR = 35;
-  var START_HOUR = 8;
-  var DAYS_PER_SEASON = 4;
-  var SEASONS = ["printemps", "ete", "automne", "hiver"];
-  var SEASON_WARM = { printemps: 0, ete: 8, automne: -5, hiver: -16 };
-  var seasonOf = (day) => SEASONS[Math.floor((day - 1) / DAYS_PER_SEASON) % 4];
-  var NEED = { paisible: 0.6, normal: 1, rude: 1.3 };
-  function warmthTarget(g2) {
-    const s = g2.state, p = s.player;
-    let v = 62 + p.derived.warmth;
-    if (s.map.kind !== "grotte") {
-      const night = 1 - g2.daylight();
-      v += (g2.content.biomes[g2.biomeAt(p.x, p.y)]?.warmth ?? 0) + SEASON_WARM[g2.season()] - 12 * night;
-      const i = Math.floor(p.y) * s.map.w + Math.floor(p.x), t2 = s.map.tiles[i], shelter = t2 === T.WOODFLOOR || g2.ix.floor[i] > 0 || s.map.structs.some((x) => (g2.content.builds[x.def]?.beds ?? 0) > 0 && g2.content.builds[x.def].solid && g2.distStruct(x) < 2);
-      if (shelter) v += 12;
-      else if (s.weather === "pluie") v -= 7;
-      else if (s.weather === "neige") v -= 9;
-      if (t2 === T.WATER) v -= 10;
-    } else v -= 4;
-    let heat = 0;
-    for (const h of g2.ix.heats) if (Math.hypot(h.x - p.x, h.y - p.y) < h.r + 0.5) {
-      const st4 = g2.ix.structAt(Math.floor(h.x), Math.floor(h.y));
-      heat = Math.max(heat, st4 && g2.content.builds[st4.def]?.heat || 20);
-    }
-    if (g2.torchLit()) heat = Math.max(heat, 5);
-    return Math.max(0, Math.min(100, v + heat));
-  }
-  function updateNeeds(g2, dt, rate2 = 1) {
-    const s = g2.state, p = s.player, d = p.derived, h = dt / SEC_PER_HOUR * NEED[s.difficulty] * rate2;
-    const moving = Math.hypot(p.vx, p.vy) > d.moveSpeed * 1.15 ? 1.6 : 1;
-    const k = (v) => Math.max(0.2, 1 + v / 100), c = (v) => Math.max(0, Math.min(100, v));
-    p.hunger = c(p.hunger - 2.7 * h * k(d.hungerPct) * moving);
-    p.thirst = c(p.thirst - 3.8 * h * k(d.thirstPct) * moving);
-    p.energy = c(p.energy - 3.6 * h * (moving > 1 ? 1.3 : 1));
-    p.warmth = c(p.warmth + (warmthTarget(g2) - p.warmth) * (1 - Math.exp(-dt / 45)));
-    const n3 = (p.hunger <= 0 ? 1 : 0) + (p.thirst <= 0 ? 1.4 : 0) + (p.warmth <= 3 ? 1.2 : 0) + (p.energy <= 0 ? 0.4 : 0);
-    if (n3 > 0 && !s.over) hurtRaw(g2, p.hpMax * 35e-4 * n3 * dt * (s.difficulty === "paisible" ? 0.5 : 1), "privation");
-  }
-  var WARN = [["hunger", "Tu as faim.", "Tu meurs de faim !"], ["thirst", "Tu as soif.", "Tu meurs de soif !"], ["energy", "La fatigue te gagne : dors.", "Tu tombes de sommeil !"], ["warmth", "Tu as froid : cherche un feu.", "Tu gèles sur place !"]];
-  function warnNeeds(g2) {
-    const p = g2.state.player;
-    for (const [k, a, b2] of WARN) {
-      const l = p[k] <= 4 ? 2 : p[k] < 25 ? 1 : 0, o = g2.warned[k] ?? 0;
-      if (l > o) g2.toast(l === 2 ? b2 : a, "mauvais");
-      if (l !== o) {
-        g2.warned[k] = l;
-        g2.dirtyStats = true;
-      }
-    }
-  }
-  function onHour(g2) {
-    const s = g2.state, now = g2.dayf(), w3 = s.world, hour = Math.floor(g2.hour() + 1e-6) % 24, sea = g2.season();
-    for (const [m, ix] of g2.state.map === w3 ? [[w3, g2.wix]] : [[w3, g2.wix], [s.map, g2.ix]]) for (const nid of [...ix.depleted]) {
-      const nd = m.nodes.get(nid);
-      if (!nd || nd.respawnAt === null || nd.respawnAt > now) continue;
-      if (ix.sid[nid] || ix.floor[nid] || m === s.map && Math.hypot(nd.x + 0.5 - s.player.x, nd.y + 0.5 - s.player.y) < 1.5) continue;
-      nd.respawnAt = null;
-      nd.hp = g2.content.nodes[nd.def].hp;
-      ix.syncNode(nd);
-    }
-    for (const st4 of [...w3.structs, ...s.logis.structs]) if (st4.crop) {
-      const c = g2.content.crops[st4.crop.id];
-      if (!c) {
-        st4.crop = void 0;
-        continue;
-      }
-      if (s.weather === "pluie") st4.crop.watered = true;
-      if (st4.crop.growth < 1 && c.seasons.includes(sea)) {
-        st4.crop.growth = Math.min(1, st4.crop.growth + (st4.crop.watered ? 1 : 0.4) / (c.days * 24));
-        if (st4.crop.growth >= 1) g2.toast(`${c.name} : prêt à récolter.`, "bon");
-      }
-      if (hour === 5 && s.weather !== "pluie") st4.crop.watered = false;
-    }
-    if (hour % 6 === 2) rollWeather(g2);
-    if (hour === 0) {
-      if ((g2.day() - 1) % DAYS_PER_SEASON === 0) g2.toast({ printemps: "Le printemps revient : la terre se réveille.", ete: "L'été s'installe : longues journées, bonnes récoltes.", automne: "L'automne arrive : fais des réserves.", hiver: "L'hiver tombe : fourrures et feu de bois." }[sea], "info");
-    }
-    if (hour === 6) {
-      dailyVillagers(g2);
-      gainActivity(g2, 3);
-      if (g2.day() > 1 && s.map === w3) g2.toast(`Jour ${g2.day()}.`, "info");
-    }
-    hourlyVillagers(g2);
-    raidClock(g2, hour);
-    g2.changed();
-  }
-  function rollWeather(g2) {
-    const r = g2.rng.next(), sea = g2.season();
-    g2.state.weather = sea === "hiver" ? r < 0.45 ? "neige" : r < 0.6 ? "brume" : "clair" : sea === "ete" ? r < 0.16 ? "pluie" : "clair" : r < 0.3 ? "pluie" : r < 0.42 ? "brume" : "clair";
-  }
-  function advance(g2, dt) {
-    const s = g2.state, a = Math.floor(s.time + 1e-9);
-    s.time += dt / SEC_PER_HOUR;
-    const b2 = Math.floor(s.time + 1e-9);
-    for (let h = a; h < b2; h++) onHour(g2);
-  }
-  function threat(g2) {
-    const p = g2.state.player;
-    return g2.state.raidActive || g2.state.map.creatures.some((c) => c.hp > 0 && !c.ally && (c.aiState === "chase" || c.boss) && Math.hypot(c.x - p.x, c.y - p.y) < 14);
-  }
-  function skip(g2, hours, mode2) {
-    const p = g2.state.player;
-    let left = hours, done = 0;
-    const step2 = 0.1;
-    p.vx = p.vy = 0;
-    while (left > 1e-6) {
-      const h = Math.min(step2, left), dt = h * SEC_PER_HOUR;
-      left -= h;
-      done += h;
-      updateNeeds(g2, dt, mode2 === "sommeil" ? 0.45 : 1);
-      if (mode2 === "sommeil") {
-        p.energy = Math.min(100, p.energy + 11.5 * h + 0.45 * 3.6 * h * 1.3);
-        if (p.hunger > 0 && p.thirst > 0) p.hp = Math.min(p.hpMax, p.hp + p.hpMax * 0.12 * h);
-      }
-      p.mana = Math.min(p.derived.manaMax, p.mana + p.derived.manaMax * 0.2 * h);
-      p.stamina = p.derived.staMax;
-      for (const b2 of p.buffs) b2.t -= dt;
-      for (const k in p.cooldowns) p.cooldowns[k] = 0;
-      updateCraft(g2, dt);
-      advance(g2, dt);
-      if (g2.state.over) break;
-      if (g2.state.raidActive) {
-        g2.toast("Le cor te tire de ta torpeur !", "mauvais");
-        break;
-      }
-      if (mode2 === "attente" && (p.hunger <= 1 || p.thirst <= 1)) {
-        g2.toast("Ton corps te rappelle à l'ordre.", "mauvais");
-        break;
-      }
-    }
-    p.buffs = p.buffs.filter((b2) => b2.t > 0);
-    g2.dirtyStats = true;
-    g2.changed();
-    return done;
-  }
-  function sleep(g2, x, y, bed) {
-    const p = g2.state.player;
-    if (threat(g2)) return g2.fail("Impossible de dormir : le danger rôde.");
-    if (g2.state.map === g2.state.logis) {
-      const d = g2.logisDoor();
-      if (d) {
-        ({ x, y } = d.front);
-        bed = d.center;
-      } else {
-        ({ x, y } = p.respawn);
-        bed = p.bed ?? p.respawn;
-      }
-    }
-    p.respawn = { x, y };
-    const h = g2.hour(), night = h >= 18.5 || h < 6;
-    if (!night && p.energy > 45) return { ok: true, msg: "Point de retour fixé. Il est trop tôt pour dormir." };
-    p.bed = { ...bed };
-    g2.emit({ type: "map" });
-    const until = night ? h >= 18.5 ? 30.5 - h : 6.5 - h : Math.min(8, (100 - p.energy) / 12);
-    const n3 = skip(g2, Math.max(1, until), "sommeil");
-    if (g2.state.over) return { ok: true };
-    p.statuses = [];
-    g2.recalc();
-    g2.toast("Repos bien mérité. Pense à sauvegarder.", "bon");
-    return { ok: true, msg: `Tu as dormi ${Math.round(n3)} h.` };
-  }
-  function wait(g2, hours) {
-    if (g2.state.over) return g2.fail("Tu es à terre.");
-    if (threat(g2)) return g2.fail("Impossible d'attendre : le danger rôde.");
-    const h = Math.max(0.5, Math.min(24, Number(hours) || 1));
-    const n3 = skip(g2, h, "attente");
-    return { ok: true, msg: `${String(Math.round(n3 * 10) / 10).replace(".", ",")} h ${n3 >= 1.95 ? "ont" : "a"} passé.` };
-  }
-
   // src/sim/gates.ts
   var key = (id) => "porte:" + id;
   function leads(q, s) {
@@ -8490,13 +8703,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (!shop) return [];
     const cur = g2.state.shops[n3.def];
     if (cur && g2.day() - cur.day < RESTOCK) return cur.stock;
-    const stock = shop.stock.filter((s) => g2.content.items[s.id]).map((s) => makeStack(g2, s.id, s.qty));
+    const stock2 = shop.stock.filter((s) => g2.content.items[s.id]).map((s) => makeStack(g2, s.id, s.qty));
     if (shop.gearTier !== void 0) for (let k = 0; k < 4; k++) {
       const s = genGear(g2, shop.gearTier < 3 ? GEAR_LEVEL[shop.gearTier] : Math.max(GEAR_LEVEL[shop.gearTier], g2.state.player.level - 2), g2.rng, k === 0 ? "magique" : "commun", 0.12);
-      if (s && s.rarity !== "unique" && s.rarity !== "epique") stock.push(s);
+      if (s && s.rarity !== "unique" && s.rarity !== "epique") stock2.push(s);
     }
-    g2.state.shops[n3.def] = { stock, day: g2.day() };
-    return stock;
+    g2.state.shops[n3.def] = { stock: stock2, day: g2.day() };
+    return stock2;
   }
   var discount = (g2, npc) => {
     const p = g2.state.player, n3 = g2.state.map.npcs[npc];
@@ -8916,8 +9129,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (q.status === "finie") continue;
       const d = questDef(g2, q.id);
       if (!d) continue;
-      const main = d.kind === "principale", add2 = (label, at2) => {
-        if (at2) out2.push({ quest: q.id, name: d.name, label, x: at2.x, y: at2.y, main });
+      const main2 = d.kind === "principale", add2 = (label2, at2) => {
+        if (at2) out2.push({ quest: q.id, name: d.name, label: label2, x: at2.x, y: at2.y, main: main2 });
       };
       if (q.status === "prete") {
         const id = d.turnIn ?? d.giver;
@@ -9863,14 +10076,14 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const s = this.state, m = s.map, p = s.player;
       if (s.over) return null;
       let b2 = null, bs = 1e9;
-      const tryT = (kind, id, x, y, reach, bias, label, dist) => {
+      const tryT = (kind, id, x, y, reach, bias, label2, dist) => {
         const d = dist ?? Math.hypot(x - p.x, y - p.y);
         if (d > reach) return;
         const a = Math.atan2(y - p.y, x - p.x) - p.dir;
         const sc = d + Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 0.35 + Math.min(2, Math.hypot(x - this.aim.x, y - this.aim.y)) * 0.25 + bias;
         if (sc < bs) {
           bs = sc;
-          b2 = { kind, id, x, y, label: label() };
+          b2 = { kind, id, x, y, label: label2() };
         }
       };
       m.npcs.forEach((n3, i) => {
@@ -9928,7 +10141,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (!d) return null;
       if (d.door) return s.open ? "Fermer la porte" : "Ouvrir la porte";
       if (d.farm) {
-        const c = s.crop && this.content.crops[s.crop.id];
+        const c = s.crop && this.content.crops[s.crop.id], who = this.state.map === this.state.world ? fieldOf(this, s)?.worker : null;
+        if (who && s.crop && c && s.crop.growth < 1) return `${c.name} : ${Math.floor(s.crop.growth * 100)} %, ${who.name} s'en occupe`;
         return !s.crop || !c ? "Semer" : s.crop.growth >= 1 ? `Récolter : ${c.name}` : s.crop.watered ? `${c.name} : ${Math.floor(s.crop.growth * 100)} %` : `Arroser : ${c.name}`;
       }
       if (d.home) return !s.owner || s.owner.id === this.ids.perso ? `Entrer : ${d.name}` : `${d.name} de ${s.owner.name}`;
@@ -10045,7 +10259,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return gearMods(this);
     }
     available(id, station2) {
-      return availCount(this, id, stores(this, station2));
+      return availCount(this, id, stores2(this, station2));
     }
     workArea(sid) {
       return workArea(this, sid);
@@ -10297,6 +10511,18 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     }
     abandonQuest(id) {
       abandonQuest(this, id);
+    }
+    posts() {
+      return posts(this);
+    }
+    postInfo(sid) {
+      return postInfo(this, sid);
+    }
+    postNear() {
+      return postNear(this);
+    }
+    setTask(sid, task) {
+      return setTask(this, sid, task);
     }
     assignVillager(id, sid) {
       return assign(this, id, sid);
@@ -15756,7 +15982,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       for (const v of m.villagers) if (vis(v.x, v.y)) ell(c, X(v.x), Y(v.y), 2.6 * d, 2.6 * d, "#7fb0d8", 0.8);
       for (const n3 of m.npcs) if (known2(n3.x, n3.y) && vis(n3.x, n3.y)) ell(c, X(n3.x), Y(n3.y), 2.4 * d, 2.4 * d, "#f0d27a", 0.8);
       for (const e of m.creatures) if ((e.boss || e.raid || e.ally) && e.hp > 0 && vis(e.x, e.y) && known2(e.x, e.y)) ell(c, X(e.x), Y(e.y), (e.boss ? 4 : 2.6) * d, (e.boss ? 4 : 2.6) * d, e.ally ? "#8cc860" : "#d8402c", 0.9);
-      const label = (t2, x, y, z) => {
+      const label2 = (t2, x, y, z) => {
         c.font = `600 ${z * d}px ${FONT}`;
         c.textAlign = "center";
         c.textBaseline = "middle";
@@ -15780,7 +16006,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         c.strokeStyle = p2.kind === "sortie" ? INK : "#f0e2bc";
         c.lineWidth = 1.4 * d;
         c.stroke();
-        if (big && p2.kind !== "cave") label(p2.label, x, y + 13 * d, 11);
+        if (big && p2.kind !== "cave") label2(p2.label, x, y + 13 * d, 11);
       }
       for (const p2 of m.places) {
         const at2 = p2.kind === "depart" ? st4.player.bed : p2;
@@ -15798,7 +16024,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           ell(c, x, y, 5 * k, 5 * k, DYE.guede);
           ell(c, x, y, 2 * k, 2 * k, "#f0e2bc", 0);
         } else ell(c, x, y, 3.4 * k, 3.4 * k, "#33262a");
-        if (big) label(p2.name, x, y + 15 * d, p2.kind === "ville" ? 14 : 12);
+        if (big) label2(p2.name, x, y + 15 * d, p2.kind === "ville" ? 14 : 12);
       }
       const f = m.structs.find((e) => game2.content.builds[e.def]?.sprite === "banner");
       if (f && vis(f.x, f.y)) {
@@ -16396,7 +16622,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         ctx.fill();
       }
     }
-    const label = (t2, x, y, z, col = "#fff1d0", weight = 600) => {
+    const label2 = (t2, x, y, z, col = "#fff1d0", weight = 600) => {
       ctx.font = `${weight} ${z * dpr}px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -16450,7 +16676,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const y = Y(e.y - topOf(d)) - 6 * dpr;
         if (e.boss || d.ai === "boss") {
           bar2(X(e.x), y, 92 * dpr, 8 * dpr, e.hp / e.hpMax, "#c23a2c");
-          label(d.name, X(e.x), y - 12 * dpr, 14, "#ffd9a0", 700);
+          label2(d.name, X(e.x), y - 12 * dpr, 14, "#ffd9a0", 700);
           statuses(e, y - 20 * dpr);
         } else {
           const h = e.hp < e.hpMax - 0.01;
@@ -16464,19 +16690,19 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         if (!d) return;
         const near = Math.hypot(n3.x - p.x, n3.y - p.y) < 5, k = marker(i), y = Y(n3.y - 1.62);
         if (near) {
-          label(d.name, X(n3.x), y - 3 * dpr, 13);
-          if (Math.hypot(n3.x - p.x, n3.y - p.y) < 2.6) label(d.title, X(n3.x), y - 17 * dpr, 11, "#dfc793", 500);
+          label2(d.name, X(n3.x), y - 3 * dpr, 13);
+          if (Math.hypot(n3.x - p.x, n3.y - p.y) < 2.6) label2(d.title, X(n3.x), y - 17 * dpr, 11, "#dfc793", 500);
         }
         if (k) {
           const by = y - (near ? Math.hypot(n3.x - p.x, n3.y - p.y) < 2.6 ? 45 : 27 : 10) * dpr + (calm ? 0 : Math.sin(time * 3.4 + i) * 2.5 * dpr);
-          label(k === "!" ? "!" : "?", X(n3.x), by, 25, k === "a" ? "#b8ac96" : "#ffd34d", 800);
+          label2(k === "!" ? "!" : "?", X(n3.x), by, 25, k === "a" ? "#b8ac96" : "#ffd34d", 800);
         }
       });
       for (const v of m.villagers) {
         if (!inV(v)) continue;
-        if (Math.hypot(v.x - p.x, v.y - p.y) < 3.5) label(v.name, X(v.x), Y(v.y - 1.62), 12, "#cfe4f2");
+        if (Math.hypot(v.x - p.x, v.y - p.y) < 3.5) label2(v.name, X(v.x), Y(v.y - 1.62), 12, "#cfe4f2");
         if (v.hp < v.hpMax - 0.01 && v.hp > 0) bar2(X(v.x), Y(v.y - 1.5), 34 * dpr, 4 * dpr, v.hp / v.hpMax, "#6fa3d8");
-        if (v.mood < 25 && Math.sin(time * 2 + v.id) > 0) label("...", X(v.x) + 0.35 * S4, Y(v.y - 1.5), 16, "#f0a08a", 800);
+        if (v.mood < 25 && Math.sin(time * 2 + v.id) > 0) label2("...", X(v.x) + 0.35 * S4, Y(v.y - 1.5), 16, "#f0a08a", 800);
       }
       for (const e of m.structs) {
         if (!inV(e, 5)) continue;
@@ -16488,7 +16714,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
           bar2(X(e.x + d.w / 2), Y(e.y - 0.35), 34 * dpr, 4 * dpr, j.total ? clamp(j.t / j.total, 0, 1) : 0, "#8cb0d0");
         }
       }
-      for (const q of m.portals) if (inV(q) && lit(q) && Math.hypot(q.x - p.x, q.y - p.y) < 7 && !(hi2?.kind === "portal")) label(q.label, X(TX(q.x) + 0.5), Y(TX(q.y) - (q.kind === "descente" ? 0.35 : 1.15)), 13, "#f0dcae");
+      for (const q of m.portals) if (inV(q) && lit(q) && Math.hypot(q.x - p.x, q.y - p.y) < 7 && !(hi2?.kind === "portal")) label2(q.label, X(TX(q.x) + 0.5), Y(TX(q.y) - (q.kind === "descente" ? 0.35 : 1.15)), 13, "#f0dcae");
       if (p.hp > 0) statuses(p, Y(p.y - 1.5));
       if (hi2) highlight(m, hi2);
       fx.drawTexts(ctx, X, Y, dpr);
@@ -17459,12 +17685,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
   }
 
   // src/ui/touches.ts
-  var A3 = (id, label, a, b2 = null) => ({ id, label, def: [a, b2] });
+  var A3 = (id, label2, a, b2 = null) => ({ id, label: label2, def: [a, b2] });
   var slotName = (n3) => `Case ${n3 > BAR_GONE ? n3 - 1 : n3}`;
   var SLOTS2 = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal", "KeyQ", "", "KeyZ", "KeyX", "KeyC"];
   var GROUPS = [
     { name: "Se déplacer", actions: [A3("haut", "Vers le haut", "KeyW", "ArrowUp"), A3("bas", "Vers le bas", "KeyS", "ArrowDown"), A3("gauche", "Vers la gauche", "KeyA", "ArrowLeft"), A3("droite", "Vers la droite", "KeyD", "ArrowRight"), A3("courir", "Courir", "ShiftLeft", "ShiftRight"), A3("roulade", "Roulade d'esquive", "ControlLeft", "@v")] },
-    { name: "Combattre et agir", actions: [A3("main1", "Main 1 : frapper, récolter", "Mouse0"), A3("main2", "Main 2, ou case de combat", "Mouse2"), A3("outil", "Changer d'équipement en main", "KeyR"), A3("garde", "Se garder, même sans bouclier", "@f"), A3("interagir", "Interagir, boire, ramasser", "@e"), A3("pouvoir", "Capacité d'un objet porté", "@y"), A3("pause", "Pause active", "Space"), A3("attendre", "Attendre une heure", "@t")] },
+    { name: "Combattre et agir", actions: [A3("main1", "Main 1 : frapper, récolter", "Mouse0"), A3("main2", "Main 2, ou case de combat", "Mouse2"), A3("outil", "Changer d'équipement en main", "KeyR"), A3("garde", "Se garder, même sans bouclier", "@f"), A3("interagir", "Interagir, boire, ramasser", "@e"), A3("gerer", "Villageois : poste du bâtiment proche", "@g"), A3("pouvoir", "Capacité d'un objet porté", "@y"), A3("pause", "Pause active", "Space"), A3("attendre", "Attendre une heure", "@t")] },
     { name: "Barre d'accès rapide", actions: SLOTS2.flatMap((c, i) => c ? [A3(`case${i + 1}`, slotName(i + 1), c)] : []) },
     { name: "Fenêtres et vue", actions: [A3("inventaire", "Sac", "@i", "Tab"), A3("perso", "Personnage", "@p"), A3("competences", "Compétences", "@k"), A3("construction", "Construction", "@b"), A3("artisanat", "Artisanat", "@o"), A3("quetes", "Quêtes", "@j"), A3("domaine", "Domaine", "@l"), A3("carte", "Carte", "@m"), A3("menu", "Menu", "Escape"), A3("zoomPlus", "Rapprocher la vue", "WheelUp"), A3("zoomMoins", "Éloigner la vue", "WheelDown")] }
   ];
@@ -17590,8 +17816,8 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     row(["ControlLeft", 6], ["AltLeft", 6], ["Space", 27], ["AltRight", 6], ["ControlRight", 6])
   ];
   var actionOfCode = (c) => actionOf([c, "@" + codeName(c).toLowerCase()]);
-  var CITED = { I: "inventaire", P: "perso", K: "competences", B: "construction", O: "artisanat", J: "quetes", L: "domaine", M: "carte", E: "interagir", Y: "pouvoir" };
-  var withKeys = (s) => s.replace(/\btouche ([IPKBOJLMEY])(?![\p{L}\d])/gu, (_, l) => "touche " + keyName(CITED[l]));
+  var CITED = { I: "inventaire", P: "perso", K: "competences", B: "construction", O: "artisanat", J: "quetes", L: "domaine", M: "carte", E: "interagir", Y: "pouvoir", G: "gerer" };
+  var withKeys = (s) => s.replace(/\btouche ([IPKBOJLMEYG])(?![\p{L}\d])/gu, (_, l) => "touche " + keyName(CITED[l]));
   var learn = (code, key2) => {
     if (!/^(Key|Digit|Minus|Equal|Semicolon|Comma|Period|Slash|Quote|Back|Bracket|Intl)/.test(code) || code === "Backspace" || [...key2].length !== 1 || !key2.trim()) return;
     const v = /\p{L}/u.test(key2) && !code.startsWith("Digit") && code !== "Quote" ? key2.toUpperCase() : key2;
@@ -17987,7 +18213,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const d = s && g2.content.items[s.id];
     return `<button class="slot ${s?.rarity ? "r-" + s.rarity : ""} ${o.sel ? "sel" : ""} ${o.on ? "en-main" : ""}" ${o.ghostIcon && !d ? `title="${o.ghost} : emplacement vide"` : ""} data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g2.itemName(s))}, ${s.qty}"` : `aria-label="${o.ghost ?? "Case vide"}"`}>${d ? img(d.icon) + (kind === "eq" ? "" : verdict(g2, s)) + (s.lock ? '<svg class="garde" viewBox="0 0 12 12" role="img" aria-label="Protégé"><path d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5"/><rect x="2" y="5.5" width="8" height="5.5" rx="1"/></svg>' : "") + (s.qty > 1 ? `<b>${s.qty}</b>` : "") + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s.dur ?? d.durability) / d.durability)}%"></i></i>` : "") : o.ghostIcon ? img(o.ghostIcon, "ombre") : o.ghost ? `<span>${o.ghost}</span>` : ""}${o.price ? `<em>${o.price}</em>` : ""}</button>`;
   }
-  var bar = (v, max, cls, label = "") => `<div class="barre ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / (max || 1)))}%"></i>${label ? `<span>${label}</span>` : ""}</div>`;
+  var bar = (v, max, cls, label2 = "") => `<div class="barre ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / (max || 1)))}%"></i>${label2 ? `<span>${label2}</span>` : ""}</div>`;
 
   // src/ui/needs.ts
   var NEEDS = [
@@ -18015,7 +18241,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     <div id="banniere" hidden></div><div id="cap" hidden><i></i><span></span></div>
     <section class="bas">
       <div class="xp"><i id="b-xp"></i></div>
-      <button id="choix-b" class="fort" data-a="panel" data-p="choix" hidden></button><div id="barres"></div>
+      <button id="choix-b" class="fort" data-a="panel" data-p="choix" hidden></button><button id="poste-b" hidden></button><div id="barres"></div>
       <nav id="nav">${[["inventaire", "Sac"], ["perso", "Perso"], ["competences", "Compétences"], ["construction", "Construire"], ["artisanat", "Artisanat"], ["quetes", "Quêtes"], ["domaine", "Domaine"], ["menu", "Menu"]].map(([p, l]) => `<button data-a="panel" data-p="${p}"><span>${l}</span><kbd></kbd></button>`).join("")}</nav>
     </section>
     <div id="tactile"><div id="manche"><i></i></div><div class="tb"><button data-t="dodge">Esquive</button><button data-t="block">Main 2</button><button data-t="inter">Agir</button><button data-t="pause">Pause</button><button data-t="outil" class="large">Changer d'outil</button><button data-t="attack" class="gros">Frapper</button></div></div>`;
@@ -18073,54 +18299,60 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       this.set("#effets", "h", p.statuses.map((x) => `<span class="mal">${STATUS[x.id]} ${Math.ceil(x.t)}</span>`).join("") + p.buffs.map((b3) => `<span>${esc(b3.name)} ${b3.t > 90 ? Math.ceil(b3.t / 60) + " min" : Math.ceil(b3.t)}</span>`).join("") + (p.weight > d.carry ? '<span class="mal">Surchargé</span>' : ""));
       const h = g2.hour(), W = { clair: "", pluie: ", pluie", neige: ", neige", brume: ", brume" }[s.weather];
       this.set("#h-temps", "t", `Jour ${g2.day()}, ${String(Math.floor(h)).padStart(2, "0")} h ${String(Math.floor(h % 1 * 6) * 10).padStart(2, "0")}`);
-      const pl = s.map.places.find((q) => q.known && Math.hypot(q.x - p.x, q.y - p.y) < q.r + 2);
+      const pl = s.map.places.find((q2) => q2.known && Math.hypot(q2.x - p.x, q2.y - p.y) < q2.r + 2);
       this.set("#h-lieu", "t", s.map.kind === "grotte" ? s.map.name : s.map.kind === "logis" ? `${s.map.name}, ${SEASON[g2.season()].toLowerCase()}${W}` : pl ? pl.name : `${SEASON[g2.season()]}${W}, ${g2.content.biomes[g2.biomeAt(p.x, p.y)].name}`);
-      const qs = Object.values(s.quests).filter((q) => q.status !== "finie").sort((a, b3) => (b3.status === "prete" ? 1 : 0) - (a.status === "prete" ? 1 : 0)).slice(0, 3);
-      this.set("#suivi", "h", qs.map((q) => {
-        const D3 = g2.questDef(q.id);
-        return D3 ? `<article class="${q.status}"><h4>${esc(D3.name)}</h4>${q.status === "prete" ? `<p>Va voir ${esc(g2.content.npcs[D3.turnIn ?? D3.giver]?.name ?? "le commanditaire")}</p>` : D3.objectives.map((o, i) => {
-          if (D3.ordered && D3.objectives.slice(0, i).some((x, k) => (q.counts[k] ?? 0) < ("qty" in x ? x.qty : "rank" in x ? x.rank : 1))) return "";
-          const m = "qty" in o ? o.qty : 1, c = Math.min(m, q.counts[i] ?? 0);
+      const qs = Object.values(s.quests).filter((q2) => q2.status !== "finie").sort((a, b3) => (b3.status === "prete" ? 1 : 0) - (a.status === "prete" ? 1 : 0)).slice(0, 3);
+      this.set("#suivi", "h", qs.map((q2) => {
+        const D3 = g2.questDef(q2.id);
+        return D3 ? `<article class="${q2.status}"><h4>${esc(D3.name)}</h4>${q2.status === "prete" ? `<p>Va voir ${esc(g2.content.npcs[D3.turnIn ?? D3.giver]?.name ?? "le commanditaire")}</p>` : D3.objectives.map((o, i) => {
+          if (D3.ordered && D3.objectives.slice(0, i).some((x, k) => (q2.counts[k] ?? 0) < ("qty" in x ? x.qty : "rank" in x ? x.rank : 1))) return "";
+          const m = "qty" in o ? o.qty : 1, c = Math.min(m, q2.counts[i] ?? 0);
           return c >= m ? "" : `<p>${esc(withKeys(o.text))}${m > 1 ? ` <b>${c}/${m}</b>` : ""}</p>`;
-        }).join("")}${q.id === "q01" && q.status === "active" ? `<p class="sous">${document.body.classList.contains("tactile") ? "Agir" : `${esc(keyName("main1"))} ou ${esc(keyName("interagir"))}`} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ""}</article>` : "";
+        }).join("")}${q2.id === "q01" && q2.status === "active" ? `<p class="sous">${document.body.classList.contains("tactile") ? "Agir" : `${esc(keyName("main1"))} ou ${esc(keyName("interagir"))}`} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ""}</article>` : "";
       }).join(""));
       const pts = p.attrPoints || p.skillPoints;
       const own = (id) => [...Object.values(p.equip), ...Object.values(p.tools)].find((e) => e?.id === id) ?? p.inv.find((e) => e?.id === id), usure = (id) => {
-        const m = g2.content.items[id]?.durability, q = m ? own(id) : null;
-        if (!m || !q) return "";
-        const v = Math.max(0, Math.min(100, Math.ceil(100 * (q.dur ?? m) / m)));
+        const m = g2.content.items[id]?.durability, q2 = m ? own(id) : null;
+        if (!m || !q2) return "";
+        const v = Math.max(0, Math.min(100, Math.ceil(100 * (q2.dur ?? m) / m)));
         return `<i class="dur ${v <= 20 ? "bas-d" : ""}" title="Solidité ${v} %"><i style="width:${v}%"></i></i>`;
       };
-      const act = g2.itemPowers().filter((q) => q.def.kind === "actif"), short = (q) => (q.mana ?? 0) > p.mana || (q.stamina ?? 0) > p.stamina;
+      const act = g2.itemPowers().filter((q2) => q2.def.kind === "actif"), short = (q2) => (q2.mana ?? 0) > p.mana || (q2.stamina ?? 0) > p.stamina;
       const cell = (i) => {
-        const b3 = p.bar[i], it = b3?.k === "objet" ? g2.content.items[b3.id] : null, k = b3?.k === "don" ? g2.content.skills[b3.id] : null, key2 = `<kbd>${esc(slotKey(i))}</kbd>`, at2 = `data-slot="bar" data-i="${i}"`;
+        const b3 = p.bar[i], it = b3?.k === "objet" ? g2.content.items[b3.id] : null, k = b3?.k === "don" ? g2.content.skills[b3.id] : null, key2 = `<kbd>${esc(slotKey(i))}</kbd>`, at3 = `data-slot="bar" data-i="${i}"`;
         if (k) {
-          const q = resolveSkill(g2.content, p.skills, k), cd = k.kind !== "aura" ? p.cooldowns[k.id] ?? 0 : 0;
-          return `<button class="slot don ${i ? "" : "main"} ${q.mana > p.mana || q.stamina > p.stamina ? "vide" : ""} ${p.auras.includes(k.id) ? "allumee" : ""}" ${at2} title="${esc(k.name)}">${key2}${img(k.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
+          const q2 = resolveSkill(g2.content, p.skills, k), cd = k.kind !== "aura" ? p.cooldowns[k.id] ?? 0 : 0;
+          return `<button class="slot don ${i ? "" : "main"} ${q2.mana > p.mana || q2.stamina > p.stamina ? "vide" : ""} ${p.auras.includes(k.id) ? "allumee" : ""}" ${at3} title="${esc(k.name)}">${key2}${img(k.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
         }
         if (b3?.k === "pouvoir") {
-          const q = act.find((q2) => q2.def.id === b3.id), L2 = slotLook(g2, b3), cd = p.cooldowns["objet:" + b3.id] ?? 0;
-          if (L2) return `<button class="slot don objet ${i ? "" : "main"} ${!q || short(q.def) ? "vide" : ""}" ${at2} aria-label="${esc(L2.name)}">${key2}${img(L2.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
+          const q2 = act.find((q3) => q3.def.id === b3.id), L2 = slotLook(g2, b3), cd = p.cooldowns["objet:" + b3.id] ?? 0;
+          if (L2) return `<button class="slot don objet ${i ? "" : "main"} ${!q2 || short(q2.def) ? "vide" : ""}" ${at3} aria-label="${esc(L2.name)}">${key2}${img(L2.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
         }
         if (it) {
           const c = g2.count(it.id) + [...Object.values(p.equip), ...Object.values(p.tools)].filter((e) => e?.id === it.id).length;
-          return `<button class="slot ${it.id === p.held || !p.held && it.id === p.equip.arme?.id ? "sel" : ""} ${c ? "" : "vide"}" ${at2} title="${esc(it.name)}">${key2}${img(it.icon)}${usure(it.id)}${c > 1 ? `<b>${c}</b>` : ""}</button>`;
+          return `<button class="slot ${it.id === p.held || !p.held && it.id === p.equip.arme?.id ? "sel" : ""} ${c ? "" : "vide"}" ${at3} title="${esc(it.name)}">${key2}${img(it.icon)}${usure(it.id)}${c > 1 ? `<b>${c}</b>` : ""}</button>`;
         }
-        return `<button class="slot ${i ? "" : "main"}" ${at2} title="${i ? "Case libre : glisse ici un objet, une compétence ou une capacité" : "Case de combat : glisse ici une compétence ou une capacité. Vide, elle lève la garde."}">${key2}</button>`;
+        return `<button class="slot ${i ? "" : "main"}" ${at3} title="${i ? "Case libre : glisse ici un objet, une compétence ou une capacité" : "Case de combat : glisse ici une compétence ou une capacité. Vide, elle lève la garde."}">${key2}</button>`;
       };
       const hd = p.held ? g2.content.items[p.held] : null, tools = Object.values(p.tools).some(Boolean);
-      const main = (k) => {
+      const main2 = (k) => {
         const h2 = k === "arme" ? hd : null, s2 = h2 ? own(h2.id) : p.equip[k];
         return `<button class="slot main ${h2 ? "outil" : ""}" data-slot="eq" data-i="${h2?.tool?.kind ?? k}" title="${k === "arme" ? "Main 1" : "Main 2"}, ${esc(keyName(k === "arme" ? "main1" : "main2").toLowerCase())}"><kbd>${esc(keyName(k === "arme" ? "main1" : "main2", true))}</kbd>${k === "arme" && tools ? `<kbd class="suite">${esc(keyName("outil", true))}</kbd>` : ""}${s2 ? img(g2.content.items[s2.id].icon) + usure(s2.id) : ""}</button>`;
       };
-      this.set("#barres", "h", `<div class="hb">${main("arme")}${g2.twoHanded() ? cell(0) : main("bouclier")}${BAR_SLOTS.slice(1).map(cell).join("")}${act.filter((q) => !p.bar.some((b3) => b3?.k === "pouvoir" && b3.id === q.def.id)).map((q, i) => {
-        const cd = p.cooldowns["objet:" + q.def.id] ?? 0, it = p.equip[q.slot];
-        return `<button class="slot don objet ${short(q.def) ? "vide" : ""}" data-slot="objet" data-i="${q.def.id}" aria-label="${esc(q.def.name)}${i ? ", sans touche : à glisser dans la barre" : ""}">${i ? "" : `<kbd>${esc(keyName("pouvoir", true))}</kbd>`}${it ? img(q.def.icon ?? g2.content.items[it.id].icon) : ""}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
+      this.set("#barres", "h", `<div class="hb">${main2("arme")}${g2.twoHanded() ? cell(0) : main2("bouclier")}${BAR_SLOTS.slice(1).map(cell).join("")}${act.filter((q2) => !p.bar.some((b3) => b3?.k === "pouvoir" && b3.id === q2.def.id)).map((q2, i) => {
+        const cd = p.cooldowns["objet:" + q2.def.id] ?? 0, it = p.equip[q2.slot];
+        return `<button class="slot don objet ${short(q2.def) ? "vide" : ""}" data-slot="objet" data-i="${q2.def.id}" aria-label="${esc(q2.def.name)}${i ? ", sans touche : à glisser dans la barre" : ""}">${i ? "" : `<kbd>${esc(keyName("pouvoir", true))}</kbd>`}${it ? img(q2.def.icon ?? g2.content.items[it.id].icon) : ""}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ""}</button>`;
       }).join("")}</div>`);
       this.root.classList.toggle("points", !!pts);
       const ch = g2.pendingChoice(), cb = $("#choix-b", this.root);
       cb.hidden = !ch;
       if (ch) this.set("#choix-b", "t", ch === "arme" ? "Mahaut te demande quelle arme tu préfères" : p.specs.length ? "Choisir ta seconde spécialisation" : "Choisir ta spécialisation");
+      const at2 = this.app.busy() ? null : g2.postNear(), q = at2 !== null && s.world.villagers.length ? g2.postInfo(at2) : null, pb = $("#poste-b", this.root);
+      pb.hidden = !q;
+      if (q) {
+        pb.dataset.id = "" + q.sid;
+        this.set("#poste-b", "h", `${q.worker ? `${esc(q.job)} : ${esc(q.worker.name)}` : `Affecter un villageois`} <kbd>${esc(keyName("gerer"))}</kbd>`);
+      }
       const b2 = s.map.creatures.find((c) => c.boss && c.hp > 0 && (c.aiState === "chase" || !!c.telegraph) && Math.hypot(c.x - p.x, c.y - p.y) < 18), be = $("#boss", this.root);
       be.hidden = !b2;
       if (b2) {
@@ -18258,7 +18490,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const f = l.length === N5 ? g2.fusePlan(npc, l, this.keep) : null;
       if (!f) return `<h3>${l.length} pièce${l.length > 1 ? "s" : ""} sur ${N5}</h3><p>Choisis trois pièces du même genre : elles sont fondues en une seule, adaptée à ton niveau. La première choisie donne la forme, et avec elle la compétence de l'arme.</p><p class="sous">${d.fuses === "forge" ? "Il travaille les armes, boucliers, bijoux et armures de plaque." : "Il travaille le tissu, le cuir et les sacs."}</p>`;
       const it = g2.content.items[f.id], u2 = g2.upgrade({ id: f.id, qty: 1, quality: f.quality }), low = f.rarities[0].min, rq = Object.entries(it.equip?.reqAttr ?? {}), miss = rq.filter(([k, n3]) => p.derived[k] < n3);
-      const own = powersOf(g2.content, { id: f.id, qty: 1 }).map((id) => esc(g2.content.powers[id]?.name ?? "")), pct = f.rarities.map((r) => Math.round(r.chance * 100)), chip = (label, k) => `<button class="puce ${f.keep.mod === k.mod && f.keep.power === k.power ? "sel" : ""}" data-a="garder" ${k.mod ? `data-k="${k.mod}"` : ""} ${k.power ? `data-id="${k.power}"` : ""}>${label}</button>`;
+      const own = powersOf(g2.content, { id: f.id, qty: 1 }).map((id) => esc(g2.content.powers[id]?.name ?? "")), pct = f.rarities.map((r) => Math.round(r.chance * 100)), chip = (label2, k) => `<button class="puce ${f.keep.mod === k.mod && f.keep.power === k.power ? "sel" : ""}" data-a="garder" ${k.mod ? `data-k="${k.mod}"` : ""} ${k.power ? `data-id="${k.power}"` : ""}>${label2}</button>`;
       return `<div class="rang">${img(it.icon)}<div><h3>${esc(it.name)}</h3><p class="sous">Qualité ${Math.round(f.quality * 100)} %, solidité neuve${own.length ? `. Compétence : ${own.join(", ")}` : ""}</p></div></div>
     <ul class="faits issues">${f.rarities.map((r, i) => `<li><b class="r-${r.rarity}">${RARITY[r.rarity].label}</b>${f.rarities.length > 1 ? ` <span class="sous">${pct[i]} % de chances</span>` : ""}<b class="puissance">Puissance ${r.min === r.max ? r.min : `${r.min} à ${r.max}`}</b></li>`).join("")}</ul>
     <p class="sous">Ta meilleure pièce donnée : ${f.best}.${u2 && !u2.empty ? ` Portée à cette place : ${u2.worn}.` : ""}</p>${low < f.best ? '<p class="neg">Le résultat peut être plus faible que ta meilleure pièce donnée.</p>' : ""}${miss.length ? `<p class="neg">Pour la porter : ${miss.map(([k, n3]) => `${n3} ${modText(k, 1).replace(/^\+1 /, "")}`).join(", ")}.</p>` : ""}
@@ -18462,6 +18694,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (p) {
         this.render(true);
         $(".fenetre", this.root).focus({ preventScroll: true });
+        if (p === "domaine") $(".poste", this.root)?.scrollIntoView({ block: "start" });
       }
     }
     invalidate() {
@@ -18714,17 +18947,17 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const open = !this.app.options.clavierReplie, bouton = `<button class="plier" data-a="raccourcis" aria-expanded="${open}" title="${open ? "Replier" : "Ouvrir"} le clavier">Raccourcis</button>`;
       if (!open) return `<section class="racc"><div class="rang">${bouton}<p class="sous">Placer objets et compétences dans la barre rapide.</p></div></section>`;
       const g2 = this.app.game, B2 = g2.state.player.bar, c = this.choices(), a = this.subject(c), shown = /* @__PURE__ */ new Set(), is = (b2, o) => !!b2 && !!o && b2.k === o.k && b2.id === o.id;
-      const place2 = (i, label, cls, style = "") => {
-        const b2 = B2[i], me = is(b2, a), o = b2 && slotLook(g2, b2), t2 = `${label} : ${o ? o.name : "case libre"}`;
-        return `<button class="${cls} ${me ? "sel" : b2 ? "pris" : ""} ${b2?.k === "pouvoir" ? "capa" : ""}" ${style} data-a="placer" data-slot="bar" data-i="${i}" aria-pressed="${me}" aria-label="${esc(t2)}" ${o ? "" : `title="${esc(t2)}"`}><kbd>${esc(label)}</kbd>${o ? img(o.icon) : ""}</button>`;
+      const place2 = (i, label2, cls, style = "") => {
+        const b2 = B2[i], me = is(b2, a), o = b2 && slotLook(g2, b2), t2 = `${label2} : ${o ? o.name : "case libre"}`;
+        return `<button class="${cls} ${me ? "sel" : b2 ? "pris" : ""} ${b2?.k === "pouvoir" ? "capa" : ""}" ${style} data-a="placer" data-slot="bar" data-i="${i}" aria-pressed="${me}" aria-label="${esc(t2)}" ${o ? "" : `title="${esc(t2)}"`}><kbd>${esc(label2)}</kbd>${o ? img(o.icon) : ""}</button>`;
       };
       const right = g2.twoHanded() || !!B2[0], keys = KEYBOARD.map((r) => `<div>${r.map(([code, w3]) => {
-        const x = actionOfCode(code), i = x === "main2" && right ? 0 : x ? slotOfAction(x) || -1 : -1, label = codeName(code, true), style = `style="--l:${w3}"`;
+        const x = actionOfCode(code), i = x === "main2" && right ? 0 : x ? slotOfAction(x) || -1 : -1, label2 = codeName(code, true), style = `style="--l:${w3}"`;
         if (i >= 0) {
           shown.add(i);
-          return place2(i, label, "touche", style);
+          return place2(i, label2, "touche", style);
         }
-        return `<span class="touche ${x ? "grise" : "nue"}" ${style} data-slot="prise" title="${esc(x ? `${label} : ${actionLabel(x)}` : `${label} : aucune commande`)}"><kbd>${esc(label)}</kbd></span>`;
+        return `<span class="touche ${x ? "grise" : "nue"}" ${style} data-slot="prise" title="${esc(x ? `${label2} : ${actionLabel(x)}` : `${label2} : aucune commande`)}"><kbd>${esc(label2)}</kbd></span>`;
       }).join("")}</div>`).join("");
       const rest2 = BAR_SLOTS.filter((i) => (i || right) && !shown.has(i)), L2 = a && slotLook(g2, a), chips = this.pose && !c.list.some((b2) => is(b2, this.pose)) ? [this.pose, ...c.list] : c.list;
       const say = L2 ? `<b>${esc(L2.name)}</b> : ${B2.some((b2) => is(b2, a)) ? "autre touche pour déplacer, même touche pour retirer." : "clique la touche voulue."}` : `Choisis ${this.cur === "inventaire" ? "un objet" : "une compétence apprise"} ou une touche occupée, puis la touche voulue.`;
@@ -18759,7 +18992,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     coffre() {
       const g2 = this.app.game, st4 = g2.state.map.structs.find((s) => s.sid === this.id);
       if (!st4?.items) return "<p>Ce coffre a disparu.</p>";
-      return `<div class="onglets"><input id="filtre" type="search" placeholder="Chercher dans le coffre et le sac" aria-label="Chercher dans le coffre et le sac" value="${esc(this.cq)}"><span id="trouves" role="status"></span></div><div class="col def"><section class="espace"><h3>${this.chestName(st4, "cadre")} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.${g2.canRename(st4) ? " Double clic sur le nom du coffre : le renommer." : ""}</p></div>`;
+      return `<div class="onglets"><input id="filtre" type="search" placeholder="Chercher dans le coffre et le sac" aria-label="Chercher dans le coffre et le sac" value="${esc(this.cq)}"><span id="trouves" role="status"></span></div><div class="col def"><section class="espace"><h3>${this.chestName(st4, "cadre")} <span>${st4.items.filter(Boolean).length}/${st4.items.length}</span><button data-a="tout-prendre">Tout prendre</button></h3>${this.versPoste()}${this.grid(st4.items, "box")}</section></div><div class="col def"><h3>Ton sac</h3>${this.spaces()}<div class="rang"><button data-a="tout-deposer">Tout déposer</button><button data-a="tout-ranger">Ranger les ressources</button></div><p class="sous">Clic : toute la pile. Clic droit : une unité. Maj et glisser : la quantité que tu veux.${g2.canRename(st4) ? " Double clic sur le nom du coffre : le renommer." : ""}</p></div>`;
     }
     perso() {
       const g2 = this.app.game, p = g2.state.player, d = p.derived, A4 = [["str", "Mêlée et charge portée"], ["dex", "Tir, critique et vitesse"], ["int", "Sorts et mana"], ["vit", "Vie et endurance"], ["spi", "Régénération et résistances"]];
@@ -18881,11 +19114,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         const it = g2.content.items[x.r.out.id];
         return `<li><button data-a="recette" data-id="${x.r.id}" class="${x.r === cur?.r ? "sel" : ""} ${x.ok ? "" : "non"}">${img(it.icon)}<span>${esc(it.name)}</span><small>${x.near ? "" : STATION[x.r.station]}</small></button></li>`;
       }).join("")}</ul></div>
-    <aside class="col def detail">${det}<div id="file">${this.queue()}</div>${g2.state.map.structs.filter((s) => s.items && g2.content.builds[s.def].station && Math.hypot(s.x + 0.5 - p.x, s.y + 0.5 - p.y) < 6).map((s) => `<button data-a="rangement" data-id="${s.sid}">Rangement : ${esc(g2.content.builds[s.def].name)} (${s.items.filter(Boolean).length}/${s.items.length})</button>`).join("")}</aside>`;
+    <aside class="col def detail">${det}${this.versPoste()}<div id="file">${this.queue()}</div>${g2.state.map.structs.filter((s) => s.items && g2.content.builds[s.def].station && Math.hypot(s.x + 0.5 - p.x, s.y + 0.5 - p.y) < 6).map((s) => `<button data-a="rangement" data-id="${s.sid}">Rangement : ${esc(g2.content.builds[s.def].name)} (${s.items.filter(Boolean).length}/${s.items.length})</button>`).join("")}</aside>`;
     }
     construction() {
       const g2 = this.app.game, p = g2.state.player, q = plat(this.bq), L2 = Object.values(g2.content.builds).filter((x) => q ? plat(`${x.name} ${BCAT[x.cat]} ${x.job?.name ?? ""} ${x.station ? STATION[x.station] : ""}`).includes(q) : x.cat === this.bcat), d = L2.find((x) => x.id === this.bsel) ?? L2[0], lock = (x) => !g2.gift(x.id) && ((x.reqLevel ?? 0) > p.level || (x.reqRank ?? 0) > p.rank), aff = (x) => g2.gift(x.id) || x.cost.every((c) => avail(g2, c.id) >= c.qty);
-      const F2 = d ? [`${d.w} x ${d.h} m`, `Solidité ${d.hp}`, d.storage && `${d.storage} cases de stockage`, d.beds && `${d.beds} lit${d.beds > 1 ? "s" : ""}`, d.heat && "Réchauffe les environs", d.light && "Éclaire la nuit", d.water && "Donne de l'eau", d.station && `Atelier : ${STATION[d.station]}`, d.tower && `Tire à ${d.tower.range} m`, d.spikes && `Blesse les assaillants (${d.spikes.dmg})`, d.job && `Métier : ${d.job.name}, chaque jour ${d.job.perDay.map((c) => c.qty + " " + g2.content.items[c.id].name.toLowerCase()).join(", ")}${d.job.needs?.length ? ` contre ${d.job.needs.map((c) => c.qty + " " + g2.content.items[c.id].name.toLowerCase()).join(", ")}` : ""}`, d.prestige && `+${d.prestige} prestige`].filter(Boolean) : [];
+      const F2 = d ? [`${d.w} x ${d.h} m`, `Solidité ${d.hp}`, d.storage && `${d.storage} cases de stockage`, d.beds && `${d.beds} lit${d.beds > 1 ? "s" : ""}`, d.heat && "Réchauffe les environs", d.light && "Éclaire la nuit", d.water && "Donne de l'eau", d.station && `Atelier : ${STATION[d.station]}`, d.tower && `Tire à ${d.tower.range} m`, d.spikes && `Blesse les assaillants (${d.spikes.dmg})`, d.job?.plots && `Métier : ${d.job.name}, un villageois pour ${d.job.plots} parcelles voisines`, d.job && !d.job.plots && `Métier : ${d.job.name}, chaque jour ${d.job.perDay.map((c) => c.qty + " " + g2.content.items[c.id].name.toLowerCase()).join(", ")}${d.job.needs?.length ? ` contre ${d.job.needs.map((c) => c.qty + " " + g2.content.items[c.id].name.toLowerCase()).join(", ")}` : ""}${d.job.tasks ? `, ou ${d.job.tasks.length - 1} autre${d.job.tasks.length > 2 ? "s" : ""} production${d.job.tasks.length > 2 ? "s" : ""} au choix` : ""}`, d.prestige && `+${d.prestige} prestige`].filter(Boolean) : [];
       return `<div class="onglets">${Object.keys(BCAT).map((c) => `<button class="puce ${c === this.bcat && !q ? "sel" : ""}" data-a="bcat" data-id="${c}">${BCAT[c]}</button>`).join("")}<button data-a="outil" data-id="reparer">Réparer</button><button data-a="outil" data-id="demolir">Démolir</button></div>
     <div class="col def"><input id="filtre" type="search" placeholder="Chercher une construction" aria-label="Chercher une construction" value="${esc(this.bq)}">${(g2.state.map.plans ?? []).length ? `<h3>Chantiers en cours</h3><ul class="chantiers">${g2.state.map.plans.map((q2) => {
         const b2 = g2.content.builds[q2.def];
@@ -18963,15 +19196,35 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       return `<div class="onglets">${T2.map(([t2, l]) => `<button class="puce ${this.tab === t2 ? "sel" : ""}" data-a="onglet" data-id="${t2}">${l}</button>`).join("")}</div><div class="col portrait"><canvas id="pnj-img" width="240" height="240"></canvas><p class="sous">Réputation ici : ${n0(rep)}</p></div><div class="col def large">${c}</div>`;
     }
     domaine() {
-      const g2 = this.app.game, p = g2.state.player, W = g2.state.world, r = g2.content.ranks[p.rank], nx = g2.nextRank(), beds = W.structs.reduce((a, s) => a + (g2.content.builds[s.def]?.beds ?? 0), 0), jobs = W.structs.filter((s) => g2.content.builds[s.def]?.job), need = (l, a, b2) => b2 ? `<li class="${a >= b2 ? "fait" : ""}">${l} <b>${n0(a)}/${n0(b2)}</b></li>` : "";
+      const g2 = this.app.game, p = g2.state.player, W = g2.state.world, r = g2.content.ranks[p.rank], nx = g2.nextRank(), beds = W.structs.reduce((a, s) => a + (g2.content.builds[s.def]?.beds ?? 0), 0), P5 = g2.posts(), free2 = P5.filter((q) => !q.worker), at2 = W.villagers.find((v) => v.id === this.id)?.job ?? this.id, open = g2.postInfo(at2), need = (l, a, b2) => b2 ? `<li class="${a >= b2 ? "fait" : ""}">${l} <b>${n0(a)}/${n0(b2)}</b></li>` : "";
       const can = g2.canRankUp();
       return `<div class="col def"><p class="rang-t">${esc(r?.title ?? "")}</p><p>${esc(r?.desc ?? "")}</p>${modsHtml(r?.mods)}<p>Prestige ${n0(g2.prestige())}, ${W.villagers.length} villageois sur ${r?.villagerCap ?? 0} possible${(r?.villagerCap ?? 0) > 1 ? "s" : ""}, ${beds} lit${beds > 1 ? "s" : ""}.</p>
     ${nx ? `<h3>Devenir ${esc(nx.title)}</h3><ul class="objectifs">${need("Prestige", g2.prestige(), nx.needs.prestige)}${need("Niveau", p.level, nx.needs.level)}${need("Villageois", W.villagers.length, nx.needs.villagers)}${nx.needs.quest ? `<li class="${g2.state.quests[nx.needs.quest]?.status === "finie" ? "fait" : ""}">Quête : ${esc(g2.content.quests[nx.needs.quest]?.name ?? "")}</li>` : ""}</ul><div class="rang"><button class="fort" data-a="rang" ${can.ok ? "" : "disabled"}>Prendre ce rang</button></div>` : "<p><b>Tu as atteint le plus haut rang.</b></p>"}<p class="sous">Le prestige vient de tes constructions. Il attire aussi les raids.</p></div>
-    <div class="col def large"><h3>Villageois</h3>${W.villagers.length ? `<ul class="villageois">${W.villagers.map((v) => `<li><div><b>${esc(v.name)}</b><span>humeur ${n0(v.mood)} %</span>${bar(v.mood, 100, v.mood < 30 ? "fine trop" : "fine")}</div><select data-c="metier" data-id="${v.id}" aria-label="Métier de ${esc(v.name)}"><option value="">Sans tâche</option>${jobs.map((s) => {
-        const o = W.villagers.find((q) => q.job === s.sid && q !== v);
-        return `<option value="${s.sid}" ${v.job === s.sid ? "selected" : ""} ${o ? "disabled" : ""}>${esc(g2.content.builds[s.def].job.name)} (${esc(g2.content.builds[s.def].name)})${o ? ", occupé" : ""}</option>`;
-      }).join("")}</select><button data-a="renvoyer" data-id="${v.id}">Renvoyer</button></li>`).join("")}</ul><p class="sous">Garde de la nourriture dans tes coffres : ils s'y servent chaque jour, et y déposent leur production.</p>` : "<p>Personne ne vit encore ici. Construis un lit libre, puis cherche un recruteur dans une ville ou un comptoir.</p>"}
-    ${jobs.length ? "" : '<p class="sous">Les bâtiments de production donnent un métier à tes villageois.</p>'}</div>`;
+    <div class="col def large">${open ? this.poste(open) : ""}<h3>Villageois</h3>${W.villagers.length ? `<ul class="villageois">${W.villagers.map((v) => `<li><div><b>${esc(v.name)}</b><span>humeur ${n0(v.mood)} %</span>${bar(v.mood, 100, v.mood < 30 ? "fine trop" : "fine")}${((q) => q ? q.blocks[0] ? `<span class="neg">${esc(q.blocks[0])}</span>` : `<span>${this.rend(q)}</span>` : "")(P5.find((q) => q.worker === v))}</div><select data-c="metier" data-id="${v.id}" aria-label="Métier de ${esc(v.name)}"><option value="">Sans tâche</option>${P5.map((q) => {
+        const o = q.worker && q.worker !== v;
+        return `<option value="${q.sid}" ${q.worker === v ? "selected" : ""} ${o ? "disabled" : ""}>${esc(q.job)} (${esc(q.place)})${o ? ", occupé" : ""}</option>`;
+      }).join("")}</select>${v.job === null ? "" : `<button data-a="poste" data-id="${v.job}" aria-label="Poste de ${esc(v.name)}">Poste</button>`}<button data-a="renvoyer" data-id="${v.id}">Renvoyer</button></li>`).join("")}</ul><p class="sous">Garde de la nourriture dans tes coffres : ils s'y servent chaque jour, et y déposent leur production.</p>` : "<p>Personne ne vit encore ici. Construis un lit libre, puis cherche un recruteur dans une ville ou un comptoir.</p>"}
+    ${free2.length ? `<h3>Postes libres</h3><div class="rang">${free2.map((q) => `<button class="puce ${open?.sid === q.sid ? "sel" : ""}" data-a="poste" data-id="${q.sid}">${esc(q.job)} <small>${esc(q.place)}</small></button>`).join("")}</div>` : ""}${P5.length ? `<p class="sous">Près d'un bâtiment ou d'une parcelle, ${document.body.classList.contains("tactile") ? "le bouton « Villageois »" : `la touche ${esc(keyName("gerer"))}`} ouvre directement son poste.</p>` : '<p class="sous">Les ateliers, les bâtiments de production et les parcelles donnent un métier à tes villageois.</p>'}</div>`;
+    }
+    /** « planche x12, branche x4 » : ce que rend un poste en un jour. */
+    rend(q) {
+      const g2 = this.app.game, l = q.perDay.map((c) => `${esc(g2.content.items[c.id].name.toLowerCase())} x${n1(c.qty * q.rate)}`).join(", ");
+      return l && `${q.plots ? "En moyenne, chaque" : "Chaque"} jour : ${l}`;
+    }
+    /** Fiche d'un poste : qui y travaille, ce qu'il rend, ce qu'il lui faut et ce qui le bloque. */
+    poste(q) {
+      const g2 = this.app.game, V = g2.state.world.villagers, r = this.rend(q);
+      return `<section class="poste"><h3>${esc(q.job)} <small>${esc(q.place)}</small></h3><div class="reglages">${V.length ? `<label>Villageois<select data-c="poste" data-id="${q.sid}"><option value="">Personne</option>${V.map((v) => {
+        const at2 = v === q.worker || v.job === null ? null : g2.postInfo(v.job);
+        return `<option value="${v.id}" ${v === q.worker ? "selected" : ""}>${esc(v.name)}${at2 ? ` (quitte : ${esc(at2.job.toLowerCase())})` : ""}</option>`;
+      }).join("")}</select></label>` : ""}${q.tasks.length ? `<label>${q.plots ? "Culture" : "Production"}<select data-c="tache" data-id="${q.sid}">${q.tasks.map((t2) => `<option value="${esc(t2.id)}" ${t2.id === q.task ? "selected" : ""}>${esc(t2.name)}</option>`).join("")}</select></label>` : ""}</div>
+    ${r ? `<p>${r}.</p>` : ""}${q.needs.length ? `<p>Consomme chaque jour, dans tes coffres :</p><ul class="cout">${q.needs.map((c) => `<li class="${c.have < c.qty ? "neg" : ""}">${img(g2.content.items[c.id].icon)}<span>${esc(g2.content.items[c.id].name)}</span><b>${n0(c.have)}/${c.qty}</b></li>`).join("")}</ul>` : ""}${q.crops.length ? `<p>En terre : ${q.crops.map((c) => `${esc(c.name.toLowerCase())} (${c.n} parcelle${c.n > 1 ? "s" : ""}, jusqu'à ${Math.floor(c.ripe * 100)} %)`).join(", ")}.</p>` : ""}
+    ${q.blocks.map((b2) => `<p class="neg">${esc(b2)}</p>`).join("")}${q.plots ? `<p class="sous">Un cultivateur sème, arrose et récolte tant qu'il fait jour, avec les graines de tes coffres. Un changement de culture attend la récolte en cours.</p>` : ""}${V.length ? "" : '<p class="sous">Personne ne vit encore ici : construis un lit libre, puis cherche un recruteur dans une ville ou un comptoir.</p>'}</section>`;
+    }
+    /** Accès au poste depuis la fenêtre d'un bâtiment. */
+    versPoste() {
+      const g2 = this.app.game, q = this.id >= 0 && g2.state.map === g2.state.world ? g2.postInfo(this.id) : null;
+      return q ? `<button data-a="poste" data-id="${q.sid}">${q.worker ? `${esc(q.job)} : ${esc(q.worker.name)}` : "Affecter un villageois"}</button>` : "";
     }
     menu() {
       const o = this.app.options, T2 = [["partie", "Partie"], ["parametres", "Paramètres"], ["touches", "Touches"]], tabs = `<div class="onglets">${T2.map(([t2, l]) => `<button class="puce ${this.mtab === t2 ? "sel" : ""}" data-a="mtab" data-id="${t2}">${l}</button>`).join("")}</div>`;
@@ -19010,6 +19263,22 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       const a = this.app, o = a.options;
       if (c === "metier") {
         a.act(a.game.assignVillager(+t2.dataset.id, t2.value ? +t2.value : null));
+        t2.blur();
+        this.render();
+      }
+      if (c === "poste") {
+        const q = a.game.postInfo(+t2.dataset.id), old = q?.worker;
+        if (q && old) a.game.assignVillager(old.id, null);
+        if (q) {
+          this.id = q.sid;
+          if (t2.value) a.act(a.game.assignVillager(+t2.value, q.sid));
+          else if (old) a.toast(`${old.name} est au repos.`, "bon");
+        }
+        t2.blur();
+        this.render();
+      }
+      if (c === "tache") {
+        a.act(a.game.setTask(+t2.dataset.id, t2.value));
         t2.blur();
         this.render();
       }
@@ -19365,6 +19634,15 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
         case "renvoyer":
           A4.act(g2.dismissVillager(+id));
           break;
+        case "poste":
+          if (this.cur !== "domaine") {
+            A4.open("domaine", +id);
+            return;
+          }
+          this.id = +id;
+          this.render();
+          $(".poste", this.root)?.scrollIntoView({ block: "center" });
+          return;
         case "sauver":
           A4.save(true);
           break;
@@ -20001,6 +20279,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
       if (!r.ok) audio.play("error");
       return r.ok;
     },
+    busy: () => !!panels?.cur || !!placing || !!tool2,
     refresh() {
       panels?.invalidate();
     },
@@ -20275,7 +20554,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     if (cur) {
       if (NAV.includes(e.code)) return;
       if (PANELS.has(a)) run(a);
-      else if (a === "interagir") app.open(null);
+      else if (a === "interagir" || a === "gerer") app.open(null);
       return;
     }
     held2.set(e.code, a);
@@ -20309,6 +20588,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     else if (a === "pause") togglePause();
     else if (a === "interagir") interact();
     else if (a === "outil") nextHand2();
+    else if (a === "gerer") gerer();
     else if (a === "pouvoir") app.act(g2.usePower());
     else if (a === "attendre") {
       if (!g2.state.paused) app.act(g2.wait(1));
@@ -20340,6 +20620,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const n3 = orders.length;
     orders = orders.filter((o) => o.slot !== i);
     if (b2.k !== "objet" || orders.length === n3) orders.push({ slot: i, ...aim() });
+  }
+  function gerer() {
+    const sid = game?.postNear() ?? null;
+    if (sid === null) toast("Approche-toi d'un atelier, d'un bâtiment de production ou d'une parcelle.");
+    else app.open("domaine", sid);
   }
   function interact() {
     if (!game || pause) return;
@@ -20599,6 +20884,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     drag = null;
   });
   function bindHud() {
+    $("#poste-b").addEventListener("click", gerer);
     document.addEventListener("click", (e) => {
       const b2 = e.target.closest("[data-a=panel]");
       if (b2 && game) {
@@ -20719,7 +21005,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
     const g2 = game, w3 = renderer.screenToWorld(mouse.x, mouse.y), free2 = !touch && !panels.cur && !dead && !placing && !tool2 && g2.state.map.kind !== "grotte" && document.elementFromPoint(mouse.x, mouse.y) === cv;
     const s = free2 ? g2.state.map.structs.find((s2) => {
       const d = CONTENT.builds[s2.def];
-      return d.station && w3.x >= s2.x && w3.y >= s2.y - 0.4 && w3.x < s2.x + d.w && w3.y < s2.y + d.h;
+      return (d.station || d.farm && g2.state.map === g2.state.world) && w3.x >= s2.x && w3.y >= s2.y - 0.4 && w3.x < s2.x + d.w && w3.y < s2.y + d.h;
     }) : void 0;
     const id = s?.sid ?? -1;
     if (id !== areaOf) {

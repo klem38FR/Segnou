@@ -13,7 +13,7 @@ export interface App {
   open(p: PanelId | null, id?: number, station?: StationId): void;
   toast(msg: string, tone?: 'info' | 'bon' | 'mauvais' | 'quete'): void;
   act(r: Result): boolean;
-  refresh(): void;
+  busy(): boolean /* fenêtre ouverte, pose ou outil en cours */; refresh(): void;
   startPlacing(def: string): void; startTool(t: 'demolir' | 'reparer'): void;
   save(manual: boolean): boolean; quit(): void; loadText(t: string): boolean;
   options: Options; saveOptions(): void;

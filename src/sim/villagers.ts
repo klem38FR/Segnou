@@ -2,7 +2,8 @@
 import type { ItemStack, Result, SpriteLook, StructState, VillagerState } from '../core/types';
 import type { Sim } from './game';
 import type { MapIndex } from './grid';
-import { addTo, countIn, makeStack, takeFrom } from './inventory';
+import { addTo, makeStack, takeFrom } from './inventory';
+import { fields, meals, postSid, stock, stores, taskOf, tend } from './posts';
 
 type Vg = VillagerState & { wx?: number; wy?: number; wt?: number };
 export const bedCount = (g: Sim) => g.state.world.structs.reduce((n, s) => n + (g.content.builds[s.def]?.beds ?? 0), 0);
@@ -11,7 +12,6 @@ export const recruitPrice = (g: Sim) => Math.round((40 + 30 * g.state.world.vill
 /** Les couchages comptés excluent celui du joueur s'il en possède un. */
 export const freeBeds = (g: Sim) => Math.max(0, bedCount(g) - (g.state.world.structs.some(s => ['bed', 'bedroll'].includes(g.content.builds[s.def]?.sprite)) ? 1 : 0) - g.state.world.villagers.length);
 
-const stores = (g: Sim, near?: StructState) => { const l = g.state.world.structs.filter(s => s.items); return near ? l.sort((a, b) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b.x - near.x, b.y - near.y)) : l; };
 export function homeOf(g: Sim): { x: number; y: number } {
   const h = g.state.world.structs.find(s => { const d = g.content.builds[s.def]; return d?.beds && d.solid; }) ?? g.state.world.structs.find(s => g.content.builds[s.def]?.beds) ?? g.state.world.structs[0];
   if (!h) return g.state.player.respawn; const d = g.content.builds[h.def]; return g.wix.nearestFree(h.x + d.w / 2, h.y + d.h + 0.5, 'villageois');
@@ -28,33 +28,39 @@ export function recruit(g: Sim, npc: number): Result {
 }
 export function assign(g: Sim, id: number, sid: number | null): Result {
   const v = g.state.world.villagers.find(v => v.id === id); if (!v) return g.fail('Villageois introuvable.'); if (sid === null) { v.job = null; g.changed(); return { ok: true, msg: `${v.name} est au repos.` }; }
-  const st = g.wix.byId.get(sid), d = st && g.content.builds[st.def]; if (!d?.job) return g.fail('Aucun travail dans ce bâtiment.'); if (g.state.world.villagers.some(o => o !== v && o.job === sid)) return g.fail('Ce poste est déjà occupé.');
+  sid = postSid(g, sid); const st = g.wix.byId.get(sid), d = st && g.content.builds[st.def]; if (!d?.job) return g.fail('Aucun travail dans ce bâtiment.'); if (g.state.world.villagers.some(o => o !== v && o.job === sid)) return g.fail('Ce poste est déjà occupé.');
   v.job = sid; g.changed(); return { ok: true, msg: `${v.name} : ${d.job.name}.` };
 }
 export function dismiss(g: Sim, id: number): Result {
   const w = g.state.world, v = w.villagers.find(v => v.id === id); if (!v) return g.fail('Villageois introuvable.'); w.villagers = w.villagers.filter(o => o !== v); g.changed(); return { ok: true, msg: `${v.name} quitte ton domaine.` };
 }
+/** Part de la production que rend un villageois, selon son humeur. */
+export const workRate = (v: VillagerState) => (v.mood >= 60 ? 1 : v.mood >= 30 ? 0.7 : 0.4);
 /** À l'aube : repas, humeur, production déposée dans les coffres. */
 export function dailyVillagers(g: Sim) {
   const w = g.state.world; if (!w.villagers.length) return; const chests = stores(g); let hungry = 0, made = 0, lost = 0; const beds = bedCount(g);
-  const foodValue = (s: ItemStack) => { const u = g.content.items[s.id]; return u?.cat === 'nourriture' && (u.use?.hunger ?? 0) > 0 ? u.use!.hunger! : 0; };
   w.villagers.forEach((v, idx) => {
     let need = 30; // points de satiété par jour
-    while (need > 0) { let best: { b: (ItemStack | null)[]; id: string; v: number } | null = null; for (const c of chests) for (const s of c.items!) if (s) { const f = foodValue(s); if (f > 0 && (!best || f < best.v)) best = { b: c.items!, id: s.id, v: f }; } if (!best) break; takeFrom(best.b, best.id, 1); need -= best.v; }
+    while (need > 0) { const best = meals(g, chests); if (!best) break; takeFrom(best.bag, best.id, 1); need -= best.hunger; }
     const fed = need <= 0; if (!fed) hungry++; v.mood = Math.max(0, Math.min(100, v.mood + (fed ? 7 : need < 30 ? -10 : -24) + (idx < beds ? 0 : -15) + Math.min(4, g.state.player.rank)));
     v.hp = v.hpMax;
-    const st = v.job !== null ? g.wix.byId.get(v.job) : undefined, job = st && g.content.builds[st.def]?.job; if (!st || !job) return;
-    const near = stores(g, st), rate = v.mood >= 60 ? 1 : v.mood >= 30 ? 0.7 : 0.4;
-    if (job.needs && !job.needs.every(n => chests.reduce((k, c) => k + countIn(c.items!, n.id), 0) >= n.qty)) { g.toast(`${v.name} (${job.name}) manque de matériaux.`, 'mauvais'); return; }
+    const st = v.job !== null ? g.wix.byId.get(v.job) : undefined, def = st && g.content.builds[st.def]?.job; if (!st || !def) return;
+    const near = stores(g, st), rate = workRate(v); if (def.plots) { const r = tend(g, v, st, true); made += r.made; if (r.why) g.toast(`${v.name} (${def.name}) : ${r.why}`, 'mauvais'); if (r.made) worked(v); return; }
+    const job = taskOf(g, st)!;
+    if (job.needs && !job.needs.every(n => stock(chests, n.id) >= n.qty)) { g.toast(`${v.name} (${def.name}) manque de matériaux.`, 'mauvais'); return; }
     if (!near.length) { g.toast('Tes villageois ont besoin d\'un coffre pour déposer leur production.', 'mauvais'); return; }
     for (const n of job.needs ?? []) { let left = n.qty; for (const c of near) left -= takeFrom(c.items!, n.id, left); }
-    (v as { worked?: number }).worked = ((v as { worked?: number }).worked ?? 0) + 1;
+    worked(v);
     for (const o of job.perDay) { const f = o.qty * rate; let q = Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0); for (const c of near) { if (q <= 0) break; const l = addTo(g, c.items!, makeStack(g, o.id, q)); made += q - l; q = l; } lost += q; }
   });
   const gone = w.villagers.filter(v => v.mood <= 0); if (gone.length) { w.villagers = w.villagers.filter(v => v.mood > 0); g.toast(`${gone.map(v => v.name).join(', ')} : départ du domaine, faute de vivres.`, 'mauvais'); }
   if (hungry) g.toast(`${hungry} villageois ${hungry > 1 ? 'ont' : 'a'} le ventre creux : garnis tes coffres de nourriture.`, 'mauvais'); if (made) g.toast('Tes villageois ont déposé leur production du jour.', 'bon'); if (lost) g.toast('Tes coffres débordent : une partie de la production est perdue.', 'mauvais');
 }
-export function hourlyVillagers(g: Sim) { for (const v of g.state.world.villagers) v.mood = Math.min(100, v.mood + 0.1); }
+const worked = (v: VillagerState) => { const w = v as { worked?: number }; w.worked = (w.worked ?? 0) + 1; };
+/** Chaque heure. Les cultivateurs repassent dans leurs parcelles tant qu'il fait jour : semer, arroser, récolter. */
+export function hourlyVillagers(g: Sim, hour: number) {
+  const w = g.state.world; for (const v of w.villagers) { v.mood = Math.min(100, v.mood + 0.1); if (hour <= 6 || hour > 18 || v.job === null) continue; const st = g.wix.byId.get(v.job); if (st && g.content.builds[st.def]?.farm && tend(g, v, st, false).made) worked(v); }
+}
 
 type Walker = { x: number; y: number; vx: number; vy: number; dir: number; anim: string; animT: number; wx?: number; wy?: number; wt?: number };
 /** Flânerie commune aux PNJ et villageois : petites marches entre des pauses. */
@@ -69,14 +75,14 @@ export function stroll(g: Sim, ix: MapIndex, a: Walker, home: { x: number; y: nu
   const st = moved > 1e-4 ? 'walk' : 'idle'; a.vx = st === 'walk' ? (dx / d) * 1.1 : 0; a.vy = st === 'walk' ? (dy / d) * 1.1 : 0; if (a.anim !== st) { a.anim = st; a.animT = 0; }
 }
 export function updateVillagers(g: Sim, dt: number) {
-  const w = g.state.world, p = g.state.player; if (!w.villagers.length) return; const night = g.daylight() < 0.3; let home: { x: number; y: number } | null = null;
+  const w = g.state.world, p = g.state.player; if (!w.villagers.length) return; const night = g.daylight() < 0.3; let home: { x: number; y: number } | null = null, land: ReturnType<typeof fields> | null = null;
   for (const v of w.villagers as Vg[]) {
     if (Math.hypot(v.x - p.x, v.y - p.y) > 45) continue; const st = !night && v.job !== null ? g.wix.byId.get(v.job) : undefined; let c: { x: number; y: number };
-    if (st) { const d = g.content.builds[st.def]; c = { x: st.x + d.w / 2, y: st.y + d.h + 0.8 }; } else c = home ??= homeOf(g);
+    if (st) { const d = g.content.builds[st.def]; c = { x: st.x + d.w / 2, y: st.y + d.h + 0.8 }; if (d.farm) { const l = (land ??= fields(g)).find(f => f.worker === v)?.plots; if (l) { const q = l[(Math.floor(g.state.time * 2) + v.id) % l.length]; c = { x: q.x + d.w / 2, y: q.y + d.h / 2 }; } } /* il passe d'une parcelle à l'autre */ } else c = home ??= homeOf(g);
     // trop loin de son poste : il y retourne sans traverser les murs
     const far = Math.hypot(v.x - c.x, v.y - c.y);
     if (far > 5 && far < 40) { const m = g.wix.move(v, ((c.x - v.x) / far) * 1.7 * dt, ((c.y - v.y) / far) * 1.7 * dt, 0.26, 'villageois'); v.dir = Math.atan2(c.y - v.y, c.x - v.x); v.animT += dt; if (v.anim !== 'walk') { v.anim = 'walk'; v.animT = 0; } v.wt = m < dt * 0.6 ? (v.wt ?? 0) - dt : 6; if (v.wt > -4) continue; }
     if (far > 5) { const f = g.wix.nearestFree(c.x, c.y, 'villageois'); v.x = f.x; v.y = f.y; v.wt = 0; }
-    stroll(g, g.wix, v, c, st ? 2.2 : 4, dt);
+    stroll(g, g.wix, v, c, st ? g.content.builds[st.def].farm ? 1.2 : 2.2 : 4, dt);
   }
 }
