@@ -116,14 +116,14 @@ export interface BiomeDef { id: BiomeId; name: string; danger: number; warmth: n
 // ---------- Constructions ----------
 export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone'
   | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
-  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason';
+  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost';
 export type BuildCat = 'survie' | 'atelier' | 'village' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec; w: number; h: number; cost: Cost[];
   hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
   storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */;
   job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */; haul?: number /* maçon : matériaux portés aux chantiers par heure de jour */ }; // production d'un villageois affecté
-  tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
+  guards?: number /* villageois qui y montent la garde */; tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
 }
 /** Une production possible d'un poste, par jour. */
 export interface JobTask { id: string; perDay: Cost[]; needs?: Cost[] }
@@ -256,9 +256,16 @@ export interface PlayerState extends Actor {
 }
 export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: { x: number; y: number; r: number; t: number; max: number } }
 export interface NpcState extends Actor { def: string; settlement: string }
-export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
+export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */; place?: number /* garde : sa place dans la tour ou le poste */; down?: boolean /* garde hors de combat jusqu'au matin */; swing?: 1 | 2 /* main du dernier coup */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
-export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; orders?: OrderState[] /* commandes confiées au villageois du poste */; ordersAt?: number /* heure de jeu jusqu'où elles ont avancé */; busy?: number /* heures qu'elles lui ont prises depuis l'aube */; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; hitT: number }
+export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; kits?: GuardKit[] /* équipement confié aux gardes, un par place */; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; orders?: OrderState[] /* commandes confiées au villageois du poste */; ordersAt?: number /* heure de jeu jusqu'où elles ont avancé */; busy?: number /* heures qu'elles lui ont prises depuis l'aube */; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; hitT: number }
+/** Ce qu'un garde peut porter. Rien ne s'y use. */
+export const GUARD_SLOTS = ['arme', 'bouclier', 'tete', 'torse', 'jambes', 'pieds'] as const;
+export type GuardSlot = typeof GUARD_SLOTS[number];
+export type GuardKit = Partial<Record<GuardSlot, ItemStack>>;
+/** Une place de garde, telle que l'interface la montre. */
+export interface GuardInfo { worker: VillagerState | null; kit: GuardKit; hpMax: number; armor: number; min: number; max: number; interval: number; blocks: string[] }
+export interface GuardPost { sid: number; place: string; near: boolean /* le joueur peut toucher à l'équipement */; guards: GuardInfo[] }
 export interface CraftJob { recipe: string; qty: number; t: number; total: number; grade?: number }
 /** Commande passée à un villageois. Durées en heures de travail, matériaux déjà sortis des coffres. */
 export interface OrderState { recipe: string; qty: number; grade?: number; t: number /* sur la pièce en cours */; total: number /* par pièce */; trip: number /* trajet restant vers les coffres */; trip0: number; from: number /* sid du coffre le plus loin */; level: number /* pratique du joueur à la commande */; full?: boolean /* finie, mais coffres pleins */ }
@@ -350,6 +357,7 @@ export interface IGame {
   questDef(id: string): QuestDef; questsAt(npc: number): { offer: QuestDef[]; active: QuestDef[]; ready: QuestDef[] }; acceptQuest(npc: number, id: string): Result; turnIn(npc: number, id: string, choice?: string): Result; questXp(d: QuestDef): number; npcLine(def: string): string | null /* réplique de quête du dernier échange */; abandonQuest(id: string): void;
   // domaine
   posts(): PostInfo[]; postInfo(sid: number): PostInfo | null /* poste d'un bâtiment ou d'une parcelle */; postNear(): number | null /* poste à portée de main */; setTask(sid: number, task: string): Result /* '' : la production par défaut */;
+  guardPosts(): GuardPost[]; guardPost(sid: number): GuardPost | null; setGuard(sid: number, place: number, villager: number | null): Result; guardRefusal(s: ItemStack): string | null /* pourquoi un garde ne peut pas porter cet objet */; equipGuard(sid: number, place: number, invIndex: number, slot?: GuardSlot): Result; unequipGuard(sid: number, place: number, slot: GuardSlot): Result;
   assignVillager(id: number, sid: number | null): Result; dismissVillager(id: number): Result; nextRank(): RankDef | null; canRankUp(): Result; rankUp(): Result; respawn(): void;
 }
 /** src/sim/index.ts exporte : newGame(content: Content, opts: NewGameOpts): IGame ; loadGame(content: Content, json: string): IGame */

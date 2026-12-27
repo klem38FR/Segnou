@@ -7,7 +7,7 @@ import { fitFoes, handIn, lieu, questDef, startQuest } from './quests';
 
 export const DAILY = 3; const KEY = 'domaine';
 const KINDS = ['besoin', 'bete', 'geste', 'nouvelles'] as const;
-const jobOf = (g: Sim, v: VillagerState) => { const st = g.state.world.structs.find(s => s.sid === v.job); return (st && g.content.builds[st.def]?.job?.id) ?? 'repos'; };
+const jobOf = (g: Sim, v: VillagerState) => { const st = g.state.world.structs.find(s => s.sid === v.job); const d = st && g.content.builds[st.def]; return d?.job?.id ?? (d?.guards ? 'garde' : 'repos'); };
 
 function make(g: Sim, v: VillagerState, day: number, slot: number): QuestDef {
   const c = g.content, lvl = g.state.player.level, rng = new Rng(strSeed(`doleance:${day}:${v.id}`, g.state.seed)), kind = KINDS[(day + slot) % KINDS.length];

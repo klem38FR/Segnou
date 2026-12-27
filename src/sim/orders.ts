@@ -82,7 +82,7 @@ export function refund(g: Sim, o: OrderState) { const r = g.recipe(o.recipe); re
 export function runOrders(g: Sim) {
   const now = g.state.time;
   for (const st of g.state.world.structs) {
-    if (!st.orders?.length) continue; const h = Math.max(0, upTo(now) - upTo(st.ordersAt ?? now)); st.ordersAt = now; const v = workerOf(g, st); if (!v || v.unpaid || h <= 0) continue;
+    if (!st.orders?.length) continue; const h = Math.max(0, upTo(now) - upTo(st.ordersAt ?? now)); st.ordersAt = now; const v = workerOf(g, st); if (!v || v.unpaid || v.down || h <= 0) continue;
     const rate = workRate(v); let left = h * rate; const all = left;
     while (left > 0 && st.orders.length) {
       const o = st.orders[0]; if (o.trip > 0) { const n = Math.min(left, o.trip); o.trip -= n; left -= n; if (o.trip > 1e-9) break; o.trip = 0; }
@@ -107,7 +107,7 @@ export function errand(g: Sim, st: StructState): StructState | undefined { const
 export function orders(g: Sim): OrderRow[] {
   const dark = g.hour() < DAWN || g.hour() >= DUSK;
   return g.state.world.structs.flatMap(st => (st.orders ?? []).map((o, i) => {
-    const v = workerOf(g, st), rate = v ? workRate(v) : 1, wait = !v ? "attend qu'un villageois tienne l'atelier" : v.unpaid ? 'arrêté, solde impayée' : o.full ? 'coffres pleins, la pièce attend' : i ? 'ensuite' : dark ? 'reprend au matin' : '';
+    const v = workerOf(g, st), rate = v ? workRate(v) : 1, wait = !v ? "attend qu'un villageois tienne l'atelier" : v.unpaid ? 'arrêté, solde impayée' : v.down ? 'hors de combat jusqu\'au matin' : o.full ? 'coffres pleins, la pièce attend' : i ? 'ensuite' : dark ? 'reprend au matin' : '';
     return { sid: st.sid, i, recipe: o.recipe, qty: o.qty, grade: o.grade ?? 0, worker: v?.name ?? '', job: g.content.builds[st.def].job!.name, t: o.t, total: o.total, hours: hoursLeft(o) / rate, wait, doing: wait ? '' : o.trip > 0 ? 'va chercher les matériaux' : 'au travail' };
   }));
 }

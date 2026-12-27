@@ -204,6 +204,7 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Palissade | defense | 1x1 | 2 Bûche, 1 Branche | 260 | 0 | - |
 | Portail | defense | 2x1 | 10 Planche, 3 Corde | 340 | 2 | - |
 | Pieux affûtés | defense | 1x1 | 6 Branche | 80 | 0 | - |
+| Poste de garde | defense | 2x2 | 10 Bûche, 4 Planche | 300 | 4 | - |
 | Tour de guet | defense | 2x2 | 24 Bûche, 12 Planche, 4 Corde | 600 | 9 | niveau 4 |
 | Tour à baliste | defense | 2x2 | 50 Pierre, 6 Cœur de chêne, 4 Lingot d'acier, 6 Corde | 1400 | 18 | rang 3 |
 | Torche plantée | decor | 1x1 | 2 Branche, 2 Fibres végétales, 1 Résine | 40 | 1 | - |
@@ -256,6 +257,13 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 **Cultivateur.** Un villageois tient jusqu'à six parcelles, à dix tuiles au plus de la première. Tant qu'il fait jour, il récolte ce qui est mûr, sème ce qui est vide et arrose. Les graines viennent des coffres, la récolte et ses graines y retournent. Coffres pleins : la récolte attend sur pied. Le joueur choisit la culture, ou laisse « Légumes de saison » : le légume le plus nourrissant dont il reste des graines et qui mûrira avant la mauvaise saison. Une culture en place va toujours à son terme. Le rendement suit l'humeur, sans le bonus de pratique ni l'expérience du joueur. Les parcelles du Logis ne sont pas concernées : les villageois appartiennent au monde.
 
 **Maçon.** De 7 h à 18 h, il prend dans tous les coffres du dehors ce que demandent les plans posés, jusqu'à 20 matériaux par heure (moins si son humeur est basse), et achève ceux qui ont tout reçu, même quand le joueur dort ou explore une grotte. Il sert d'abord les chantiers que les coffres peuvent finir, puis les plus anciens. Si le joueur ou une créature occupe la place, il attend l'heure suivante. L'intérieur du Logis reste au joueur. Règles : `src/sim/mason.ts`.
+
+**Gardes.** Le poste de garde accueille un villageois, la tour de guet et la tour à baliste deux chacune. Chaque place a son inventaire : main 1, main 2, casque, plastron, jambières, bottes. Le joueur y confie des pièces de son sac, à six tuiles au plus du bâtiment ; elles y restent quand le garde change.
+- Rien ne s'use et les tirs ne consomment pas de munitions. Une pièce au-dessus du niveau du joueur est refusée ; ses attributs ne comptent pas. Si un personnage de plus bas niveau reprend le monde, la pièce reste en place, sans effet.
+- Un garde se bat avec les formules du joueur, à son niveau, sans compétence : armes à une ou deux mains, tir, magie, armure, résistances, parade au bouclier, bonus et capacités passives. Les capacités actives ou déclenchées ne servent pas.
+- Il veille jour et nuit, attaque ce qui menace à 11 tuiles du bâtiment (16 pour un assaut), épargne le gibier et se soigne au calme. Les deux tours tirent toujours seules, garnies ou non.
+- Vaincu, il ne meurt pas : il rentre chez lui et se relève à 6 h, son équipement reste au poste. Sans solde, il ne monte pas la garde. Démolir le bâtiment rend tout.
+- Mesure, joueur absent, sans murs, six assauts simulés par cas : avec deux gardes en équipement ordinaire, une tour de guet laisse 30 % des assaillants au niveau 15 et 60 % au niveau 30 (34 % et 65 % sans garde) ; en équipement rare, 0 % et 12 %.
 
 **Équilibre visé.** Un villageois mange 30 points de satiété par jour. Un cultivateur de légumes en nourrit trois, lui compris, mais pas quatre, sur deux années de jeu (`npx tsx tests/domaine.ts`, cinq pains par bouche au départ). Environ un tiers des bras va donc aux champs. L'hiver, seul le chou pousse.
 
