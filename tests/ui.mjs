@@ -52,6 +52,12 @@ await test('carte : « Ton domaine » marque la dernière couche où l\'on a dor
   const r = await E(([x, y]) => { const g = SEGNOU.game, P = g.state.player; P.x = x; P.y = y; P.energy = 20; g.state.world.creatures = []; return g.interact(); }, lit); ok(r.ok && /dormi/.test(r.msg), 'sommeil : ' + r.msg); await loin(); ok(await bleu(...lit) > 5, 'repère absent de la paillasse'); ok(await bleu(144.5, 144.5) === 0, 'repère resté au départ');
   await p.keyboard.press('KeyM'); await p.waitForSelector('#grandecarte'); await w(300); await p.screenshot({ path: OUT + '/repere-domaine.png' });
 });
+await test('sauvegarde piégée : le code glissé dans un objet, un nom ou une quantité ne s\'exécute pas', async () => {
+  await open(); await neuf(); const n = await E(() => {
+    plaine(); give('baies', 5); give('bois', 3); const g = SEGNOU.game, mal = 'x"><img src=x onerror="window.PIEGE=1">', d = JSON.parse(g.save()); let n = 0; const t = d.player.inv.filter(Boolean); t[0].rarity = mal; t[1].name = mal; t[1].qty = mal; d.player.name = d.nom = mal; n = t.length;
+    window.PIEGE = 0; if (!SEGNOU.loadText(JSON.stringify(d))) throw new Error('sauvegarde refusée'); return n; }); ok(n > 1, 'rien à piéger');
+  for (const f of ['inventaire', 'perso', 'competences', 'artisanat', 'menu']) { await E(f => SEGNOU.open(f), f); await w(200); ok(await E(() => !window.PIEGE && !document.querySelector('img[onerror]')), `code exécuté : ${f}`); }
+});
 await test('début : récolter, fabriquer, bâtir, conclure q01 à la souris et au clavier', async () => {
   await open(); await neuf(); await E(() => { plaine(); const g = SEGNOU.game, m = g.state.map, k = 144 * m.w + 146; m.nodes.set(k, { nid: k, def: 'buisson', x: 146, y: 144, hp: 10, respawnAt: null, hitT: 9 }); }); await w(700);
   const s = await monde(146.5, 144.5); await p.mouse.move(s.x, s.y); await p.keyboard.down('KeyD'); await w(150); await p.keyboard.up('KeyD'); await p.mouse.down(); await until(() => SEGNOU.game.count('branche') > 0, null, 'le buisson ne donne rien'); await p.mouse.up();
