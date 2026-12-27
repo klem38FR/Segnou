@@ -8,8 +8,8 @@ import { fields, meals, postSid, stock, stores, taskOf, tend } from './posts';
 type Vg = VillagerState & { wx?: number; wy?: number; wt?: number };
 export const bedCount = (g: Sim) => g.state.world.structs.reduce((n, s) => n + (g.content.builds[s.def]?.beds ?? 0), 0);
 export const villagerCap = (g: Sim) => g.content.ranks.find(r => r.rank === g.state.player.rank)?.villagerCap ?? 0;
-/** Prix d'embauche : 1000 deniers, puis 750 de plus par villageois déjà là. La remise marchande n'y fait rien. */
-export const recruitPrice = (g: Sim) => 1000 + 750 * g.state.world.villagers.length;
+/** Prix d'embauche : 200 deniers, puis 150 de plus par villageois déjà là. La remise marchande n'y fait rien. */
+export const recruitPrice = (g: Sim) => 200 + 150 * g.state.world.villagers.length;
 /** Solde d'un villageois pour un jour. Elle suit le niveau du personnage, comme la valeur du butin. */
 export const wage = (g: Sim) => 5 * g.state.player.level;
 /** Les couchages comptés excluent celui du joueur s'il en possède un. */
