@@ -1,5 +1,5 @@
 import type { Content, Difficulty, NewGameOpts, SpriteLook } from '../core/types';
-import { $, esc, readFile } from './dom';
+import { $, esc, lireVolume, readFile, volumeHtml } from './dom';
 import type { Options } from './dom';
 import { drawCharacter } from '../render';
 import { MAX_MONDES, MAX_PERSOS, mondeDe, type Saves } from './saves';
@@ -25,7 +25,7 @@ export function showTitle(content: Content, saves: Saves, anciens: string[], cb:
     root.innerHTML = `<canvas id="decor"></canvas><div class="titre"><h1>Sègnou</h1><p>Tu arrives sans terre, sans toit et sans nom. Le reste se bâtit.</p>
     <div class="choix">${jouable ? `<button class="fort" id="continuer">Continuer, ${esc(c.nom)} niv. ${c.niveau}<small>${esc(c.lieu)}</small></button>` : ''}${vide ? '' : `<button class="${jouable ? '' : 'fort'}" id="choisir">Personnages et mondes</button>`}<button class="${vide ? 'fort' : ''}" id="neuf">Nouvelle partie</button><button id="imp">Importer une sauvegarde</button></div>
     <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg" role="status">${anciens.length ? "Une ancienne partie n'a pas pu être reprise. Elle reste dans ce navigateur, intacte." : ''}</p>
-    <div class="sons"><label class="regle">Musique<input type="range" min="0" max="100" value="${cb.options.musique * 100}" data-vol="musique"></label><label class="regle">Sons<input type="range" min="0" max="100" value="${cb.options.effets * 100}" data-vol="effets"></label></div></div>`;
+    <div class="sons">${volumeHtml('Musique', cb.options.musique, 'data-vol="musique"')}${volumeHtml('Sons', cb.options.effets, 'data-vol="effets"')}</div></div>`;
     scene($<HTMLCanvasElement>('#decor')); const err = (t: string) => { const p = $('#err-imp'); if (p) p.textContent = t; };
     if (jouable) $('#continuer').onclick = () => { if (!cb.play(c.id)) err('Cette sauvegarde est illisible.'); }; if (!vide) $('#choisir').onclick = () => { perso = c?.id ?? ''; monde = c?.monde ?? ''; sure = ''; choose(); };
     $('#neuf').onclick = () => { if (saves.persos().length >= MAX_PERSOS) return err(`Il y a déjà ${MAX_PERSOS} personnages. Ouvre « Personnages et mondes » pour en supprimer un, ou emmène l'un d'eux dans un monde neuf.`); st.monde = saves.mondes().length >= MAX_MONDES ? saves.mondes()[0].id : ''; create(home); };
@@ -34,7 +34,7 @@ export function showTitle(content: Content, saves: Saves, anciens: string[], cb:
       const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; const t = await readFile(f), r = cb.importText(t, false), i = $<HTMLInputElement>('#fic-imp'); if (i) i.value = '';
       if (r.err) err(r.err); else if (r.ask) { const p = $('#err-imp'); p.innerHTML = `Ce fichier remplacera ${esc(r.ask)}. <button id="imp-oui">Remplacer</button> <button id="imp-non">Annuler</button>`; $('#imp-non').onclick = () => err(''); $('#imp-oui').onclick = () => { const q = cb.importText(t, true); if (q.err) err(q.err); }; }
     };
-    root.querySelectorAll<HTMLInputElement>('[data-vol]').forEach(i => { i.oninput = () => cb.volume(i.dataset.vol as 'musique', +i.value / 100); });
+    root.querySelectorAll<HTMLInputElement>('[data-vol]').forEach(i => { i.oninput = () => cb.volume(i.dataset.vol as 'musique', lireVolume(i)); });
   };
   /** Qui joue, et où : un personnage à gauche, un monde à droite. */
   const choose = (msg = '') => {
