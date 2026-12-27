@@ -47,7 +47,7 @@ export function takeFrom(bag: Bag, id: string, qty: number): number {
 /** Donne au joueur ; le surplus tombe au sol. */
 export function give(g: Sim, s: ItemStack, quiet = false): void {
   const p = g.state.player, left = addTo(g, p.inv, s), got = s.qty - left;
-  if (got > 0 && !quiet) g.emit({ type: 'text', x: p.x, y: p.y - 0.4, msg: `+${got} ${itemName(g, s)}`, color: '#f3e2b3' });
+  if (got > 0 && !quiet) g.emit({ type: 'gain', n: got, label: itemName(g, s), color: '#f3e2b3' });
   if (left > 0) { dropAt(g, p.x, p.y, { ...s, qty: left }, true); g.toast('Ton sac est plein : le surplus est posé au sol.', 'mauvais'); }
   if (got > 0 && s.rarity && s.rarity !== 'commun' && !quiet) g.toast(`Obtenu : ${itemName(g, s)}.`, 'bon');
   g.invChanged();

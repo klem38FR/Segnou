@@ -4,12 +4,15 @@ import { Ctx, DYE, INK, TAU, clamp, mix } from './util';
 
 interface Part { x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; t: number; life: number; r: number; col: string; k: 0 | 1 | 2 /* éclat, disque, fumée */ }
 interface Shape { k: 'arc' | 'ring' | 'burst' | 'glyph'; x: number; y: number; r: number; dir: number; t: number; life: number; col: string }
+interface Gain { n: number; label: string; col: string; h: number /* hauteur atteinte, en lignes */ }
 interface Float { x: number; y: number; s: string; col: string; size: number; t: number; dx: number }
 export const DMG_COL: Record<DamageType, string> = { physique: '#f3e8cc', feu: '#ff9a3d', givre: '#9fdcf0', poison: '#a5d052', sacre: '#ffe38a' };
 const MAXP = 420;
+/** File des gains : lignes par seconde, hauteur où une ligne disparaît, hauteur d'une ligne en pixels CSS. */
+const GAIN_V = 2.4, GAIN_H = 3.6, GAIN_PX = 19;
 export class Fx {
-  parts: Part[] = []; shapes: Shape[] = []; floats: Float[] = []; shake = 0;
-  clear() { this.parts.length = this.shapes.length = this.floats.length = 0; this.shake = 0; }
+  parts: Part[] = []; shapes: Shape[] = []; floats: Float[] = []; gains: Gain[] = []; waiting: Gain[] = []; shake = 0;
+  clear() { this.parts.length = this.shapes.length = this.floats.length = this.gains.length = this.waiting.length = 0; this.shake = 0; }
   emit(x: number, y: number, n: number, cols: string[], sp = 2, up = 2.5, r = 0.06, life = 0.6, k: Part['k'] = 0, g = 9, z = 0.4, spread = 0.1) {
     for (let i = 0; i < n && this.parts.length < MAXP; i++) { const a = Math.random() * TAU, v = sp * (0.35 + Math.random() * 0.65); this.parts.push({ x: x + (Math.random() - 0.5) * spread * 2, y: y + (Math.random() - 0.5) * spread, z: z * (0.7 + Math.random() * 0.6), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.55, vz: up * (0.4 + Math.random() * 0.8), g, t: 0, life: life * (0.6 + Math.random() * 0.7), r: r * (0.6 + Math.random() * 0.8), col: cols[Math.random() * cols.length | 0], k }); }
   }
@@ -21,6 +24,7 @@ export class Fx {
       if (hurt) this.shake = Math.max(this.shake, clamp(0.05 + amt * 0.002, 0.05, 0.14)); else if (e.crit) this.shake = Math.max(this.shake, 0.06);
       if (e.on === 'joueur' || e.on === 'ennemi') this.emit(e.x, e.y, e.crit ? 9 : 5, e.dmgType && e.dmgType !== 'physique' ? [DMG_COL[e.dmgType], '#fff4d8'] : ['#a63a2e', '#7d2620', '#d9573f'], 2, 2, 0.05, 0.45, 0, 10, 0.6);
     } else if (e.type === 'text') this.text(e.x, e.y - 1.2, e.msg, e.color, 0.92);
+    else if (e.type === 'gain') this.gain(e.n, e.label, e.color);
     else if (e.type === 'fx') {
       const { x, y } = e, r = e.r ?? 1.2, dir = e.dir ?? 0, col = e.dmgType ? DMG_COL[e.dmgType] : '#f6ecd0';
       switch (e.kind) {
@@ -44,7 +48,16 @@ export class Fx {
     } else if (e.type === 'raid' && e.on) this.shake = Math.max(this.shake, 0.08);
   }
   text(x: number, y: number, s: string, col: string, size: number) { if (this.floats.length > 40) this.floats.shift(); this.floats.push({ x, y, s, col, size, t: 0, dx: (Math.random() - 0.5) * 0.5 }); }
+  /** Met un gain dans la file ; le même, encore en attente, s'additionne au lieu de prendre une ligne de plus. */
+  gain(n: number, label: string, col: string) { const g = this.waiting.find(o => o.label === label && o.col === col); if (g) g.n += n; else this.waiting.push({ n, label, col, h: 0 }); }
+  /** Toutes les lignes montent à la même vitesse, la suivante n'entre qu'une ligne plus bas : elles ne se touchent jamais. Une longue file va jusqu'à deux fois plus vite. */
+  private flow(dt: number) {
+    const up = dt * GAIN_V * Math.min(2, 1 + this.waiting.length * 0.1); for (const g of this.gains) g.h += up;
+    while (this.gains.length && this.gains[0].h >= GAIN_H) this.gains.shift();
+    const last = this.gains[this.gains.length - 1]; if (this.waiting.length && (!last || last.h >= 1)) this.gains.push(this.waiting.shift()!);
+  }
   update(dt: number) {
+    this.flow(dt);
     this.shake = Math.max(0, this.shake - dt * 0.45);
     let n = 0; for (const p of this.parts) { p.t += dt; if (p.t >= p.life) continue; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt; if (p.z < 0) { p.z = 0; p.vz = 0; p.vx *= 0.6; p.vy *= 0.6; } this.parts[n++] = p; } this.parts.length = n;
     n = 0; for (const p of this.shapes) { p.t += dt; if (p.t < p.life) this.shapes[n++] = p; } this.shapes.length = n; n = 0; for (const p of this.floats) { p.t += dt; if (p.t < 1.15) this.floats[n++] = p; } this.floats.length = n;
@@ -60,6 +73,12 @@ export class Fx {
       else if (s.k === 'burst') { const r = s.r * (0.35 + 0.65 * Math.sqrt(k)); c.globalAlpha = a * 0.55; c.fillStyle = s.col; c.beginPath(); c.arc(s.x, s.y, r, 0, TAU); c.fill(); c.globalAlpha = a; c.strokeStyle = '#fff6d8'; c.lineWidth = 0.09 * a + 0.02; c.stroke(); }
       else { c.strokeStyle = s.col; c.lineWidth = 0.075 * a + 0.02; for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + s.dir, r0 = s.r * k * 0.8, r1 = s.r * (0.45 + k * 0.6); c.beginPath(); c.moveTo(s.x + Math.cos(q) * r0, s.y + Math.sin(q) * r0); c.lineTo(s.x + Math.cos(q) * r1, s.y + Math.sin(q) * r1); c.stroke(); } }
     }
+    c.globalAlpha = 1;
+  }
+  /** Repère écran : la file des gains, centrée en x, qui monte depuis y. */
+  drawGains(c: Ctx, x: number, y: number, u: number) {
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const z = 13.8 * u; c.font = `700 ${z.toFixed(1)}px ${FONT}`; c.strokeStyle = INK; c.lineWidth = z * 0.24;
+    for (const g of this.gains) { const s = `+${g.n} ${g.label}`, v = y - g.h * GAIN_PX * u; c.globalAlpha = clamp(Math.min(0.3 + g.h * 3, (GAIN_H - g.h) * 1.4), 0, 1); c.strokeText(s, x, v); c.fillStyle = g.col; c.fillText(s, x, v); }
     c.globalAlpha = 1;
   }
   /** Repère écran : dessine les nombres flottants. */

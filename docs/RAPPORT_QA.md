@@ -111,7 +111,7 @@ Gravités : voir `docs/PLAN_QA.md`. Tous les défauts « corrigés » ont été 
 | QA-28 | Mineure | Options | Options enregistrées illisibles : le jeu ne démarrait pas | Corrigé |
 | QA-29 | Mineure | Survie | Mourir en dormant affichait « Repos bien mérité » | Corrigé, non rejoué |
 | QA-30 | Cosmétique | Interface | À 1280 de large, un message peut couvrir le bas du portrait d'un PNJ | Ouvert |
-| QA-31 | Cosmétique | Rendu | Beaucoup de butin d'un coup : textes flottants superposés | Ouvert |
+| QA-31 | Cosmétique | Rendu | Beaucoup de butin d'un coup : textes flottants superposés | Corrigé : les gains défilent l'un après l'autre |
 | QA-32 | Mineure | Clavier | Disposition Dvorak : E est sur une touche de déplacement, donc inutilisable pour interagir | Contournable : la touche se change dans Menu, Touches. Non rejoué en Dvorak |
 
 ## 6. Performance
