@@ -2,6 +2,7 @@
 import { QUEST_COLOR, T, type IGame, type MapState } from '../core/types';
 import { TIER_COLOR, tierLabel } from '../core/scaling';
 import { FONT } from './fx';
+import { mapMark, type QuestMark } from './marks';
 import { groundTones } from './tiles';
 import { Ctx, DYE, INK, TAU, hash, mkCanvas, poly, rgb, setLine, lineW, shade, ell, box } from './util';
 
@@ -49,7 +50,9 @@ export function drawMap(canvas: HTMLCanvasElement, game: IGame, opts: { cx: numb
   const home = !big && m === st.world && st.player.bed ? edge(st.player.bed.x, st.player.bed.y, 12.5 * d) : null; // « Ton domaine » hors champ : montré au bord de la minicarte
   if (opts.markers) {
     const q = Math.max(s, 2 * d); for (const e of m.structs) { if (!vis(e.x, e.y)) continue; const f = game.content.builds[e.def]; if (!f) continue; c.fillStyle = f.floor ? '#b08a5c' : f.solid ? '#5b2f24' : '#8a5a34'; c.fillRect(X(e.x), Y(e.y), Math.max(q, f.w * s), Math.max(q, f.h * s)); }
-    for (const v of m.villagers) if (vis(v.x, v.y)) ell(c, X(v.x), Y(v.y), 2.6 * d, 2.6 * d, '#7fb0d8', 0.8); for (const n of m.npcs) if (known(n.x, n.y) && vis(n.x, n.y)) { const f = game.content.npcs[n.def], x = X(n.x), y = Y(n.y), r = 2.6 * d; if (f?.role === 'principal') poly(c, [x, y - r * 1.4, x + r * 1.4, y, x, y + r * 1.4, x - r * 1.4, y], QUEST_COLOR.principale, 0.8); else if (f?.board) box(c, x - r, y - r, r * 2, r * 2, QUEST_COLOR.annonce, 0.8); else ell(c, x, y, r, r, f?.role ? QUEST_COLOR.unique : '#d8c8a8', 0.8); }
+    // Un habitant des lieux n'est montré que s'il a une quête, dans la couleur et la forme de sa famille (creux : en cours) ; tes villageois restent en bleu
+    const who = (px: number, py: number, base: string | null, q: QuestMark | null) => { if (!q && !base) return; const x = X(px), y = Y(py), r = (q ? 3.6 : 2.6) * d; if (!q) return ell(c, x, y, r, r, base!, 0.8); const form = (r: number, col: string, w: number) => q.k === 'principale' ? poly(c, [x, y - r * 1.4, x + r * 1.4, y, x, y + r * 1.4, x - r * 1.4, y], col, w) : q.k === 'annonce' ? box(c, x - r, y - r, r * 2, r * 2, col, w) : ell(c, x, y, r, r, col, w); form(r, QUEST_COLOR[q.k], 1); if (q.m === 'a') form(r * 0.5, '#3a2a24', 0); };
+    for (const v of m.villagers) if (vis(v.x, v.y)) who(v.x, v.y, '#7fb0d8', mapMark(game, 'villager', v.id)); m.npcs.forEach((n, i) => { if (known(n.x, n.y) && vis(n.x, n.y)) who(n.x, n.y, null, mapMark(game, 'npc', i)); });
     for (const e of m.creatures) if ((e.boss || e.raid || e.ally) && e.hp > 0 && vis(e.x, e.y) && known(e.x, e.y)) ell(c, X(e.x), Y(e.y), (e.boss ? 4 : 2.6) * d, (e.boss ? 4 : 2.6) * d, e.ally ? '#8cc860' : '#d8402c', 0.9);
     const label = (t: string, x: number, y: number, z: number, col?: string /* clair et gras, sur cerne sombre */) => { c.font = `${col ? 800 : 600} ${z * d}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = col ? 'rgba(43,33,26,.95)' : 'rgba(243,230,196,.92)'; c.lineWidth = 3.6 * d; c.strokeText(t, x, y); c.fillStyle = col ?? INK; c.fillText(t, x, y); };
     for (const p of m.portals) if (known(p.x, p.y) && vis(p.x, p.y)) { const x = X(Math.floor(p.x) + 0.5), y = Y(Math.floor(p.y) + 0.5), r = 5 * d; c.beginPath(); c.moveTo(x - r, y + r * 0.7); c.lineTo(x - r, y); c.arc(x, y, r, Math.PI, 0); c.lineTo(x + r, y + r * 0.7); c.closePath(); c.fillStyle = p.kind === 'sortie' ? '#f4e2a0' : '#33262a'; c.fill(); c.strokeStyle = p.kind === 'sortie' ? INK : '#f0e2bc'; c.lineWidth = 1.4 * d; c.stroke(); if (big && p.kind !== 'cave') label(p.label, x, y + 13 * d, 11); }
