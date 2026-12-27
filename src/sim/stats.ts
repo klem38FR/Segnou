@@ -14,7 +14,7 @@ export const MODS: ModKey[] = ['str', 'dex', 'int', 'vit', 'spi', 'hpMax', 'staM
 export const LEVEL_MAX = 60, PROF_MAX = 30;
 export { profXpFor, xpFor } from '../core/xp';
 /** Gain d'une activité, à la hauteur du niveau du joueur. */
-export const gainActivity = (g: Sim, base: number, own = 1, x?: number, y?: number) => { if (base > 0) gainXp(g, activityXp(base, own, g.state.player.level), x, y); };
+export const gainActivity = (g: Sim, base: number, own = 1) => { if (base > 0) gainXp(g, activityXp(base, own, g.state.player.level)); };
 
 export const num = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 export function addMods(acc: Record<ModKey, number>, m: StatMods | undefined, k = 1) { if (m) for (const key in m) acc[key as ModKey] += num(m[key as ModKey]) * k; }
@@ -109,10 +109,10 @@ export function recalc(g: Sim) {
   p.hp = Math.min(p.hp, p.hpMax); p.stamina = Math.min(p.stamina, d.staMax); p.mana = Math.min(p.mana, d.manaMax); syncGrip(g);
 }
 
-export function gainXp(g: Sim, n: number, x?: number, y?: number) {
+export function gainXp(g: Sim, n: number) {
   const p = g.state.player; if (n <= 0 || p.level >= LEVEL_MAX) return;
   const v = Math.max(1, Math.round(n * (1 + p.derived.xpPct / 100))); p.xp += v;
-  if (v >= 4) g.emit({ type: 'text', x: x ?? p.x, y: (y ?? p.y) - 0.8, msg: `+${v} XP`, color: '#c9a3ff' });
+  if (v >= 4) g.emit({ type: 'gain', n: v, label: 'XP', color: '#c9a3ff' });
   while (p.xp >= p.xpNext && p.level < LEVEL_MAX) {
     p.xp -= p.xpNext; p.level++; p.xpNext = xpFor(p.level); p.attrPoints += 3; p.skillPoints += SKILL_POINTS;
     recalc(g); if (!g.state.over) { p.hp = p.hpMax; p.mana = p.derived.manaMax; p.stamina = p.derived.staMax; }
