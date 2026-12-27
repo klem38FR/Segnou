@@ -5,7 +5,7 @@ import type { Sim } from './game';
 import { isNatural } from './worldgen';
 import { isDoorstep } from './logis';
 import { availCount, give, makeStack, takeAvail } from './inventory';
-import { gainProf, gainActivity, gainXp, profLevel } from './stats';
+import { gainProf, gainActivity, profLevel } from './stats';
 import { questEvent } from './quests';
 import { heir } from './posts';
 
@@ -102,7 +102,7 @@ export const prestige = (g: Sim) => { let n = 0; for (const s of g.state.world.s
 
 // ---------- Cultures ----------
 function plotNear(g: Sim): StructState | null {
-  const p = g.state.player; let b: StructState | null = null, bd = 2.2;
+  let b: StructState | null = null, bd = 2.2;
   for (const s of g.state.map.structs) if (g.content.builds[s.def]?.farm && !s.crop) { const d = g.distStruct(s); if (d < bd) { bd = d; b = s; } } return b;
 }
 export function plantSeed(g: Sim, seedId: string, plot = plotNear(g)): Result {

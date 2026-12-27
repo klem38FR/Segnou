@@ -4,7 +4,7 @@ import type { CraftJob, RecipeDef, Result, StationId, StructState } from '../cor
 import type { Sim } from './game';
 import { addAffixes, availCount, chestsOf, give, makeStack, rectGap, slotOf, stores, takeAvail } from './inventory';
 import { setItemLevel } from './itemlevel';
-import { gainProf, gainActivity, gainXp, profLevel } from './stats';
+import { gainProf, gainActivity, profLevel } from './stats';
 import { questEvent } from './quests';
 import { fieldOf, stores as storesNear } from './posts';
 import { GRADES, gradeMods } from '../core/grades';

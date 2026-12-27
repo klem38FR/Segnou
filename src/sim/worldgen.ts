@@ -220,7 +220,7 @@ export function generateWorld(c: Content, seed: number, gen = GEN): World {
 /** Dijkstra unique depuis le départ : chaque cible est reliée par l'arbre des chemins, donc toujours atteignable. */
 function carvePaths(tiles: Uint8Array, zone: Uint8Array, map: MapState, targets: number[], start: number, seed: number) {
   const W = map.w, N = tiles.length, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), decor = new Set(map.decor.filter(d => d.kind !== 'torch').map(d => Math.floor(d.y) * W + Math.floor(d.x)));
-  const cost = (i: number) => {
+  const costOf = (i: number) => {
     const x = i % W, y = (i / W) | 0; if (x < 5 || y < 5 || x >= W - 5 || y >= W - 5) return 1e6;
     const t = tiles[i]; if (decor.has(i)) return 4000;
     if (t === T.HOUSEWALL || t === T.ROOF) return 4000;
@@ -228,6 +228,8 @@ function carvePaths(tiles: Uint8Array, zone: Uint8Array, map: MapState, targets:
     const j = hash2(seed + 3, x >> 1, y >> 1) * 1.5;
     return t === T.MOUNTAIN ? 9 + j : t === T.DEEP ? 7 : t === T.WATER ? 4 : t === T.MARSH ? 2.2 + j : 1 + j;
   };
+  // une case est évaluée depuis chacune de ses voisines : son coût, qui ne change pas pendant la recherche, est calculé une fois
+  const costs = new Float64Array(N), cost = (i: number) => costs[i] || (costs[i] = costOf(i));
   // tas binaire minimal
   const hk: number[] = [], hv: number[] = [];
   const push = (k: number, v: number) => { let i = hk.length; hk.push(k); hv.push(v); while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = k; hv[i] = v; };

@@ -29,10 +29,10 @@ export class Hud {
     </section>
     <div id="tactile"><div id="manche"><i></i></div><div class="tb"><button data-t="dodge">Esquive</button><button data-t="block">Main 2</button><button data-t="inter">Agir</button><button data-t="pause">Pause</button><button data-t="outil" class="large">Changer d'outil</button><button data-t="attack" class="gros">Frapper</button></div></div>`;
   }
-  private set(id: string, prop: 'w' | 't' | 'h' | 'c', v: string) {
+  private set(id: string, prop: 'w' | 't' | 'h' | 'c' | 'title', v: string) {
     const k = id + prop; if (this.last.get(k) === v) return; this.last.set(k, v);
     const e = $(id, this.root); if (!e) return;
-    if (prop === 'w') e.style.width = v; else if (prop === 't') e.textContent = v; else if (prop === 'c') e.className = v; else e.innerHTML = v;
+    if (prop === 'w') e.style.width = v; else if (prop === 't') e.textContent = v; else if (prop === 'c') e.className = v; else if (prop === 'title') e.title = v; else e.innerHTML = v;
   }
   /** Touches affichées en dehors de la barre, refaites quand le joueur en change une. */
   private keys() {
@@ -47,9 +47,9 @@ export class Hud {
     this.set('#b-sta', 'w', pc(p.stamina, d.staMax)); this.set('#t-sta', 't', `${Math.floor(p.stamina)}/${Math.round(d.staMax)}`);
     this.set('#b-mana', 'w', pc(p.mana, d.manaMax)); this.set('#t-mana', 't', `${Math.floor(p.mana)}/${Math.round(d.manaMax)}`);
     this.set('#b-xp', 'w', pc(p.xp, p.xpNext));
-    for (const n of NEEDS) { const v = p[n.k as NeedKey]; this.set(`#n-${n.k} i i`, 'w', v.toFixed(0) + '%'); this.set(`#n-${n.k}`, 'c', v < 12 ? 'crit' : v < 30 ? 'faible' : ''); $(`#n-${n.k}`, this.root).title = n.k === 'energy' ? `Fatigue : ${v.toFixed(0)} % de forces. À zéro, tu tombes de sommeil.` : `${n.label} : ${v.toFixed(0)} %`; }
+    for (const n of NEEDS) { const v = p[n.k as NeedKey]; this.set(`#n-${n.k} i i`, 'w', v.toFixed(0) + '%'); this.set(`#n-${n.k}`, 'c', v < 12 ? 'crit' : v < 30 ? 'faible' : ''); this.set(`#n-${n.k}`, 'title', n.k === 'energy' ? `Fatigue : ${v.toFixed(0)} % de forces. À zéro, tu tombes de sommeil.` : `${n.label} : ${v.toFixed(0)} %`); }
     // 100 % est le seuil exact de la surcharge : on n'arrondit jamais par-dessus
-    const trop = p.weight > p.derived.carry, part = 100 * p.weight / p.derived.carry, charge = trop ? Math.max(101, Math.ceil(part - 1e-6)) : Math.floor(part); this.set('#n-poids b', 't', charge + ' %'); this.set('#n-poids', 'c', trop ? 'crit' : charge >= 90 ? 'faible' : ''); $('#n-poids', this.root).title = `Poids porté : ${n1(p.weight)} sur ${n0(p.derived.carry)}.${trop ? ' Surchargé : tu ralentis.' : ' Au-delà de 100 %, tu ralentis.'}`;
+    const trop = p.weight > p.derived.carry, part = 100 * p.weight / p.derived.carry, charge = trop ? Math.max(101, Math.ceil(part - 1e-6)) : Math.floor(part); this.set('#n-poids b', 't', charge + ' %'); this.set('#n-poids', 'c', trop ? 'crit' : charge >= 90 ? 'faible' : ''); this.set('#n-poids', 'title', `Poids porté : ${n1(p.weight)} sur ${n0(p.derived.carry)}.${trop ? ' Surchargé : tu ralentis.' : ' Au-delà de 100 %, tu ralentis.'}`);
     this.set('#effets', 'h', p.statuses.map(x => `<span class="mal">${STATUS[x.id]} ${Math.ceil(x.t)}</span>`).join('') + p.buffs.map(b => `<span>${esc(b.name)} ${b.t > 90 ? Math.ceil(b.t / 60) + ' min' : Math.ceil(b.t)}</span>`).join('') + (p.weight > d.carry ? '<span class="mal">Surchargé</span>' : ''));
     const h = g.hour(), W = { clair: '', pluie: ', pluie', neige: ', neige', brume: ', brume' }[s.weather];
     this.set('#h-temps', 't', `Jour ${g.day()}, ${String(Math.floor(h)).padStart(2, '0')} h ${String(Math.floor(h % 1 * 6) * 10).padStart(2, '0')}`);

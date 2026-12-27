@@ -32,15 +32,18 @@ export class Rng {
 export type Noise = (x: number, y: number) => number;
 /** Bruit de valeur fractal, normalisé 0..1. */
 export function fbm(seed: number, scale: number, octaves = 4): Noise {
-  const one = (sd: number, x: number, y: number) => {
-    const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi;
+  // par octave, les quatre coins de la dernière case lue : un balayage reste dans la même case plusieurs points de suite
+  const cells = Array.from({ length: octaves }, () => ({ x: NaN, y: NaN, a: 0, b: 0, c: 0, d: 0 }));
+  const one = (o: number, x: number, y: number) => {
+    const xi = Math.floor(x), yi = Math.floor(y), k = cells[o]; let fx = x - xi, fy = y - yi;
     fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-    const a = hash2(sd, xi, yi), b = hash2(sd, xi + 1, yi), c = hash2(sd, xi, yi + 1), d = hash2(sd, xi + 1, yi + 1);
+    if (k.x !== xi || k.y !== yi) { const sd = seed + o * 1013; k.x = xi; k.y = yi; k.a = hash2(sd, xi, yi); k.b = hash2(sd, xi + 1, yi); k.c = hash2(sd, xi, yi + 1); k.d = hash2(sd, xi + 1, yi + 1); }
+    const { a, b, c, d } = k;
     return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
   };
   return (x, y) => {
     let v = 0, amp = 1, tot = 0, f = 1 / scale;
-    for (let o = 0; o < octaves; o++) { v += amp * one(seed + o * 1013, x * f, y * f); tot += amp; amp *= 0.5; f *= 2; }
+    for (let o = 0; o < octaves; o++) { v += amp * one(o, x * f, y * f); tot += amp; amp *= 0.5; f *= 2; }
     return v / tot;
   };
 }

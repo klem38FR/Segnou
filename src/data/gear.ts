@@ -3,7 +3,7 @@
  * Chaque type demande son attribut : Intelligence, Dextérité ou Force. Les pièces déjà décrites gardent leurs valeurs.
  */
 import { GEAR_LEVEL, TIERS_N } from '../core/types';
-import type { AttrKey, EquipSlot, IconShape, ItemDef, RecipeDef, StationId, ProfId, StatMods, ToolKind } from '../core/types';
+import type { AttrKey, IconShape, ItemDef, RecipeDef, StationId, ProfId, StatMods, ToolKind } from '../core/types';
 import { costs } from './util';
 import { HAUT, METAL } from './weapons';
 

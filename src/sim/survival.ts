@@ -2,7 +2,7 @@
 import type { Result, SeasonId } from '../core/types';
 import { T } from '../core/types';
 import type { Sim } from './game';
-import { gainActivity, gainXp } from './stats';
+import { gainActivity } from './stats';
 import { hourlyVillagers, dailyVillagers } from './villagers';
 import { fields } from './posts';
 import { updateCraft } from './craft';
