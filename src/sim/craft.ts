@@ -31,12 +31,20 @@ export function gradeLevel(g: Sim, id: string, grade: number): number | null { c
 export const gradeCost = (r: RecipeDef, grade: number) => r.in.map(c => ({ id: c.id, qty: Math.ceil(c.qty * GRADES[grade].mat) }));
 function applyGrade(g: Sim, s: ItemStack, grade: number) { if (!grade) return; const d = g.content.items[s.id], f = familyOf(g.content, s.id); s.grade = grade; s.quality = Math.round((s.quality ?? 1) * (1 + GRADES[grade].power / 100) * 100) / 100; s.mods = plus(s.mods ?? {}, gradeMods(d, grade, f ? g.content.weapons[f].stat : 'vit'), 1); s.name = `${s.name ?? d.name} ${GRADES[grade].name}`; }
 export function gradePreview(g: Sim, id: string, grade: number): ItemStack { const r = g.recipe(id)!, s = makeStack(g, r.out.id, r.out.qty); if (gradeLevel(g, id, grade) !== null) { applyGrade(g, s, grade); setItemLevel(g, s); } return s; }
+/** Ce que le joueur ne sait pas encore pour cette recette et cette facture. */
+export function knowHow(g: Sim, r: RecipeDef, grade: number): string[] {
+  const out: string[] = []; if (!r.known && !g.state.player.recipes.includes(r.id)) out.push('Recette à découvrir.');
+  if (r.prof && r.profLevel && profLevel(g, r.prof) < r.profLevel) out.push(`${g.content.profs[r.prof]?.name ?? r.prof} niveau ${r.profLevel} requis.`);
+  if (grade) { const lv = GRADES[grade] ? gradeLevel(g, r.id, grade) : null; if (lv === null) out.push('Pas de facture pour cet objet.'); else if (profLevel(g, r.prof) < lv) out.push(`${GRADES[grade].label} : ${g.content.profs[r.prof!].name} niveau ${lv} requis.`); }
+  return out;
+}
+/** Durée d'une fabrication, en secondes : meilleur atelier et pratique l'abrègent, une belle facture la rallonge. */
+export const workTime = (g: Sim, r: RecipeDef, st: StructState | null, grade: number) => Math.max(0.3, r.time * (1 + grade * 0.35) / (1 + 0.2 * ((st ? g.content.builds[st.def].stationTier ?? 1 : 1) - 1) + 0.015 * (profLevel(g, r.prof) - 1)));
 export function canCraft(g: Sim, id: string, qty = 1, grade = 0): { ok: boolean; reasons: string[] } {
-  const r = g.recipe(id), p = g.state.player, reasons: string[] = []; if (!r) return { ok: false, reasons: ['Recette inconnue.'] };
-  if (!r.known && !p.recipes.includes(id)) reasons.push('Recette à découvrir.');
+  const r = g.recipe(id), reasons: string[] = []; if (!r) return { ok: false, reasons: ['Recette inconnue.'] };
+  if (grade && (!GRADES[grade] || gradeLevel(g, id, grade) === null)) return { ok: false, reasons: ['Pas de facture pour cet objet.'] };
   if (r.station !== 'main' && !nearbyStations(g).includes(r.station)) reasons.push(`Atelier requis : ${STN[r.station]}.`);
-  if (r.prof && r.profLevel && profLevel(g, r.prof) < r.profLevel) reasons.push(`${g.content.profs[r.prof]?.name ?? r.prof} niveau ${r.profLevel} requis.`);
-  if (grade) { const lv = GRADES[grade] ? gradeLevel(g, id, grade) : null; if (lv === null) return { ok: false, reasons: ['Pas de facture pour cet objet.'] }; if (profLevel(g, r.prof) < lv) reasons.push(`${GRADES[grade].label} : ${g.content.profs[r.prof!].name} niveau ${lv} requis.`); }
+  reasons.push(...knowHow(g, r, grade));
   const from = stores(g, r.station); for (const c of gradeCost(r, grade)) { const n = availCount(g, c.id, from); if (n < c.qty * qty) reasons.push(`${g.content.items[c.id]?.name ?? c.id} : ${n}/${c.qty * qty}`); }
   return { ok: !reasons.length, reasons };
 }
@@ -46,8 +54,7 @@ export function craft(g: Sim, id: string, qty: number, grade = 0): Result {
   const st = r.station === 'main' ? null : bestStation(g, r.station); const q = st ? (st.queue ??= []) : g.state.handCraft;
   if (q.length >= 6) return g.fail("La file d'attente est pleine.");
   const from = stores(g, r.station); for (const c of gradeCost(r, grade)) takeAvail(g, c.id, c.qty * qty, from);
-  const tier = st ? g.content.builds[st.def].stationTier ?? 1 : 1;
-  q.push({ recipe: id, qty, t: 0, ...(grade ? { grade } : {}), total: Math.max(0.3, r.time * (1 + grade * 0.35) / (1 + 0.2 * (tier - 1) + 0.015 * (profLevel(g, r.prof) - 1))) });
+  q.push({ recipe: id, qty, t: 0, ...(grade ? { grade } : {}), total: workTime(g, r, st, grade) });
   g.sfx('craft'); g.invChanged(); return { ok: true, msg: `Fabrication lancée : ${g.content.items[r.out.id]?.name ?? id}.` };
 }
 /** Index : d'abord la file à la main, puis toutes les files de la carte, dans l'ordre de state.map.structs (celui de l'UI). Rend 100 % des matériaux restants. */
@@ -55,15 +62,22 @@ export function cancelCraft(g: Sim, index: number) {
   const s = g.state, qs: CraftJob[][] = [s.handCraft, ...s.map.structs.filter(x => x.queue).map(x => x.queue!)]; let i = index;
   for (const q of qs) { if (i >= 0 && i < q.length) { const [j] = q.splice(i, 1), r = g.recipe(j.recipe); if (r) for (const c of gradeCost(r, j.grade ?? 0)) give(g, makeStack(g, c.id, c.qty * j.qty), true); g.invChanged(); return; } i -= q.length; }
 }
-function finish(g: Sim, r: RecipeDef, st: StructState | null, grade = 0) {
-  const p = g.state.player, d = g.content.items[r.out.id]; if (!d) return; const tier = st ? g.content.builds[st.def]?.stationTier ?? 1 : 1; const s = makeStack(g, r.out.id, r.out.qty);
+/** L'objet sorti de l'atelier : qualité selon la pratique et l'atelier, bonus au hasard, facture. */
+export function forge(g: Sim, r: RecipeDef, grade: number, level: number, tier: number, bonus = 0): ItemStack {
+  const d = g.content.items[r.out.id], s = makeStack(g, r.out.id, r.out.qty);
   if (slotOf(d) && r.out.qty === 1) {
-    const q = 0.84 + 0.02 * (profLevel(g, r.prof) - 1) + 0.05 * (tier - 1) + p.derived.craftQualityPct / 100 + g.rng.range(-0.08, 0.12);
+    const q = 0.84 + 0.02 * (level - 1) + 0.05 * (tier - 1) + bonus / 100 + g.rng.range(-0.08, 0.12);
     s.quality = Math.round(Math.max(0.6, Math.min(1.6, q)) * 100) / 100;
     if (s.quality >= 1.2 && g.rng.chance((s.quality - 1.1) * 0.8)) addAffixes(g, s, grade >= 4 && g.rng.chance(0.15) ? 'epique' : (s.quality >= 1.45 || grade >= 3) && g.rng.chance(0.3) ? 'rare' : 'magique', g.rng);
     applyGrade(g, s, grade); setItemLevel(g, s);
   }
-  gainActivity(g, r.xp, GEAR_LEVEL[d.tier]); if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3));
+  return s;
+}
+/** Expérience et pratique d'une fabrication ; `part` : ce qui en revient au joueur. */
+export function learn(g: Sim, r: RecipeDef, grade: number, part = 1) { gainActivity(g, r.xp * part, GEAR_LEVEL[g.content.items[r.out.id].tier]); if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3) * part); }
+function finish(g: Sim, r: RecipeDef, st: StructState | null, grade = 0) {
+  const d = g.content.items[r.out.id]; if (!d) return; const s = forge(g, r, grade, profLevel(g, r.prof), st ? g.content.builds[st.def]?.stationTier ?? 1 : 1, g.state.player.derived.craftQualityPct);
+  learn(g, r, grade);
   give(g, s);
   questEvent(g, 'craft', r.out.id, r.out.qty); g.sfx('craft');
 }

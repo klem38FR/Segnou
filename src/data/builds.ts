@@ -12,6 +12,8 @@ const job = (id: string, name: string, prof: NonNullable<BuildDef['job']>['prof'
 };
 /** Parcelles tenues par un seul cultivateur. */
 const PLOTS = 6;
+/** Matériaux qu'un maçon porte aux chantiers en une heure de jour, humeur bonne. */
+const HAUL = 20;
 
 export const builds = byId<BuildDef>([
   // ----- Survie -----
@@ -20,6 +22,16 @@ export const builds = byId<BuildDef>([
   B('paillasse', 'Paillasse', 'survie', 'bedroll', 1, 2, 'fibre:10 branche:4', 40, 1, 8, "Permet de dormir et fixe le point de retour. Les puces sont comprises.", { solid: false, beds: 1, ic: ['fiber', '#c2a569'] }),
   B('collecteur_pluie', 'Collecteur de pluie', 'survie', 'raincollector', 1, 1, 'planche:6 roseau:6', 90, 2, 12, "Le ciel paie enfin quelque chose. Donne de l'eau à boire.", { water: true, ic: ['waterskin', '#6d9fc4'] }),
   B('puits', 'Puits', 'survie', 'well', 2, 2, 'pierre:40 planche:8 corde:4', 500, 8, 40, "De l'eau claire à domicile, hiver compris.", { water: true, reqLevel: 4, ic: ['waterskin', '#4b7fa8'] }),
+  // Construction libre : sols, murs, portes, rangements et lit
+  B('sol_bois', 'Plancher', 'survie', 'floor_wood', 1, 1, 'planche:2', 80, 0, 1, "Les pieds au sec.", { floor: true, solid: false, ic: ['plank', '#b98a55'] }),
+  B('sol_pierre', 'Dallage', 'survie', 'floor_stone', 1, 1, 'pierre:3', 160, 0, 1, "Froid, net, durable.", { floor: true, solid: false, ic: ['stone', '#8f8d86'] }),
+  B('mur_bois', 'Mur de bois', 'survie', 'wall_wood', 1, 1, 'bois:2', 160, 0, 2, "Arrête le vent et les curieux.", { ic: ['wall', '#8a6238'] }),
+  B('mur_pierre', 'Mur de pierre', 'survie', 'wall_stone', 1, 1, 'pierre:5 argile:1', 420, 1, 4, "Arrête à peu près tout le reste.", { reqLevel: 3, ic: ['wall', '#8f8d86'] }),
+  B('porte_bois', 'Porte de bois', 'survie', 'door_wood', 1, 1, 'planche:4 corde:1', 130, 0, 3, "À fermer derrière soi, merci.", { door: true, ic: ['plank', '#7d5531'] }),
+  B('porte_pierre', 'Porte ferrée', 'survie', 'door_stone', 1, 1, 'planche:6 clous:8 lingot_fer:1', 380, 1, 6, "Les loups frappent. Elle ne répond pas.", { door: true, reqLevel: 5, ic: ['plank', '#5c6b7a'] }),
+  B('coffre', 'Coffre', 'survie', 'chest', 1, 1, 'planche:6', 120, 1, 6, "Trente cases pour les choses dont on aura besoin un jour.", { storage: 30, ic: ['plank', '#a57c44'] }),
+  B('grand_coffre', 'Grand coffre', 'survie', 'bigchest', 2, 1, 'planche:16 clous:10', 260, 3, 14, "Cent cases. On y a déjà perdu un oncle.", { storage: 100, reqLevel: 4, ic: ['plank', '#7d5531'] }),
+  B('lit', 'Lit', 'survie', 'bed', 1, 2, 'planche:8 toile:2 fibre:8', 120, 3, 14, "On s'y lève moins cassé que la veille.", { beds: 1, ic: ['cloth', '#b5564a'] }),
   // ----- Ateliers -----
   B('etabli', 'Établi', 'atelier', 'workbench', 2, 1, 'bois:8 pierre:4', 150, 2, 15, "Une surface plate, donc une civilisation.", { station: 'etabli', stationTier: 1, ic: ['hammer', '#b98a55'], ...job('menuisier', 'Menuisier', 'menuiserie', 'planche:12', 'bois:6', ['fleche:20 < branche:6 silex:2 plume:4', 'fleche:25 < lingot_fer:1 planche:2 plume:4']) }),
   B('fourneau', 'Fourneau', 'atelier', 'furnace', 2, 2, 'pierre:20 argile:10', 300, 4, 25, "Mange du minerai, recrache des lingots et de la suie.", { station: 'fourneau', stationTier: 1, light: 4, heat: 18, ic: ['fire', '#b3563a'], ...job('fondeur', 'Fondeur', 'forge', 'brique:8', 'argile:12', ['lingot_cuivre:3 < minerai_cuivre:9 charbon_bois:3', 'lingot_fer:2 < minerai_fer:6 charbon:2']) }),
@@ -29,20 +41,11 @@ export const builds = byId<BuildDef>([
   B('cuisine', 'Cuisine', 'atelier', 'kitchen', 2, 1, 'planche:8 pierre:12 brique:4', 220, 5, 25, "Là où le navet devient presque une bonne nouvelle.", { station: 'cuisine', stationTier: 1, heat: 12, light: 3, ic: ['stew', '#b98a3c'], ...job('cuisinier', 'Cuisinier', 'cuisine', 'pain:4', 'farine:6', ['viande_cuite:5 < viande_crue:5', 'poisson_cuit:5 < poisson:5', 'soupe:3 < navet:6 oignon:3 chou:3']) }),
   B('alambic', 'Alambic', 'atelier', 'alembic', 1, 1, 'lingot_cuivre:4 brique:4 planche:4', 160, 6, 30, "Goutte à goutte, la patience devient remède.", { station: 'alambic', stationTier: 1, reqLevel: 3, ic: ['potion', '#7b5bc4'], ...job('apothicaire', 'Apothicaire', 'alchimie', 'potion_soin:2', 'herbe:6 baies:6', ['potion_mana:2 < fleur_lune:6 baies:4', 'antidote:2 < venin:2 herbe:4', 'onguent:2 < suif:2 herbe:4 resine:2']) }),
   B('moulin', 'Moulin', 'atelier', 'mill', 3, 3, 'planche:24 pierre:30 clous:16 corde:4', 600, 14, 60, "Il tourne, et le pays te regarde autrement.", { station: 'moulin', stationTier: 1, reqLevel: 4, ic: ['flour', '#efe6cf'], ...job('meunier', 'Meunier', 'agriculture', 'farine:8', 'ble:8', ['farine:4 < orge:8']) }),
-  // ----- Habitat -----
-  B('sol_bois', 'Plancher', 'habitat', 'floor_wood', 1, 1, 'planche:2', 80, 0, 1, "Les pieds au sec.", { floor: true, solid: false, ic: ['plank', '#b98a55'] }),
-  B('sol_pierre', 'Dallage', 'habitat', 'floor_stone', 1, 1, 'pierre:3', 160, 0, 1, "Froid, net, durable.", { floor: true, solid: false, ic: ['stone', '#8f8d86'] }),
-  B('mur_bois', 'Mur de bois', 'habitat', 'wall_wood', 1, 1, 'bois:2', 160, 0, 2, "Arrête le vent et les curieux.", { ic: ['wall', '#8a6238'] }),
-  B('mur_pierre', 'Mur de pierre', 'habitat', 'wall_stone', 1, 1, 'pierre:5 argile:1', 420, 1, 4, "Arrête à peu près tout le reste.", { reqLevel: 3, ic: ['wall', '#8f8d86'] }),
-  B('porte_bois', 'Porte de bois', 'habitat', 'door_wood', 1, 1, 'planche:4 corde:1', 130, 0, 3, "À fermer derrière soi, merci.", { door: true, ic: ['plank', '#7d5531'] }),
-  B('porte_pierre', 'Porte ferrée', 'habitat', 'door_stone', 1, 1, 'planche:6 clous:8 lingot_fer:1', 380, 1, 6, "Les loups frappent. Elle ne répond pas.", { door: true, reqLevel: 5, ic: ['plank', '#5c6b7a'] }),
-  B('coffre', 'Coffre', 'habitat', 'chest', 1, 1, 'planche:6', 120, 1, 6, "Trente cases pour les choses dont on aura besoin un jour.", { storage: 30, ic: ['plank', '#a57c44'] }),
-  B('grand_coffre', 'Grand coffre', 'habitat', 'bigchest', 2, 1, 'planche:16 clous:10', 260, 3, 14, "Cent cases. On y a déjà perdu un oncle.", { storage: 100, reqLevel: 4, ic: ['plank', '#7d5531'] }),
-  B('lit', 'Lit', 'habitat', 'bed', 1, 2, 'planche:8 toile:2 fibre:8', 120, 3, 14, "On s'y lève moins cassé que la veille.", { beds: 1, ic: ['cloth', '#b5564a'] }),
-  B('chaumiere', 'Chaumière', 'habitat', 'house', 4, 3, 'bois:24 planche:16 roseau:20 pierre:12', 700, 10, 60, "Deux couchages pour des villageois. Le toit fume, c'est normal.", { beds: 2, reqRank: 1, light: 3, ic: ['wall', '#c2a569'] }),
-  B('maison_longue', 'Maison longue', 'habitat', 'longhouse', 6, 4, 'bois:40 planche:40 pierre:40 clous:30 roseau:30', 1300, 22, 120, "Cinq couchages, une grande table, des disputes de famille.", { beds: 5, reqRank: 2, light: 4, ic: ['wall', '#8a6238'] }),
-  B('logis', 'Logis', 'habitat', 'logis', 6, 4, 'bois:40 planche:40 pierre:40 clous:30 roseau:30', 1000, 12, 80, "Ta porte à toi. Derrière, une grande maison vide et son jardin clos, les mêmes dans tous tes mondes. Un seul par monde. S'il tombe, rien n'est perdu : rebâtis-le.", { home: true, reqLevel: 3, light: 4, ic: ['wall', '#b3563a'] }),
-  B('manoir', 'Manoir', 'habitat', 'manor', 7, 5, 'pierre:160 bois_dur:20 brique:60 clous:60 etoffe:4 lingot_acier:8', 3500, 70, 400, "Des fenêtres. Des vraies. Quatre couchages et une place pour ton nom.", { beds: 4, reqRank: 4, light: 6, heat: 10, ic: ['wall', '#b3563a'] }),
+  // ----- Village -----
+  B('chaumiere', 'Chaumière', 'village', 'house', 4, 3, 'bois:24 planche:16 roseau:20 pierre:12', 700, 10, 60, "Deux couchages pour des villageois. Le toit fume, c'est normal.", { beds: 2, reqRank: 1, light: 3, ic: ['wall', '#c2a569'] }),
+  B('maison_longue', 'Maison longue', 'village', 'longhouse', 6, 4, 'bois:40 planche:40 pierre:40 clous:30 roseau:30', 1300, 22, 120, "Cinq couchages, une grande table, des disputes de famille.", { beds: 5, reqRank: 2, light: 4, ic: ['wall', '#8a6238'] }),
+  B('logis', 'Logis', 'village', 'logis', 6, 4, 'bois:40 planche:40 pierre:40 clous:30 roseau:30', 1000, 12, 80, "Ta porte à toi. Derrière, une grande maison vide et son jardin clos, les mêmes dans tous tes mondes. Un seul par monde. S'il tombe, rien n'est perdu : rebâtis-le.", { home: true, reqLevel: 3, light: 4, ic: ['wall', '#b3563a'] }),
+  B('manoir', 'Manoir', 'village', 'manor', 7, 5, 'pierre:160 bois_dur:20 brique:60 clous:60 etoffe:4 lingot_acier:8', 3500, 70, 400, "Des fenêtres. Des vraies. Quatre couchages et une place pour ton nom.", { beds: 4, reqRank: 4, light: 6, heat: 10, ic: ['wall', '#b3563a'] }),
   // ----- Production -----
   B('champ', 'Parcelle', 'production', 'farmplot', 2, 2, 'branche:4 pierre:2', 60, 1, 6, "Une graine, de l'eau chaque jour, et de la patience. Un villageois peut en tenir six voisines.", { solid: false, farm: true, ic: ['wheat', '#d9b44a'], job: { id: 'cultivateur', name: 'Cultivateur', prof: 'agriculture', perDay: [], plots: PLOTS } }),
   B('cabane_bucheron', 'Cabane de bûcheron', 'production', 'woodcutter', 3, 2, 'bois:20 planche:8', 400, 6, 35, "Un villageois y fournit du bois chaque jour.", { reqRank: 1, ic: ['axe', '#8b9097'], ...job('bucheron', 'Bûcheron', 'bucheronnage', 'bois:12 branche:4') }),
@@ -52,14 +55,16 @@ export const builds = byId<BuildDef>([
   B('hutte_pecheur', 'Hutte de pêcheur', 'production', 'hunterlodge', 3, 2, 'bois:14 roseau:16 corde:3', 350, 6, 35, "Pas besoin d'être au bord de l'eau, mais ça aide à y croire.", { reqRank: 1, ic: ['fish', '#7fa0b0'], ...job('pecheur', 'Pêcheur', 'peche', 'poisson:5') }),
   B('grange', 'Grange', 'production', 'barn', 4, 3, 'bois:30 planche:20 clous:12', 800, 10, 60, "Un paysan y engrange blé, orge et lin. Trente cases de réserve.", { storage: 30, reqRank: 2, ic: ['wheat', '#bf9d4e'], ...job('paysan', 'Paysan', 'agriculture', 'ble:8 orge:4 lin:4') }),
   B('poulailler', 'Poulailler', 'production', 'henhouse', 2, 2, 'planche:12 fibre:12 plume:4', 200, 4, 25, "Des œufs, des plumes, et un réveil dont personne ne voulait.", { ic: ['egg', '#eee2c9'], ...job('fermier', 'Volailler', 'agriculture', 'oeuf:5 plume:3', 'orge:1') }),
+  B('maconnerie', 'Loge du maçon', 'production', 'mason', 3, 2, 'bois:16 planche:8 pierre:20', 450, 7, 40, "Pose tes plans, garnis tes coffres : son maçon porte les matériaux aux chantiers et les achève.", { reqRank: 1, ic: ['hammer', '#b7ab94'], job: { id: 'macon', name: 'Maçon', prof: 'construction', perDay: [], haul: HAUL } }),
   B('marche', 'Étal de marché', 'production', 'market', 3, 2, 'planche:20 toile:4 clous:12', 350, 12, 60, "Un colporteur y troque tes surplus contre du sel et de l'outillage.", { reqRank: 2, ic: ['coin', '#f0c544'], ...job('colporteur', 'Colporteur', 'commerce', 'sel:4 corde:3 clous:6', 'planche:4') }),
   B('doleances', 'Maison des doléances', 'production', 'doleances', 3, 2, 'bois:20 planche:24 clous:20 toile:4', 450, 12, 60, "Tes villageois y clouent leurs demandes du jour, trois au plus. Chacune se rend à celui ou celle qui l'a signée.", { board: true, reqRank: 2, light: 3, ic: ['scroll', '#efe0b8'] }),
   // ----- Défense -----
   B('palissade', 'Palissade', 'defense', 'palisade', 1, 1, 'bois:2 branche:1', 260, 0, 2, "Des pieux serrés et une idée claire de chez-soi.", { ic: ['wall', '#6b4a2b'] }),
   B('portail', 'Portail', 'defense', 'gate', 2, 1, 'planche:10 corde:3', 340, 2, 10, "Assez large pour une charrette ou une mauvaise nouvelle.", { door: true, ic: ['wall', '#a57c44'] }),
   B('pieux', 'Pieux affûtés', 'defense', 'spikes', 1, 1, 'branche:6', 80, 0, 3, "Ne pas s'asseoir.", { solid: false, spikes: { dmg: 8 }, ic: ['trap', '#8a6238'] }),
-  B('tour_guet', 'Tour de guet', 'defense', 'tower', 2, 2, 'bois:24 planche:12 corde:4', 600, 9, 50, "Tire sur ce qui approche avec de mauvaises intentions.", { tower: { range: 9, dmg: 10, interval: 1.5 }, light: 5, reqLevel: 4, ic: ['eye', '#b98a55'] }),
-  B('tour_baliste', 'Tour à baliste', 'defense', 'tower', 2, 2, 'pierre:50 bois_dur:6 lingot_acier:4 corde:6', 1400, 18, 110, "Pour les visiteurs qui n'ont pas compris la palissade.", { tower: { range: 12, dmg: 32, interval: 2 }, light: 5, reqRank: 3, ic: ['crossbow', '#8f8d86'] }),
+  B('poste_garde', 'Poste de garde', 'defense', 'guardpost', 2, 2, 'bois:10 planche:4', 300, 4, 20, "Un toit, un râtelier, et un villageois qui aurait préféré les navets. Il porte ce que tu lui confies.", { guards: 1, light: 3, ic: ['helmet', '#8b9097'] }),
+  B('tour_guet', 'Tour de guet', 'defense', 'tower', 2, 2, 'bois:24 planche:12 corde:4', 600, 9, 50, "Tire sur ce qui approche avec de mauvaises intentions. Deux gardes tiennent le pied, équipés par tes soins.", { guards: 2, tower: { range: 9, dmg: 10, interval: 1.5 }, light: 5, reqLevel: 4, ic: ['eye', '#b98a55'] }),
+  B('tour_baliste', 'Tour à baliste', 'defense', 'tower', 2, 2, 'pierre:50 bois_dur:6 lingot_acier:4 corde:6', 1400, 18, 110, "Pour les visiteurs qui n'ont pas compris la palissade. Deux gardes l'expliquent à ceux qui restent.", { guards: 2, tower: { range: 12, dmg: 32, interval: 2 }, light: 5, reqRank: 3, ic: ['crossbow', '#8f8d86'] }),
   // ----- Décor -----
   B('torche_plantee', 'Torche plantée', 'decor', 'torchpost', 1, 1, 'branche:2 fibre:2 resine:1', 40, 1, 2, "La nuit recule de quelques pas.", { light: 6, ic: ['torch', '#e8963a'] }),
   B('brasero', 'Brasero', 'decor', 'torchpost', 1, 1, 'lingot_fer:2 charbon:4', 160, 3, 10, "Chaleur et lumière pour la cour et les factionnaires.", { light: 8, heat: 20, ic: ['fire', '#e07a35'] }),

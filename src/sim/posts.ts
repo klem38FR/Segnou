@@ -2,12 +2,13 @@
 import type { BuildDef, Cost, CropDef, ItemStack, JobTask, PostInfo, Result, StructState, VillagerState } from '../core/types';
 import { WORK_RADIUS } from '../core/types';
 import type { Sim } from './game';
+import { sites } from './mason';
 import { addTo, countIn, makeStack, takeFrom } from './inventory';
 import { seasonOf } from './survival';
 import { wage, workRate } from './villagers';
 
 /** Rangements du monde, le plus proche d'abord. */
-export const stores = (g: Sim, near?: StructState) => { const l = g.state.world.structs.filter(s => s.items); return near ? l.sort((a, b) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b.x - near.x, b.y - near.y)) : l; };
+export const stores = (g: Sim, near?: { x: number; y: number }) => { const l = g.state.world.structs.filter(s => s.items); return near ? l.sort((a, b) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b.x - near.x, b.y - near.y)) : l; };
 export const stock = (chests: StructState[], id: string) => chests.reduce((n, c) => n + countIn(c.items!, id), 0);
 const jobOf = (g: Sim, st: StructState | undefined) => (st ? g.content.builds[st.def]?.job : undefined);
 
@@ -61,7 +62,7 @@ export function setTask(g: Sim, sid: number, task: string): Result {
 
 // ---------- Travail des champs ----------
 /** Tout tiendrait-il dans ces rangements ? */
-function fits(g: Sim, chests: StructState[], l: ItemStack[]) { const bags = chests.map(c => c.items!.map(i => (i ? { ...i } : null))); return l.every(q => bags.reduce((left, b) => (left > 0 ? addTo(g, b, { ...q, qty: left }) : 0), q.qty) <= 0); }
+export function fits(g: Sim, chests: StructState[], l: ItemStack[]) { const bags = chests.map(c => c.items!.map(i => (i ? { ...i } : null))); return l.every(q => bags.reduce((left, b) => (left > 0 ? addTo(g, b, { ...q, qty: left }) : 0), q.qty) <= 0); }
 /** Un passage : récolter ce qui est mûr, semer ce qui est vide, arroser ce qui est sec. Le grain vient des coffres et y retourne. */
 export function tend(g: Sim, v: VillagerState, st: StructState, dawn: boolean): { made: number; why: string } {
   const f = fieldOf(g, st); let made = 0, why = ''; if (!f || f.worker !== v) return { made, why }; const near = stores(g, st); if (!near.length) return { made, why: 'il lui faut un coffre pour les graines et la récolte.' };
@@ -85,7 +86,8 @@ const label = (g: Sim, t: JobTask) => `${t.perDay.map(c => g.content.items[c.id]
 function info(g: Sim, st: StructState, d: BuildDef, f: Field | null): PostInfo {
   const w = g.state.world, j = d.job!, chests = stores(g, st), worker = f ? f.worker : w.villagers.find(v => v.job === st.sid) ?? null, t = taskOf(g, st)!, blocks: string[] = []; let perDay: Cost[] = t.perDay; const crops: PostInfo['crops'] = [];
   if (worker?.unpaid) blocks.push(`Solde impayée : ${worker.name} ne travaille pas. Il faut ${wage(g)} deniers dans ta bourse demain matin.`);
-  if (!chests.length) blocks.push('Il faut un coffre pour déposer la production.');
+  if (!chests.length) blocks.push(j.haul ? 'Il faut un coffre où prendre les matériaux.' : 'Il faut un coffre pour déposer la production.');
+  if (j.haul) return hauler(g, st, d, worker, chests, blocks);
   if (f) {
     const q = toSow(g, st.task, chests), c = st.task ? g.content.crops[st.task] : typeof q === 'string' ? undefined : q.crop, idle = f.plots.some(p => !p.crop);
     perDay = c ? c.yields.filter(y => !g.content.items[y.id]?.seed).map(y => ({ id: y.id, qty: Math.round(y.qty * f.plots.length / c.days * 10) / 10 })) : [];
@@ -99,7 +101,14 @@ function info(g: Sim, st: StructState, d: BuildDef, f: Field | null): PostInfo {
   const rate = worker ? workRate(worker) : 1; if (worker && !meals(g, chests)) blocks.push('Aucune nourriture dans tes coffres : son humeur va baisser.'); if (rate < 1) blocks.push(`Humeur basse : ${Math.round(rate * 100)} % de la production seulement.`);
   return { sid: st.sid, job: j.name, place: f ? `${f.plots.length} parcelle${f.plots.length > 1 ? 's' : ''}` : d.name, worker, rate, task: st.task ?? (f ? '' : t.id), tasks: f ? [{ id: '', name: 'Légumes de saison' }, ...Object.values(g.content.crops).map(c => ({ id: c.id, name: c.name }))] : (j.tasks ?? []).map(t => ({ id: t.id, name: label(g, t) })), perDay, needs, crops, blocks, ...(f ? { plots: f.plots.map(p => p.sid) } : {}) };
 }
+/** Fiche du maçon : ses chantiers, ce qui leur manque encore et ce que les coffres en ont. */
+function hauler(g: Sim, st: StructState, d: BuildDef, worker: VillagerState | null, chests: StructState[], blocks: string[]): PostInfo {
+  const j = d.job!, l = sites(g), sum = new Map<string, number>(), all = (c: Cost[]) => c.reduce((n, x) => n + x.qty, 0), rate = worker ? workRate(worker) : 1; for (const s of l) for (const c of s.left) sum.set(c.id, (sum.get(c.id) ?? 0) + c.qty);
+  const needs = [...sum].map(([id, qty]) => ({ id, qty, have: stock(chests, id) })); if (chests.length && needs.length && needs.every(n => !n.have)) blocks.push('Tes coffres n\'ont rien de ce que tes chantiers attendent.');
+  if (worker && !meals(g, chests)) blocks.push('Aucune nourriture dans tes coffres : son humeur va baisser.'); if (rate < 1) blocks.push(`Humeur basse : il porte ${Math.round(rate * 100)} % de sa charge seulement.`);
+  return { sid: st.sid, job: j.name, place: d.name, worker, rate, task: '', tasks: [], perDay: [], needs, crops: [], blocks, haul: j.haul, sites: l.map(s => { const need = all(g.content.builds[s.q.def].cost); return { name: g.content.builds[s.q.def].name, have: need - all(s.left), need }; }) };
+}
 export function postInfo(g: Sim, sid: number): PostInfo | null { const st = g.wix.byId.get(postSid(g, sid)), d = st && g.content.builds[st.def]; return st && d?.job ? info(g, st, d, d.farm ? fieldOf(g, st)! : null) : null; }
 export function posts(g: Sim): PostInfo[] { const F = fields(g), B = g.content.builds; return g.state.world.structs.flatMap(s => { const d = B[s.def], f = d?.farm ? F.find(f => f.plots[0] === s) : null; return !d?.job || d.farm && !f ? [] : [info(g, s, d, f ?? null)]; }); }
 /** Poste le plus proche du joueur, à portée de main. */
-export function postNear(g: Sim): number | null { if (g.state.map !== g.state.world) return null; let b: number | null = null, bd = 1.8; for (const s of g.state.world.structs) if (jobOf(g, s)) { const d = g.distStruct(s); if (d < bd) { bd = d; b = s.sid; } } return b; }
+export function postNear(g: Sim): number | null { if (g.state.map !== g.state.world) return null; let b: number | null = null, bd = 1.8; for (const s of g.state.world.structs) if (jobOf(g, s) || g.content.builds[s.def]?.guards) { const d = g.distStruct(s); if (d < bd) { bd = d; b = s.sid; } } return b; }

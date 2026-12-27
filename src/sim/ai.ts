@@ -1,11 +1,12 @@
 /** Comportements des créatures, poursuite, boss, apparitions, tours et pièges. */
-import type { BiomeDef, EnemyDef } from '../core/types';
+import type { BiomeDef, EnemyDef, VillagerState } from '../core/types';
 import { T } from '../core/types';
 import type { Sim } from './game';
 import type { Cr } from './grid';
 import { whoOf } from './grid';
 import { crRadius, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
 import { damageStruct } from './build';
+import { guardNear, guardsUp, hurtGuard } from './guards';
 import { groupLevel, wildGap } from '../core/scaling';
 
 export const ACTIVE = 30, DESPAWN = 46;
@@ -37,12 +38,12 @@ function breakAt(g: Sim, c: C, d: EnemyDef, x: number, y: number, dt: number): b
   if (Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > 1.15 + crRadius(d)) { step(g, c, d, Math.atan2(y + 0.5 - c.y, x + 0.5 - c.x), d.speed, dt); return true; }
   rest(c); c.dir = Math.atan2(y + 0.5 - c.y, x + 0.5 - c.x); if (c.atkCd <= 0) { c.atkCd = d.interval; c.anim = 'attack'; c.animT = 0; damageStruct(g, s, g.rng.range(d.dmg[0], d.dmg[1]) * (c.raid ? 1 : scaleOf(c, d))); g.sfx('hit'); } return true;
 }
-function strike(g: Sim, c: C, d: EnemyDef, t: C | null) {
+function strike(g: Sim, c: C, d: EnemyDef, t: C | VillagerState | null) {
   const p = g.state.player, a = t ?? p, dmg = g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d), type = d.dmgType ?? 'physique';
   if (d.projectileSpeed) { const lead = Math.hypot(a.x - c.x, a.y - c.y) / d.projectileSpeed * 0.5; const ang = Math.atan2(a.y + a.vy * lead - c.y, a.x + a.vx * lead - c.x) + g.rng.range(-0.06, 0.06); shoot(g, c.x, c.y, ang, d.projectileSpeed, d.range + 2, dmg, type, c.ally ? 'joueur' : 'ennemi', { status: statusOf(c, d), ally: c.ally, src: c.def }); g.sfx(type === 'feu' ? 'fire' : 'arrow'); return; }
   if (Math.hypot(a.x - c.x, a.y - c.y) > d.range + 0.55 + (t ? 0.3 : 0)) return;
   g.emit({ type: 'fx', kind: 'slash', x: c.x, y: c.y, r: d.range, dir: c.dir, dmgType: type });
-  if (t) hurtCreature(g, t, { dmg, type, status: d.status, from: c }); else hurtPlayer(g, dmg, type, c, statusOf(c, d));
+  if (t && 'job' in t) hurtGuard(g, t, dmg, type, c, statusOf(c, d)); else if (t) hurtCreature(g, t, { dmg, type, status: d.status, from: c }); else hurtPlayer(g, dmg, type, c, statusOf(c, d));
 }
 const safeZone = (g: Sim, x: number, y: number) => g.state.map === g.state.world && g.state.map.places.some(q => (q.kind === 'ville' || q.kind === 'comptoir') && Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) < q.r + 1.5);
 
@@ -50,12 +51,12 @@ export function updateCreatures(g: Sim, dt: number) {
   const m = g.state.map, p = g.state.player, list = m.creatures as C[]; let gone = false; const act: C[] = []; const inTown = safeZone(g, p.x, p.y);
   for (const c of list) {
     c.animT += dt; if (c.flash > 0) c.flash = Math.max(0, c.flash - dt); if (c.hp <= 0) { if (c.animT > 1.2) gone = true; continue; }
-    const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp > ACTIVE && !c.ally && !c.raid) { c.vx = c.vy = 0; if (m === g.state.world && dp > DESPAWN) { c.hp = -1; c.animT = 9; gone = true; } continue; }
+    const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp > ACTIVE && !c.ally && !c.raid && !guardNear(g, c.x, c.y, 12) /* un garde se bat même au loin : sa proie ne reste pas figée */) { c.vx = c.vy = 0; if (m === g.state.world && dp > DESPAWN) { c.hp = -1; c.animT = 9; gone = true; } continue; }
     const d = g.content.enemies[c.def]; if (!d) { gone = true; c.hp = -1; c.animT = 9; continue; } act.push(c); c.atkCd = Math.max(0, c.atkCd - dt); c.aiT += dt;
     if (c.life !== undefined) { c.life -= dt; if (c.life <= 0) { c.hp = 0; c.animT = 0.6; c.anim = 'dead'; g.emit({ type: 'fx', kind: 'summon', x: c.x, y: c.y, r: 0.8 }); continue; } }
-    if (c.telegraph) { const z = c.telegraph; z.t += dt; rest(c); if (z.t >= z.max) { c.telegraph = undefined; g.emit({ type: 'fx', kind: 'explosion', x: z.x, y: z.y, r: z.r, dmgType: d.dmgType }); g.sfx('hit'); const dmg = d.dmg[1] * 1.35 * scaleOf(c, d); if (Math.hypot(p.x - z.x, p.y - z.y) < z.r + 0.2) hurtPlayer(g, dmg, d.dmgType ?? 'physique', z); for (const a of list) if (a.ally && a.hp > 0 && Math.hypot(a.x - z.x, a.y - z.y) < z.r) hurtCreature(g, a, { dmg, type: d.dmgType ?? 'physique', from: z }); } continue; }
+    if (c.telegraph) { const z = c.telegraph; z.t += dt; rest(c); if (z.t >= z.max) { c.telegraph = undefined; g.emit({ type: 'fx', kind: 'explosion', x: z.x, y: z.y, r: z.r, dmgType: d.dmgType }); g.sfx('hit'); const dmg = d.dmg[1] * 1.35 * scaleOf(c, d); if (Math.hypot(p.x - z.x, p.y - z.y) < z.r + 0.2) hurtPlayer(g, dmg, d.dmgType ?? 'physique', z); for (const a of list) if (a.ally && a.hp > 0 && Math.hypot(a.x - z.x, a.y - z.y) < z.r) hurtCreature(g, a, { dmg, type: d.dmgType ?? 'physique', from: z }); if (!c.ally) for (const v of guardsUp(g)) if (Math.hypot(v.x - z.x, v.y - z.y) < z.r + 0.2) hurtGuard(g, v, dmg, d.dmgType ?? 'physique'); } continue; }
     if (has(c, 'etourdi')) { rest(c); c.wind = undefined; continue; }
-    if (c.wind !== undefined) { c.wind -= dt; c.vx = c.vy = 0; if (c.wind <= 0) { c.wind = undefined; strike(g, c, d, c.target !== null ? (list.find(o => o.eid === c.target && o.hp > 0) ?? null) : null); } continue; }
+    if (c.wind !== undefined) { c.wind -= dt; c.vx = c.vy = 0; if (c.wind <= 0) { c.wind = undefined; strike(g, c, d, c.target !== null ? (list.find(o => o.eid === c.target && o.hp > 0) ?? guardsUp(g).find(v => v.eid === c.target) ?? null) : null); } continue; }
     if (c.ally) ally(g, c, d, list, dt); else if (c.raid) raider(g, c, d, dp, dt); else hostile(g, c, d, dp, list, dt, inTown);
   }
   for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) { const a = act[i], b = act[j], dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 0.7 || Math.abs(dy) > 0.7) continue; const e = Math.hypot(dx, dy) || 0.01, need = 0.62; if (e < need) { const k = (need - e) * 0.25; g.ix.move(a, (-dx / e) * k, (-dy / e) * k, 0.3, whoOf(g.content.enemies[a.def])); g.ix.move(b, (dx / e) * k, (dy / e) * k, 0.3, whoOf(g.content.enemies[b.def])); } }
@@ -71,6 +72,8 @@ function ally(g: Sim, c: C, d: EnemyDef, list: C[], dt: number) {
   else if (dp > 2.4) seek(g, c, d, p.x, p.y, Math.max(d.speed, dp > 5 ? 6 : 0), dt, true); else rest(c);
 }
 function raider(g: Sim, c: C, d: EnemyDef, dp: number, dt: number) {
+  // un garde plus proche que le joueur, et à découvert : c'est lui qu'il affronte
+  const q = guardNear(g, c.x, c.y, Math.min(9, dp)); if (q && (q.d <= d.range + 0.2 || d.projectileSpeed || g.ix.clear(c.x, c.y, q.v.x, q.v.y, true, whoOf(d)))) { const see = g.ix.clear(c.x, c.y, q.v.x, q.v.y, false); if (see) { if (q.d <= (d.projectileSpeed ? d.range : d.range + 0.2)) { rest(c); if (c.atkCd <= 0) begin(c, q.v.x, q.v.y, q.v.eid, d); } else seek(g, c, d, q.v.x, q.v.y, d.speed, dt, false); return; } }
   const p = g.state.player; if (d.projectileSpeed && dp < d.range && g.ix.clear(c.x, c.y, p.x, p.y, false)) { rest(c); if (c.atkCd <= 0) begin(c, p.x, p.y, null, d); return; }
   if (dp < 9) { if (dp <= d.range + 0.2 && !d.projectileSpeed) { rest(c); if (c.atkCd <= 0) begin(c, p.x, p.y, null, d); return; } seek(g, c, d, p.x, p.y, d.speed, dt, true); return; }
   // au contact d'une construction : il la démolit ; sinon il marche vers le cœur du domaine
@@ -86,9 +89,9 @@ function hostile(g: Sim, c: C, d: EnemyDef, dp: number, list: C[], dt: number, i
   } else if (c.aiState !== 'chase' && c.aiState !== 'return' && d.ai !== 'neutre' && !over && !inTown && dp < d.aggro * (c.boss ? 1 : 0.8 + 0.3 * (1 - g.daylight())) && g.ix.clear(c.x, c.y, p.x, p.y, false)) { c.aiState = 'chase'; c.aiT = 0; c.lost = 0; g.alertPack(c); if (c.boss) { g.toast(`${d.name} t'a repéré !`, 'mauvais'); g.sfx('horn'); } }
   if (c.aiState === 'chase') {
     const homeD = Math.hypot(c.x - c.home.x, c.y - c.home.y);
-    if (over || inTown || dp > d.aggro * 2 + 6 || homeD > (c.boss ? 20 : 30) || (c.lost ?? 0) > 6 || safeZone(g, c.x, c.y)) { c.aiState = 'return'; c.aiT = 0; c.lost = 0; return; }
+    const near = guardNear(g, c.x, c.y, 12); if ((!near && (over || inTown || dp > d.aggro * 2 + 6)) || homeD > (c.boss ? 20 : 30) || (c.lost ?? 0) > 6 || safeZone(g, c.x, c.y)) { c.aiState = 'return'; c.aiT = 0; c.lost = 0; return; }
     // cible : le joueur, ou une invocation plus proche
-    let t: C | null = null, td = dp; for (const o of list) if (o.ally && o.hp > 0) { const e = Math.hypot(o.x - c.x, o.y - c.y); if (e < td - 0.5) { td = e; t = o; } }
+    let t: C | VillagerState | null = null, td = over || inTown ? 1e9 : dp; for (const o of list) if (o.ally && o.hp > 0) { const e = Math.hypot(o.x - c.x, o.y - c.y); if (e < td - 0.5) { td = e; t = o; } } if (near && near.d < td - 0.5) { td = near.d; t = near.v; }
     const tx = t ? t.x : p.x, ty = t ? t.y : p.y, eid = t?.eid ?? null;
     if (c.boss && d.boss) {
       const b = d.boss; c.aoeT = (c.aoeT ?? (b.aoeEvery ?? 9) * 0.6) - dt; c.sumT = (c.sumT ?? (b.summonEvery ?? 18) * 0.5) - dt;
