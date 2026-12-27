@@ -154,7 +154,7 @@ export class Sim implements IGame {
   }
 
   // ---------- Objets au sol ----------
-  private room(it: ItemStack) { const p = this.state.player; return p.inv.includes(null) || Inv.addTo(this, p.inv.map(x => (x ? { ...x } : null)), it) < it.qty; }
+  private room(it: ItemStack) { const p = this.state.player; return p.inv.includes(null) || Inv.addTo(this, p.inv.map(x => (x ? { ...x } : null)), it, true) < it.qty; }
   private updateDrops(dt: number) {
     const m = this.state.map, p = this.state.player; if (!m.drops.length) return; let rm = false;
     for (const q of [...m.drops] as Dr[]) {
@@ -165,7 +165,7 @@ export class Sim implements IGame {
     if (rm) m.drops = (m.drops as Dr[]).filter(q => q.t < 1e8 && (q.t <= 900 || q.bag));
   }
   private pickup(q: Dr, auto: boolean): boolean {
-    const p = this.state.player; if (q.bag) { if (auto) return false; const all = q.bag; q.bag = undefined; if (q.gold) p.gold += q.gold; for (const it of all) Inv.give(this, it, true); this.toast('Tu récupères ton sac.', 'bon'); this.sfx('pickup'); this.invChanged(); return true; }
+    const p = this.state.player; if (q.bag) { if (auto) return false; const all = q.bag; q.bag = undefined; if (q.gold) p.gold += q.gold; for (const it of all.sort(Inv.byArrival)) Inv.give(this, it, true); this.toast('Tu récupères ton sac.', 'bon'); this.sfx('pickup'); this.invChanged(); return true; }
     if (q.item) { if (!this.room(q.item)) { if (auto) q.t = -0.6; return false; } Inv.give(this, q.item); }
     if (q.gold) { p.gold += q.gold; this.emit({ type: 'text', x: p.x, y: p.y - 0.4, msg: `+${q.gold} denier${q.gold > 1 ? 's' : ''}`, color: '#f0c544' }); this.sfx('coin'); } else this.sfx('pickup'); this.changed(); return true;
   }

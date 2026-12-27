@@ -32,11 +32,13 @@ export function makeStack(g: Sim, id: string, qty = 1, quality?: number): ItemSt
   if (quality !== undefined && slotOf(d)) s.quality = Math.round(Math.max(0.6, Math.min(1.6, quality)) * 100) / 100;
   return s;
 }
-/** Ajoute à un conteneur ; renvoie la quantité qui n'a pas trouvé de place. */
-export function addTo(g: Sim, bag: Bag, s: ItemStack): number {
-  const max = plain(s) ? Math.max(1, g.content.items[s.id]?.stack ?? 1) : 1; let left = s.qty;
-  if (max > 1) for (const b of bag) if (b && left > 0 && b.qty < max && same(b, s)) { const n = Math.min(left, max - b.qty); b.qty += n; left -= n; }
-  for (let i = 0; i < bag.length && left > 0; i++) if (!bag[i]) { const n = Math.min(left, max); bag[i] = { ...s, qty: n, ...(s.mods ? { mods: { ...s.mods } } : {}), ...(s.powers ? { powers: [...s.powers] } : {}) }; left -= n; }
+/** Du plus ancien au plus récent, pour déplacer un lot sans mélanger son ordre d'arrivée. */
+export const byArrival = (a: ItemStack, b: ItemStack) => (a.got ?? 0) - (b.got ?? 0);
+/** Ajoute à un conteneur ; renvoie la quantité qui n'a pas trouvé de place. L'arrivée est datée, la pile complétée aussi ; `keep` : simple rangement ou essai, chaque pile garde sa date. */
+export function addTo(g: Sim, bag: Bag, s: ItemStack, keep = false): number {
+  const max = plain(s) ? Math.max(1, g.content.items[s.id]?.stack ?? 1) : 1, got = keep ? s.got : g.nextId(); let left = s.qty;
+  if (max > 1) for (const b of bag) if (b && left > 0 && b.qty < max && same(b, s)) { const n = Math.min(left, max - b.qty); b.qty += n; left -= n; if (got) b.got = Math.max(b.got ?? 0, got); }
+  for (let i = 0; i < bag.length && left > 0; i++) if (!bag[i]) { const n = Math.min(left, max); bag[i] = { ...s, qty: n, ...(got ? { got } : {}), ...(s.mods ? { mods: { ...s.mods } } : {}), ...(s.powers ? { powers: [...s.powers] } : {}) }; left -= n; }
   return left;
 }
 export function countIn(bag: Bag, id: string): number { let n = 0; for (const s of bag) if (s?.id === id) n += s.qty; return n; }
@@ -44,9 +46,9 @@ export function takeFrom(bag: Bag, id: string, qty: number): number {
   let left = qty; for (let i = bag.length - 1; i >= 0 && left > 0; i--) { const s = bag[i]; if (s?.id !== id) continue; const n = Math.min(left, s.qty); s.qty -= n; left -= n; if (s.qty <= 0) bag[i] = null; }
   return qty - left;
 }
-/** Donne au joueur ; le surplus tombe au sol. */
-export function give(g: Sim, s: ItemStack, quiet = false): void {
-  const p = g.state.player, left = addTo(g, p.inv, s), got = s.qty - left;
+/** Donne au joueur ; le surplus tombe au sol. `keep` : l'objet était déjà porté, ce n'est pas une nouveauté. */
+export function give(g: Sim, s: ItemStack, quiet = false, keep = false): void {
+  const p = g.state.player, left = addTo(g, p.inv, s, keep), got = s.qty - left;
   if (got > 0 && !quiet) g.emit({ type: 'text', x: p.x, y: p.y - 0.4, msg: `+${got} ${itemName(g, s)}`, color: '#f3e2b3' });
   if (left > 0) { dropAt(g, p.x, p.y, { ...s, qty: left }, true); g.toast('Ton sac est plein : le surplus est posé au sol.', 'mauvais'); }
   if (got > 0 && s.rarity && s.rarity !== 'commun' && !quiet) g.toast(`Obtenu : ${itemName(g, s)}.`, 'bon');
@@ -140,7 +142,7 @@ export function giftOld(g: Sim, s: ItemStack | null | undefined) {
 export function moveItem(g: Sim, from: number, to: number) {
   const inv = g.state.player.inv; if (from === to || from < 0 || to < 0 || from >= inv.length || to >= inv.length) return; const a = inv[from], b = inv[to]; if (!a) return;
   const max = g.content.items[a.id]?.stack ?? 1;
-  if (b && same(a, b) && b.qty < max) { const n = Math.min(a.qty, max - b.qty); b.qty += n; a.qty -= n; if (!a.qty) inv[from] = null; } else { inv[to] = a; inv[from] = b; }
+  if (b && same(a, b) && b.qty < max) { const n = Math.min(a.qty, max - b.qty); b.qty += n; a.qty -= n; if (a.got) b.got = Math.max(b.got ?? 0, a.got); if (!a.qty) inv[from] = null; } else { inv[to] = a; inv[from] = b; }
   g.invChanged();
 }
 export function splitItem(g: Sim, i: number): Result {
@@ -154,6 +156,7 @@ export function dropItem(g: Sim, i: number, qty?: number): Result {
 type Order = (a: ItemStack, b: ItemStack) => number;
 function orderBy(g: Sim, by: SortKey): Order {
   const I = g.content.items, C: string[] = CATS, nom: Order = (a, b) => itemName(g, a).localeCompare(itemName(g, b), 'fr') || b.qty - a.qty, score = new Map<ItemStack, number>(), pts = (s: ItemStack) => { let n = score.get(s); if (n === undefined) score.set(s, n = itemScore(g, s)); return n; };
+  if (by === 'recent') return (a, b) => byArrival(b, a); // sans date : derrière, dans l'ordre où ils sont
   if (by === 'nom') return nom; if (by === 'nomInverse') return (a, b) => itemName(g, b).localeCompare(itemName(g, a), 'fr') || b.qty - a.qty;
   // ce qui n'a pas de puissance reste derrière, dans les deux sens
   if (by === 'puissance') return (a, b) => pts(b) - pts(a) || nom(a, b); if (by === 'puissanceInverse') return (a, b) => Number(!pts(a)) - Number(!pts(b)) || pts(a) - pts(b) || nom(a, b);
@@ -163,7 +166,7 @@ function orderBy(g: Sim, by: SortKey): Order {
 /** Range des cases : piles regroupées, puis triées, cases vides à la fin. Rien n'est jamais perdu : si le regroupement déborde, les piles restent telles quelles. */
 function sorted(g: Sim, bag: Bag, by: SortKey): Bag {
   const all = bag.filter((s): s is ItemStack => !!s), out: Bag = new Array(bag.length).fill(null); let left = 0;
-  for (const s of all) left += addTo(g, out, s);
+  for (const s of all) left += addTo(g, out, s, true);
   const l = (left ? all : out.filter((s): s is ItemStack => !!s)).sort(orderBy(g, by)); return bag.map((_, i) => l[i] ?? null);
 }
 export function sortInv(g: Sim) { const p = g.state.player; p.inv = sorted(g, p.inv, 'type'); g.invChanged(); }
@@ -188,8 +191,8 @@ export function equipItem(g: Sim, i: number, hand: 1 | 2 = 1): Result {
   if (other && p.equip[slot] && !p.inv.includes(null)) return g.fail('Ton sac est plein.');
   if (slot === 'dos') { const n = INV_SIZE + Math.floor((itemMods(d, s).sac ?? 0) + bagBonus(g)) - p.inv.filter(Boolean).length + (p.equip.dos ? 0 : 1); if (n < 0) return g.fail(`${itemName(g, s)} : trop petit pour tout reprendre. Libère d'abord ${-n} case${n < -1 ? 's' : ''}.`); }
   const old = p.equip[slot] ?? null; p.equip[slot] = s.qty > 1 ? { ...s, qty: 1 } : s;
-  if (s.qty > 1) { s.qty--; if (old) give(g, old, true); } else p.inv[i] = old;
-  if (other) { const o = p.equip[other]!; delete p.equip[other]; give(g, o, true); }
+  if (s.qty > 1) { s.qty--; if (old) give(g, old, true, true); } else p.inv[i] = old;
+  if (other) { const o = p.equip[other]!; delete p.equip[other]; give(g, o, true, true); }
   if (slotOf(d) === 'arme' || slot === 'bouclier') p.held = null; // l'arme choisie se voit en main à la place de l'outil
   g.sfx('open'); g.invChanged(); return { ok: true };
 }
@@ -270,6 +273,6 @@ export function transfer(g: Sim, sid: number, dir: 'versCoffre' | 'versSac', ind
 export function transferAll(g: Sim, sid: number, dir: 'versCoffre' | 'versSac'): Result {
   const st = g.state.map.structs.find(s => s.sid === sid), p = g.state.player; if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.distStruct(st) > 6) return g.fail('Le coffre est trop loin.');
   const into = dir === 'versCoffre', src = into ? p.inv : st.items, dst = into ? st.items : p.inv; let moved = 0, stuck = 0;
-  src.forEach((s, i) => { if (!s || (into && g.content.items[s.id]?.cat === 'quete')) return; const left = addTo(g, dst, s); moved += s.qty - left; if (left > 0) { stuck++; s.qty = left; } else src[i] = null; });
+  for (const s of src.filter((s): s is ItemStack => !!s).sort(byArrival)) { if (into && g.content.items[s.id]?.cat === 'quete') continue; const left = addTo(g, dst, s); moved += s.qty - left; if (left > 0) { stuck++; s.qty = left; } else src[src.indexOf(s)] = null; }
   g.invChanged(); return stuck ? g.fail(into ? 'Le coffre est plein : une partie reste dans ton sac.' : 'Ton sac est plein : une partie reste dans le coffre.') : moved ? { ok: true } : g.fail(into ? 'Rien à déposer.' : 'Le coffre est vide.');
 }

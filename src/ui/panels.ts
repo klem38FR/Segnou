@@ -178,7 +178,7 @@ export class Panels {
     const I = this.app.game.content.items, on = this.only[k], n = new Map<string, number>(), add = (f: string) => n.set(f, (n.get(f) ?? 0) + 1);
     for (const s of items) if (s) { add(I[s.id].cat); const m = matterOf(s.id); if (m) add('m:' + m); }
     const opts = (h: string, l: [string, string][]) => { const o = l.filter(([f]) => n.has(f) || f === on).map(([f, t]) => `<option value="${f}" ${f === on ? 'selected' : ''}>${t} (${n.get(f) ?? 0})</option>`).join(''); return o && `<optgroup label="${h}">${o}</optgroup>`; };
-    return `<div class="tris"><select data-c="tri" data-id="${k}" aria-label="Trier : ${nom}"><option value="">Trier par...</option>${(Object.keys(SORTS) as SortKey[]).map(o => `<option value="${o}">${SORTS[o]}</option>`).join('')}</select><select data-c="type" data-id="${k}" class="${on ? 'actif' : ''}" aria-label="Filtrer : ${nom}"><option value="">Tous les types</option>${opts('Types', CATS.map(c => [c, CAT[c]]))}${opts('Matières', (Object.keys(MATTER) as Matter[]).map(m => ['m:' + m, MATTER[m]]))}</select></div>`;
+    return `<div class="tris"><select data-c="tri" data-id="${k}" aria-label="Trier : ${nom}"><option value="">Trier par...</option>${(Object.keys(SORTS) as SortKey[]).map(o => `<option value="${o}">${o === 'recent' && k === 'box' ? 'Derniers déposés' : SORTS[o]}</option>`).join('')}</select><select data-c="type" data-id="${k}" class="${on ? 'actif' : ''}" aria-label="Filtrer : ${nom}"><option value="">Tous les types</option>${opts('Types', CATS.map(c => [c, CAT[c]]))}${opts('Matières', (Object.keys(MATTER) as Matter[]).map(m => ['m:' + m, MATTER[m]]))}</select></div>`;
   }
   /** Inventaire de base et sac porté, chacun dans son cadre. */
   private spaces(): string {
