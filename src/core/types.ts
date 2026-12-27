@@ -116,13 +116,13 @@ export interface BiomeDef { id: BiomeId; name: string; danger: number; warmth: n
 // ---------- Constructions ----------
 export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone'
   | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
-  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances';
-export type BuildCat = 'survie' | 'atelier' | 'habitat' | 'production' | 'defense' | 'decor';
+  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason';
+export type BuildCat = 'survie' | 'atelier' | 'village' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec; w: number; h: number; cost: Cost[];
   hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
   storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */;
-  job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */ }; // production d'un villageois affecté
+  job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */; haul?: number /* maçon : matériaux portés aux chantiers par heure de jour */ }; // production d'un villageois affecté
   tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
 }
 /** Une production possible d'un poste, par jour. */
@@ -284,7 +284,7 @@ export type Difficulty = 'paisible' | 'normal' | 'rude';
 /** Poste de travail d'un villageois : un bâtiment, ou un groupe de parcelles voisines. */
 export interface PostInfo {
   sid: number /* bâtiment, ou première parcelle du groupe */; job: string; place: string /* bâtiment, ou nombre de parcelles */; worker: VillagerState | null; rate: number /* rendement selon l'humeur, 0..1 */;
-  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; blocks: string[] /* ce qui l'arrête ou le ralentit */;
+  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; haul?: number /* maçon : matériaux portés par heure */; sites?: { name: string; have: number; need: number }[] /* maçon : chantiers du dehors ; needs est alors ce qui leur manque */; blocks: string[] /* ce qui l'arrête ou le ralentit */;
 }
 
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================

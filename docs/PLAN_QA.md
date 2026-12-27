@@ -114,6 +114,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-14 | Passer l'aube avec assez de deniers, trop peu, puis de nouveau assez | Solde prélevée ; impayés à l'arrêt sans départ, signalés au poste ; reprise sans arriérés | A | P1 |
 | VIL-15 | Commander une fabrication de loin et depuis un donjon, coffres à 50 puis 51 cases | Faite par le titulaire, matériaux pris jusqu'à 50 cases, objet dans le coffre le plus proche | A | P1 |
 | VIL-16 | Commande sans niveau, sans matériaux, coffres pleins, poste vide, solde impayée, atelier démoli, sauvegarde | Motif affiché, rien de perdu ni de gratuit | A | P1 |
+| VIL-17 | Poser des plans, garnir les coffres, affecter un maçon ; puis dormir, entrer au Logis, occuper la place | Matériaux portés de jour seulement, rien de perdu ni créé, chantier achevé, blocage annoncé | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |
