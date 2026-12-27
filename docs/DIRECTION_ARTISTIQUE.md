@@ -13,6 +13,7 @@
 | Garance (bannières, danger, literie) | `#a63a2e` |
 | Guède (vêtements, départ) | `#3f5f82` |
 | Ocre et laiton (ornements, quêtes) | `#c98f3a`, `#d9ad4e` |
+| Quêtes : histoire, unique, annonce | `#ff6a13`, `#ffd34d`, `#e9d8ae` |
 | Prairie (végétation) | `#5c7a3a` |
 | Molasse (pierre) | `#b3a184` |
 | Chêne, chêne sombre | `#7a5232`, `#523522` |

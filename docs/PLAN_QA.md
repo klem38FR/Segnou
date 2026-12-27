@@ -156,6 +156,9 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | DON-04 | Entrer dans chaque instance aux niveaux 1, 7, 20 et 45 | Occupants au niveau du joueur, 6 de plus au maximum | A | P1 |
 | HIS-01 | Dérouler toute l'histoire, chaque décision | Aucun blocage, victoire à la dernière quête | A | P1 |
 | HIS-02 | Vaincre un maître avant l'heure, fuir un assaut, sauvegarder au milieu | L'étape compte quand elle s'ouvre, la vague repart de zéro ou se retrouve | A | P1 |
+| HIS-03 | Arriver à chaque palier sous le niveau, puis au niveau | Pause annoncée une fois, reprise signalée, donneur indiqué | A | P1 |
+| ANN-02 | Rendre une annonce au panneau, puis au destinataire affiché | Refus, puis paiement ; jamais un personnage de l'histoire | A | P1 |
+| ANN-03 | Doléances sur 24 jours, renvoi du signataire, sauvegarde | Trois par jour, rendues au bon villageois, reprises par un autre | A | P1 |
 | ANN-01 | Lire toutes les annonces de 30 jours à 5 niveaux | Faisables, françaises, payées sans excès | A | P2 |
 | EQU-01 | Porter une pièce sans le niveau ou l'attribut | Refus avec message | A | P1 |
 | EQU-02 | Tirer chaque objet à chaque rareté | Nombre de bonus et de capacités conforme, bonus dans la lignée | A | P1 |

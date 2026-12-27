@@ -1,5 +1,5 @@
 /** Carte et minicarte : bitmap 3 px par tuile, repeint tuile par tuile, zones inconnues en parchemin. */
-import { T, type IGame, type MapState } from '../core/types';
+import { QUEST_COLOR, T, type IGame, type MapState } from '../core/types';
 import { FONT } from './fx';
 import { groundTones } from './tiles';
 import { Ctx, DYE, INK, TAU, hash, mkCanvas, poly, rgb, setLine, lineW, shade, ell, box } from './util';
@@ -45,7 +45,7 @@ export function drawMap(canvas: HTMLCanvasElement, game: IGame, opts: { cx: numb
   const known = (x: number, y: number) => !!m.explored[(y | 0) * m.w + (x | 0)];
   if (opts.markers) {
     const q = Math.max(s, 2 * d); for (const e of m.structs) { if (!vis(e.x, e.y)) continue; const f = game.content.builds[e.def]; if (!f) continue; c.fillStyle = f.floor ? '#b08a5c' : f.solid ? '#5b2f24' : '#8a5a34'; c.fillRect(X(e.x), Y(e.y), Math.max(q, f.w * s), Math.max(q, f.h * s)); }
-    for (const v of m.villagers) if (vis(v.x, v.y)) ell(c, X(v.x), Y(v.y), 2.6 * d, 2.6 * d, '#7fb0d8', 0.8); for (const n of m.npcs) if (known(n.x, n.y) && vis(n.x, n.y)) ell(c, X(n.x), Y(n.y), 2.4 * d, 2.4 * d, '#f0d27a', 0.8);
+    for (const v of m.villagers) if (vis(v.x, v.y)) ell(c, X(v.x), Y(v.y), 2.6 * d, 2.6 * d, '#7fb0d8', 0.8); for (const n of m.npcs) if (known(n.x, n.y) && vis(n.x, n.y)) { const f = game.content.npcs[n.def], x = X(n.x), y = Y(n.y), r = 2.6 * d; if (f?.role === 'principal') poly(c, [x, y - r * 1.4, x + r * 1.4, y, x, y + r * 1.4, x - r * 1.4, y], QUEST_COLOR.principale, 0.8); else if (f?.board) box(c, x - r, y - r, r * 2, r * 2, QUEST_COLOR.annonce, 0.8); else ell(c, x, y, r, r, f?.role ? QUEST_COLOR.unique : '#d8c8a8', 0.8); }
     for (const e of m.creatures) if ((e.boss || e.raid || e.ally) && e.hp > 0 && vis(e.x, e.y) && known(e.x, e.y)) ell(c, X(e.x), Y(e.y), (e.boss ? 4 : 2.6) * d, (e.boss ? 4 : 2.6) * d, e.ally ? '#8cc860' : '#d8402c', 0.9);
     const label = (t: string, x: number, y: number, z: number) => { c.font = `600 ${z * d}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(243,230,196,.92)'; c.lineWidth = 3.6 * d; c.strokeText(t, x, y); c.fillStyle = INK; c.fillText(t, x, y); };
     for (const p of m.portals) if (known(p.x, p.y) && vis(p.x, p.y)) { const x = X(Math.floor(p.x) + 0.5), y = Y(Math.floor(p.y) + 0.5), r = 5 * d; c.beginPath(); c.moveTo(x - r, y + r * 0.7); c.lineTo(x - r, y); c.arc(x, y, r, Math.PI, 0); c.lineTo(x + r, y + r * 0.7); c.closePath(); c.fillStyle = p.kind === 'sortie' ? '#f4e2a0' : '#33262a'; c.fill(); c.strokeStyle = p.kind === 'sortie' ? INK : '#f0e2bc'; c.lineWidth = 1.4 * d; c.stroke(); if (big && p.kind !== 'cave') label(p.label, x, y + 13 * d, 11); }
@@ -55,7 +55,7 @@ export function drawMap(canvas: HTMLCanvasElement, game: IGame, opts: { cx: numb
   }
   // Repères de quête : étoile sur place, ou flèche au bord si le but est hors champ
   if (opts.markers && m === st.world) for (const t of game.questTargets()) {
-    let x = X(t.x), y = Y(t.y); const pad = 13 * d, out = x < pad || y < pad || x > W - pad || y > H - pad, col = t.main ? '#f2c43d' : '#9fc7de'; const k = (big ? 9 : 7) * d;
+    let x = X(t.x), y = Y(t.y); const pad = 13 * d, out = x < pad || y < pad || x > W - pad || y > H - pad, col = QUEST_COLOR[t.kind]; const k = (big ? 9 : 7) * d;
     if (out) { const cx0 = W / 2, cy0 = H / 2, dx = x - cx0, dy = y - cy0, f = Math.min((W / 2 - pad) / Math.abs(dx || 1e-6), (H / 2 - pad) / Math.abs(dy || 1e-6)); x = cx0 + dx * f; y = cy0 + dy * f; c.save(); c.translate(x, y); c.rotate(Math.atan2(dy, dx)); poly(c, [k, 0, -k * 0.7, -k * 0.8, -k * 0.25, 0, -k * 0.7, k * 0.8], col, 1.4); c.restore(); }
     else { const pts: number[] = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? k * 0.45 : k; pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } poly(c, pts, col, 1.4); }
     if (big) { c.font = `700 ${12 * d}px ${FONT}`; c.textBaseline = 'middle'; const w = c.measureText(t.label).width / 2 + 6 * d; c.textAlign = 'center'; const tx = Math.max(w, Math.min(W - w, x)), ty = y > H - 34 * d ? y - 18 * d : y + 18 * d; c.lineJoin = 'round'; c.strokeStyle = 'rgba(43,33,26,.92)'; c.lineWidth = 4 * d; c.strokeText(t.label, tx, ty); c.fillStyle = col; c.fillText(t.label, tx, ty); }

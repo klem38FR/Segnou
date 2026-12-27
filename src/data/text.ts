@@ -28,6 +28,8 @@ export const tips = [
   "L'équipement s'use. Répare-le près d'un établi ou d'une forge avant qu'il casse.",
   "Les morts craignent le sacré. Les vivants, surtout les factures.",
   "Pas assez de matériaux ? Pose le plan du bâtiment et apporte-les au fur et à mesure.",
+  "Losange orange : l'histoire. Rond jaune : une quête unique. Carré de parchemin : une annonce.",
+  "Un panneau dit toujours à qui rendre l'annonce. Parfois, il faut marcher.",
   "L'étoile sur la carte et la flèche à l'écran mènent à la prochaine étape de ta quête.",
   "Passe la souris sur une créature pour connaître son niveau avant de la provoquer.",
   "L'onglet « Nouvelle arme » des compétences ouvre l'arbre d'une autre arme contre trois points.",

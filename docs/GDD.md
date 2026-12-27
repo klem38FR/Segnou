@@ -26,7 +26,7 @@ Multijoueur, 3D, montures, reproduction animale, navigation. Les distances sont 
 | 5 minutes | Remplir le sac, rentrer, fabriquer, construire une pièce de plus |
 | 1 jour (14 min réelles) | Manger, boire, arroser, sortir le jour, se barricader ou dormir la nuit |
 | 1 séance | Une quête, une grotte ou un nouveau palier de matériau |
-| Campagne | Six rangs, six boss, onze quêtes principales |
+| Campagne | Six rangs, 38 quêtes d'histoire en dix actes, du niveau 1 au niveau 60 |
 
 ### Premier quart d'heure
 
@@ -808,9 +808,33 @@ Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion 
 
 ### Quêtes
 
-- **Histoire** : 26 quêtes en cinq actes, sans niveau exigé. Récompense en part du niveau en cours.
+Trois familles, trois couleurs, partout les mêmes (tête des personnages, nom, carte, suivi, journal) :
+
+| Famille | Couleur et forme | Qui la donne |
+|---|---|---|
+| Histoire | orange vif, losange | neuf personnages qui ne servent qu'à elle |
+| Quête unique | jaune, rond | les autres habitants |
+| Annonce ou doléance | parchemin, carré | un panneau de village, ou la Maison des doléances |
+
+Un personnage de l'histoire garde ses services (commerce, entraînement, soins), jamais de quête unique ni d'annonce. `validate.ts` le vérifie.
+
+- **Histoire** : 38 quêtes en dix actes, jusqu'au niveau 60. Récompense en part du niveau en cours. Elle marque un temps aux paliers ci-dessous ; entre deux paliers, ses récompenses couvrent la moitié à deux tiers du chemin, le reste vient des quêtes uniques, des panneaux, du domaine et du combat.
+
+| Reprise | Condition |
+|---|---|
+| Acte III, l'assaut de Malebalme (`q08`) | niveau 10, ou rang de Franc-tenancier |
+| Acte V, Veiller | niveau 15, ou rang de Châtelain |
+| Acte VI, Relever : le Bastion | niveau 20 |
+| Acte VII, Endormir : l'Abbaye | niveau 30 |
+| Acte VIII, Décliner : le Manoir | niveau 40 |
+| Acte IX, Lâcher : la Tour du Cartographe | niveau 50 |
+| Acte X, Rentrer : la Citadelle | niveau 60 |
+
+Chaque donjon s'ouvre dans l'histoire dix niveaux sous son niveau minimum (30, 40, 50, 60, 70). L'écart est voulu : tenter tout de suite, ou mettre l'histoire de côté et monter en niveaux.
+
 - **Uniques** : 28 quêtes, dont deux qui dépendent d'une décision.
-- **Annonces** : cinq panneaux, chacun avec ses préférences. Une corvée du jour, trois contrats renouvelés tous les deux jours, une chasse de la semaine (maître ou sous-boss d'un lieu déjà visité). Six annonces en cours au plus.
+- **Annonces** : cinq panneaux, un par village, chacun avec ses préférences. Le destinataire est écrit sur l'annonce avant de l'accepter : un habitant du village dont c'est l'affaire, le destinataire d'un colis, ou, pour une annonce sur dix environ, quelqu'un qui a quitté le village et vit près d'une grotte (paie augmentée d'un quart). Table : `src/data/boards.ts`. Une corvée du jour, trois contrats renouvelés tous les deux jours, une chasse de la semaine (maître ou sous-boss d'un lieu déjà visité). Six annonces en cours au plus.
+- **Doléances** : la Maison des doléances se bâtit à partir du rang de Franc-tenancier. Trois demandes par jour au plus, une par villageois recruté, selon son métier. Chacune se rend au villageois qui l'a signée ; il y gagne 10 d'humeur. S'il quitte le domaine, un autre la reprend. Elles ne comptent pas dans les six annonces. Règles : `src/sim/doleances.ts`.
 
 | Objectif | Ce qu'on fait |
 |---|---|

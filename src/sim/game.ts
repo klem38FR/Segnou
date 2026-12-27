@@ -19,6 +19,7 @@ import * as Sv from './survival';
 import * as Np from './npc';
 import * as Rc from './recycle';
 import * as Qu from './quests';
+import * as Dl from './doleances';
 import * as Vi from './villagers';
 import * as Po from './posts';
 import * as Rd from './raid';
@@ -120,7 +121,7 @@ export class Sim implements IGame {
       for (const nd of this.hitNodes) { nd.hitT += dt; if (nd.hitT > 1) this.hitNodes.delete(nd); } for (const st of s.world.structs) if (st.hitT < 9) st.hitT += dt; if (s.map === s.logis) for (const st of s.map.structs) if (st.hitT < 9) st.hitT += dt;
       let ended = false; for (const b of p.buffs) { b.t -= dt; if (b.t <= 0) ended = true; } if (ended) { p.buffs = p.buffs.filter(b => b.t > 0); this.dirtyStats = true; this.changed(); }
       for (const k in p.cooldowns) if (p.cooldowns[k] > 0) p.cooldowns[k] = Math.max(0, p.cooldowns[k] - dt);
-      this.slow += dt; if (this.slow > 0.5) { this.slow = 0; Sv.warnNeeds(this); Rd.updateRaid(this); Qu.refreshQuests(this); Pg.announce(this); Gt.updateGates(this); if (p.hunger < 26 || p.thirst < 26 || p.energy < 26 || p.warmth < 26) this.dirtyStats = true; }
+      this.slow += dt; if (this.slow > 0.5) { this.slow = 0; Sv.warnNeeds(this); Rd.updateRaid(this); Dl.heirs(this); Qu.refreshQuests(this); Qu.tickStory(this); Pg.announce(this); Gt.updateGates(this); if (p.hunger < 26 || p.thirst < 26 || p.energy < 26 || p.warmth < 26) this.dirtyStats = true; }
       if (this.dirtyStats) this.recalc();
       this.spawnT += dt; if (this.spawnT > 1.4) { this.spawnT = 0; Ai.spawnWild(this); }
       Sv.advance(this, dt); this.explore();
@@ -232,7 +233,7 @@ export class Sim implements IGame {
   interactTarget(): InteractTarget | null {
     const s = this.state, m = s.map, p = s.player; if (s.over) return null; let b: InteractTarget | null = null, bs = 1e9;
     const tryT = (kind: InteractTarget['kind'], id: number, x: number, y: number, reach: number, bias: number, label: () => string, dist?: number) => { const d = dist ?? Math.hypot(x - p.x, y - p.y); if (d > reach) return; const a = Math.atan2(y - p.y, x - p.x) - p.dir; const sc = d + Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 0.35 + Math.min(2, Math.hypot(x - this.aim.x, y - this.aim.y)) * 0.25 + bias; if (sc < bs) { bs = sc; b = { kind, id, x, y, label: label() }; } };
-    m.npcs.forEach((n, i) => { if (Math.abs(n.x - p.x) < 3 && Math.abs(n.y - p.y) < 3) tryT('npc', i, n.x, n.y, 2.1, -0.7, () => `Parler : ${this.content.npcs[n.def]?.name ?? ''}`); });
+    m.npcs.forEach((n, i) => { if (Math.abs(n.x - p.x) < 3 && Math.abs(n.y - p.y) < 3) tryT('npc', i, n.x, n.y, 2.1, -0.7, () => { const d = this.content.npcs[n.def]; return `${d?.board ? 'Lire' : 'Parler'} : ${d?.name ?? ''}`; }); });
     m.portals.forEach((q, i) => tryT('portal', i, q.x, q.y, 1.6, -0.8, () => (q.kind === 'cave' ? `Entrer : ${q.label}` : q.label)));
     for (const q of m.drops as Dr[]) if (Math.abs(q.x - p.x) < 2) tryT('drop', q.did, q.x, q.y, 1.6, q.bag ? -1.5 : -0.3, () => (q.bag ? 'Reprendre ton sac' : q.item ? `Ramasser : ${this.itemName(q.item)}` : "Ramasser les deniers"));
     const cx = Math.floor(p.x), cy = Math.floor(p.y), seen = new Set<number>(); let wx = 0, wy = 0, wd = 9;
@@ -252,13 +253,13 @@ export class Sim implements IGame {
     const d = this.content.builds[s.def]; if (!d) return null; if (d.door) return s.open ? 'Fermer la porte' : 'Ouvrir la porte';
     if (d.farm) { const c = s.crop && this.content.crops[s.crop.id], who = this.state.map === this.state.world ? Po.fieldOf(this, s)?.worker : null; if (who && s.crop && c && s.crop.growth < 1) return `${c.name} : ${Math.floor(s.crop.growth * 100)} %, ${who.name} s'en occupe`; return !s.crop || !c ? 'Semer' : s.crop.growth >= 1 ? `Récolter : ${c.name}` : s.crop.watered ? `${c.name} : ${Math.floor(s.crop.growth * 100)} %` : `Arroser : ${c.name}`; }
     if (d.home) return !s.owner || s.owner.id === this.ids.perso ? `Entrer : ${d.name}` : `${d.name} de ${s.owner.name}`;
-    if (d.station) return `Utiliser : ${d.name}`; if (s.items) return `Ouvrir : ${this.structName(s)}`; if (d.beds) return `Dormir : ${d.name}`; if (d.water) return `Boire : ${d.name}`; if (d.job || d.sprite === 'banner') return `Domaine : ${d.name}`; return null;
+    if (d.station) return `Utiliser : ${d.name}`; if (s.items) return `Ouvrir : ${this.structName(s)}`; if (d.beds) return `Dormir : ${d.name}`; if (d.water) return `Boire : ${d.name}`; if (d.board) return `Lire : ${d.name}`; if (d.job || d.sprite === 'banner') return `Domaine : ${d.name}`; return null;
   }
   interact(): Result {
     const s = this.state, p = s.player; if (s.paused) return this.fail('Impossible en pause : reprends la partie.'); const t = this.interactTarget(); if (!t) return this.fail('Rien à faire ici.');
     switch (t.kind) {
       case 'npc': { const def = s.map.npcs[t.id].def, line = Gt.guardLine(this, def); this.said = line ? { npc: def, text: line } : null; } Qu.deliver(this, s.map.npcs[t.id].def); Qu.questEvent(this, 'talk', s.map.npcs[t.id].def); this.sfx('open'); this.emit({ type: 'open', panel: 'pnj', id: t.id }); return { ok: true };
-      case 'villager': this.emit({ type: 'open', panel: 'domaine', id: t.id }); return { ok: true };
+      case 'villager': this.emit({ type: 'open', panel: Dl.citizenQuests(this, t.id).ready.length ? 'doleances' : 'domaine', id: t.id }); return { ok: true };
       case 'portal': return this.usePortal(t.id);
       case 'drop': { const q = (s.map.drops as Dr[]).find(q => q.did === t.id); if (!q || !this.pickup(q, false)) return this.fail('Ton sac est plein.'); s.map.drops = s.map.drops.filter(o => o !== q); return { ok: true }; }
       case 'node': { if (p.atkCd > 0) return { ok: true }; const nd = s.map.nodes.get(t.id); return nd ? Cb.hitNode(this, nd) : this.fail('Rien à récolter.'); }
@@ -269,7 +270,7 @@ export class Sim implements IGame {
         if (d.door) { if (st.open && p.x > st.x - 0.3 && p.x < st.x + d.w + 0.3 && p.y > st.y - 0.3 && p.y < st.y + d.h + 0.3) return this.fail("Tu es dans l'embrasure."); st.open = !st.open; this.ix.syncStructs(); this.flowDirty = true; this.sfx('door'); this.changed(); return { ok: true }; }
         if (d.farm) return Bd.interactPlot(this, st); if (st.items && !d.station) { this.sfx('open'); this.emit({ type: 'open', panel: 'coffre', id: st.sid }); return { ok: true }; }
         if (d.station) { this.sfx('open'); this.emit({ type: 'open', panel: 'artisanat', id: st.sid, station: d.station }); return { ok: true }; }
-        if (d.beds) return Sv.sleep(this, p.x, p.y, { x: st.x + d.w / 2, y: st.y + d.h / 2 }); if (d.water) return this.drink(); this.emit({ type: 'open', panel: 'domaine', id: st.sid }); return { ok: true };
+        if (d.beds) return Sv.sleep(this, p.x, p.y, { x: st.x + d.w / 2, y: st.y + d.h / 2 }); if (d.water) return this.drink(); if (d.board) this.sfx('open'); this.emit({ type: 'open', panel: d.board ? 'doleances' : 'domaine', id: st.sid }); return { ok: true };
       }
     }
   }
@@ -370,6 +371,13 @@ export class Sim implements IGame {
   npcLine(def: string) { return this.said?.npc === def ? this.said.text : null; }
   questXp(d: QuestDef) { return Qu.questXp(this, d); }
   abandonQuest(id: string) { Qu.abandonQuest(this, id); }
+  questKind(d: QuestDef) { return Qu.questKind(this, d); }
+  questReceiver(d: QuestDef) { return Qu.questReceiver(this, d); }
+  storyPause() { return Qu.storyPause(this); }
+  doleances() { return Dl.doleances(this); }
+  citizenQuests(id: number) { return Dl.citizenQuests(this, id); }
+  acceptDoleance(sid: number, id: string) { return Dl.acceptDoleance(this, sid, id); }
+  turnInCitizen(villager: number, id: string) { return Dl.turnInCitizen(this, villager, id); }
   posts() { return Po.posts(this); }
   postInfo(sid: number) { return Po.postInfo(this, sid); }
   postNear() { return Po.postNear(this); }

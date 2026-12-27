@@ -8,6 +8,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | --- | --- |
 | `index.ts` | exports publics : `newGame`, `loadGame` (et `Sim` pour les tests) |
 | `progress.ts` | arme de prédilection, spécialisations, classe, maîtrise, apprentissage, auras |
+| `doleances.ts` | quêtes quotidiennes des villageois |
 | `guide.ts` | repères de quête, unité sous la souris |
 | `../core/damage.ts` | multiplicateur de résistance et pénétration |
 | `../core/grades.ts` | factures d'artisanat |

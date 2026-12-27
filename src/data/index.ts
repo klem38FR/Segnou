@@ -35,6 +35,8 @@ for (const d of Object.values(items)) if (d.tool && !d.req) { const q = toolReq(
 for (const e of Object.values(enemies)) if (e.family !== 'allie') e.gearChance = Math.max(e.gearChance, e.ai === 'fuyard' ? 0.012 : 0.04);
 for (const id in REWORK) { const { part, ...x } = REWORK[id], q = quests[id]; Object.assign(q, x); if (part) { q.rewards.part = part; q.rewards.xp = 0; delete q.reqLevel; } }
 for (const q of story) { quests[q.id] = q; (npcs[q.giver].quests ??= []).push(q.id); }
+/** Qui donne ou reçoit l'histoire ne sert qu'à elle (orange) ; qui tient une quête unique ne tient que cela (jaune). Vérifié par validate.ts. */
+for (const q of Object.values(quests)) for (const id of [q.giver, q.turnIn ?? q.giver]) npcs[id].role = q.kind === 'principale' ? 'principal' : npcs[id].role ?? 'secondaire';
 /**
  * Valeurs d'expérience écrites avant la courbe arithmétique (coût d'un niveau : 60 x n^1,55). On garde leur poids relatif :
  * une créature vaut toujours tant d'adversaires ordinaires, une quête toujours telle part de son niveau.
