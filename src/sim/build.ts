@@ -8,6 +8,7 @@ import { availCount, give, makeStack, takeAvail } from './inventory';
 import { gainProf, gainActivity, profLevel } from './stats';
 import { questEvent } from './quests';
 import { heir } from './posts';
+import { refund } from './orders';
 
 export const BUILD_RANGE = 12;
 export const structHpMax = (g: Sim, d: BuildDef) => Math.round(d.hp * (1 + 0.015 * (profLevel(g, 'construction') - 1)));
@@ -79,6 +80,7 @@ function removeStruct(g: Sim, st: StructState) {
   const cx = st.x + 0.5, cy = st.y + 0.5;
   if (st.items) for (const it of st.items) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
   for (const j of st.queue ?? []) for (const c of g.recipe(j.recipe)?.in ?? []) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty * j.qty), t: -99999 });
+  for (const o of st.orders ?? []) for (const c of refund(g, o)) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty), t: -99999 });
   const crop = st.crop && g.content.crops[st.crop.id]; if (crop) { const seed = Object.values(g.content.items).find(i => i.seed?.crop === crop.id); if (seed) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, seed.id), t: 0 }); }
 }
 export function demolish(g: Sim, sid: number): Result {

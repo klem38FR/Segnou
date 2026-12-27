@@ -241,6 +241,16 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 
 **Affecter.** Depuis le panneau Domaine, ou sur place : près d'un poste, la touche G (ou le bouton au-dessus de la barre) ouvre sa fiche, avec le villageois, la production, les matières et ce qui bloque. Les fenêtres des ateliers et de la grange y mènent aussi.
 
+**Commandes à distance.** Dans la fenêtre Artisanat, de n'importe où (forêt, donjon, Logis), une recette peut être confiée au villageois qui tient l'atelier voulu. Le joueur choisit « Toi » ou le villageois ; loin de l'atelier, c'est le villageois d'office. Règles, dans `src/sim/orders.ts` :
+
+- **Qui.** Le titulaire de l'atelier de la recette. Les recettes faites à la main vont à qui exerce le même métier dans un atelier : menuiserie à l'établi, couture à la tannerie ou au métier à tisser. S'ils sont plusieurs, celui qui a les matériaux, puis le moins chargé.
+- **Savoir-faire.** Celui du joueur : recette connue, niveau de pratique et facture. La qualité suit cette pratique et l'atelier, sans les bonus de qualité du joueur. Ni expérience, ni pratique, ni objectif « Fabriquer » pour le joueur.
+- **Matériaux.** Pris dans tous les coffres à 50 cases au plus de son atelier (bord à bord), le plus proche d'abord, jamais dans le sac du joueur. Ils sont réservés dès la commande, et rendus si elle est annulée.
+- **Temps.** Il marche jusqu'au coffre le plus loin dont il a besoin et en revient, puis met quatre fois la durée du joueur, plus si son humeur est basse. Il travaille de 6 h à 18 h, y compris quand le joueur dort, attend ou explore un donjon.
+- **Rangement.** Dans le coffre le plus proche de son atelier, puis le suivant s'il est plein ; les cases des ateliers en dernier. Tout est plein : la pièce finie attend.
+- **Production habituelle.** La commande passe avant. À l'aube, production et matières consommées baissent de la part des douze heures passée sur les commandes.
+- **File.** Six commandes par poste. Solde impayée ou poste vide : elles attendent.
+
 **Cultivateur.** Un villageois tient jusqu'à six parcelles, à dix tuiles au plus de la première. Tant qu'il fait jour, il récolte ce qui est mûr, sème ce qui est vide et arrose. Les graines viennent des coffres, la récolte et ses graines y retournent. Coffres pleins : la récolte attend sur pied. Le joueur choisit la culture, ou laisse « Légumes de saison » : le légume le plus nourrissant dont il reste des graines et qui mûrira avant la mauvaise saison. Une culture en place va toujours à son terme. Le rendement suit l'humeur, sans le bonus de pratique ni l'expérience du joueur. Les parcelles du Logis ne sont pas concernées : les villageois appartiennent au monde.
 
 **Équilibre visé.** Un villageois mange 30 points de satiété par jour. Un cultivateur de légumes en nourrit trois, lui compris, mais pas quatre, sur deux années de jeu (`npx tsx tests/domaine.ts`, cinq pains par bouche au départ). Environ un tiers des bras va donc aux champs. L'hiver, seul le chou pousse.

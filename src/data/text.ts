@@ -20,6 +20,7 @@ export const tips = [
   "L'arc demande des flèches. Garde plumes et silex, tu en feras vite.",
   "Un villageois veut un lit, à manger, puis un métier. Dans cet ordre.",
   "Ateliers et parcelles emploient aussi des villageois. Approche-toi et presse la touche G pour choisir qui, et quoi.",
+  "Loin de chez toi, la fenêtre Artisanat te laisse passer commande : le villageois de l'atelier s'en charge et range l'ouvrage dans son coffre.",
   "Un villageois tient six parcelles voisines. Laisse des graines dans un coffre : il fait le reste.",
   "L'hiver, seul le chou pousse. Un cultivateur sans graines de chou regarde tomber la neige.",
   "Trop chargé, on marche mal. Un coffre au bon endroit vaut une mule.",

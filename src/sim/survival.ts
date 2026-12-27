@@ -1,4 +1,5 @@
 /** Horloge, saisons, météo, besoins, sommeil, croissance, repousse. */
+import { newDay, runOrders } from './orders';
 import type { Result, SeasonId } from '../core/types';
 import { T } from '../core/types';
 import type { Sim } from './game';
@@ -46,6 +47,7 @@ export function warnNeeds(g: Sim) {
 
 /** Une heure de jeu vient de s'écouler (monde extérieur, même si le joueur est sous terre). */
 export function onHour(g: Sim) {
+  runOrders(g);
   const s = g.state, now = g.dayf(), w = s.world, hour = Math.floor(g.hour() + 1e-6) % 24, sea = g.season();
   for (const [m, ix] of g.state.map === w ? ([[w, g.wix]] as const) : ([[w, g.wix], [s.map, g.ix]] as const)) for (const nid of [...ix.depleted]) {
     const nd = m.nodes.get(nid); if (!nd || nd.respawnAt === null || nd.respawnAt > now) continue;
@@ -61,7 +63,7 @@ export function onHour(g: Sim) {
   }
   if (hour % 6 === 2) rollWeather(g);
   if (hour === 0) { if ((g.day() - 1) % DAYS_PER_SEASON === 0) g.toast({ printemps: 'Le printemps revient : la terre se réveille.', ete: "L'été s'installe : longues journées, bonnes récoltes.", automne: "L'automne arrive : fais des réserves.", hiver: "L'hiver tombe : fourrures et feu de bois." }[sea], 'info'); }
-  if (hour === 6) { dailyVillagers(g); gainActivity(g, 3); if (g.day() > 1 && s.map === w) g.toast(`Jour ${g.day()}.`, 'info'); }
+  if (hour === 6) { dailyVillagers(g); newDay(g); gainActivity(g, 3); if (g.day() > 1 && s.map === w) g.toast(`Jour ${g.day()}.`, 'info'); }
   hourlyVillagers(g, hour); raidClock(g, hour); g.changed();
 }
 export function rollWeather(g: Sim) {
@@ -69,7 +71,7 @@ export function rollWeather(g: Sim) {
 }
 /** Avance l'horloge, en déclenchant chaque heure franchie. */
 export function advance(g: Sim, dt: number) {
-  const s = g.state, a = Math.floor(s.time + 1e-9); s.time += dt / SEC_PER_HOUR; const b = Math.floor(s.time + 1e-9); for (let h = a; h < b; h++) onHour(g);
+  const s = g.state, a = Math.floor(s.time + 1e-9); s.time += dt / SEC_PER_HOUR; runOrders(g); const b = Math.floor(s.time + 1e-9); for (let h = a; h < b; h++) onHour(g);
 }
 
 export function threat(g: Sim): boolean { const p = g.state.player; return g.state.raidActive || g.state.map.creatures.some(c => c.hp > 0 && !c.ally && (c.aiState === 'chase' || c.boss) && Math.hypot(c.x - p.x, c.y - p.y) < 14); }

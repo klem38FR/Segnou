@@ -3,6 +3,7 @@ import type { Result, SpriteLook, VillagerState } from '../core/types';
 import type { Sim } from './game';
 import type { MapIndex } from './grid';
 import { addTo, makeStack, takeFrom } from './inventory';
+import { errand, freeShare } from './orders';
 import { fields, meals, postSid, stock, stores, taskOf, tend } from './posts';
 
 type Vg = VillagerState & { wx?: number; wy?: number; wt?: number };
@@ -56,12 +57,13 @@ export function dailyVillagers(g: Sim) {
     v.hp = v.hpMax; if (v.unpaid) return;
     const st = v.job !== null ? g.wix.byId.get(v.job) : undefined, def = st && g.content.builds[st.def]?.job; if (!st || !def) return;
     const near = stores(g, st), rate = workRate(v); if (def.plots) { const r = tend(g, v, st, true); made += r.made; if (r.why) g.toast(`${v.name} (${def.name}) : ${r.why}`, 'mauvais'); if (r.made) worked(v); return; }
-    const job = taskOf(g, st)!;
-    if (job.needs && !job.needs.every(n => stock(chests, n.id) >= n.qty)) { g.toast(`${v.name} (${def.name}) manque de matériaux.`, 'mauvais'); return; }
+    const job = taskOf(g, st)!, share = freeShare(st); if (share <= 0) return; // ses commandes lui ont pris la journée
+    const part = (n: number) => { const f = n * share; return share < 1 ? Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0) : n; };
+    if (job.needs && !job.needs.every(n => stock(chests, n.id) >= Math.ceil(n.qty * share))) { g.toast(`${v.name} (${def.name}) manque de matériaux.`, 'mauvais'); return; }
     if (!near.length) { g.toast('Tes villageois ont besoin d\'un coffre pour déposer leur production.', 'mauvais'); return; }
-    for (const n of job.needs ?? []) { let left = n.qty; for (const c of near) left -= takeFrom(c.items!, n.id, left); }
+    for (const n of job.needs ?? []) { let left = part(n.qty); for (const c of near) left -= takeFrom(c.items!, n.id, left); }
     worked(v);
-    for (const o of job.perDay) { const f = o.qty * rate; let q = Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0); for (const c of near) { if (q <= 0) break; const l = addTo(g, c.items!, makeStack(g, o.id, q)); made += q - l; q = l; } lost += q; }
+    for (const o of job.perDay) { const f = o.qty * rate * share; let q = Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0); for (const c of near) { if (q <= 0) break; const l = addTo(g, c.items!, makeStack(g, o.id, q)); made += q - l; q = l; } lost += q; }
   });
   const gone = w.villagers.filter(v => v.mood <= 0); if (gone.length) { w.villagers = w.villagers.filter(v => v.mood > 0); g.toast(`${gone.map(v => v.name).join(', ')} : départ du domaine, faute de vivres.`, 'mauvais'); }
   if (hungry) g.toast(`${hungry} villageois ${hungry > 1 ? 'ont' : 'a'} le ventre creux : garnis tes coffres de nourriture.`, 'mauvais'); if (made) g.toast('Tes villageois ont déposé leur production du jour.', 'bon'); if (lost) g.toast('Tes coffres débordent : une partie de la production est perdue.', 'mauvais');
@@ -109,7 +111,8 @@ export function updateVillagers(g: Sim, dt: number) {
   for (const v of w.villagers as Vg[]) {
     if (Math.hypot(v.x - p.x, v.y - p.y) > 45) continue; const st = !night && v.job !== null && !v.unpaid ? g.wix.byId.get(v.job) : undefined; let c: { x: number; y: number };
     if (st) { const d = g.content.builds[st.def]; c = { x: st.x + d.w / 2, y: st.y + d.h + 0.8 }; if (d.farm) { const l = (land ??= fields(g)).find(f => f.worker === v)?.plots; if (l) { const q = l[(Math.floor(g.state.time * 2) + v.id) % l.length]; c = { x: q.x + d.w / 2, y: q.y + d.h / 2 }; } } /* il passe d'une parcelle à l'autre */ } else c = home ??= homeOf(g);
-    if (Math.hypot(v.x - c.x, v.y - c.y) > LOIN || routes.has(v) || g.wix.blocked(Math.floor(v.x), Math.floor(v.y), 'villageois')) { walkTo(g, v, c, dt); continue; }
-    stroll(g, g.wix, v, c, st ? g.content.builds[st.def].farm ? 1.2 : 2.2 : 4, dt);
+    const at = st && errand(g, st), q = at && g.content.builds[at.def]; if (at && q) c = { x: at.x + q.w / 2, y: at.y + q.h + 0.5 }; // il va chercher les matériaux d'une commande
+    if (Math.hypot(v.x - c.x, v.y - c.y) > (at ? 3 : LOIN) || routes.has(v) || g.wix.blocked(Math.floor(v.x), Math.floor(v.y), 'villageois')) { walkTo(g, v, c, dt); continue; }
+    stroll(g, g.wix, v, c, at ? 1.2 : st ? g.content.builds[st.def].farm ? 1.2 : 2.2 : 4, dt);
   }
 }

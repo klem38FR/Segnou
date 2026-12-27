@@ -22,6 +22,7 @@ import * as Qu from './quests';
 import * as Dl from './doleances';
 import * as Vi from './villagers';
 import * as Po from './posts';
+import * as Or from './orders';
 import * as Rd from './raid';
 import * as Pg from './progress';
 import * as Gd from './guide';
@@ -312,6 +313,12 @@ export class Sim implements IGame {
   canCraft(id: string, q = 1, g = 0) { return Cf.canCraft(this, id, q, g); }
   craft(id: string, q: number, g = 0) { return Cf.craft(this, id, q, g); }
   cancelCraft(i: number) { Cf.cancelCraft(this, i); }
+  orderInfo(id: string, q = 1, g = 0) { return Or.orderInfo(this, id, q, g); }
+  orderHint(id: string) { return Or.orderHint(this, id); }
+  orderable() { return Or.orderable(this); }
+  order(id: string, q: number, g = 0) { return Or.order(this, id, q, g); }
+  orders() { return Or.orders(this); }
+  cancelOrder(sid: number, i: number) { return Or.cancelOrder(this, sid, i); }
   canPlace(d: string, x: number, y: number) { return Bd.canPlace(this, d, x, y); }
   place(d: string, x: number, y: number) { return Bd.place(this, d, x, y); }
   demolish(sid: number) { return Bd.demolish(this, sid); }
@@ -425,7 +432,7 @@ export function loadGame(content: Content, json: string): IGame {
     const logis = makeLogis(d.logis && { structs: d.logis.structs.filter(s => content.builds[s.def]), plans: (d.logis.plans ?? []).filter(q => content.builds[q.def]), drops: d.logis.drops.filter(q => !q.item || content.items[q.item.id]) });
     const serre = !!d.logis && d.logis.plan !== LOGIS_PLAN, repris = serre ? shrinkLogis(content, logis, () => g.nextId()) : 0; g.lix = new MapIndex(logis, content); // premier logis, trois fois plus grand
     const rendu = freeGround(content, map, d.world);
-    for (const s of [...map.structs, ...logis.structs]) { if (s.name !== undefined) Inv.setChestName(g, s, s.name); const n = content.builds[s.def].storage; if (n && !s.items) s.items = new Array(n).fill(null); if (s.items) { s.items = s.items.map(okItem); if (n) Inv.fitInv(s.items, n); /* capacité changée depuis la sauvegarde */ } } map.plans = (d.world.plans ?? []).filter(q => content.builds[q.def]); map.villagers = d.world.villagers; map.drops = d.world.drops.filter(q => !q.item || content.items[q.item.id]); map.creatures = d.world.creatures.filter(c => content.enemies[c.def]);
+    for (const s of [...map.structs, ...logis.structs]) { Or.cleanOrders(content, s); if (s.name !== undefined) Inv.setChestName(g, s, s.name); const n = content.builds[s.def].storage; if (n && !s.items) s.items = new Array(n).fill(null); if (s.items) { s.items = s.items.map(okItem); if (n) Inv.fitInv(s.items, n); /* capacité changée depuis la sauvegarde */ } } map.plans = (d.world.plans ?? []).filter(q => content.builds[q.def]); map.villagers = d.world.villagers; map.drops = d.world.drops.filter(q => !q.item || content.items[q.item.id]); map.creatures = d.world.creatures.filter(c => content.enemies[c.def]);
     const p = { ...d.player, derived: {} as Derived } as PlayerState; p.inv = p.inv.map(okItem); for (const k in p.equip) if (!okItem(p.equip[k as EquipSlot] ?? null)) delete p.equip[k as EquipSlot]; p.tools ??= {}; if (p.bed === undefined) p.bed = oldBed(content, map, p.respawn); for (const k in p.tools) if (!okItem(p.tools[k as ToolKind] ?? null)) delete p.tools[k as ToolKind]; for (const id in content.profs) p.profs[id as ProfId] ??= { level: 1, xp: 0, next: St.profXpFor(1) };
     g.state = { ...d.state, gen, player: p, map, world: map, logis } as GameState; g.ix = g.wix = new MapIndex(map, content); applyDeltas(map, g.wix, d.world.nodes); if (rendu) g.note = `Un donjon s'élève là où tu avais bâti : ${rendu} construction${rendu > 1 ? 's' : ''}, matériaux et contenu t'attendent au point de départ.`;
     if (d.lieu === 'logis') { g.out = d.out ?? null; if (g.myLogis()) { g.state.map = logis; g.ix = g.lix; const at = serre ? ENTRY : p, f = g.lix.nearestFree(at.x, at.y); p.x = f.x; p.y = f.y; } else g.stepOut(); }
