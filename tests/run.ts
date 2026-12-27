@@ -28,6 +28,7 @@ import { effective, multiplier } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
 import { parse } from '../src/sim/save';
 import { wind } from '../src/sim/words';
+import { Combos, Saisie, idsFenetre, idsJeu, lire, loadPad, padBindOf, rebindPad, resetPad, rulesOf, savedPad, split, stickOf, unbindPad } from '../src/ui/manette';
 import { MATTER, SORTS, matterOf, passes, type SortKey } from '../src/core/tri';
 import { readFileSync } from 'node:fs';
 import { domaine, observe, passe, satiete, total } from './domaine';
@@ -922,5 +923,26 @@ test("gardes : vaincu jusqu'au matin, solde impayée, équipement gardé", () =>
 });
 test('gardes : démolir le poste rend tout, changer de métier libère la place', () => {
   const { g, V, sid, p } = garnison('tour_guet'); for (const id of PANOPLIE) good(g.equipGuard(sid, 1, enSac(g, id)), id); good(g.setGuard(sid, 1, V[0].id), 'place 2'); good(g.demolish(sid), 'démolition'); ok(V[0].job === null && V[0].place === undefined && V[0].hpMax === 60, 'au repos'); const sol = g.state.world.drops.map(d => d.item?.id); ok(PANOPLIE.every(id => sol.includes(id) || g.count(id) > 0), `rendu : ${sol}`); void p;
+});
+// ---------- Manette ----------
+const joue = (c: Combos, ...etapes: string[]) => etapes.map(d => c.update(d ? d.split(' ') : [], rulesOf(idsJeu), 'jeu').map(e => (e.on ? '' : '-') + e.id).join(' ')).join(' | ');
+test('manette : la plus longue combinaison l\'emporte, à une, deux et trois touches', () => {
+  resetPad(); const c = new Combos(); ok(joue(c, 'A', '') === 'interagir | -interagir', 'A seule');
+  ok(joue(c, 'LT', 'LT A', 'LT', '') === ' | case5 | -case5 | ', 'LT + A'); ok(joue(c, 'LB', 'LB RB', 'LB RB HAUT', '').startsWith(' |  | zoomPlus'), 'LB + RB + haut, sans lever la garde ni agir en route');
+  ok(joue(c, 'LT A', '') === 'case5 | -case5', 'pressées ensemble'); ok(joue(c, 'RB', 'RB X', 'X', '') === 'main2 | roulade | -main2 | -roulade', 'garde tenue pendant la roulade');
+});
+test('manette : une touche qui en tient d\'autres n\'agit qu\'au relâchement, et seulement si elle est restée seule', () => {
+  resetPad(); rebindPad('pause', 0, 'LB'); const c = new Combos(); ok(joue(c, 'LB', '') === ' | pause -pause', 'LB seule'); ok(joue(c, 'LB', 'LB X', 'LB', '') === ' | competences | -competences | ', 'LB + X n\'ouvre pas la pause');
+  const d = new Combos(); joue(d, 'B'); ok(d.update(['B'], rulesOf(idsFenetre), 'fenetre').map(e => e.id + e.on).join() === 'gardefalse', 'une fenêtre qui s\'ouvre relâche la garde, sans rien déclencher'); resetPad();
+});
+test('manette : aucune combinaison d\'origine en double, réassigner échange, réglages gardés', () => {
+  resetPad(); for (const l of [idsJeu, idsFenetre]) { const K = l.flatMap(id => padBindOf(id).filter(Boolean)).map(k => split(k!).sort().join('+')); ok(new Set(K).size === K.length, 'doublon : ' + K.find((k, i) => K.indexOf(k) !== i)); }
+  ok(!Object.keys(savedPad().touches!).length, 'rien à enregistrer'); ok(rebindPad('roulade', 0, 'A') === 'interagir' && padBindOf('interagir')[0] === 'X', 'échange'); ok(rebindPad('carte', 1, 'RB+LT+Y') === null, 'trois touches'); ok(rebindPad('f-second', 0, 'Y') === 'f-saisir' && padBindOf('outil')[0] === 'Y', 'jeu et fenêtres séparés');
+  ok(rebindPad('perso', 0, 'Y+LB') === null && padBindOf('perso')[0] === 'Y+LB', 'ordre changé'); const o = JSON.parse(JSON.stringify(savedPad())); resetPad(); ok(padBindOf('roulade')[0] === 'X', 'origine'); loadPad(o); ok(padBindOf('roulade')[0] === 'A' && padBindOf('carte')[1] === 'RB+LT+Y', 'relu');
+  ok(!unbindPad('menu', 0) && unbindPad('carte', 0), 'le menu garde une touche'); loadPad({ touches: { roulade: ['A+A', null], carte: 'x', inconnu: ['A', null] }, morte: 9 }); ok(padBindOf('roulade')[0] === 'X' && savedPad().morte === .18, 'réglages illisibles ignorés'); loadPad(null);
+});
+test('manette : saisie d\'une combinaison, zone morte, gâchettes', () => {
+  const s = new Saisie('carte', 0, 0); ok(s.update(['A'], 10) === null && !s.keys.length, 'le bouton d\'ouverture ne compte pas'); s.update([], 20); s.update(['LT'], 30); s.update(['LT', 'LB'], 40); s.update(['LT', 'LB', 'Y'], 50); ok(s.update(['LT', 'LB'], 60) === 'LT+LB+Y', 'trois touches'); const v = new Saisie('carte', 0, 0); v.update([], 0); ok(v.update([], 5100) === 'annule', 'abandon');
+  ok(stickOf(.1, .1).m === 0 && stickOf(1, 0).m === 1 && stickOf(.5, 0).m < .5, 'zone morte'); const B = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })); B[7] = { pressed: true, touched: true, value: .1 }; ok(!lire({ buttons: B, axes: [0, 0, 0, 0] }).down.length, 'gâchette effleurée'); B[7].value = .8; ok(lire({ buttons: B, axes: [0, 0, 1, 0] }).down[0] === 'RT', 'gâchette');
 });
 console.log(fails ? `\n${fails} test(s) en échec` : `\nTout est vert : ${checks} vérifications`); process.exit(fails ? 1 : 0);
