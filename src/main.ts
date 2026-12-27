@@ -10,13 +10,16 @@ import { Panels } from './ui/panels';
 import { showTitle, hideTitle } from './ui/title';
 import { Saves } from './ui/saves';
 import { newMonde, newPerso } from './sim/docs';
+import { Combos, idsFenetre, idsJeu, lire, loadPad, padOn, padRev, reglages, rulesOf, savedPad, setPad, stickName, type Etat } from './ui/manette';
+import { Navigation, type Dir } from './ui/navigation';
+import { aideFenetre, aideJeu } from './ui/aide';
 import { PANELS, actionOf, keyName, loadBinds, savedBinds, slotOfAction, tokensOf, withKeys } from './ui/touches';
 
 const store = { get(k: string) { try { return localStorage.getItem(k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k: string) { try { localStorage.removeItem(k); } catch { /* stockage refusé */ } }, keys() { try { return Object.keys(localStorage); } catch { return []; } } };
 const OPT = 'segnou.options', LIVE: PanelId[] = ['artisanat', 'construction', 'coffre'];
 function readOptions(): Partial<Options> { try { const o = JSON.parse(store.get(OPT) ?? '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } }
 const cv = $<HTMLCanvasElement>('#vue'), renderer = createRenderer(cv), audio = createAudio();
-const options: Options = { musique: .5, effets: .7, pauseAuto: true, zoom: 44, ...readOptions() }; loadBinds(options.touches);
+const options: Options = { musique: .5, effets: .7, pauseAuto: true, zoom: 44, ...readOptions() }; loadBinds(options.touches); loadPad(options.manette);
 audio.setVolume('musique', options.musique); audio.setVolume('effets', options.effets);
 const touch = matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('tactile', touch);
 
@@ -29,9 +32,9 @@ const app: App = {
   get game() { return game!; }, renderer, audio, options,
   open(p: PanelId | null, id?: number, station?: StationId) { if (!game || dead || story) return; if (p === 'choix' && game.pendingChoice() === 'arme' && !nearMahaut()) return toast('Mahaut a ton arme : va la voir au Gué-Perdu.', 'quete'); if (p) { stopMode(); audio.play('open'); } else if (panels!.cur) audio.play('close'); hideTip(); panels!.open(p, id, station); document.body.classList.toggle('panneau-ouvert', !!p); held.clear(); mouse.down = false; syncPause(); if (!p) cv.focus(); },
   toast, act(r) { if (r.msg) toast(r.msg, r.ok ? 'bon' : 'mauvais'); if (!r.ok) audio.play('error'); return r.ok; },
-  busy: () => !!panels?.cur || !!placing || !!tool, refresh() { panels?.invalidate(); }, startPlacing(d) { app.open(null); placing = d; lastPlace = ''; }, startTool(t) { app.open(null); tool = t; },
+  busy: () => !!panels?.cur || !!placing || !!tool, refresh() { panels?.invalidate(); }, startPlacing(d) { app.open(null); placing = d; lastPlace = ''; devant(); }, startTool(t) { app.open(null); tool = t; devant(); },
   save(manual) { if (!game || dead) return false; let ok = false; try { ok = saves.write(game.save(), manual); } catch (e) { console.error(e); } if (manual || !ok) toast(ok ? 'Partie sauvegardée.' : "Ce navigateur refuse d'enregistrer. Télécharge la sauvegarde depuis le menu.", ok ? 'bon' : 'mauvais'); return ok; },
-  quit() { end(); title(); }, loadText(t) { return start(() => loadGame(CONTENT, t)); }, saveOptions() { options.touches = savedBinds(); store.set(OPT, JSON.stringify(options)); },
+  quit() { end(); title(); }, loadText(t) { return start(() => loadGame(CONTENT, t)); }, saveOptions() { options.touches = savedBinds(); options.manette = savedPad(); store.set(OPT, JSON.stringify(options)); },
 } as App;
 Object.assign(window, { SEGNOU: app }); // accès pour les tests automatisés
 
@@ -121,12 +124,13 @@ function slot(i: number) {
 function gerer() { const sid = game?.postNear() ?? null; if (sid === null) toast('Approche-toi d\'un atelier, d\'un bâtiment de production, d\'une parcelle ou d\'un poste de garde.'); else app.open('domaine', sid); }
 function interact() { if (!game || pause) return; const r = game.interact(); if (r.msg) toast(r.msg, r.ok ? 'info' : 'mauvais'); }
 function aim() {
+  if (padOn() && game) return viser();
   if (touch && game) { const p = game.state.player; let b: { x: number; y: number } | null = null, d = 8; for (const c of game.state.map.creatures) if (!c.ally && c.hp > 0) { const q = Math.hypot(c.x - p.x, c.y - p.y); if (q < d) { d = q; b = c; } } if (b) return { x: b.x, y: b.y }; if (target && target.kind === 'node') return { x: target.x, y: target.y }; const m = Math.hypot(stick.x, stick.y); return m > .1 ? { x: p.x + stick.x / m * 2, y: p.y + stick.y / m * 2 } : { x: p.x + Math.cos(p.dir) * 2, y: p.y + Math.sin(p.dir) * 2 }; }
   return renderer.screenToWorld(mouse.x, mouse.y);
 }
 function input(): InputState {
-  const on = [...held.values()], k = (a: string) => on.includes(a) ? 1 : 0, a = aim(); let mx = k('droite') - k('gauche') + stick.x, my = k('bas') - k('haut') + stick.y; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
-  const busy = !!panels?.cur, free = !busy && !placing && !tool; return { mx: busy ? 0 : mx, my: busy ? 0 : my, aimX: a.x, aimY: a.y, attack: free && (!!k('main1') || tbtn.attack), attack2: free && !combo() && (!!k('main2') || tbtn.block), sprint: !!k('courir') || m > .97 && touch, block: !!k('garde'), dodge };
+  const on = [...held.values()], k = (a: string) => on.includes(a) ? 1 : 0, a = aim(); let mx = k('droite') - k('gauche') + stick.x + etat.marche.x, my = k('bas') - k('haut') + stick.y + etat.marche.y; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+  const busy = !!panels?.cur, free = !busy && !placing && !tool; return { mx: busy ? 0 : mx, my: busy ? 0 : my, aimX: a.x, aimY: a.y, attack: free && (!!k('main1') || tbtn.attack || etat.visee.m > .45 && !reglages.viseSeule), attack2: free && !combo() && (!!k('main2') || tbtn.block), sprint: !!k('courir') || course || m > .97 && touch, block: !!k('garde'), dodge };
 }
 function ghostTile() { const d = CONTENT.builds[placing!], w = renderer.screenToWorld(mouse.x, mouse.y); return { x: Math.floor(w.x - (d.w - 1) / 2), y: Math.floor(w.y - (d.h - 1) / 2) }; }
 function tryPlace(first: boolean) { const t = ghostTile(), k = t.x + ',' + t.y; if (k === lastPlace) return; lastPlace = k; const def = placing!, r = game!.place(def, t.x, t.y); if (r.ok) { if (r.msg && /^Plan/.test(r.msg)) toast(r.msg, 'info'); } else if (first) app.act(r); }
@@ -142,6 +146,64 @@ cv.addEventListener('mousedown', e => { if (e.button) e.preventDefault(); if (sw
 addEventListener('mouseup', e => { if (game && e.button > 2) e.preventDefault(); held.delete('Mouse' + e.button); if (!e.button) mouse.down = false; });
 addEventListener('pointermove', e => { if (touch && (e.target as HTMLElement) !== cv) return; mouse.x = e.clientX; mouse.y = e.clientY; if (placing && mouse.down && game) tryPlace(false); }); addEventListener('pointerup', () => { mouse.down = false; for (const c of [...held.keys()]) if (c.startsWith('Mouse')) held.delete(c); }); addEventListener('contextmenu', e => { if (!game) return; e.preventDefault(); const s = (e.target as HTMLElement).closest<HTMLElement>('[data-slot]'); if (s && panels!.cur === 'coffre') panels!.one(s.dataset.slot!, +s.dataset.i!); });
 function zoomBy(f: number) { renderer.zoom = options.zoom = Math.max(24, Math.min(72, renderer.zoom * f)); app.saveOptions(); }
+// ---------- Manette ----------
+const VIDE: Etat = { down: [], marche: { x: 0, y: 0, m: 0 }, visee: { x: 0, y: 0, m: 0 } };
+let etat = VIDE, padIndex = -1, connue = '', course = false, courseT = 0, vise = { x: 1, y: 0, t: -1e9 }, pas: { d: Dir | null; t: number } = { d: null, t: 0 }, pose = false, aideT = 0;
+const combos = new Combos(), nav = new Navigation(app, () => panels, (d, t) => lacher(d, t, false, false)), croix = new Set<Dir>();
+/** Le curseur de pose part juste devant le personnage. */
+function devant() { if (!padOn() || !game) return; const p = game.state.player, s = renderer.worldToScreen(p.x + Math.cos(p.dir) * 2, p.y + Math.sin(p.dir) * 2); mouse.x = s.x; mouse.y = s.y; }
+/** Visée à la manette : le joystick, à la distance de l'ennemi qui s'y trouve ; au repos, l'ennemi ou la ressource proche, sinon droit devant. */
+function viser() {
+  const p = game!.state.player, now = performance.now(), v = etat.visee, on = v.m > .1, a = on || now - vise.t < 600 ? Math.atan2(vise.y, vise.x) : null; let b: { x: number; y: number } | null = null, d = a === null ? 8 : 11, far = 0;
+  for (const c of game!.state.map.creatures) if (!c.ally && c.hp > 0) { const q = Math.hypot(c.x - p.x, c.y - p.y), w = a === null ? 0 : Math.atan2(c.y - p.y, c.x - p.x) - a; if (q < d && Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) < .4) { d = q; b = c; far = q; } }
+  if (a !== null) { const r = far || 2 + 3 * v.m; return { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r }; }
+  if (b) return { x: b.x, y: b.y }; if (target?.kind === 'node') return { x: target.x, y: target.y }; const m = etat.marche; return m.m ? { x: p.x + m.x / m.m * 2, y: p.y + m.y / m.m * 2 } : { x: p.x + Math.cos(p.dir) * 2, y: p.y + Math.sin(p.dir) * 2 };
+}
+/** L'affichage suit l'appareil en main : boutons de la manette, ou touches du clavier. */
+function appareil() {
+  const on = padOn(); document.body.classList.toggle('manette', on); hideTip(); panels?.invalidate();
+  if (!on) { etat = VIDE; course = pose = false; croix.clear(); combos.drop(); for (const c of [...held.keys()]) if (c.startsWith('P:')) held.delete(c); nav.quitte(); }
+}
+const reprend = (e: Event) => { if (e.isTrusted && padOn() && setPad(false)) appareil(); };
+addEventListener('keydown', reprend, true); addEventListener('pointerdown', reprend, true); addEventListener('wheel', reprend, { capture: true, passive: true }); addEventListener('pointermove', e => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 4) reprend(e); }, true);
+addEventListener('gamepadconnected', () => panels?.invalidate());
+addEventListener('gamepaddisconnected', e => { panels?.invalidate(); if (e.gamepad.index !== padIndex || !padOn()) return; setPad(false); appareil(); toast('Manette débranchée.', 'mauvais'); if (game && !dead && !story && !pause && !game.state.paused) togglePause(); });
+const contexte = () => (!$('#ecran').hidden || $('.quantite') ? 'ecran' : panels?.cur ? 'fenetre' : !game ? 'ecran' : placing || tool ? 'pose' : 'jeu');
+let regles = { k: '', l: rulesOf([]) };
+function lesRegles(ctx: string) { const k = ctx + padRev(); if (regles.k !== k) regles = { k, l: rulesOf(ctx === 'jeu' ? idsJeu : [...idsFenetre, ...(ctx === 'ecran' ? [] : ctx === 'pose' ? ['menu'] : ['menu', 'inventaire'])]) }; return regles.l; }
+function manette(now: number, dt: number) {
+  const L = [...(navigator.getGamepads?.() ?? [])].flatMap(g => (g?.connected ? [{ g, e: lire(g) }] : [])), u = L.find(q => q.e.down.length || q.e.marche.m > .3 || q.e.visee.m > .3);
+  if (u) { padIndex = u.g.index; if (setPad(true, u.g.id)) { appareil(); audio.unlock(); if (connue !== u.g.id) { connue = u.g.id; toast('Manette détectée.', 'bon'); } } }
+  const e = padOn() ? L.find(q => q.g.index === padIndex)?.e ?? VIDE : VIDE, ctx = contexte();
+  if (panels?.saisie) { panels.lireManette(e.down, now); combos.held = [...e.down]; etat = VIDE; return; }
+  if (!padOn()) return; if (combos.held.length < e.down.length) audio.unlock();
+  etat = ctx === 'jeu' || ctx === 'pose' ? { ...e, visee: ctx === 'jeu' ? e.visee : VIDE.visee } : { ...VIDE, down: e.down }; if (etat.visee.m > .1) vise = { x: e.visee.x, y: e.visee.y, t: now }; if (!e.marche.m) course = false;
+  for (const v of combos.update(e.down, lesRegles(ctx), ctx)) if (ctx === 'jeu' && !v.id.startsWith('f-')) enJeu(v.id, v.on, now); else if (v.id.startsWith('f-')) enFenetre(v.id, v.on, ctx); else if (!v.on) held.delete('P:' + v.id); else if (ctx === 'pose') stopMode(); else if (v.id === 'menu') app.open(null); else { nav.pose(); run(v.id); }
+  if (ctx === 'jeu') { croix.clear(); return; }
+  // direction tenue : un pas, une attente, puis des pas rapprochés
+  const s = e.marche, d: Dir | null = [...croix].pop() ?? (ctx !== 'pose' && s.m > .5 ? (Math.abs(s.x) > Math.abs(s.y) ? (s.x > 0 ? 'droite' : 'gauche') : s.y > 0 ? 'bas' : 'haut') : null);
+  if (d !== pas.d) { pas = { d, t: .36 }; if (d) avance(d, ctx); } else if (d && (pas.t -= dt) <= 0) { pas.t = .085; avance(d, ctx); }
+  if (ctx === 'pose') { mouse.x = Math.max(0, Math.min(innerWidth, mouse.x + e.visee.x * dt * 620)); mouse.y = Math.max(0, Math.min(innerHeight, mouse.y + e.visee.y * dt * 620)); if (pose && placing) tryPlace(false); } else { nav.suit(); nav.defile(e.visee.x, e.visee.y, dt); }
+}
+function avance(d: Dir, ctx: string) { if (ctx !== 'pose') return nav.va(d); const z = renderer.zoom; if (d === 'gauche' || d === 'droite') mouse.x += d === 'droite' ? z : -z; else mouse.y += d === 'bas' ? z : -z; }
+function enJeu(id: string, on: boolean, now: number) {
+  if (!on) { held.delete('P:' + id); if (id === 'courir' && now - courseT > 350) course = false; return; } if (dead || story) return;
+  // un appui bref fait courir jusqu'à l'arrêt, un appui tenu seulement tant qu'il dure
+  if (id === 'courir') { course = !course; courseT = now; return; } if (id === 'menu' && pause) return togglePause(); held.set('P:' + id, id); run(id);
+}
+function enFenetre(id: string, on: boolean, ctx: string) {
+  if (/^f-(haut|bas|gauche|droite)$/.test(id)) { const d = id.slice(2) as Dir; croix.delete(d); if (on) croix.add(d); return; }
+  if (id === 'f-valider' && !on) pose = false; if (!on) return;
+  if (ctx === 'pose') { if (id === 'f-retour') stopMode(); else if (id === 'f-valider') { if (placing) { lastPlace = ''; pose = true; tryPlace(true); } else useTool(); } return; }
+  if (id === 'f-valider') nav.valide(); else if (id === 'f-retour') { if (!nav.retour()) app.open(null); } else if (id === 'f-second') nav.second(); else if (id === 'f-saisir') nav.saisit(); else if (id === 'f-tabG') nav.onglet(-1); else if (id === 'f-tabD') nav.onglet(1); else nav.menu(id === 'f-menuD' ? 1 : -1);
+}
+/** Liste des combinaisons, à gauche en jeu et sous les fenêtres. */
+function aide(dt: number) {
+  const v = $('#viseur'), c = contexte(); v.hidden = !padOn() || c !== 'pose'; if (!v.hidden) v.style.transform = `translate(${mouse.x}px,${mouse.y}px)`; if ((aideT -= dt) > 0) return; aideT = .08;
+  const a = $('#aide'), on = padOn() && c !== 'pose' && !dead && (c !== 'jeu' || reglages.aide); a.hidden = !on; if (!on) return; a.className = c === 'jeu' ? 'a-jeu' + (combos.held.length ? ' tenu' : '') : 'a-fenetre';
+  const h = c === 'jeu' ? aideJeu(game!, combos.held) : aideFenetre(c === 'fenetre' ? panels!.cur : null, nav.pris, document.querySelectorAll('#panneau .onglets .puce:not(:disabled)').length > 1); if (a.dataset.h !== h) { a.dataset.h = h; a.innerHTML = h; }
+}
+
 cv.addEventListener('wheel', e => { e.preventDefault(); if (!game || dead || story || !e.deltaY) return; const a = actionOf([e.deltaY > 0 ? 'WheelDown' : 'WheelUp']); if (a && (!panels!.cur || PANELS.has(a))) run(a); }, { passive: false }); addEventListener('pointerdown', () => audio.unlock()); addEventListener('keydown', () => audio.unlock());
 
 // ---------- Cases : glisser, infobulles, HUD ----------
@@ -150,9 +212,15 @@ document.addEventListener('pointerover', e => { if (touch || !game) return; cons
 let drag: { k: string; i: string; x: number; y: number; el: HTMLElement | null; src: string; win: boolean /* pris dans une fenêtre */ } | null = null, lastClick = { k: '', t: 0 };
 document.addEventListener('pointerdown', e => { const s = (e.target as HTMLElement).closest<HTMLElement>('[data-slot]'); if (s && e.button === 0 && s.dataset.slot !== 'prise') drag = { k: s.dataset.slot!, i: s.dataset.i!, x: e.clientX, y: e.clientY, el: null, src: s.querySelector('img')?.src ?? '', win: !!s.closest('.fenetre') }; });
 document.addEventListener('pointermove', e => { if (!drag || !drag.src || drag.k === 'shop') return; if (!drag.el && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 7) { drag.el = document.createElement('div'); drag.el.className = 'fantome'; drag.el.innerHTML = `<img alt="" src="${drag.src}">`; document.body.append(drag.el); hideTip(); } if (drag.el) { drag.el.style.transform = `translate(${e.clientX - 24}px,${e.clientY - 24}px)`; } });
+/** Dépose ce qui a été pris sur une case `t`, ou en dehors de toute case. Avec Maj, la quantité est demandée. */
+function lacher(d: { k: string; i: string; win: boolean }, t: HTMLElement | null, shift: boolean, dehors: boolean) {
+  const g = game!, k = t?.dataset.slot, i = t?.dataset.i ?? '';
+  if (d.k === 'inv') { if (k === 'inv') g.moveItem(+d.i, +i); else if (k === 'bar') { const s = g.state.player.inv[+d.i]; if (s) app.act(g.setBar(+i, { k: 'objet', id: s.id })); } else if (k === 'eq') app.act(g.equipItem(+d.i, i === 'bouclier' ? 2 : 1)); else if (k === 'box') { if (shift) panels!.askQty('inv', +d.i, n => app.act(g.transfer(panels!.id, 'versCoffre', +d.i, n))); else app.act(g.transfer(panels!.id, 'versCoffre', +d.i)); } else if (!t && dehors && panels!.cur === 'inventaire') { if (shift) panels!.askQty('inv', +d.i, n => app.act(g.dropItem(+d.i, n))); else app.act(g.dropItem(+d.i)); } } else if (d.k === 'eq' && k === 'inv') app.act(g.unequip(d.i as 'arme')); else if (d.k === 'eq' && k === 'eq' && d.i !== i && ['arme', 'bouclier'].includes(d.i) && ['arme', 'bouclier'].includes(i)) app.act(g.swapHands()); else if (d.k === 'box' && k === 'inv') { if (shift) panels!.askQty('box', +d.i, n => app.act(g.transfer(panels!.id, 'versSac', +d.i, n))); else app.act(g.transfer(panels!.id, 'versSac', +d.i)); } else if (d.k === 'arbre' && k === 'bar') app.act(g.setBar(+i, { k: 'don', id: d.i })); else if (d.k === 'objet' && k === 'bar') app.act(g.setBar(+i, { k: 'pouvoir', id: d.i })); else if (d.k === 'bar') { const B = g.state.player.bar, a = B[+d.i]; if (k === 'bar' && i !== d.i) { const b = B[+i]; if (app.act(g.setBar(+i, a)) && !(b?.k === 'objet' && d.i === '0')) g.setBar(+d.i, b); } else if (!t && !(d.win && !dehors)) g.setBar(+d.i, null); }
+  panels?.invalidate();
+}
 document.addEventListener('pointerup', e => {
   const d = drag; drag = null; if (!d || !game) return; const g = game;
-  if (d.el) { d.el.remove(); const t = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-slot]'), k = t?.dataset.slot, i = t?.dataset.i ?? ''; if (d.k === 'inv') { if (k === 'inv') g.moveItem(+d.i, +i); else if (k === 'bar') { const s = g.state.player.inv[+d.i]; if (s) app.act(g.setBar(+i, { k: 'objet', id: s.id })); } else if (k === 'eq') app.act(g.equipItem(+d.i, i === 'bouclier' ? 2 : 1)); else if (k === 'box') { if (e.shiftKey) panels!.askQty('inv', +d.i, n => app.act(g.transfer(panels!.id, 'versCoffre', +d.i, n))); else app.act(g.transfer(panels!.id, 'versCoffre', +d.i)); } else if (!t && !(e.target as HTMLElement).closest('.fenetre') && panels!.cur === 'inventaire') { if (e.shiftKey) panels!.askQty('inv', +d.i, n => app.act(g.dropItem(+d.i, n))); else app.act(g.dropItem(+d.i)); } } else if (d.k === 'eq' && k === 'inv') app.act(g.unequip(d.i as 'arme')); else if (d.k === 'eq' && k === 'eq' && d.i !== i && ['arme', 'bouclier'].includes(d.i) && ['arme', 'bouclier'].includes(i)) app.act(g.swapHands()); else if (d.k === 'box' && k === 'inv') { if (e.shiftKey) panels!.askQty('box', +d.i, n => app.act(g.transfer(panels!.id, 'versSac', +d.i, n))); else app.act(g.transfer(panels!.id, 'versSac', +d.i)); } else if (d.k === 'arbre' && k === 'bar') app.act(g.setBar(+i, { k: 'don', id: d.i })); else if (d.k === 'objet' && k === 'bar') app.act(g.setBar(+i, { k: 'pouvoir', id: d.i })); else if (d.k === 'bar') { const B = g.state.player.bar, a = B[+d.i]; if (k === 'bar' && i !== d.i) { const b = B[+i]; if (app.act(g.setBar(+i, a)) && !(b?.k === 'objet' && d.i === '0')) g.setBar(+d.i, b); } else if (!t && !(d.win && document.elementFromPoint(e.clientX, e.clientY)?.closest('.fenetre'))) g.setBar(+d.i, null); } panels?.invalidate(); return; }
+  if (d.el) { d.el.remove(); const at = document.elementFromPoint(e.clientX, e.clientY); lacher(d, at?.closest<HTMLElement>('[data-slot]') ?? null, e.shiftKey, !(d.k === 'inv' ? e.target as HTMLElement /* au doigt, reste la case de départ */ : at)?.closest('.fenetre')); return; }
   const key = d.k + d.i, now = performance.now();
   if (d.k === 'arbre') return; if (d.k === 'bar') { if (!panels!.cur) slot(+d.i); else if (!d.win) panels!.grab(g.state.player.bar[+d.i]); return; } if (d.k === 'objet') { if (!panels!.cur) app.act(g.usePower(d.i)); else panels!.grab({ k: 'pouvoir', id: d.i }); return; }
   if (d.k === 'eq' && !panels!.cur) { if (d.i !== 'bouclier') nextHand(); return; }
@@ -171,7 +239,7 @@ function bindHud() {
 function resize() { renderer.resize(innerWidth, innerHeight, Math.min(1.5, devicePixelRatio || 1)); } addEventListener('resize', resize);
 let prev = performance.now();
 function frame(now: number) {
-  requestAnimationFrame(frame); const dt = Math.min(.1, (now - prev) / 1000); prev = now; audio.update(dt); if (!game) return; if (black === 2) { black = 1; return; }
+  requestAnimationFrame(frame); const dt = Math.min(.1, (now - prev) / 1000); prev = now; audio.update(dt); manette(now, dt); aide(dt); if (!game) return; if (black === 2) { black = 1; return; }
   const g = game; acc = Math.min(.1, acc + dt); const S = 1 / 60; while (acc >= S) { g.update(S, input()); dodge = false; acc -= S; if (game !== g) return; }
   targT -= dt; if (targT <= 0) { targT = .1; target = panels!.cur || dead ? null : g.interactTarget(); renderer.setHighlight(target); }
   if (placing) { const t = ghostTile(); renderer.setGhost({ def: placing, ...t, ok: g.canPlace(placing, t.x, t.y).ok }); }
@@ -181,8 +249,8 @@ function frame(now: number) {
 /** Souris posée deux secondes sur un atelier : sa zone de travail apparaît en vert ; sur une parcelle, celles qu'un même villageois tient. */
 let areaOf = -1, areaT = 0;
 function station(dt: number) {
-  const g = game!, w = renderer.screenToWorld(mouse.x, mouse.y), free = !touch && !panels!.cur && !dead && !placing && !tool && g.state.map.kind !== 'grotte';
-  const s = free ? g.state.map.structs.find(s => { const d = CONTENT.builds[s.def]; return (d.station || d.farm && g.state.map === g.state.world) && w.x >= s.x && w.y >= s.y - 0.4 && w.x < s.x + d.w && w.y < s.y + d.h; }) : undefined; const id = s && document.elementFromPoint(mouse.x, mouse.y) === cv ? s.sid : -1; // lire ce qui est sous la souris coûte une mise en page : seulement au-dessus d'un poste
+  const g = game!, pad = padOn(), w = pad ? target?.kind === 'struct' ? target : { x: -9, y: -9 } : renderer.screenToWorld(mouse.x, mouse.y), free = !touch && !panels!.cur && !dead && !placing && !tool && g.state.map.kind !== 'grotte';
+  const s = free ? g.state.map.structs.find(s => { const d = CONTENT.builds[s.def]; return (d.station || d.farm && g.state.map === g.state.world) && w.x >= s.x && w.y >= s.y - 0.4 && w.x < s.x + d.w && w.y < s.y + d.h; }) : undefined; const id = s && (pad || document.elementFromPoint(mouse.x, mouse.y) === cv) ? s.sid : -1; // lire ce qui est sous la souris coûte une mise en page : seulement au-dessus d'un poste
   if (id !== areaOf) { areaOf = id; areaT = 0; renderer.setArea(null); } else if (id >= 0 && areaT < 2) { areaT += dt; if (areaT >= 2) renderer.setArea(id); }
 }
 /** Flèche vers la prochaine étape de quête, et fiche de l'unité survolée, près de l'état du joueur pour laisser le centre libre. */
@@ -191,14 +259,14 @@ function guide(dt: number) {
   const g = game!, p = g.state.player, cap = $('#cap'), out = g.state.map === g.state.world; goalT -= dt; if (goalT <= 0) { goalT = .4; goal = out ? g.questTargets()[0] ?? null : null; }
   const s = goal && renderer.worldToScreen(goal.x, goal.y), mx = 70, top = 96, bot = 150, vis = s && s.x > mx && s.x < innerWidth - mx && s.y > top && s.y < innerHeight - bot, d = goal ? Math.hypot(goal.x - p.x, goal.y - p.y) : 0; cap.hidden = !goal || !out || !!panels?.cur || dead || d < 2.5;
   if (!cap.hidden && s) { const cx = innerWidth / 2, cy = (top + innerHeight - bot) / 2, a = Math.atan2(s.y - cy, s.x - cx); let x = s.x, y = s.y - 58; if (!vis) { const f = Math.min((innerWidth / 2 - mx) / Math.abs(Math.cos(a) || 1e-6), ((innerHeight - bot - top) / 2) / Math.abs(Math.sin(a) || 1e-6)); x = cx + Math.cos(a) * f; y = cy + Math.sin(a) * f; } cap.style.transform = `translate(${x}px,${y}px)`; (cap.firstElementChild as HTMLElement).style.background = QUEST_COLOR[goal!.kind]; (cap.firstElementChild as HTMLElement).style.transform = `rotate(${vis ? Math.PI / 2 : a}rad)`; cap.lastElementChild!.textContent = `${Math.round(d)} m`; }
-  unitT -= dt; if (unitT > 0) return; unitT = .08; const w = renderer.screenToWorld(mouse.x, mouse.y), u = touch ? (target?.kind === 'npc' || target?.kind === 'villager' ? g.unitAt(target.x, target.y - .5) : null) : !panels?.cur && !dead && !placing && document.elementFromPoint(mouse.x, mouse.y) === cv ? g.unitAt(w.x, w.y) : null; uEl.hidden = !u; if (!u) return;
+  unitT -= dt; if (unitT > 0) return; unitT = .08; const pad = padOn(), w = pad ? aim() : renderer.screenToWorld(mouse.x, mouse.y), u = touch && !pad ? (target?.kind === 'npc' || target?.kind === 'villager' ? g.unitAt(target.x, target.y - .5) : null) : !panels?.cur && !dead && !placing && (pad || document.elementFromPoint(mouse.x, mouse.y) === cv) ? g.unitAt(w.x, w.y) ?? (pad && (target?.kind === 'npc' || target?.kind === 'villager') ? g.unitAt(target.x, target.y - .5) : null) : null; uEl.hidden = !u; if (!u) return;
   const gap = u.level - p.level, ton = u.tone !== 'ennemi' ? u.tone : gap >= 4 ? 'mortel' : gap >= 2 ? 'dur' : 'ennemi', h = `<p><b class="${ton}">${esc(u.name)}</b> <span>Niveau ${u.level}</span></p><small>${esc(u.sub)}${ton === 'mortel' ? ', bien trop fort pour toi' : ton === 'dur' ? ', dangereux' : ''}</small>${u.hpMax ? `<div class="barre vie"><i style="width:${Math.max(0, 100 * u.hp! / u.hpMax)}%"></i><span>${Math.ceil(u.hp!)}/${u.hpMax}</span></div>` : ''}`; if (uEl.dataset.h !== h) { uEl.dataset.h = h; uEl.innerHTML = h; }
   // à droite des jauges du joueur ; si la barre d'un chef, la minicarte ou un écran étroit n'y laissent pas la place, juste sous son état
   const e = $('.etat').getBoundingClientRect(), boss = $('#boss'), x = $('.jauges').getBoundingClientRect().right + 12, lim = Math.min($('.coin').getBoundingClientRect().left, boss.hidden ? Infinity : boss.getBoundingClientRect().left) - 12, side = lim - x >= 260;
   uEl.style.left = (side ? x : e.left) + 'px'; uEl.style.top = (side ? e.top : e.bottom + 6) + 'px';
 }
 function mode() {
-  if (placing) return `<b>${esc(CONTENT.builds[placing].name)}</b> ${touch ? 'Touche la carte pour poser' : 'Clic pour poser, glisser pour répéter, clic droit pour arrêter'} <button data-stop>Terminer</button>`; if (tool) return `<b>${tool === 'demolir' ? 'Démolir' : 'Réparer'}</b> Clique sur une construction <button data-stop>Terminer</button>`;
+  if (placing) return `<b>${esc(CONTENT.builds[placing].name)}</b> ${padOn() ? `${esc(keyName('f-valider'))} pose, tenu il répète. ${stickName('visee')} ou flèches : déplacer. ${esc(keyName('f-retour'))} arrête.` : touch ? 'Touche la carte pour poser' : 'Clic pour poser, glisser pour répéter, clic droit pour arrêter'} <button data-stop>Terminer</button>`; if (tool) return `<b>${tool === 'demolir' ? 'Démolir' : 'Réparer'}</b> ${padOn() ? `Vise au ${stickName('visee').toLowerCase()}, puis ${esc(keyName('f-valider'))}. ${esc(keyName('f-retour'))} arrête.` : 'Clique sur une construction'} <button data-stop>Terminer</button>`;
   if (pause) return `<b>Pause</b> ${orders.length ? 'À la reprise : ' + orders.map(o => { const b = game!.state.player.bar[o.slot]; return esc((b?.k === 'objet' ? CONTENT.items[b.id] : b && CONTENT.skills[b.id])?.name ?? ''); }).join(', ') : `Vise, puis choisis une case de la barre : elle partira à la reprise (${esc(keyName('pause'))})`}`; if (game!.state.raidActive) return '<b>Raid en cours</b> Défends ton domaine'; return '';
 }
 document.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('[data-stop]')) stopMode(); });

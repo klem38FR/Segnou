@@ -1,11 +1,12 @@
 /**
- * Commandes du jeu : chaque action a deux touches au plus, que le joueur change dans Menu, Touches.
+ * Commandes du jeu : chaque action a deux touches au plus, que le joueur change dans Menu, Clavier-souris ; la manette a ses réglages dans manette.ts.
  * Une touche s'écrit par sa position physique (`KeyQ`, `Digit1`, `ControlLeft`), qui tombe au même endroit sur tous les claviers,
  * par la lettre tapée (`@m`) pour les panneaux par défaut, ou par la souris (`Mouse0`, `WheelUp`).
  * Les étiquettes sont celles d'un clavier AZERTY, puis celles du vrai clavier dès qu'on le connaît.
  */
 import type { PanelId } from '../core/types';
 import { BAR, BAR_GONE } from '../core/types';
+import { padHtml, padName, padOn, padRev } from './manette';
 
 export type Bind = [string | null, string | null];
 export interface ActionDef { id: string; label: string; def: Bind }
@@ -29,7 +30,7 @@ export const slotOfAction = (id: string) => (id.startsWith('case') ? +id.slice(4
 // ---------- Réglages ----------
 const binds = new Map<string, Bind>(); let revision = 0;
 /** Change à chaque modification d'une touche ou d'une étiquette : l'affichage se remet à jour. */
-export const rev = () => revision;
+export const rev = () => revision + padRev();
 export const bindOf = (id: string): Bind => binds.get(id) ?? [null, null];
 const fresh = () => { for (const [id, d] of DEFS) binds.set(id, [...d.def]); revision++; }; fresh();
 const okBind = (v: unknown): v is Bind => Array.isArray(v) && v.length === 2 && v.every(k => k === null || (typeof k === 'string' && /^@?[\p{L}\d]{1,24}$/u.test(k)));
@@ -64,10 +65,13 @@ export function codeName(c: string | null, short = false): string {
   if (!c) return ''; if (c[0] === '@') return c.slice(1).toUpperCase(); const n = NAMED[c]; if (n) return (short && n[1]) || n[0]; if (printed[c]) return printed[c];
   if (/^Key[A-Z]$/.test(c)) return c[3]; if (/^Numpad\d$/.test(c)) return (short ? 'P' : 'Pavé ') + c[6]; return c;
 }
-/** Nom de la première touche d'une action, ou « ? » si elle n'en a plus. */
-export const keyName = (id: string, short = false) => { const b = bindOf(id); return codeName(b[0] ?? b[1], short) || '?'; };
+/** Nom de la première touche d'une action, ou « ? » si elle n'en a plus ; sa combinaison quand la manette est en main. */
+export const keyName = (id: string, short = false) => { if (padOn()) return padName(id, short); const b = bindOf(id); return codeName(b[0] ?? b[1], short) || '?'; };
 /** Étiquette d'une case de la barre ; la case 0 est celle du clic droit. */
-export const slotKey = (i: number) => keyName(i ? `case${i}` : 'main2', true);
+export const slotAction = (i: number) => (i ? `case${i}` : 'main2');
+export const slotKey = (i: number) => keyName(slotAction(i), true);
+/** Touche dessinée : une étiquette au clavier, les boutons en couleur à la manette. */
+export const keyTag = (id: string, short = false, cls = '') => (padOn() ? `<kbd class="pad ${cls}">${padHtml(id)}</kbd>` : `<kbd class="${cls}">${keyName(id, short).replace(/[<&]/g, c => (c === '<' ? '&lt;' : '&amp;'))}</kbd>`);
 export const BAR_SLOTS = Array.from({ length: BAR }, (_, i) => i).filter(i => i !== BAR_GONE);
 /** Le clavier dessiné dans les fiches : rangées de touches par position, avec leur largeur en quarts de touche. */
 const row = (...k: (string | [string, number])[]): [string, number][] => k.map(x => (typeof x === 'string' ? [x, 4] : x));
@@ -81,8 +85,8 @@ export const KEYBOARD: [string, number][][] = [
 /** Action d'une touche physique, qu'elle soit réglée par sa position ou par sa lettre. */
 export const actionOfCode = (c: string) => actionOf([c, '@' + codeName(c).toLowerCase()]);
 /** Textes du jeu qui citent une touche (« touche O ») : la lettre d'origine devient celle du joueur. */
-const CITED: Record<string, string> = { I: 'inventaire', P: 'perso', K: 'competences', B: 'construction', O: 'artisanat', J: 'quetes', L: 'domaine', M: 'carte', E: 'interagir', Y: 'pouvoir', G: 'gerer' };
-export const withKeys = (s: string) => s.replace(/\btouche ([IPKBOJLMEYG])(?![\p{L}\d])/gu, (_, l: string) => 'touche ' + keyName(CITED[l]));
+const CITED: Record<string, string> = { R: 'outil', I: 'inventaire', P: 'perso', K: 'competences', B: 'construction', O: 'artisanat', J: 'quetes', L: 'domaine', M: 'carte', E: 'interagir', Y: 'pouvoir', G: 'gerer' };
+export const withKeys = (s: string) => s.replace(/^Espace met/, () => `${keyName('pause')} met`).replace(/\btouche ([IPKBOJLMEYGR])(?![\p{L}\d])/gu, (_, l: string) => 'touche ' + keyName(CITED[l]));
 
 const learn = (code: string, key: string) => { if (!/^(Key|Digit|Minus|Equal|Semicolon|Comma|Period|Slash|Quote|Back|Bracket|Intl)/.test(code) || code === 'Backspace' || [...key].length !== 1 || !key.trim()) return; const v = /\p{L}/u.test(key) && !code.startsWith('Digit') && code !== 'Quote' ? key.toUpperCase() : key; if (codeName(code) !== v) { printed[code] = v; revision++; } };
 (navigator as unknown as { keyboard?: { getLayoutMap?(): Promise<Map<string, string>> } }).keyboard?.getLayoutMap?.().then(m => m.forEach((k, c) => learn(c, k))).catch(() => { /* clavier inconnu : étiquettes AZERTY */ });

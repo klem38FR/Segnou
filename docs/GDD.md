@@ -552,6 +552,9 @@ Le calcul suit la logique de League of Legends.
 2. Bonus en pourcentage, puis multiplicateur de la compétence, critique et bonus d'élément.
 3. Résistance de la cible, dans cet ordre : armure entamée (%), pénétration (%), létalité (plate). La pénétration ne descend pas sous 0.
 4. Multiplicateur final : 100 / (100 + R) si R est positif ou nul, 2 - 100 / (100 - R) si R est négatif. Avec 100 d'armure, les dégâts physiques sont divisés par deux.
+5. Renfort par dizaine du niveau de référence (voir « Mise à l'échelle des instances ») : 5 % de dégâts en moins par dizaine, de tous types, brûlure et poison compris. Ni la pénétration ni l'armure entamée ne le réduisent.
+
+Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâts de Braise, Givre, Foi et Sylve ont un multiplicateur réduit de 20 %, améliorations et auras comprises. Trait de feu au maximum passe de 295 % à 236 % des dégâts d'arme. Brûlures, soins, invocations et coups de bâton ne changent pas.
 
 Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et un bonus sacré contre les morts.
 
@@ -804,6 +807,7 @@ Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste f
 - Butin et coffres : palier du niveau de l'instance.
 - Groupe de n joueurs : vie x(1 + 0,7 (n - 1)), dégâts x(1 + 0,1 (n - 1)), un quart d'occupants en plus par joueur. Le jeu étant solo, n vaut toujours 1 ; la formule est testée jusqu'à 4.
 - Au grand air, les créatures vont de -3 (près du départ) à +2 (aux confins) autour du joueur. L'espèce dépend toujours du lieu. La vie du gibier craintif monte moins vite. Les assaillants d'un raid restent dans cette fourchette ; tours et constructions tiennent à tout niveau.
+- Renfort par dizaine : chaque dizaine atteinte par le niveau de référence (celui du groupe dehors, celui de l'instance dedans) ajoute 10 % de vie et 5 % de résistance à tous les adversaires, communs, gardiens, maîtres et assaillants. Les dizaines s'additionnent. Niveau 30 : +30 % et 15 % ; niveau 60 : +60 % et 30 % ; instance 70 : +70 % et 35 %. Les alliés invoqués n'en profitent pas. Les tours et les gardes du domaine compensent : ils retirent la même part de vie qu'un adversaire sans renfort. Les pieux, non.
 - Niveau de référence d'un groupe : moyenne entre le niveau moyen et le niveau le plus haut. Vie et résistances x1,1 par joueur au-dessus de la moyenne, en plus de la règle de taille. Exemple pour 5, 8 et 30 : moyenne 14,33, référence 22,17, renfort x1,1. Seul, rien ne change.
 
 ### Portes gardées
@@ -887,7 +891,7 @@ Repère « Ton domaine » : sur la carte et la minicarte, il marque la dernière
 Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers la prochaine étape (y compris le matériau manquant le plus proche pendant la première quête). Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie. La fiche s'affiche en haut à gauche, à droite des PV du joueur, pour laisser le centre libre ; si la barre d'un chef ou un écran étroit n'y laissent pas la place, elle passe juste sous l'état du joueur.
 
 
-Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis seize cases. Les deux clics montrent les armes équipées ; l'outil pris en main remplace l'arme dans la première. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Le panneau latéral du Sac et celui des Compétences montrent toujours ces cases sur un clavier dessiné, même sans rien de choisi : cliquer une case occupée saisit son contenu, cliquer une autre case l'y pose, deux cases occupées échangent leur contenu, et on peut glisser un objet sur une touche. Le clavier suit les réglages de Menu, Touches : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
+Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis seize cases. Les deux clics montrent les armes équipées ; l'outil pris en main remplace l'arme dans la première. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Le panneau latéral du Sac et celui des Compétences montrent toujours ces cases sur un clavier dessiné, même sans rien de choisi : cliquer une case occupée saisit son contenu, cliquer une autre case l'y pose, deux cases occupées échangent leur contenu, et on peut glisser un objet sur une touche. Le clavier suit les réglages de Menu, Clavier-souris : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
 
 Roulade : 0,4 s, environ 4 m, 16 d'endurance, aucun dégât reçu pendant la roulade, 0,45 s de repos ensuite. Elle suit le déplacement, ou le curseur à l'arrêt.
 
@@ -897,7 +901,7 @@ Personnage a deux onglets, chacun sur une page sans défiler sur un écran d'ord
 
 En haut à gauche : faim, soif, fatigue, chaleur, et le poids en pourcentage. 100 % est le seuil exact de la surcharge, au-delà duquel le pas ralentit.
 
-Toutes les commandes se changent dans Menu, Touches (deux touches par action, clavier, souris ou molette). Une touche déjà prise est échangée. Les réglages restent dans le navigateur, communs à toutes les parties. Par défaut, la barre et le déplacement suivent la position physique des touches (`e.code`), les panneaux la lettre tapée. Les étiquettes sont celles du clavier du joueur quand le navigateur les donne, AZERTY sinon.
+Toutes les commandes se changent dans Menu, Clavier-souris (deux touches par action, clavier, souris ou molette). Une touche déjà prise est échangée. Les réglages restent dans le navigateur, communs à toutes les parties. Par défaut, la barre et le déplacement suivent la position physique des touches (`e.code`), les panneaux la lettre tapée. Les étiquettes sont celles du clavier du joueur quand le navigateur les donne, AZERTY sinon.
 
 Ctrl et W ensemble ferment l'onglet, et une page ne peut pas l'empêcher dans une fenêtre : le navigateur demande confirmation tant que Ctrl est tenu. Le plein écran du menu Paramètres laisse ces touches au jeu, dans les navigateurs qui ont l'API Keyboard Lock.
 
@@ -916,6 +920,39 @@ Ctrl et W ensemble ferment l'onglet, et une page ne peut pas l'empêcher dans un
 | Pause active | Espace |
 | Attendre une heure | T |
 | Panneaux | I inventaire, P personnage, K compétences, B construction, O artisanat, J quêtes, L domaine, M carte |
+
+### Manette
+
+Le jeu se joue en entier à la manette, écran de titre compris ; seul un texte (nom, recherche) demande un clavier. La disposition est celle dite « standard » de l'[API Gamepad du W3C](https://www.w3.org/TR/2023/WD-gamepad-20231005/). Le navigateur ne montre une manette qu'après un premier appui.
+
+| Action | Manette Xbox |
+|---|---|
+| Se déplacer, plus ou moins vite | Joystick gauche |
+| Viser et attaquer dans cette direction | Joystick droit |
+| Interagir | A |
+| Roulade | X |
+| Se garder | B |
+| Changer d'équipement en main | Y |
+| Main 2, ou case de combat avec une arme à deux mains | RB |
+| Courir : appui bref jusqu'à l'arrêt, ou tenu | L3 |
+| Capacité d'un objet porté | R3 |
+| Menu, Sac | Start, Select |
+| Barre, cases 1 à 4 | Croix : haut, droite, bas, gauche |
+| Barre, cases 5 à 8 | LT + A, B, X, Y |
+| Barre, cases 9 à 12 | LT + croix |
+| Barre, cases 13 à 16 (compétences) | RT, LT + RT, LT + RB, LT + LB |
+| Personnage, Compétences, Artisanat | LB + Y, X, A |
+| Carte, Quêtes, Domaine, Construction | LB + haut, droite, bas, gauche |
+| Poste du bâtiment proche | LB + B |
+| Pause active | LB + RT |
+| Rapprocher, éloigner la vue | LB + RB + haut, bas |
+| Attendre une heure | LB + RB + B |
+
+Dans les fenêtres : croix ou joystick gauche pour aller d'un bouton à l'autre, A choisit, B ferme ou annule, X agit tout de suite (équiper, utiliser, fabriquer, apprendre, acheter, une unité au coffre), Y prend un objet pour le déposer ailleurs ou demande la quantité au coffre, LB et RB changent d'onglet (ou zooment la carte), LT et RT passent d'un menu à l'autre, joystick droit pour défiler. X ne valide jamais seul un choix définitif ni une fusion. Pour poser une construction : joystick droit ou croix, A pose, B arrête.
+
+Règles des combinaisons : une à trois touches, la dernière pressée déclenche, les autres se tiennent. La plus longue l'emporte. Une touche qui sert aussi à en tenir d'autres n'agit qu'au relâchement, si rien d'autre n'est parti. Joystick de visée au repos, compétences et coups visent l'ennemi le plus proche à moins de 8 m.
+
+Menu, Manette : deux combinaisons par action, en jeu et dans les fenêtres, joysticks à échanger, zone morte, nom des boutons (Xbox, PlayStation, Nintendo, détecté d'office). Une combinaison déjà prise est échangée. Dès que la manette sert, ses boutons remplacent les touches partout, et la liste des combinaisons s'affiche à gauche ; tenir LT ou LB n'affiche que les siennes. Le clavier ou la souris rétablit les touches. Une manette débranchée met le jeu en pause.
 
 Échanges avec un coffre : clic pour la pile, clic droit pour une unité, Maj et glisser pour choisir la quantité, boutons pour tout prendre ou tout déposer. Une recherche, sans accents ni majuscules, porte sur le nom et la catégorie des objets du coffre et du sac : les autres s'estompent sans changer de place, et les boutons gardent leur effet sur tout le contenu. Le coffre, l'inventaire de base et le sac porté ont chacun, partout où ils s'affichent, un tri et un filtre à eux. Le tri range les cases pour de bon et regroupe les piles : nom de A à Z ou de Z à A, puissance dans les deux sens (ce qui n'en a pas reste derrière), type, rareté, quantité. Le filtre estompe le reste comme la recherche, avec laquelle il se cumule : par type d'objet, ou par matière pour les ressources et composants (bois, minerais, métaux...). Il ne propose que ce qui est présent et s'efface à la fermeture. Dans le Sac, « Trier tout » range par type les deux espaces ensemble. Double clic sur le nom d'un coffre ou d'un grand coffre pour le renommer (24 caractères au plus) : le nom paraît dans sa fenêtre et sur la ligne « Ouvrir : ». Entrée ou un clic ailleurs valide, Échap annule, un nom vide rend celui d'origine.
 

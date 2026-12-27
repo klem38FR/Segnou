@@ -5,6 +5,7 @@ import { drawIcon } from '../render';
 import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, times, plus, typeOf } from '../core/skills';
 import { reduction } from '../core/damage';
 import { keyName, slotKey, type Bind } from './touches';
+import type { PadOptions } from './manette';
 import type { BarSlot, ToolKind, SkillMod, SpecId, StatusApply, WeaponFam, WeaponType } from '../core/types';
 
 /** Contexte partagé par tous les écrans. */
@@ -18,7 +19,7 @@ export interface App {
   save(manual: boolean): boolean; quit(): void; loadText(t: string): boolean;
   options: Options; saveOptions(): void;
 }
-export interface Options { musique: number; effets: number; pauseAuto: boolean; zoom: number; clavierReplie?: boolean /* bouton Raccourcis */; touches?: Record<string, Bind> /* seulement ce que le joueur a changé */ }
+export interface Options { musique: number; effets: number; pauseAuto: boolean; zoom: number; clavierReplie?: boolean /* bouton Raccourcis */; touches?: Record<string, Bind> /* seulement ce que le joueur a changé */; manette?: PadOptions }
 
 export const $ = <E extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as E;
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');

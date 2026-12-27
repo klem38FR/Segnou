@@ -5,7 +5,7 @@ import type { PowerDef } from '../core/types';
 import { TIER_COLOR, tierLabel } from '../core/scaling';
 import { resolveSkill } from '../core/skills';
 import { drawMap, drawCharacter } from '../render';
-import { BAR_SLOTS, keyName, rev, slotKey, withKeys } from './touches';
+import { BAR_SLOTS, keyName, keyTag, rev, slotAction, withKeys } from './touches';
 
 /** Affichage permanent en jeu. Construit une fois, puis seules les valeurs changent. */
 export class Hud {
@@ -37,7 +37,7 @@ export class Hud {
   }
   /** Touches affichées en dehors de la barre, refaites quand le joueur en change une. */
   private keys() {
-    if (this.keyRev === rev()) return; this.keyRev = rev(); this.root.querySelectorAll<HTMLElement>('#nav button').forEach(b => { const k = keyName(b.dataset.p!); b.lastElementChild!.textContent = k; b.title = `${b.firstElementChild!.textContent} (${k})`; });
+    if (this.keyRev === rev()) return; this.keyRev = rev(); this.root.querySelectorAll<HTMLElement>('#nav button').forEach(b => { const k = keyName(b.dataset.p!); b.lastElementChild!.outerHTML = keyTag(b.dataset.p!); b.title = `${b.firstElementChild!.textContent} (${k})`; });
     $('#minicarte', this.root).title = `Ouvrir la carte (${keyName('carte')})`;
   }
   update(dt: number, mode: string) {
@@ -65,7 +65,7 @@ export class Hud {
     const own = (id: string) => [...Object.values(p.equip), ...Object.values(p.tools)].find(e => e?.id === id) ?? p.inv.find(e => e?.id === id), usure = (id: string) => { const m = g.content.items[id]?.durability, q = m ? own(id) : null; if (!m || !q) return ''; const v = Math.max(0, Math.min(100, Math.ceil(100 * (q.dur ?? m) / m))); return `<i class="dur ${v <= 20 ? 'bas-d' : ''}" title="Solidité ${v} %"><i style="width:${v}%"></i></i>`; };
     const act = g.itemPowers().filter(q => q.def.kind === 'actif'), short = (q: PowerDef) => (q.mana ?? 0) > p.mana || (q.stamina ?? 0) > p.stamina;
     const cell = (i: number) => {
-      const b = p.bar[i], it = b?.k === 'objet' ? g.content.items[b.id] : null, k = b?.k === 'don' ? g.content.skills[b.id] : null, key = `<kbd>${esc(slotKey(i))}</kbd>`, at = `data-slot="bar" data-i="${i}"`;
+      const b = p.bar[i], it = b?.k === 'objet' ? g.content.items[b.id] : null, k = b?.k === 'don' ? g.content.skills[b.id] : null, key = keyTag(slotAction(i), true), at = `data-slot="bar" data-i="${i}"`;
       if (k) { const q = resolveSkill(g.content, p.skills, k), cd = k.kind !== 'aura' ? p.cooldowns[k.id] ?? 0 : 0; return `<button class="slot don ${i ? '' : 'main'} ${q.mana > p.mana || q.stamina > p.stamina ? 'vide' : ''} ${p.auras.includes(k.id) ? 'allumee' : ''}" ${at} title="${esc(k.name)}">${key}${img(k.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }
       if (b?.k === 'pouvoir') { const q = act.find(q => q.def.id === b.id), L = slotLook(g, b), cd = p.cooldowns['objet:' + b.id] ?? 0; if (L) return `<button class="slot don objet ${i ? '' : 'main'} ${!q || short(q.def) ? 'vide' : ''}" ${at} aria-label="${esc(L.name)}">${key}${img(L.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }
       if (it) { const c = g.count(it.id) + [...Object.values(p.equip), ...Object.values(p.tools)].filter(e => e?.id === it.id).length; return `<button class="slot ${it.id === p.held || !p.held && it.id === p.equip.arme?.id ? 'sel' : ''} ${c ? '' : 'vide'}" ${at} title="${esc(it.name)}">${key}${img(it.icon)}${usure(it.id)}${c > 1 ? `<b>${c}</b>` : ''}</button>`; }
@@ -73,10 +73,10 @@ export class Hud {
     };
     // les deux clics montrent les armes équipées ; avec une arme à deux mains, le second est une case de combat
     const hd = p.held ? g.content.items[p.held] : null, tools = Object.values(p.tools).some(Boolean);
-    const main = (k: 'arme' | 'bouclier') => { const h = k === 'arme' ? hd : null, s = h ? own(h.id) : p.equip[k]; return `<button class="slot main ${h ? 'outil' : ''}" data-slot="eq" data-i="${h?.tool?.kind ?? k}" title="${k === 'arme' ? 'Main 1' : 'Main 2'}, ${esc(keyName(k === 'arme' ? 'main1' : 'main2').toLowerCase())}"><kbd>${esc(keyName(k === 'arme' ? 'main1' : 'main2', true))}</kbd>${k === 'arme' && tools ? `<kbd class="suite">${esc(keyName('outil', true))}</kbd>` : ''}${s ? img(g.content.items[s.id].icon) + usure(s.id) : ''}</button>`; };
-    this.set('#barres', 'h', `<div class="hb">${main('arme')}${g.twoHanded() ? cell(0) : main('bouclier')}${BAR_SLOTS.slice(1).map(cell).join('')}${act.filter(q => !p.bar.some(b => b?.k === 'pouvoir' && b.id === q.def.id)).map((q, i) => { const cd = p.cooldowns['objet:' + q.def.id] ?? 0, it = p.equip[q.slot]; return `<button class="slot don objet ${short(q.def) ? 'vide' : ''}" data-slot="objet" data-i="${q.def.id}" aria-label="${esc(q.def.name)}${i ? ', sans touche : à glisser dans la barre' : ''}">${i ? '' : `<kbd>${esc(keyName('pouvoir', true))}</kbd>`}${it ? img(q.def.icon ?? g.content.items[it.id].icon) : ''}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }).join('')}</div>`);
+    const main = (k: 'arme' | 'bouclier') => { const h = k === 'arme' ? hd : null, s = h ? own(h.id) : p.equip[k]; return `<button class="slot main ${h ? 'outil' : ''}" data-slot="eq" data-i="${h?.tool?.kind ?? k}" title="${k === 'arme' ? 'Main 1' : 'Main 2'}, ${esc(keyName(k === 'arme' ? 'main1' : 'main2').toLowerCase())}">${keyTag(k === 'arme' ? 'main1' : 'main2', true)}${k === 'arme' && tools ? keyTag('outil', true, 'suite') : ''}${s ? img(g.content.items[s.id].icon) + usure(s.id) : ''}</button>`; };
+    this.set('#barres', 'h', `<div class="hb">${main('arme')}${g.twoHanded() ? cell(0) : main('bouclier')}${BAR_SLOTS.slice(1).map(cell).join('')}${act.filter(q => !p.bar.some(b => b?.k === 'pouvoir' && b.id === q.def.id)).map((q, i) => { const cd = p.cooldowns['objet:' + q.def.id] ?? 0, it = p.equip[q.slot]; return `<button class="slot don objet ${short(q.def) ? 'vide' : ''}" data-slot="objet" data-i="${q.def.id}" aria-label="${esc(q.def.name)}${i ? ', sans touche : à glisser dans la barre' : ''}">${i ? '' : keyTag('pouvoir', true)}${it ? img(q.def.icon ?? g.content.items[it.id].icon) : ''}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }).join('')}</div>`);
     this.root.classList.toggle('points', !!pts); const ch = g.pendingChoice(), cb = $('#choix-b', this.root); cb.hidden = !ch; if (ch) this.set('#choix-b', 't', ch === 'arme' ? 'Mahaut te demande quelle arme tu préfères' : p.specs.length ? 'Choisir ta seconde spécialisation' : 'Choisir ta spécialisation');
-    const at = this.app.busy() ? null : g.postNear(), q = at !== null && s.world.villagers.length ? g.postInfo(at) ?? g.guardPost(at) : null, pb = $<HTMLButtonElement>('#poste-b', this.root); pb.hidden = !q; if (q) { pb.dataset.id = '' + q.sid; this.set('#poste-b', 'h', `${'guards' in q ? `Garnison : ${q.guards.filter(x => x.worker).length}/${q.guards.length}` : q.worker ? `${esc(q.job)} : ${esc(q.worker.name)}` : `Affecter un villageois`} <kbd>${esc(keyName('gerer'))}</kbd>`); }
+    const at = this.app.busy() ? null : g.postNear(), q = at !== null && s.world.villagers.length ? g.postInfo(at) ?? g.guardPost(at) : null, pb = $<HTMLButtonElement>('#poste-b', this.root); pb.hidden = !q; if (q) { pb.dataset.id = '' + q.sid; this.set('#poste-b', 'h', `${'guards' in q ? `Garnison : ${q.guards.filter(x => x.worker).length}/${q.guards.length}` : q.worker ? `${esc(q.job)} : ${esc(q.worker.name)}` : `Affecter un villageois`} ${keyTag('gerer')}`); }
     // boss
     const b = s.map.creatures.find(c => c.boss && c.hp > 0 && (c.aiState === 'chase' || !!c.telegraph) && Math.hypot(c.x - p.x, c.y - p.y) < 18), be = $('#boss', this.root);
     be.hidden = !b; if (b) { this.set('#boss p', 't', g.content.enemies[b.def].name); this.set('#boss .barre i', 'w', pc(b.hp, b.hpMax)); }

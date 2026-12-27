@@ -8,7 +8,7 @@ import { addAffixes, affixFor, climb, genGear, makeUnique, slotOf, stackValue } 
 import { MODS } from '../src/sim/stats';
 import { WEIGHT } from '../src/sim/score';
 import { setItemLevel } from '../src/sim/itemlevel';
-import { TIER_COLOR, groupLevel, groupMight, instanceGap, instanceRef } from '../src/core/scaling';
+import { TIER_COLOR, groupLevel, groupMight, instanceGap, instanceRef, tensHp, tensOf, tensTaken } from '../src/core/scaling';
 import { GEAR_LEVEL, tierFor } from '../src/core/types';
 import { activityXp, foeXp, profXpFor, scaledFoeXp, shareXp, xpFor } from '../src/core/xp';
 import { RARITIES, RARITY, rank } from '../src/core/rarity';
@@ -28,10 +28,11 @@ import { effective, multiplier } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
 import { parse } from '../src/sim/save';
 import { wind } from '../src/sim/words';
+import { Combos, Saisie, idsFenetre, idsJeu, lire, loadPad, padBindOf, rebindPad, resetPad, rulesOf, savedPad, split, stickOf, unbindPad } from '../src/ui/manette';
 import { MATTER, SORTS, matterOf, passes, type SortKey } from '../src/core/tri';
 import { readFileSync } from 'node:fs';
 import { domaine, observe, passe, satiete, total } from './domaine';
-import { bestTool, hurtCreature, rollHit } from '../src/sim/combat';
+import { bestTool, hurtCreature, rollHit, tickStatuses } from '../src/sim/combat';
 
 declare const process: { argv: string[]; exit(n: number): void };
 const only = process.argv[2]; let fails = 0, checks = 0;
@@ -659,6 +660,20 @@ test('échelle : dehors de -3 à +2, instances de -1 à +7, référence et renfo
   const lv = new Set<number>(); for (const L of [1, 6, 20, 45, 60]) { const g = make('guerrier', 40 + L), s = g.state, p = s.player; boost(g, L); for (const [x, y] of [[144, 144], [190, 144], [144, 60], [230, 200], [60, 210]]) { const f = g.wix.nearestFree(x, y); p.x = f.x; p.y = f.y; for (let k = 0; k < 40; k++) { calm(g); spawnWild(g); for (const c of s.world.creatures) { const d = c.level - L; ok(c.level >= Math.max(1, L - 3) && d <= 2, `niveau ${c.level} pour ${L}`); if (L === 45) lv.add(d); } } } } ok(lv.has(-3) && lv.has(2), `écarts dehors ${[...lv].sort((a, b) => a - b)}`);
   for (const L of [1, 10, 30, 60]) for (const k of ['commun', 'gardien', 'maitre'] as const) for (const d of [0, 0.5, 1]) for (const plus of [0, 1, 2]) for (const r of [0, 0.5, 1]) { const v = instanceGap(k, L, d, plus, r); ok(v >= -1 && v <= 7, `écart ${v}`); } ok(instanceGap('maitre', 40, 1, 2) === 7 && instanceGap('commun', 40, 0, 0, 0) === -1, 'bornes atteintes'); return `dehors ${[...lv].sort((a, b) => a - b).join(', ')}`;
 });
+test('endurance : +10 % de vie et 5 % de dégâts en moins par dizaine du niveau de référence, partout, sauf pour les alliés', () => {
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-9; for (const [L, n] of [[1, 0], [9, 0], [10, 1], [19, 1], [20, 2], [59, 5], [60, 6], [70, 7]]) ok(tensOf(L) === n && near(tensHp(n), 1 + 0.1 * n) && near(tensTaken(n), 1 - 0.05 * n), `dizaines au niveau ${L}`);
+  const d = C.enemies.ours, coup = (g: Sim, tens: number | undefined, type: 'physique' | 'feu' | 'sacre') => { const c = g.spawn('ours', 150, 150, 60, false, true)!; c.k!.tens = tens; c.hp = c.hpMax = 1e7; return hurtCreature(g, c, { dmg: 1e5, type }); };
+  const hp = (L: number, lv = 30) => { const g = make('guerrier', 7), p = g.state.player; p.level = L; return g.spawn('ours', 150, 150, lv, false, true)!; }; ok(hp(9).k!.tens === 0 && Math.abs(hp(60).hpMax / hp(9).hpMax - 1.6) < 0.002, 'vie : la dizaine vient du joueur, pas de la créature'); ok(hp(59, 61).k!.tens === 5, 'une créature 61 pour un joueur 59 : cinq dizaines');
+  const g = make('guerrier', 7), s = g.state, p = s.player; p.level = 60; for (const t of ['physique', 'feu', 'sacre'] as const) ok(Math.abs(coup(g, 6, t) / coup(g, 0, t) - 0.7) < 0.001, `résistance : ${t}`); ok(coup(g, undefined, 'feu') === coup(g, 0, 'feu'), 'créature d\'une ancienne sauvegarde : sans renfort');
+  const brule = (tens: number) => { calm(g); const c = g.spawn('ours', p.x + 20, p.y, 60, false, true)!; c.k!.tens = tens; c.hp = c.hpMax = 1e7; c.statuses = [{ id: 'brulure', t: 9, dps: 1000 }]; tickStatuses(g, 1, false); return 1e7 - c.hp; }; ok(Math.abs(brule(6) / brule(0) - 0.7) < 0.001, 'brûlure');
+  { calm(g); const part = (tens: number, domain: boolean) => { const c = g.spawn('ours', 150, 150, 60, false, true)!; c.k!.tens = tens; return hurtCreature(g, c, { dmg: 500, type: 'physique', domain }) / (tensHp(tens) * 1000); }; ok(Math.abs(part(6, true) / part(0, true) - 1) < 0.01 && part(6, false) < part(0, false) * 0.5, 'tour et garde : même part de vie qu\'avant le renfort'); }
+  const ami = g.spawn('loup', 150, 150, 60)!; ok(!ami.k, 'un allié invoqué ne reçoit rien'); calm(g); g.spawn(d.id, 150, 150, 60, false, true); const h = loadGame(C, g.save()) as Sim; ok(h.state.world.creatures.some(c => c.k?.tens === 6), 'gardé au rechargement');
+  const cit = C.caves.find(c => c.min === 70)!; p.level = 45; g.loadCave(cit, 1, 'haut'); const l = s.map.creatures.filter(c => !c.ally); ok(l.length > 0 && l.every(c => c.k?.tens === 7), `${cit.name} : le minimum du donjon compte`); return `${cit.name} : ${l.length} occupants à +70 %`;
+});
+test('magie : sorts des quatre voies réduits de 20 %, fiche et dégâts d\'accord, armes inchangées', () => {
+  const e = C.skills.trait_feu.effect as { mult: number; multPerRank: number }; ok(Math.abs(e.mult - 1.2) < 1e-9 && Math.abs(e.multPerRank - 0.104) < 1e-9 && Math.abs(C.skills.trait_ardent.mod!.mult! - 0.04) < 1e-9, 'Trait de feu et amélioration'); ok((C.skills.moulinet.effect as { mult: number }).mult === 1.5 && (C.skills.nuage_acre.effect as { mult: number }).mult === 0.45, 'mêlée et Ombre inchangées');
+  const max = e.mult + 7 * e.multPerRank + 6 * (C.skills.trait_ardent.mod!.mult! + C.skills.trait_explosif.mod!.mult!); ok(Math.abs(max - 2.95 * 0.8) < 0.01, `au maximum ${max}`); return `Trait de feu au maximum : ${Math.round(max * 100)} % au lieu de 295 %`;
+});
 test('portes : villages éloignés gardés, niveau ou prestige, histoire jamais bloquée', () => {
   const gated = C.settlements.filter(s => s.gate).map(s => s.id), order = [...C.settlements].sort((a, b) => a.ring - b.ring).map(s => s.id); ok(gated.length === 3 && order.slice(0, 2).every(id => !gated.includes(id)), `gardés : ${gated}`);
   for (const id of gated) { const g = make('guerrier', 12), s = g.state, p = s.player, d = C.settlements.find(s => s.id === id)!; calm(g); s.quests = {}; const G = s.world.gates!.filter(q => q.place === id); ok(G.length === 4 && s.world.npcs.filter(n => n.def === d.gate!.guard).length === 4, `${id} : ${G.length} portes`); p.level = 1; run(g, 0.6); ok(!g.gateOpen(id) && G.every(q => q.tiles.every(t => g.isSolid(t.x, t.y))), 'fermée'); ok(!g.travelOptions(npcIndex(g, d => d.travel)).some(o => o.id === id && !o.closed), 'roulier');
@@ -908,5 +923,26 @@ test("gardes : vaincu jusqu'au matin, solde impayée, équipement gardé", () =>
 });
 test('gardes : démolir le poste rend tout, changer de métier libère la place', () => {
   const { g, V, sid, p } = garnison('tour_guet'); for (const id of PANOPLIE) good(g.equipGuard(sid, 1, enSac(g, id)), id); good(g.setGuard(sid, 1, V[0].id), 'place 2'); good(g.demolish(sid), 'démolition'); ok(V[0].job === null && V[0].place === undefined && V[0].hpMax === 60, 'au repos'); const sol = g.state.world.drops.map(d => d.item?.id); ok(PANOPLIE.every(id => sol.includes(id) || g.count(id) > 0), `rendu : ${sol}`); void p;
+});
+// ---------- Manette ----------
+const joue = (c: Combos, ...etapes: string[]) => etapes.map(d => c.update(d ? d.split(' ') : [], rulesOf(idsJeu), 'jeu').map(e => (e.on ? '' : '-') + e.id).join(' ')).join(' | ');
+test('manette : la plus longue combinaison l\'emporte, à une, deux et trois touches', () => {
+  resetPad(); const c = new Combos(); ok(joue(c, 'A', '') === 'interagir | -interagir', 'A seule');
+  ok(joue(c, 'LT', 'LT A', 'LT', '') === ' | case5 | -case5 | ', 'LT + A'); ok(joue(c, 'LB', 'LB RB', 'LB RB HAUT', '').startsWith(' |  | zoomPlus'), 'LB + RB + haut, sans lever la garde ni agir en route');
+  ok(joue(c, 'LT A', '') === 'case5 | -case5', 'pressées ensemble'); ok(joue(c, 'RB', 'RB X', 'X', '') === 'main2 | roulade | -main2 | -roulade', 'garde tenue pendant la roulade');
+});
+test('manette : une touche qui en tient d\'autres n\'agit qu\'au relâchement, et seulement si elle est restée seule', () => {
+  resetPad(); rebindPad('pause', 0, 'LB'); const c = new Combos(); ok(joue(c, 'LB', '') === ' | pause -pause', 'LB seule'); ok(joue(c, 'LB', 'LB X', 'LB', '') === ' | competences | -competences | ', 'LB + X n\'ouvre pas la pause');
+  const d = new Combos(); joue(d, 'B'); ok(d.update(['B'], rulesOf(idsFenetre), 'fenetre').map(e => e.id + e.on).join() === 'gardefalse', 'une fenêtre qui s\'ouvre relâche la garde, sans rien déclencher'); resetPad();
+});
+test('manette : aucune combinaison d\'origine en double, réassigner échange, réglages gardés', () => {
+  resetPad(); for (const l of [idsJeu, idsFenetre]) { const K = l.flatMap(id => padBindOf(id).filter(Boolean)).map(k => split(k!).sort().join('+')); ok(new Set(K).size === K.length, 'doublon : ' + K.find((k, i) => K.indexOf(k) !== i)); }
+  ok(!Object.keys(savedPad().touches!).length, 'rien à enregistrer'); ok(rebindPad('roulade', 0, 'A') === 'interagir' && padBindOf('interagir')[0] === 'X', 'échange'); ok(rebindPad('carte', 1, 'RB+LT+Y') === null, 'trois touches'); ok(rebindPad('f-second', 0, 'Y') === 'f-saisir' && padBindOf('outil')[0] === 'Y', 'jeu et fenêtres séparés');
+  ok(rebindPad('perso', 0, 'Y+LB') === null && padBindOf('perso')[0] === 'Y+LB', 'ordre changé'); const o = JSON.parse(JSON.stringify(savedPad())); resetPad(); ok(padBindOf('roulade')[0] === 'X', 'origine'); loadPad(o); ok(padBindOf('roulade')[0] === 'A' && padBindOf('carte')[1] === 'RB+LT+Y', 'relu');
+  ok(!unbindPad('menu', 0) && unbindPad('carte', 0), 'le menu garde une touche'); loadPad({ touches: { roulade: ['A+A', null], carte: 'x', inconnu: ['A', null] }, morte: 9 }); ok(padBindOf('roulade')[0] === 'X' && savedPad().morte === .18, 'réglages illisibles ignorés'); loadPad(null);
+});
+test('manette : saisie d\'une combinaison, zone morte, gâchettes', () => {
+  const s = new Saisie('carte', 0, 0); ok(s.update(['A'], 10) === null && !s.keys.length, 'le bouton d\'ouverture ne compte pas'); s.update([], 20); s.update(['LT'], 30); s.update(['LT', 'LB'], 40); s.update(['LT', 'LB', 'Y'], 50); ok(s.update(['LT', 'LB'], 60) === 'LT+LB+Y', 'trois touches'); const v = new Saisie('carte', 0, 0); v.update([], 0); ok(v.update([], 5100) === 'annule', 'abandon');
+  ok(stickOf(.1, .1).m === 0 && stickOf(1, 0).m === 1 && stickOf(.5, 0).m < .5, 'zone morte'); const B = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })); B[7] = { pressed: true, touched: true, value: .1 }; ok(!lire({ buttons: B, axes: [0, 0, 0, 0] }).down.length, 'gâchette effleurée'); B[7].value = .8; ok(lire({ buttons: B, axes: [0, 0, 1, 0] }).down[0] === 'RT', 'gâchette');
 });
 console.log(fails ? `\n${fails} test(s) en échec` : `\nTout est vert : ${checks} vérifications`); process.exit(fails ? 1 : 0);

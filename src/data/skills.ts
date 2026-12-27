@@ -313,4 +313,10 @@ page({ id: 'type_magie', name: 'Armes de magie', maxRank: 10, type: 'magie', pct
 for (const f of Object.values(weapons)) page({ id: natureId(f.id), name: f.name, maxRank: NATURE_MAX, nature: f.id, desc: f.desc }, f.icon.shape);
 page({ id: 'ambidextrie', name: 'Double arme', maxRank: 5, mods: { main2Pct: 10 }, desc: "La main 2 frappe à 50 % des dégâts. Chaque rang ajoute 10 points : 60, 70, 80, 90, puis 100 % au rang 5." }, 'blades');
 
+// ==================== RÉGLAGE DE LA MAGIE ====================
+/** Les sorts des quatre voies de magie passaient loin devant les armes : leur multiplicateur de dégâts est réduit ici, et la fiche affiche la valeur réduite. Brûlures, soins, invocations et coups de bâton ne changent pas. */
+export const MAGIC_TREES: TreeId[] = ['braise', 'givre', 'foi', 'sylve'], MAGIC_POWER = 0.8;
+const less = (o: { mult?: number; multPerRank?: number } | undefined) => { if (!o) return; for (const k of ['mult', 'multPerRank'] as const) if (o[k]) o[k] = Math.round(o[k]! * MAGIC_POWER * 1000) / 1000; };
+for (const s of out) if (MAGIC_TREES.includes(s.tree)) { if (s.effect && 'dmgType' in s.effect && s.effect.dmgType !== 'physique') less(s.effect); less(s.mod); less(s.pulse); }
+
 export const skills = byId<SkillDef>(out); out = [];

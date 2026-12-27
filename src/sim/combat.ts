@@ -6,7 +6,7 @@ import { whoOf } from './grid';
 import { itemPowers, activeWeapon, offWeapon, shieldOf, gainActivity, gainProf, gainXp, profLevel, typePct, weaponDamage } from './stats';
 import { countIn, dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { assaultKill, questEvent } from './quests';
-import { RARES, groupLevel, wildGap } from '../core/scaling';
+import { RARES, groupLevel, tensHp, tensTaken, wildGap } from '../core/scaling';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
 import { familyOf, isWeaponTree, statusList } from '../core/skills';
 import { effective, multiplier } from '../core/damage';
@@ -49,13 +49,13 @@ export function hurtPlayer(g: Sim, base: number, type: DamageType, from: { x: nu
 }
 
 // ---------- Dégâts infligés ----------
-export interface Hit { dmg: number; type: DamageType; crit?: boolean; status?: Statuses; knock?: number; from?: { x: number; y: number }; player?: boolean }
+export interface Hit { dmg: number; type: DamageType; crit?: boolean; status?: Statuses; knock?: number; from?: { x: number; y: number }; player?: boolean; domain?: boolean /* tour ou garde : compense le renfort par dizaine */ }
 export function hurtCreature(g: Sim, c: Cr, h: Hit): number {
   const d = g.content.enemies[c.def]; if (!d || c.hp <= 0) return 0; const f = h.from ?? g.state.player;
   // même ordre que League of Legends : dégâts bruts, puis multiplicateur de résistance de la cible
   const q = h.player ? g.state.player.derived : null, phys = h.type === 'physique', own = !phys && h.type !== 'sacre' && h.type === d.dmgType ? 65 : 0;
   const arm = d.armor * ((c as Cr).k?.armor ?? 1), R = effective(phys ? arm : arm * 0.4 + own, phys ? { shred: c.shred && c.shred.t > g.clock ? c.shred.pct : 0, penPct: q?.penPct, pen: q?.letalite } : { penPct: q?.penMagPct });
-  let n = h.dmg * multiplier(R) * (h.type === 'sacre' && d.family === 'mort' ? 1.35 : 1);
+  let n = h.dmg * multiplier(R) * (h.type === 'sacre' && d.family === 'mort' ? 1.35 : 1) * (h.domain ? tensHp(c.k?.tens) : tensTaken(c.k?.tens));
   n = Math.max(1, Math.round(n)); c.hp -= n; c.flash = 0.18; g.emit({ type: 'damage', x: c.x, y: c.y, amount: n, crit: !!h.crit, on: 'ennemi', dmgType: h.type });
   if (h.knock && !c.boss && (d.scale ?? 1) < 1.5) { const a = Math.atan2(c.y - f.y, c.x - f.x); g.ix.move(c, Math.cos(a) * h.knock, Math.sin(a) * h.knock, crRadius(d), whoOf(d)); }
   applyStatus(g, c, h.status, c.boss); if (!c.ally) c.seen = true;
@@ -190,13 +190,13 @@ export function shoot(g: Sim, x: number, y: number, a: number, speed: number, ra
 }
 export function updateProjectiles(g: Sim, dt: number) {
   const m = g.state.map, p = g.state.player; if (!m.projectiles.length) return; const list = foes(g), allies = m.creatures.filter(c => c.ally && c.hp > 0) as Cr[], guards = guardsUp(g);
-  const boom = (q: Pr) => { if (!q.aoe) return; g.emit({ type: 'fx', kind: 'explosion', x: q.x, y: q.y, r: q.aoe, dmgType: q.type }); g.sfx(q.type === 'givre' ? 'frost' : q.type === 'sacre' ? 'holy' : 'fire'); for (const c of list) if (c.hp > 0 && Math.hypot(c.x - q.x, c.y - q.y) < q.aoe + 0.3) hurtCreature(g, c, { dmg: q.dmg, crit: q.crit, type: q.type, status: q.status, from: q, player: !q.ally }); };
+  const boom = (q: Pr) => { if (!q.aoe) return; g.emit({ type: 'fx', kind: 'explosion', x: q.x, y: q.y, r: q.aoe, dmgType: q.type }); g.sfx(q.type === 'givre' ? 'frost' : q.type === 'sacre' ? 'holy' : 'fire'); for (const c of list) if (c.hp > 0 && Math.hypot(c.x - q.x, c.y - q.y) < q.aoe + 0.3) hurtCreature(g, c, { dmg: q.dmg, crit: q.crit, type: q.type, status: q.status, from: q, player: !q.ally, domain: q.ally }); };
   for (const q of m.projectiles as Pr[]) {
     const n = Math.max(1, Math.ceil((Math.hypot(q.vx, q.vy) * dt) / 0.3));
     for (let k = 0; k < n && q.life > 0; k++) {
       q.x += (q.vx * dt) / n; q.y += (q.vy * dt) / n; q.life -= dt / n; const tx = Math.floor(q.x), ty = Math.floor(q.y);
       if (!g.ix.inside(tx, ty) || (g.ix.box(tx, ty, 'creature') && m.tiles[ty * m.w + tx] !== 1 && m.tiles[ty * m.w + tx] !== 18)) { boom(q); q.life = 0; const s = g.ix.inside(tx, ty) && q.from === 'ennemi' ? g.ix.structAt(tx, ty) : null; if (s) g.damageStruct(s, q.dmg * 0.4); break; }
-      if (q.from === 'joueur') { for (const c of list) { if (c.hp <= 0 || q.hit?.includes(c.eid)) continue; const e = g.content.enemies[c.def]; if (q.ally && e.ai === 'fuyard') continue; /* la flèche d'un garde passe à côté du gibier */ if (Math.hypot(c.x - q.x, c.y - q.y) > hitR(e) + q.r + 0.08) continue; if (q.aoe) { boom(q); if (q.basic && !q.ally) onWeaponHit(g, c, q.dmg); } else { const v = hurtCreature(g, c, { dmg: q.dmg, crit: q.crit, type: q.type, status: q.status, knock: 0.1, from: q, player: !q.ally }); if (!q.ally) { steal(g, v); if (q.basic) onWeaponHit(g, c, q.dmg); } g.sfx('hit'); } if (!q.ally) gainProf(g, q.type === 'physique' || q.kind === 'arrow' ? 'tir' : 'magie', 3 * rival(g, c)); if (q.pierce) (q.hit ??= []).push(c.eid); else { q.life = 0; break; } } }
+      if (q.from === 'joueur') { for (const c of list) { if (c.hp <= 0 || q.hit?.includes(c.eid)) continue; const e = g.content.enemies[c.def]; if (q.ally && e.ai === 'fuyard') continue; /* la flèche d'un garde passe à côté du gibier */ if (Math.hypot(c.x - q.x, c.y - q.y) > hitR(e) + q.r + 0.08) continue; if (q.aoe) { boom(q); if (q.basic && !q.ally) onWeaponHit(g, c, q.dmg); } else { const v = hurtCreature(g, c, { dmg: q.dmg, crit: q.crit, type: q.type, status: q.status, knock: 0.1, from: q, player: !q.ally, domain: q.ally }); if (!q.ally) { steal(g, v); if (q.basic) onWeaponHit(g, c, q.dmg); } g.sfx('hit'); } if (!q.ally) gainProf(g, q.type === 'physique' || q.kind === 'arrow' ? 'tir' : 'magie', 3 * rival(g, c)); if (q.pierce) (q.hit ??= []).push(c.eid); else { q.life = 0; break; } } }
       else { if (Math.hypot(p.x - q.x, p.y - q.y) < 0.36 + q.r) { if (p.dodgeT <= 0) { hurtPlayer(g, q.dmg, q.type, { x: q.x - q.vx * 0.1, y: q.y - q.vy * 0.1 }, statusList(q.status)[0]); q.life = 0; } } else { for (const c of allies) if (Math.hypot(c.x - q.x, c.y - q.y) < 0.6) { hurtCreature(g, c, { dmg: q.dmg, type: q.type, from: q }); q.life = 0; break; } if (q.life > 0) for (const v of guards) if (Math.hypot(v.x - q.x, v.y - q.y) < 0.36 + q.r) { hurtGuard(g, v, q.dmg, q.type, null, statusList(q.status)[0]); q.life = 0; break; } } }
     }
     if (q.life <= 0 && q.life > -1 && q.aoe && q.from === 'joueur' && !q.hit) q.hit = [];
@@ -245,5 +245,5 @@ export function tickStatuses(g: Sim, dt: number, second: boolean) {
   const p = g.state.player, d = p.derived;
   for (const s of p.statuses) { s.t -= dt; if (s.dps > 0 && !g.state.over) { const res = s.id === 'brulure' ? d.resFeu : s.id === 'poison' ? d.resPoison : 0, n = s.dps * multiplier(res); hurtRaw(g, n * dt, s.id); if (second && !g.state.over) g.emit({ type: 'damage', x: p.x, y: p.y, amount: Math.max(1, Math.round(n)), crit: false, on: 'joueur', dmgType: DOT[s.id] }); } }
   if (p.statuses.some(s => s.t <= 0)) p.statuses = p.statuses.filter(s => s.t > 0);
-  for (const c of g.state.map.creatures as Cr[]) { if (!c.statuses.length || c.hp <= 0) continue; for (const s of c.statuses) { s.t -= dt; if (s.dps > 0 && c.hp > 0) { const n = s.dps * (1 + (g.state.player.level - 1) * 0.06) * (1 + (s.id === 'brulure' ? d.feuPct : s.id === 'poison' ? d.poisonPct : s.id === 'saignement' ? (d.meleePct + d.rangedPct) * 0.3 : 0) / 100); c.hp -= n * dt; if (second) g.emit({ type: 'damage', x: c.x, y: c.y, amount: Math.max(1, Math.round(n)), crit: false, on: 'ennemi', dmgType: DOT[s.id] }); if (c.hp <= 0) killCreature(g, c, true); } } c.statuses = c.statuses.filter(s => s.t > 0); }
+  for (const c of g.state.map.creatures as Cr[]) { if (!c.statuses.length || c.hp <= 0) continue; for (const s of c.statuses) { s.t -= dt; if (s.dps > 0 && c.hp > 0) { const n = s.dps * (1 + (g.state.player.level - 1) * 0.06) * (1 + (s.id === 'brulure' ? d.feuPct : s.id === 'poison' ? d.poisonPct : s.id === 'saignement' ? (d.meleePct + d.rangedPct) * 0.3 : 0) / 100) * tensTaken(c.k?.tens); c.hp -= n * dt; if (second) g.emit({ type: 'damage', x: c.x, y: c.y, amount: Math.max(1, Math.round(n)), crit: false, on: 'ennemi', dmgType: DOT[s.id] }); if (c.hp <= 0) killCreature(g, c, true); } } c.statuses = c.statuses.filter(s => s.t > 0); }
 }
