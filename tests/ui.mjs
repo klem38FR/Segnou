@@ -52,6 +52,17 @@ await test('carte : « Ton domaine » marque la dernière couche où l\'on a dor
   const r = await E(([x, y]) => { const g = SEGNOU.game, P = g.state.player; P.x = x; P.y = y; P.energy = 20; g.state.world.creatures = []; return g.interact(); }, lit); ok(r.ok && /dormi/.test(r.msg), 'sommeil : ' + r.msg); await loin(); ok(await bleu(...lit) > 5, 'repère absent de la paillasse'); ok(await bleu(144.5, 144.5) === 0, 'repère resté au départ');
   await p.keyboard.press('KeyM'); await p.waitForSelector('#grandecarte'); await w(300); await p.screenshot({ path: OUT + '/repere-domaine.png' });
 });
+await test('minicarte : hors champ, « Ton domaine » passe au bord dans la bonne direction, même derrière une quête', async () => {
+  await open(); await neuf(); await E(() => { plaine(); const g = SEGNOU.game; g.state.quests = {}; g.state.world.npcs = []; g.setPaused(true); });
+  // centre du repère, en fraction de la minicarte depuis son milieu : pixels qui changent quand le lit passe de « aucun » à (dx, dy) cases du joueur
+  const repere = async (dx, dy, quete) => { for (const lit of [false, true]) { await E(([dx, dy, quete, lit]) => { const g = SEGNOU.game, P = g.state.player; P.bed = lit ? { x: P.x + dx, y: P.y + dy } : null; g.questTargets = () => quete ? [{ x: P.x + dx, y: P.y + dy, label: 'But', main: true }] : []; }, [dx, dy, quete, lit]); await w(300); if (!lit) await E(() => { const c = document.querySelector('#minicarte'); window.SANS = c.getContext('2d').getImageData(0, 0, c.width, c.width).data; }); }
+    return E(() => { const c = document.querySelector('#minicarte'), W = c.width, d = c.getContext('2d').getImageData(0, 0, W, W).data; let n = 0, x = 0, y = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - SANS[i]) + Math.abs(d[i + 1] - SANS[i + 1]) + Math.abs(d[i + 2] - SANS[i + 2]) > 60) { n++; x += i / 4 % W; y += i / 4 / W | 0; } return { n, x: x / n / W - .5, y: y / n / W - .5 }; }); };
+  for (const [dx, dy] of [[90, 0], [-90, 0], [0, 90], [0, -90], [60, 90], [-90, -50]]) for (const q of [false, true]) {
+    const r = await repere(dx, dy, q), a = Math.atan2(r.y, r.x) - Math.atan2(dy, dx), ecart = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), loin = Math.max(Math.abs(r.x), Math.abs(r.y)), ou = `vers ${dx}, ${dy}${q ? ' avec quête' : ''}`;
+    ok(r.n > 40, `repère absent ${ou}`); ok(ecart < .1, `mauvaise direction ${ou} : ${ecart}`); ok(loin > (q ? .25 : .4) && loin < .5, `repère pas au bord ${ou} : ${loin}`);
+  }
+  const pres = await repere(10, 5); ok(Math.abs(pres.x - 10 / 64) < .03 && Math.abs(pres.y - 5 / 64) < .03, 'repère déplacé alors qu\'il est dans le champ');
+});
 await test('sauvegarde piégée : le code glissé dans un objet, un nom ou une quantité ne s\'exécute pas', async () => {
   await open(); await neuf(); const n = await E(() => {
     plaine(); give('baies', 5); give('bois', 3); const g = SEGNOU.game, mal = 'x"><img src=x onerror="window.PIEGE=1">', d = JSON.parse(g.save()); let n = 0; const t = d.player.inv.filter(Boolean); t[0].rarity = mal; t[1].name = mal; t[1].qty = mal; d.player.name = d.nom = mal; n = t.length;

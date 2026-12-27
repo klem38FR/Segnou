@@ -853,7 +853,7 @@ Chaque donjon s'ouvre dans l'histoire dix niveaux sous son niveau minimum (30, 4
 
 ## 10. Interface et commandes
 
-Repère « Ton domaine » : sur la carte et la minicarte, il marque la dernière couche (paillasse, lit, maison) où le joueur a dormi. Absent tant qu'il n'a dormi dans aucune ; une chambre d'auberge ne le déplace pas, et il reste en place si la couche est détruite.
+Repère « Ton domaine » : sur la carte et la minicarte, il marque la dernière couche (paillasse, lit, maison) où le joueur a dormi. Absent tant qu'il n'a dormi dans aucune ; une chambre d'auberge ne le déplace pas, et il reste en place si la couche est détruite. Quand il sort du champ de la minicarte, il passe sur son bord, avec une pointe qui donne la direction ; si une flèche de quête occupe la même place, il recule un peu vers le centre, sur le même axe.
 
 Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers la prochaine étape (y compris le matériau manquant le plus proche pendant la première quête). Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie. La fiche s'affiche en haut à gauche, à droite des PV du joueur, pour laisser le centre libre ; si la barre d'un chef ou un écran étroit n'y laissent pas la place, elle passe juste sous l'état du joueur.
 
