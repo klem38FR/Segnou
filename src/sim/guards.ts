@@ -2,6 +2,7 @@
 import type { CreatureState, DamageType, GuardInfo, GuardKit, GuardPost, GuardSlot, ItemStack, ModKey, Result, StatusApply, StructState, VillagerState } from '../core/types';
 import { GUARD_SLOTS, HAND2 } from '../core/types';
 import { multiplier } from '../core/damage';
+import { tensHp } from '../core/scaling';
 import type { Sim } from './game';
 import { hitR, hurtCreature, shoot } from './combat';
 import { give, itemName, slotOf } from './inventory';
@@ -101,7 +102,7 @@ export function hurtGuard(g: Sim, v: Vg, base: number, type: DamageType, from?: 
   if (shield && g.rng.chance(Math.min(70, m.blockPct) / 100)) { n *= 0.5; g.emit({ type: 'text', x: v.x, y: v.y - 0.8, msg: 'Paré', color: '#d8d8d8' }); }
   lose(g, v, Math.max(1, Math.round(n)), type);
   if (status && !v.down && g.rng.chance(status.chance)) { const o = v.statuses.find(s => s.id === status.id); if (o) { o.t = Math.max(o.t, status.duration); o.dps = Math.max(o.dps, status.dps ?? 0); } else v.statuses.push({ id: status.id, t: status.duration, dps: status.dps ?? 0 }); }
-  if (from && from.hp > 0 && m.epines > 0) hurtCreature(g, from, { dmg: m.epines * (1 + m.dmgPct / 100), type: 'physique', from: v });
+  if (from && from.hp > 0 && m.epines > 0) hurtCreature(g, from, { dmg: m.epines * (1 + m.dmgPct / 100), type: 'physique', from: v, domain: true });
 }
 function lose(g: Sim, v: Vg, n: number, type: DamageType, show = true) {
   v.hp -= n; if (show) { v.flash = 0.18; g.emit({ type: 'damage', x: v.x, y: v.y, amount: n, crit: false, on: 'ennemi', dmgType: type }); }
@@ -124,7 +125,7 @@ function blow(g: Sim, v: Vg, e: CreatureState, a: { w: typeof FIST; min: number;
     if (c.ally || c.hp <= 0) continue; const d = Math.hypot(c.x - v.x, c.y - v.y), q = Math.atan2(c.y - v.y, c.x - v.x) - ang; if (c !== e && (g.content.enemies[c.def]?.ai === 'fuyard' || g.content.enemies[c.def]?.ai === 'neutre' && c.aiState !== 'chase')) continue;
     if (d > w.range + hitR(g.content.enemies[c.def]) || (c !== e && Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) > arc) || !g.wix.clear(v.x, v.y, c.x, c.y, false)) continue;
     if (w.shred) { const o = (c as { shred?: { pct: number; t: number } }); o.shred = { pct: Math.max(w.shred, o.shred && o.shred.t > g.clock ? o.shred.pct : 0), t: g.clock + 6 }; }
-    for (let k = w.hits ?? 1; k > 0 && c.hp > 0; k--) { const r = roll(), n = hurtCreature(g, c, { ...r, type, status: k === 1 ? w.status : undefined, knock: k === 1 ? 0.18 : 0, from: v }); if (m.lifestealPct > 0) v.hp = Math.min(v.hpMax, v.hp + n * m.lifestealPct / 100); }
+    for (let k = w.hits ?? 1; k > 0 && c.hp > 0; k--) { const r = roll(), n = hurtCreature(g, c, { ...r, type, status: k === 1 ? w.status : undefined, knock: k === 1 ? 0.18 : 0, from: v, domain: true }); if (m.lifestealPct > 0) v.hp = Math.min(v.hpMax, v.hp + n / tensHp(c.k?.tens) * m.lifestealPct / 100); }
   }
 }
 function step(g: Sim, v: Vg, x: number, y: number, sp: number, dt: number): number {

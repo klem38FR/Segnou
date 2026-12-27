@@ -554,6 +554,8 @@ Le calcul suit la logique de League of Legends.
 4. Multiplicateur final : 100 / (100 + R) si R est positif ou nul, 2 - 100 / (100 - R) si R est négatif. Avec 100 d'armure, les dégâts physiques sont divisés par deux.
 5. Renfort par dizaine du niveau de référence (voir « Mise à l'échelle des instances ») : 5 % de dégâts en moins par dizaine, de tous types, brûlure et poison compris. Ni la pénétration ni l'armure entamée ne le réduisent.
 
+Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâts de Braise, Givre, Foi et Sylve ont un multiplicateur réduit de 20 %, améliorations et auras comprises. Trait de feu au maximum passe de 295 % à 236 % des dégâts d'arme. Brûlures, soins, invocations et coups de bâton ne changent pas.
+
 Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et un bonus sacré contre les morts.
 
  Coups annoncés au sol pour les boss. Blocage, esquive et pause active sont accessibles à toutes les classes.
@@ -805,7 +807,7 @@ Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste f
 - Butin et coffres : palier du niveau de l'instance.
 - Groupe de n joueurs : vie x(1 + 0,7 (n - 1)), dégâts x(1 + 0,1 (n - 1)), un quart d'occupants en plus par joueur. Le jeu étant solo, n vaut toujours 1 ; la formule est testée jusqu'à 4.
 - Au grand air, les créatures vont de -3 (près du départ) à +2 (aux confins) autour du joueur. L'espèce dépend toujours du lieu. La vie du gibier craintif monte moins vite. Les assaillants d'un raid restent dans cette fourchette ; tours et constructions tiennent à tout niveau.
-- Renfort par dizaine : chaque dizaine atteinte par le niveau de référence (celui du groupe dehors, celui de l'instance dedans) ajoute 10 % de vie et 5 % de résistance à tous les adversaires, communs, gardiens, maîtres et assaillants. Les dizaines s'additionnent. Niveau 30 : +30 % et 15 % ; niveau 60 : +60 % et 30 % ; instance 70 : +70 % et 35 %. Les alliés invoqués n'en profitent pas. Les tours du domaine compensent, comme pour le reste de l'échelle ; les gardes et les pieux, non.
+- Renfort par dizaine : chaque dizaine atteinte par le niveau de référence (celui du groupe dehors, celui de l'instance dedans) ajoute 10 % de vie et 5 % de résistance à tous les adversaires, communs, gardiens, maîtres et assaillants. Les dizaines s'additionnent. Niveau 30 : +30 % et 15 % ; niveau 60 : +60 % et 30 % ; instance 70 : +70 % et 35 %. Les alliés invoqués n'en profitent pas. Les tours et les gardes du domaine compensent : ils retirent la même part de vie qu'un adversaire sans renfort. Les pieux, non.
 - Niveau de référence d'un groupe : moyenne entre le niveau moyen et le niveau le plus haut. Vie et résistances x1,1 par joueur au-dessus de la moyenne, en plus de la règle de taille. Exemple pour 5, 8 et 30 : moyenne 14,33, référence 22,17, renfort x1,1. Seul, rien ne change.
 
 ### Portes gardées
