@@ -27,6 +27,7 @@ import { effective, multiplier } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
 import { parse } from '../src/sim/save';
 import { wind } from '../src/sim/words';
+import { MATTER, SORTS, matterOf, passes, type SortKey } from '../src/core/tri';
 import { readFileSync } from 'node:fs';
 import { domaine, observe, passe, satiete, total } from './domaine';
 import { bestTool, hurtCreature, rollHit } from '../src/sim/combat';
@@ -421,6 +422,23 @@ test('mort : 20 % de l\'or et ressources au sol, récupérables', () => { const 
 test('sauvegarde : aller-retour, taille, erreurs claires', () => {
   const g = make('mage', 101), p = g.state.player; gather(g, 'branche', 10); gather(g, 'pierre', 6); buildNear(g, 'feu_camp'); g.state.world.explored.fill(1); let k = 0; for (const n of g.state.world.nodes.values()) if (k++ < 1500) { n.hp = 0; n.respawnAt = 4.5; g.wix.syncNode(n); } const a = g.save(); const h = loadGame(C, a) as Sim, q = h.state.player; ok(a.length < 1.5e6, `${a.length} octets`); ok(JSON.parse(a).player.name === 'Test' && JSON.parse(a).player.level === p.level, 'racine player'); ok(q.x === Math.round(p.x * 1000) / 1000 && q.gold === p.gold && h.count('branche') === g.count('branche') && h.state.world.structs.length === g.state.world.structs.length && h.wix.depleted.size === g.wix.depleted.size && h.state.world.nodes.size === g.state.world.nodes.size, 'identique'); const b = h.save(); ok(b.length === a.length || Math.abs(b.length - a.length) < 200, 'stable'); const s1 = JSON.parse(a), s2 = JSON.parse(b); delete s1.priv; delete s2.priv; for (const key of ['quests', 'flags', 'time', 'weather']) ok(JSON.stringify(s1.state[key]) === JSON.stringify(s2.state[key]), key);
   for (const bad of ['', '{', '{}', '[]', 'null', '{"jeu":"segnou","version":99}', '{"jeu":"segnou","version":1}', a.slice(0, 5000)]) { let e: unknown; try { loadGame(C, bad); } catch (x) { e = x; } ok(e instanceof Error && e.message.length > 15, 'erreur claire'); } return `${Math.round(a.length / 1024)} Ko`;
+});
+test('tri par espace : ordre, contenu intact, espaces voisins inchangés, matières', () => {
+  for (const d of Object.values(C.items)) ok(['ressource', 'composant'].includes(d.cat) === !!matterOf(d.id), `matière : ${d.id}`); ok(Object.keys(MATTER).every(m => Object.values(C.items).some(d => passes(d, 'm:' + m))), 'matière vide');
+  const g = make('guerrier', 3), p = g.state.player; p.inv.fill(null); p.equip.dos = makeStack(g, 'sac_grand_5'); g.recalc(); ok(p.inv.length > 40, 'sac porté');
+  const lot = (): (ItemStack | null)[] => [{ id: 'bois', qty: 7 }, null, { ...makeStack(g, 'epee_fer'), lock: true }, { id: 'bois', qty: 5 }, makeStack(g, 'epee_cuivre'), { ...makeStack(g, 'epee_fer'), rarity: 'rare', name: 'Zéphyr', mods: { dmgPct: 9 } }, { id: 'baies', qty: 30 }, { id: 'resine', qty: 1 }];
+  has(g, 'planche', 6); const sid = buildNear(g, 'coffre'), st = g.state.map.structs.find(s => s.sid === sid)!, fill = () => { for (let i = 0; i < p.inv.length; i++) p.inv[i] = null; st.items!.fill(null); lot().forEach((s, i) => { p.inv[i] = s; st.items![i] = lot()[i]; }); p.inv[40] = { id: 'pierre', qty: 2 }; p.inv[42] = { id: 'argile', qty: 3 }; };
+  const sum = (l: (ItemStack | null)[]) => JSON.stringify(l.filter(s => s && s.id !== 'bois').map(s => JSON.stringify(s, Object.keys(s!).sort())).sort()) + l.reduce((n, s) => n + (s?.id === 'bois' ? s.qty : 0), 0), ids = (l: (ItemStack | null)[]) => l.filter(Boolean).map(s => g.itemName(s!));
+  for (const by of Object.keys(SORTS) as SortKey[]) {
+    fill(); const a = sum(p.inv.slice(0, 40)), sac = JSON.stringify(p.inv.slice(40)), box = sum(st.items!), size = st.items!.length;
+    good(g.sortSpace('base', by), by); ok(sum(p.inv.slice(0, 40)) === a && JSON.stringify(p.inv.slice(40)) === sac && p.inv.filter(s => s?.id === 'bois').length === 1, `base : ${by}`);
+    const base = JSON.stringify(p.inv.slice(0, 40)); good(g.sortSpace(st.sid, by), by); ok(sum(st.items!) === box && st.items!.length === size && JSON.stringify(p.inv.slice(0, 40)) === base, `coffre : ${by}`); ok(st.items!.findIndex(s => !s) === 7 - 1, 'cases vides à la fin');
+    const l = st.items!.filter((s): s is ItemStack => !!s), n = l.map(s => g.itemScore(s)), up = (v: number[]) => v.every((x, i) => !i || v[i - 1] <= x);
+    if (by === 'puissance') ok(up(n.map(x => -x)), 'puissance'); if (by === 'puissanceInverse') ok(n[0] > 0 && up(n.filter(Boolean)) && n.slice(3).every(x => !x), 'puissance inverse : ' + n); if (by === 'rarete') ok(l[0].name === 'Zéphyr', 'rareté'); if (by === 'quantite') ok(up(l.map(s => -s.qty)), 'quantité');
+    if (by === 'nom') ok(ids(l)[0] === 'Baies' && ids(l).at(-1) === 'Zéphyr' && ids(l).indexOf('Épée courte') < ids(l).indexOf('Résine'), 'accents : ' + ids(l)); if (by === 'nomInverse') ok(ids(l)[0] === 'Zéphyr' && ids(l).at(-1) === 'Baies', 'Z à A');
+  }
+  const b = JSON.stringify(p.inv.slice(0, 40)); good(g.sortSpace('sac', 'nom'), 'sac'); ok(p.inv[40]?.id === 'argile' && p.inv[41]?.id === 'pierre' && JSON.stringify(p.inv.slice(0, 40)) === b, 'sac seul');
+  st.items![0] = { id: 'bois', qty: 9999 }; g.sortSpace(st.sid, 'nom'); ok(st.items!.reduce((n, s) => n + (s?.id === 'bois' ? s.qty : 0), 0) >= 9999, 'pile hors norme gardée'); ok(!g.sortSpace(-5, 'nom').ok, 'coffre inconnu'); p.x += 30; ok(!g.sortSpace(st.sid, 'nom').ok, 'trop loin');
 });
 test('inventaire : piles, tri, équipement, réparation, coffre', () => {
   const g = make('guerrier', 3), p = g.state.player; has(g, 'bois', 130); ok(p.inv.filter(s => s?.id === 'bois').length === 3, 'piles'); g.splitItem(p.inv.findIndex(s => s?.id === 'bois')); g.sortInv(); ok(g.count('bois') === 130 && p.inv.filter(s => s?.id === 'bois').length === 3, 'tri'); for (const [i, q] of [['planche', 10], ['pierre', 10], ['fibre', 10], ['branche', 10]] as const) has(g, i, q); buildNear(g, 'etabli'); const w = p.equip.arme!; w.dur = 5; good(g.unequip('arme'), 'retirer'); const i = p.inv.indexOf(w); for (const c of C.recipes) for (const k of c.in) if (g.count(k.id) < 5) p.inv[p.inv.indexOf(null)] && 0; has(g, 'lingot_cuivre', 5); has(g, 'lingot_fer', 5); has(g, 'cuir', 5); const r = g.repairItem(i); good(r, 'réparer'); ok(w.dur === C.items[w.id].durability, 'neuf'); good(g.equipItem(p.inv.indexOf(w)), 'équiper');
