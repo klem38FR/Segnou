@@ -25,6 +25,7 @@ import type { GameEvent, ItemStack, SpecId, WeaponFam, InputState, MapState, Res
 import { BAR_GONE, T, TOOL_KINDS } from '../src/core/types';
 import { effective, multiplier } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
+import { parse } from '../src/sim/save';
 import { wind } from '../src/sim/words';
 import { readFileSync } from 'node:fs';
 import { domaine, observe, passe, satiete, total } from './domaine';
@@ -668,6 +669,12 @@ test('villageois : portes, enclos et poste hors d\'atteinte', () => {
 test('villageois : une partie de la version en ligne garde ses postes, ses cultures et ses productions', () => {
   const d = JSON.parse(vieux('v7-villageois.json')), g = loadGame(C, vieux('v7-villageois.json')) as Sim, s = g.state, V = s.world.villagers; ok(V.length === 3 && V.every((v, i) => v.job === d.world.villagers[i].job && v.mood === d.world.villagers[i].mood), 'postes'); const champs = s.world.structs.filter(q => q.def === 'champ'); ok(champs[0].crop?.id === 'ble' && champs[1].crop?.growth === 1 && !champs[2].crop, 'cultures'); const met = g.postInfo(V[1].job!)!; ok(met.task === 'toile:lin' && met.perDay[0].qty === 3, 'production d\'origine');
   const toile = total(g, 'toile'); passe(g, 1); ok(total(g, 'toile') === toile + 3, 'le tisserand continue'); ok(!champs[2].crop && champs[1].crop?.growth === 1, 'parcelles sans villageois : intactes'); good(g.assignVillager(V[2].id, champs[2].sid), 'affecter à l\'ancienne parcelle'); passe(g, 1); ok(champs[1].crop?.id === 'navet' && champs[1].crop.growth < 1 && champs[2].crop && champs[3].crop && (champs[0].crop?.id === 'ble' || total(g, 'ble') >= 6), 'il récolte, sème, et mène le blé à terme'); const h = loadGame(C, g.save()) as Sim; ok(h.save() === g.save(), 'aller-retour'); sane(h);
+});
+test('sauvegarde piégée : aucune balise ne passe, hors textes libres', () => {
+  const mal = 'x"><img src=x onerror="alert(1)">', brut = vieux('v7-villageois.json'), chemins: (string | number)[][] = []; const vise = (o: unknown, at: (string | number)[]) => { if (typeof o === 'string' || typeof o === 'number') chemins.push(at); else if (o && typeof o === 'object') for (const k in o) if (!(at.length === 1 && ['nodes', 'explored'].includes(k))) vise((o as Record<string, unknown>)[k], [...at, k]); }; vise(JSON.parse(brut), []);
+  const d = JSON.parse(brut); for (const c of chemins) { if (['jeu', 'version', 'rng', 'seed', 'time', 'x', 'y', 'level'].includes(String(c.at(-1)))) continue; let o = d; for (const k of c.slice(0, -1)) o = o[k]; o[c.at(-1)!] = mal; } d.player.inv[0].rarity = mal; d.player.skills[mal] = 1; d.world.structs[0].name = d.nom = mal;
+  for (const json of [JSON.stringify(d), JSON.stringify(d).replace(/</g, '\\u003c').replace(/>/g, '\\u003e')]) { const r = parse(json), vus: string[] = []; const cherche = (o: unknown, at: string) => { if (typeof o === 'string') { if (/[<>"]/.test(o)) vus.push(at); } else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { ok(!/[<>"]/.test(k), `clé ${at}.${k}`); cherche(v, `${at}.${k}`); } }; cherche(r, ''); ok(vus.sort().join() === '.nom,.player.name,.world.structs.0.name', vus.join()); }
+  const e = JSON.parse(brut); e.player.name = 'Ève "la <3"'; const g = loadGame(C, JSON.stringify(e)) as Sim; ok(g.state.player.name === 'Ève "la <3"', 'nom du joueur gardé'); ok(JSON.stringify(parse(brut)) === JSON.stringify(JSON.parse(brut)), 'sauvegarde saine intacte'); return `${chemins.length} valeurs visées`;
 });
 test('changer de monde : le personnage suit, le monde reste, retour sans perte', () => {
   const g = loadGame(C, vieux('v6-dehors.json')) as Sim, p = g.state.player; g.state.flags['boss:vieille_griffe'] = true; const a = splitSave(g.save()), B = autre(), h = va(a.perso, B), q = h.state.player;

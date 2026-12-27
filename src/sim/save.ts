@@ -28,8 +28,16 @@ export function serialize(g: Sim): string {
 export interface SaveData {
   ids?: { perso: string; monde: string }; nom?: string /* du monde */; logis?: LogisData; sejours?: Record<string, Sejour>; lieu?: 'logis'; out?: { x: number; y: number } | null; arrivee?: boolean /* premier pas dans ce monde, ou retour */; perdues?: number /* quêtes en cours abandonnées en changeant de monde */;
   version: number; player: Omit<GameState['player'], 'derived'>; state: Omit<GameState, 'map' | 'world' | 'player'>; rng: number; priv: Sim['priv']; world: { explored: string; nodes: NodeDelta[]; structs: MapState['structs']; plans?: MapState['plans']; villagers: MapState['villagers']; drops: MapState['drops']; creatures: MapState['creatures']; known: string[] }; cave: { creatures: MapState['creatures'] } | null }
+/** Les seuls textes que le joueur écrit lui-même : son nom, celui du monde, ceux des coffres. L'interface les échappe toujours. */
+const LIBRE = /^(player\.name|nom|(world|logis)\.structs\.\d+\.name)$/;
+/** Une sauvegarde peut venir d'un inconnu et ses valeurs finissent dans la page : hors textes libres, aucun signe de balise ni guillemet, clés comprises. Le jeu n'en écrit jamais. */
+function assainir(o: unknown, at = ''): unknown {
+  if (typeof o === 'string') return LIBRE.test(at) ? o : o.replace(/[<>"]/g, ''); if (!o || typeof o !== 'object') return o;
+  const r = o as Record<string, unknown>; for (const k of Object.keys(r)) if (/[<>"]/.test(k)) delete r[k]; else { const v = r[k]; if (typeof v === 'string' || (v && typeof v === 'object')) r[k] = assainir(v, at ? `${at}.${k}` : k); } return o;
+}
 export function parse(json: string): SaveData {
   let d: SaveData & { jeu?: string }; try { d = JSON.parse(json); } catch { throw new Error('Sauvegarde illisible : le fichier est corrompu.'); }
+  if (/[<>]|\\["u]/.test(json)) assainir(d); // rare : une sauvegarde ordinaire ne contient aucun de ces signes
   if (!d || typeof d !== 'object' || d.jeu !== 'segnou') throw new Error("Ce fichier n'est pas une sauvegarde de Sègnou.");
   if (![1, 2, 3, 4, 5, 6, SAVE_VERSION].includes(d.version)) throw new Error(`Version de sauvegarde inconnue (${d.version}) : cette partie ne peut pas être chargée.`);
   const st = d.state, p = d.player, w = d.world; if (!p || !st || !w || !d.priv || typeof d.rng !== 'number' || typeof st.seed !== 'number' || typeof st.time !== 'number' || typeof p.x !== 'number' || typeof p.level !== 'number' || !Array.isArray(p.inv) || !p.attrs || !p.profs || !Array.isArray(w.structs) || !Array.isArray(w.nodes) || !Array.isArray(w.creatures) || !Array.isArray(w.villagers) || !Array.isArray(w.drops) || !st.quests || (d.version >= 7 && (!d.ids?.perso || !d.ids.monde || !Array.isArray(d.logis?.structs) || !Array.isArray(d.logis.drops)))) throw new Error('Sauvegarde incomplète : le fichier est corrompu.');
