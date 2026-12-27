@@ -12,6 +12,8 @@ import { toolLock } from './combat';
 import { INV_SIZE, TOOL_KINDS, type ToolKind, type WornSlot } from '../core/types';
 import { growth, reqLevel, setItemLevel, span } from './itemlevel';
 import { stationsFor } from './craft';
+import { itemScore } from './score';
+import { CATS, type SortKey } from '../core/tri';
 
 export { INV_SIZE }; export const CRAFT_RADIUS = 12;
 type Bag = (ItemStack | null)[];
@@ -149,11 +151,28 @@ export function dropItem(g: Sim, i: number, qty?: number): Result {
   const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); if (g.content.items[s.id]?.cat === 'quete') return g.fail('Cet objet est trop précieux pour être abandonné.'); if (s.lock) return g.fail(`${itemName(g, s)} : objet protégé. Retire d'abord la protection.`);
   const n = Math.max(1, Math.min(s.qty, Math.floor(qty ?? s.qty))); dropAt(g, p.x, p.y, { ...s, qty: n }, true); s.qty -= n; if (s.qty <= 0) p.inv[i] = null; g.invChanged(); return { ok: true };
 }
-const CATS = ['arme', 'bouclier', 'armure', 'bijou', 'munition', 'outil', 'potion', 'nourriture', 'livre', 'quete', 'graine', 'composant', 'ressource'];
-export function sortInv(g: Sim) {
-  const p = g.state.player, all = p.inv.filter((s): s is ItemStack => !!s), out: Bag = new Array(p.inv.length).fill(null);
-  all.sort((a, b) => { const x = g.content.items[a.id], y = g.content.items[b.id]; return CATS.indexOf(x?.cat ?? '') - CATS.indexOf(y?.cat ?? '') || (y?.tier ?? 0) - (x?.tier ?? 0) || a.id.localeCompare(b.id) || b.qty - a.qty; });
-  for (const s of all) addTo(g, out, s); p.inv = out; g.invChanged();
+type Order = (a: ItemStack, b: ItemStack) => number;
+function orderBy(g: Sim, by: SortKey): Order {
+  const I = g.content.items, C: string[] = CATS, nom: Order = (a, b) => itemName(g, a).localeCompare(itemName(g, b), 'fr') || b.qty - a.qty, score = new Map<ItemStack, number>(), pts = (s: ItemStack) => { let n = score.get(s); if (n === undefined) score.set(s, n = itemScore(g, s)); return n; };
+  if (by === 'nom') return nom; if (by === 'nomInverse') return (a, b) => itemName(g, b).localeCompare(itemName(g, a), 'fr') || b.qty - a.qty;
+  // ce qui n'a pas de puissance reste derrière, dans les deux sens
+  if (by === 'puissance') return (a, b) => pts(b) - pts(a) || nom(a, b); if (by === 'puissanceInverse') return (a, b) => Number(!pts(a)) - Number(!pts(b)) || pts(a) - pts(b) || nom(a, b);
+  if (by === 'rarete') return (a, b) => rank(b.rarity) - rank(a.rarity) || pts(b) - pts(a) || nom(a, b); if (by === 'quantite') return (a, b) => b.qty - a.qty || nom(a, b);
+  return (a, b) => { const x = I[a.id], y = I[b.id]; return C.indexOf(x?.cat ?? '') - C.indexOf(y?.cat ?? '') || (y?.tier ?? 0) - (x?.tier ?? 0) || a.id.localeCompare(b.id) || b.qty - a.qty; };
+}
+/** Range des cases : piles regroupées, puis triées, cases vides à la fin. Rien n'est jamais perdu : si le regroupement déborde, les piles restent telles quelles. */
+function sorted(g: Sim, bag: Bag, by: SortKey): Bag {
+  const all = bag.filter((s): s is ItemStack => !!s), out: Bag = new Array(bag.length).fill(null); let left = 0;
+  for (const s of all) left += addTo(g, out, s);
+  const l = (left ? all : out.filter((s): s is ItemStack => !!s)).sort(orderBy(g, by)); return bag.map((_, i) => l[i] ?? null);
+}
+export function sortInv(g: Sim) { const p = g.state.player; p.inv = sorted(g, p.inv, 'type'); g.invChanged(); }
+/** Trie un seul espace, sans toucher aux autres : l'inventaire de base, le sac porté ou un rangement (son numéro). */
+export function sortSpace(g: Sim, space: 'base' | 'sac' | number, by: SortKey): Result {
+  const p = g.state.player;
+  if (typeof space === 'number') { const st = g.state.map.structs.find(s => s.sid === space); if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.distStruct(st) > 6) return g.fail('Le coffre est trop loin.'); st.items = sorted(g, st.items, by); }
+  else { const a = p.inv.slice(0, INV_SIZE), b = p.inv.slice(INV_SIZE); p.inv = space === 'base' ? [...sorted(g, a, by), ...b] : [...a, ...sorted(g, b, by)]; }
+  g.invChanged(); return { ok: true };
 }
 const ATTR_NAME: Record<string, string> = { str: 'de Force', dex: 'de Dextérité', int: "d'Intelligence", vit: 'de Vitalité', spi: "d'Esprit" };
 /** Équipe un objet du sac. Une arme à une main va en main 1, ou en main 2 si on le demande ; un bouclier, toujours en main 2. */

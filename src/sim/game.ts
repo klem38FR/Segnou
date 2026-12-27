@@ -1,4 +1,5 @@
 /** Cœur de la simulation : état, boucle, interactions, changement de carte. Implémente IGame sans DOM. */
+import type { SortKey } from '../core/tri';
 import type { MapState, AttrKey, BiomeId, CaveDef, Content, Derived, EnemyDef, EquipSlot, GameEvent, GameState, IGame, InputState, InteractTarget, ItemStack, NewGameOpts, NodeState, NpcDef, PlayerState, ProfId, QuestDef, RecipeDef, Result, SeasonId, SfxId, StationId, StructState, Buff } from '../core/types';
 import { T } from '../core/types';
 import { Rng } from './rng';
@@ -289,6 +290,7 @@ export class Sim implements IGame {
   gateOpen(place: string) { return Gt.gateOpen(this, place); }
   unequip(s: WornSlot) { return Inv.unequip(this, s); }
   sortInv() { Inv.sortInv(this); }
+  sortSpace(space: 'base' | 'sac' | number, by: SortKey) { return Inv.sortSpace(this, space, by); }
   setBar(slot: number, b: BarSlot | null) { return Br.setBar(this, slot, b); }
   useBar(slot: number) { return Br.useBar(this, slot); }
   nextHand() { return Br.nextHand(this); }

@@ -4,6 +4,7 @@
  * Temps : secondes réelles, sauf mention "heures de jeu". Pourcentages : points entiers (10 = 10 %).
  * La simulation (src/sim) ne touche jamais au DOM. Le rendu et l'UI ne modifient jamais l'état directement.
  */
+import type { SortKey } from './tri';
 
 // ---------- Icônes et sprites ----------
 /** Symboles réservés aux compétences, voir render/glyphs.ts. */
@@ -309,7 +310,7 @@ export interface IGame {
   // interaction contextuelle (touche E)
   interactTarget(): InteractTarget | null; interact(): Result;
   // inventaire
-  count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: WornSlot): Result; sortInv(): void;
+  count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: WornSlot): Result; sortInv(): void /* tout, par type */; sortSpace(space: 'base' | 'sac' | number /* rangement */, by: SortKey): Result;
   setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; nextHand(): Result /* passe de l'arme à chaque outil porté, puis à l'arme */; twoHanded(): boolean /* arme à deux mains : le clic droit lance la case 0 */; repairItem(i: number | WornSlot): Result /* établi/forge à proximité, coûte des matériaux */;
   itemName(s: ItemStack): string; itemMods(s: ItemStack): StatMods /* base × qualité + affixes */; weaponDamage(s: ItemStack): [number, number] | null;
   itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
