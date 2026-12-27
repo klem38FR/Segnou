@@ -1,4 +1,4 @@
-/** Villageois : recrutement, affectation, production, nourriture, humeur, flânerie. */
+/** Villageois : recrutement, solde, affectation, production, nourriture, humeur, flânerie. */
 import type { Result, SpriteLook, VillagerState } from '../core/types';
 import type { Sim } from './game';
 import type { MapIndex } from './grid';
@@ -8,7 +8,10 @@ import { fields, meals, postSid, stock, stores, taskOf, tend } from './posts';
 type Vg = VillagerState & { wx?: number; wy?: number; wt?: number };
 export const bedCount = (g: Sim) => g.state.world.structs.reduce((n, s) => n + (g.content.builds[s.def]?.beds ?? 0), 0);
 export const villagerCap = (g: Sim) => g.content.ranks.find(r => r.rank === g.state.player.rank)?.villagerCap ?? 0;
-export const recruitPrice = (g: Sim) => Math.round((40 + 30 * g.state.world.villagers.length) * (1 - Math.min(30, Math.max(0, g.state.player.derived.pricePct)) / 100));
+/** Prix d'embauche : 1000 deniers, puis 750 de plus par villageois déjà là. La remise marchande n'y fait rien. */
+export const recruitPrice = (g: Sim) => 1000 + 750 * g.state.world.villagers.length;
+/** Solde d'un villageois pour un jour. Elle suit le niveau du personnage, comme la valeur du butin. */
+export const wage = (g: Sim) => 5 * g.state.player.level;
 /** Les couchages comptés excluent celui du joueur s'il en possède un. */
 export const freeBeds = (g: Sim) => Math.max(0, bedCount(g) - (g.state.world.structs.some(s => ['bed', 'bedroll'].includes(g.content.builds[s.def]?.sprite)) ? 1 : 0) - g.state.world.villagers.length);
 
@@ -24,7 +27,7 @@ export function recruit(g: Sim, npc: number): Result {
   s.player.gold -= price; const used = new Set(s.world.villagers.map(v => v.name)), names = g.content.villagerNames.filter(x => !used.has(x)), h = homeOf(g); const woman = g.rng.chance(0.5);
   const look: SpriteLook = { skin: g.rng.pick(SKIN), hair: g.rng.pick(HAIR), cloth: g.rng.pick(CLOTH), cloth2: g.rng.pick(CLOTH), hat: g.rng.chance(0.35) ? 'straw' : 'none', beard: !woman && g.rng.chance(0.5), dress: woman };
   const id = g.nextId(); const v: Vg = { eid: id, id, x: h.x, y: h.y, vx: 0, vy: 0, dir: Math.PI / 2, hp: 60, hpMax: 60, statuses: [], anim: 'idle', animT: 0, flash: 0, name: names.length ? g.rng.pick(names) : `Colon ${id}`, look, job: null, mood: 70 };
-  s.world.villagers.push(v); g.sfx('coin'); g.changed(); return { ok: true, msg: `${v.name} rejoint ton domaine. Affecte-lui un travail.` };
+  s.world.villagers.push(v); g.sfx('coin'); g.changed(); return { ok: true, msg: `${v.name} rejoint ton domaine. Affecte-lui un travail. Sa solde : ${wage(g)} deniers chaque matin.` };
 }
 export function assign(g: Sim, id: number, sid: number | null): Result {
   const v = g.state.world.villagers.find(v => v.id === id); if (!v) return g.fail('Villageois introuvable.'); if (sid === null) { v.job = null; g.changed(); return { ok: true, msg: `${v.name} est au repos.` }; }
@@ -36,14 +39,21 @@ export function dismiss(g: Sim, id: number): Result {
 }
 /** Part de la production que rend un villageois, selon son humeur. */
 export const workRate = (v: VillagerState) => (v.mood >= 60 ? 1 : v.mood >= 30 ? 0.7 : 0.4);
-/** À l'aube : repas, humeur, production déposée dans les coffres. */
+/** À l'aube, avant le travail : la solde sort de la bourse du joueur, où qu'il soit. S'il n'y a pas de quoi payer tout le monde, ceux qui tiennent un poste passent d'abord. Rien n'est dû pour un jour impayé. */
+function payday(g: Sim) {
+  const p = g.state.player, l = g.state.world.villagers, due = wage(g), late: string[] = []; let paid = 0;
+  for (const v of [...l.filter(v => v.job !== null), ...l.filter(v => v.job === null)]) if (p.gold >= due) { p.gold -= due; paid++; delete v.unpaid; } else { v.unpaid = true; late.push(v.name); }
+  if (paid) g.toast(`Solde versée : ${paid * due} deniers pour ${paid} villageois.`, 'info');
+  if (late.length) g.toast(`Solde impayée : ${late.join(', ')} ${late.length > 1 ? 'cessent' : 'cesse'} le travail jusqu'à demain matin. Il faut ${due} deniers par villageois.`, 'mauvais');
+}
+/** À l'aube : solde, repas, humeur, production déposée dans les coffres. */
 export function dailyVillagers(g: Sim) {
-  const w = g.state.world; if (!w.villagers.length) return; const chests = stores(g); let hungry = 0, made = 0, lost = 0; const beds = bedCount(g);
+  const w = g.state.world; if (!w.villagers.length) return; payday(g); const chests = stores(g); let hungry = 0, made = 0, lost = 0; const beds = bedCount(g);
   w.villagers.forEach((v, idx) => {
     let need = 30; // points de satiété par jour
     while (need > 0) { const best = meals(g, chests); if (!best) break; takeFrom(best.bag, best.id, 1); need -= best.hunger; }
     const fed = need <= 0; if (!fed) hungry++; v.mood = Math.max(0, Math.min(100, v.mood + (fed ? 7 : need < 30 ? -10 : -24) + (idx < beds ? 0 : -15) + Math.min(4, g.state.player.rank)));
-    v.hp = v.hpMax;
+    v.hp = v.hpMax; if (v.unpaid) return;
     const st = v.job !== null ? g.wix.byId.get(v.job) : undefined, def = st && g.content.builds[st.def]?.job; if (!st || !def) return;
     const near = stores(g, st), rate = workRate(v); if (def.plots) { const r = tend(g, v, st, true); made += r.made; if (r.why) g.toast(`${v.name} (${def.name}) : ${r.why}`, 'mauvais'); if (r.made) worked(v); return; }
     const job = taskOf(g, st)!;
@@ -59,7 +69,7 @@ export function dailyVillagers(g: Sim) {
 const worked = (v: VillagerState) => { const w = v as { worked?: number }; w.worked = (w.worked ?? 0) + 1; };
 /** Chaque heure. Les cultivateurs repassent dans leurs parcelles tant qu'il fait jour : semer, arroser, récolter. */
 export function hourlyVillagers(g: Sim, hour: number) {
-  const w = g.state.world; for (const v of w.villagers) { v.mood = Math.min(100, v.mood + 0.1); if (hour <= 6 || hour > 18 || v.job === null) continue; const st = g.wix.byId.get(v.job); if (st && g.content.builds[st.def]?.farm && tend(g, v, st, false).made) worked(v); }
+  const w = g.state.world; for (const v of w.villagers) { v.mood = Math.min(100, v.mood + 0.1); if (hour <= 6 || hour > 18 || v.job === null || v.unpaid) continue; const st = g.wix.byId.get(v.job); if (st && g.content.builds[st.def]?.farm && tend(g, v, st, false).made) worked(v); }
 }
 
 type Walker = { x: number; y: number; vx: number; vy: number; dir: number; anim: string; animT: number; wx?: number; wy?: number; wt?: number };
@@ -97,7 +107,7 @@ function walkTo(g: Sim, v: Vg, c: { x: number; y: number }, dt: number) {
 export function updateVillagers(g: Sim, dt: number) {
   const w = g.state.world, p = g.state.player; if (!w.villagers.length) return; const night = g.daylight() < 0.3; let home: { x: number; y: number } | null = null, land: ReturnType<typeof fields> | null = null;
   for (const v of w.villagers as Vg[]) {
-    if (Math.hypot(v.x - p.x, v.y - p.y) > 45) continue; const st = !night && v.job !== null ? g.wix.byId.get(v.job) : undefined; let c: { x: number; y: number };
+    if (Math.hypot(v.x - p.x, v.y - p.y) > 45) continue; const st = !night && v.job !== null && !v.unpaid ? g.wix.byId.get(v.job) : undefined; let c: { x: number; y: number };
     if (st) { const d = g.content.builds[st.def]; c = { x: st.x + d.w / 2, y: st.y + d.h + 0.8 }; if (d.farm) { const l = (land ??= fields(g)).find(f => f.worker === v)?.plots; if (l) { const q = l[(Math.floor(g.state.time * 2) + v.id) % l.length]; c = { x: q.x + d.w / 2, y: q.y + d.h / 2 }; } } /* il passe d'une parcelle à l'autre */ } else c = home ??= homeOf(g);
     if (Math.hypot(v.x - c.x, v.y - c.y) > LOIN || routes.has(v) || g.wix.blocked(Math.floor(v.x), Math.floor(v.y), 'villageois')) { walkTo(g, v, c, dt); continue; }
     stroll(g, g.wix, v, c, st ? g.content.builds[st.def].farm ? 1.2 : 2.2 : 4, dt);

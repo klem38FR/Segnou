@@ -24,7 +24,7 @@ export const npcs = byId<NpcDef>([
     greeting: ["Une chope, un lit ou un reproche ? J'ai les trois.", "Doucement avec la porte, c'est elle qui tient le mur."],
     topics: [
       t("Pourquoi « Pied-Sec » ?", "Mon père a bâti l'auberge juste au bord du gué. La rivière est partie la semaine d'après. Vexée, sans doute."),
-      t("Tu connais des gens qui cherchent du travail ?", "Toujours. Des bras sans terre, il en passe chaque semaine. Bâtis-leur un toit et nourris-les : ils te suivront. Sans toit, ils te suivent aussi, mais avec une fourche."),
+      t("Tu connais des gens qui cherchent du travail ?", "Toujours. Des bras sans terre, il en passe chaque semaine. Bâtis-leur un toit, nourris-les et paie-les chaque matin : ils te suivront. Sans toit, ils te suivent aussi, mais avec une fourche."),
     ], inn: { price: 8 }, recruits: true, shop: { buys: ['nourriture'], stock: costs('viande_cuite:6 galette:8 biere:8 tisane:6 soupe:4') },
     trains: [{ prof: 'cuisine', max: 8, pricePerLevel: 22 }], quests: ['s02'] },
   { id: 'gontran', name: 'Gontran', title: 'Forgeron de passage, depuis onze ans', look: L('#b97f5a', '#2f2622', '#3d3f45', '#8b5a33', { beard: true }),
@@ -147,7 +147,7 @@ export const npcs = byId<NpcDef>([
     trains: [{ prof: 'cuisine', max: 16, pricePerLevel: 30 }] },
   { id: 'hugon', name: 'Hugon', title: 'Recruteur', look: L('#cb9670', '#5a5048', '#7b2f3b', '#c9b48a', { beard: true }),
     greeting: ["Des bras ! Des dos ! Quelques têtes, sur demande !", "Ici, on ne vend personne. On présente. C'est plus cher."],
-    topics: [t("Comment garder des villageois ?", "Un lit chacun, à manger pour tous, un métier qui a du sens. Et de temps en temps, tu demandes comment ça va. Ça ne coûte rien et ça les inquiète, donc ils travaillent.")],
+    topics: [t("Comment garder des villageois ?", "Un lit chacun, à manger pour tous, et la solde chaque matin. Un jour sans solde, c'est un jour sans travail. Et de temps en temps, tu demandes comment ça va. Ça ne coûte rien et ça les inquiète, donc ils travaillent.")],
     recruits: true, board: true, trains: [{ prof: 'bucheronnage', max: 16, pricePerLevel: 26 }, { prof: 'menuiserie', max: 16, pricePerLevel: 30 }] },
   // ===== Le Col-Transi =====
   { id: 'ulric', name: 'Ulric', title: 'Trappeur', look: L('#c08a66', '#6a5140', '#6a5140', '#e2dac4', { beard: true, hat: 'hood' }),

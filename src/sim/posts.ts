@@ -4,7 +4,7 @@ import { WORK_RADIUS } from '../core/types';
 import type { Sim } from './game';
 import { addTo, countIn, makeStack, takeFrom } from './inventory';
 import { seasonOf } from './survival';
-import { workRate } from './villagers';
+import { wage, workRate } from './villagers';
 
 /** Rangements du monde, le plus proche d'abord. */
 export const stores = (g: Sim, near?: StructState) => { const l = g.state.world.structs.filter(s => s.items); return near ? l.sort((a, b) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b.x - near.x, b.y - near.y)) : l; };
@@ -84,6 +84,7 @@ export function tend(g: Sim, v: VillagerState, st: StructState, dawn: boolean): 
 const label = (g: Sim, t: JobTask) => `${t.perDay.map(c => g.content.items[c.id].name).join(' et ')}${t.needs ? ` (${t.needs.map(c => g.content.items[c.id].name.toLowerCase()).join(', ')})` : ''}`;
 function info(g: Sim, st: StructState, d: BuildDef, f: Field | null): PostInfo {
   const w = g.state.world, j = d.job!, chests = stores(g, st), worker = f ? f.worker : w.villagers.find(v => v.job === st.sid) ?? null, t = taskOf(g, st)!, blocks: string[] = []; let perDay: Cost[] = t.perDay; const crops: PostInfo['crops'] = [];
+  if (worker?.unpaid) blocks.push(`Solde impayée : ${worker.name} ne travaille pas. Il faut ${wage(g)} deniers dans ta bourse demain matin.`);
   if (!chests.length) blocks.push('Il faut un coffre pour déposer la production.');
   if (f) {
     const q = toSow(g, st.task, chests), c = st.task ? g.content.crops[st.task] : typeof q === 'string' ? undefined : q.crop, idle = f.plots.some(p => !p.crop);

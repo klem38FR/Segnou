@@ -360,6 +360,7 @@ export class Sim implements IGame {
   respec(n: number) { return Np.respec(this, n); }
   recruit(n: number) { return Vi.recruit(this, n); }
   recruitPrice() { return Vi.recruitPrice(this); }
+  wage() { return Vi.wage(this); }
   travelOptions(n: number) { return Np.travelOptions(this, n); }
   travel(n: number, p: string) { return Np.travel(this, n, p); }
   questDef(id: string) { return Qu.questDef(this, id); }
