@@ -292,26 +292,26 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 
 ## 7. Personnage
 
-Niveau maximum : 60. Coût d'un niveau : `U(1) = 60`, puis `U(n+1) = U(n) + 15 n`. Total jusqu'au niveau 60 : 516840 XP. Par niveau : 3 points d'attribut, 3 points de compétence. Règles : `src/core/xp.ts`.
+Niveau maximum : 60. Coût d'un niveau : `U(1) = 120`, puis `U(n+1) = U(n) + 30 n`. Total jusqu'au niveau 60 : 1033680 XP. Par niveau : 3 points d'attribut, 3 points de compétence. Règles : `src/core/xp.ts`.
 
 | Niveau | XP pour le suivant | XP cumulée | Adversaires ordinaires de ton niveau | Chênes abattus |
 |---|---|---|---|---|
-| 1 | 60 | 0 | 12 | 12 |
-| 2 | 75 | 60 | 14 | 15 |
-| 5 | 210 | 390 | 18 | 24 |
-| 10 | 735 | 2340 | 22 | 38 |
-| 20 | 2910 | 18240 | 28 | 63 |
-| 30 | 6585 | 62640 | 34 | 87 |
-| 40 | 11760 | 150540 | 39 | 111 |
-| 50 | 18435 | 296940 | 44 | 135 |
-| 59 | 25725 | 491115 | 49 | 157 |
+| 1 | 120 | 0 | 25 | 24 |
+| 2 | 150 | 120 | 27 | 29 |
+| 5 | 420 | 780 | 36 | 48 |
+| 10 | 1470 | 4680 | 45 | 76 |
+| 20 | 5820 | 36480 | 56 | 126 |
+| 30 | 13170 | 125280 | 67 | 174 |
+| 40 | 23520 | 301080 | 78 | 223 |
+| 50 | 36870 | 593880 | 88 | 271 |
+| 59 | 51450 | 982230 | 98 | 314 |
 
 Une seule source suffit à chaque ligne : adversaires ou chênes, pas les deux.
 
-- Gains calés sur une courbe de référence R plus basse que le coût : `R(1) = 60`, `R(n+1) = R(n) + 10 n`. Le rythme se règle en changeant le seul pas du coût.
+- Gains calés sur une courbe de référence R plus basse que le coût : `R(1) = 60`, `R(n+1) = R(n) + 10 n`. Le rythme de tout le jeu se règle par `LEVEL_COST` seul (2) : aucun gain ne bouge.
 - Créatures : un adversaire ordinaire rapporte R divisé par 12 + 0,35 x niveau. Sous-boss et maîtres valent plusieurs adversaires.
 - Récolte, fabrication, construction, culture, découverte : le gain vaut R divisé par 12 + 1,6 x (niveau - 1) gestes simples. Une activité plus avancée vaut plusieurs gestes.
-- Quêtes et annonces : une part du niveau en cours. Assauts repoussés : 12 à 40 % d'un niveau.
+- Quêtes et annonces : une part de la base B du niveau en cours, soit la moitié de son coût (`shareXp`). Assauts repoussés : 13 à 40 % de B, soit 6,5 à 20 % d'un niveau.
 - Une partie d'avant cette courbe garde son niveau et sa part du niveau en cours.
 
 ### Départ
@@ -855,7 +855,7 @@ Ces repères n'apparaissent que si le personnage a une quête disponible, en cou
 
 Un personnage de l'histoire garde ses services (commerce, entraînement, soins), jamais de quête unique ni d'annonce. `validate.ts` le vérifie.
 
-- **Histoire** : 38 quêtes en dix actes, jusqu'au niveau 60. Récompense en part du niveau en cours. Elle marque un temps aux paliers ci-dessous ; entre deux paliers, ses récompenses couvrent la moitié à deux tiers du chemin, le reste vient des quêtes uniques, des panneaux, du domaine et du combat.
+- **Histoire** : 38 quêtes en dix actes, jusqu'au niveau 60. Récompense en part de la base du niveau en cours (la moitié de son coût). Elle marque un temps aux paliers ci-dessous ; entre deux paliers, ses récompenses seules, remises dès le palier atteint, couvrent environ un quart du chemin (39 % du niveau 10 au niveau 15), le reste vient des quêtes uniques, des panneaux, du domaine et du combat.
 
 | Reprise | Condition |
 |---|---|
