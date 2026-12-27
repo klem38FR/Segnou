@@ -30,7 +30,7 @@ Verdict de jalon : favorable si les trois commandes passent, tous les P1 sont ex
 | DAT-03 | `min` <= `max`, probabilités entre 0 et 1, `stack` >= 1, coûts et temps positifs | P1 |
 | DAT-04 | Depuis un inventaire de départ, chaque recette est atteignable : ressource, outil, station, apprentissage, sans cycle | P1 |
 | DAT-05 | Chaque nœud a un outil obtenable dont `power` atteint `minPower`, ou `handAllowed` | P1 |
-| DAT-06 | Plans de villes : caractères autorisés par LAYOUT, PNJ déclarés et atteignables | P1 |
+| DAT-06 | Plans de villes : caractères autorisés par LAYOUT, PNJ déclarés et atteignables, une case libre entre le puits et le panneau de quêtes | P1 |
 | DAT-07 | Quêtes : donneur et receveur existent, `requires` sans cycle, objectifs réalisables | P1 |
 | DAT-08 | Compétences : position unique par arbre, prérequis du même arbre, contenu complet selon le genre, améliorations compatibles avec leur active, 28 paires de classes couvertes | P1 |
 | DAT-09 | Chaque boss de grotte existe avec `ai: 'boss'` ; chaque grotte a des ennemis valides | P1 |

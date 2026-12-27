@@ -102,7 +102,7 @@ export function generateWorld(c: Content, seed: number, gen = GEN): World {
       if (biome) { biomes[i] = bi; tiles[i] = GROUND[biome]; } else if (wild) tiles[i] = GROUND[BIOMES[bi]];
     }
   };
-  const targets: number[] = [], guards: Npc[] = [];
+  const targets: number[] = [], guards: Npc[] = [], moved = new Map<number, number>();
   const placeSettlement = (s: SettlementDef) => {
     const lh = s.layout.length, lw = Math.max(...s.layout.map(l => l.length)), r = Math.ceil(Math.hypot(lw, lh) / 2);
     const p = seek(s.id, s.ring, 34 + r * 0.6, 122 - r * 0.5, r, s.biome) ?? spot(s.ring, s.angle, 34 + r * 0.6, 122 - r * 0.5, r); taken.push({ ...p, r });
@@ -118,6 +118,7 @@ export function generateWorld(c: Content, seed: number, gen = GEN): World {
         case ',': t = GROUND[s.biome] === T.SAND ? T.SAND : T.GRASS; break; case '=': t = T.PATH; break; case '~': t = T.WATER; break; case 'F': t = T.FIELD; break;
         case 'T': map.decor.push({ kind: 'torch', x: x0 + x + 0.5, y: y0 + y + 0.5 }); break;
         case 'W': map.decor.push({ kind: 'well', x: x0 + x + 0.5, y: y0 + y + 0.5 }); break;
+        case 'w': map.decor.push({ kind: 'well', x: x0 + x + 0.5, y: y0 + y + 0.5 }); moved.set(id(x0 + x, y0 + y), id(x0 + x + 1, y0 + y)); break; // les chemins contournent toujours son ancienne case
         case '.': break;
         default: {
           const nid = s.npcs[ch];
@@ -174,7 +175,7 @@ export function generateWorld(c: Content, seed: number, gen = GEN): World {
   for (const d of c.caves) if (d.donjon) placeDungeon(d); // après les grottes : leurs emplacements ne bougent pas
   // ceux qui ont quitté leur village, à côté du lieu où ils se sont retirés
   for (const n of Object.values(c.npcs)) { const q = n.away && map.places.find(q => q.id === n.away!.place); if (!q) continue; const k = c.caves.find(d => d.id === q.id)?.donjon ? 3 : 2, x = q.x + k, y = q.y + k; map.npcs.push({ eid: 0, x, y, vx: 0, vy: 0, dir: Math.PI / 2, hp: 100, hpMax: 100, statuses: [], anim: 'idle', animT: 0, flash: 0, def: n.id, settlement: n.away!.from, hx: x, hy: y, wt: 1e9, wx: x, wy: y } as Npc); }
-  carvePaths(tiles, zone, map, targets, id(mid, mid), seed);
+  carvePaths(tiles, zone, map, targets, id(mid, mid), seed, moved);
 
   // ---- ressources ----
   const start = (x: number, y: number) => Math.hypot(x - mid, y - mid);
@@ -220,8 +221,8 @@ export function generateWorld(c: Content, seed: number, gen = GEN): World {
 }
 
 /** Dijkstra unique depuis le départ : chaque cible est reliée par l'arbre des chemins, donc toujours atteignable. */
-function carvePaths(tiles: Uint8Array, zone: Uint8Array, map: MapState, targets: number[], start: number, seed: number) {
-  const W = map.w, N = tiles.length, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), decor = new Set(map.decor.filter(d => d.kind !== 'torch').map(d => Math.floor(d.y) * W + Math.floor(d.x)));
+function carvePaths(tiles: Uint8Array, zone: Uint8Array, map: MapState, targets: number[], start: number, seed: number, moved: Map<number, number>) {
+  const W = map.w, N = tiles.length, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), decor = new Set(map.decor.filter(d => d.kind !== 'torch').map(d => { const i = Math.floor(d.y) * W + Math.floor(d.x); return moved.get(i) ?? i; }));
   const costOf = (i: number) => {
     const x = i % W, y = (i / W) | 0; if (x < 5 || y < 5 || x >= W - 5 || y >= W - 5) return 1e6;
     const t = tiles[i]; if (decor.has(i)) return 4000;

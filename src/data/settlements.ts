@@ -1,5 +1,5 @@
 import type { SettlementDef } from '../core/types';
-/** Plans : voir LAYOUT dans types.ts. Lettres a à c : panneau et personnages ajoutés plus tard, sans effet sur le tracé des chemins. Chaque palissade est ouverte sur ses 4 côtés, là où passent les chemins. */
+/** Plans : voir LAYOUT dans types.ts. Lettres a à c : panneau et personnages ajoutés plus tard, sans effet sur le tracé des chemins ; w : puits écarté du panneau, même garantie. Chaque palissade est ouverte sur ses 4 côtés, là où passent les chemins. */
 export const settlements: SettlementDef[] = [
   {
     id: 'gue', name: "Le Gué-Perdu", kind: 'comptoir', biome: 'plaine', ring: 0.16, angle: 20,
@@ -15,7 +15,7 @@ export const settlements: SettlementDef[] = [
       ',P,#_____#,,,,==,,,#______#,P,',
       ',P,###D###,,,,==,,,###D####,P,',
       ',P,,,,.,,,,........,,,.,,,~~P,',
-      ',P,,,,.,,,,.Wa...T.,,,.,,,~~P,',
+      ',P,,,,.,,,,w.a...T.,,,.,,,~~P,',
       '===========........===========',
       '===========........===========',
       ',P,,,,,.,,,.T.....4,,,,.,,,,P,',
@@ -82,7 +82,7 @@ export const settlements: SettlementDef[] = [
       ',P,,,,.,,,,,.T....T.,,,,.,,,,,P,',
       '============........============',
       '============........============',
-      ',P,,,,,.,,,,.Wa.....,,,,,,,,,,P,',
+      ',P,,,,,.,,,,w.a.....,,,,,,,,,,P,',
       ',P,,###D###,.......3,,rrrrr,,,P,',
       ',P,,#_____#,,,,==,,,,,rrrrr,,,P,',
       ',P,,#_2___#,,,,==,,,,,rrrrr,,,P,',
@@ -147,7 +147,7 @@ export const settlements: SettlementDef[] = [
       ',P,,,,.,,,.T....T.,,,.,,,,P,',
       '==========........==========',
       '==========........==========',
-      ',P,,,,,.,,.Wa.....,,,,,,,,P,',
+      ',P,,,,,.,,w.a.....,,,,,,,,P,',
       ',P,,###D###......3,,,,,,,,P,',
       ',P,,#_____#,,==,,,,rrrrr,,P,',
       ',P,,#_2___#,,==,,,,rrrrr,,P,',

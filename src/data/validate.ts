@@ -6,7 +6,7 @@ import { gripOf } from '../core/skills';
 import { CONTENT } from './index';
 import { boards, lessons, wants } from './boards';
 
-const LAYOUT_OK = /^[#r_.,=~DPFTW0-9a-c]+$/;
+const LAYOUT_OK = /^[#r_.,=~DPFTWw0-9a-c]+$/;
 const WALK = /[_.,=DF0-9a-c]/;
 
 /** Vérifie la cohérence du contenu. Retourne la liste des erreurs, vide si tout va bien. */
