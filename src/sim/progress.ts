@@ -1,7 +1,7 @@
 /** Progression du personnage : arme de prédilection, spécialisations, classe, maîtrise et compétences. */
-import type { Result, SkillDef, SpecId, WeaponFam } from '../core/types';
+import type { Result, SkillDef, SpecId, TreeId, WeaponFam } from '../core/types';
 import { MASTERY_MAX, SKILL_POINTS, SPEC_LEVELS } from '../core/types';
-import { familyOf, gripOf, isWeaponTree, natureCap, natureId, natureLevel, natureRank, opensAt, resolveSkill } from '../core/skills';
+import { ARMES, familyOf, gripOf, isWeaponTree, natureCap, natureId, natureLevel, natureRank, opensAt, resolveSkill } from '../core/skills';
 import type { Sim } from './game';
 import { offWeapon, recalc, shieldOf } from './stats';
 import { give, makeStack, slotOf } from './inventory';
@@ -74,17 +74,26 @@ export function learnSkill(g: Sim, id: string): Result {
   if (s.nature) { if (!p.arms.includes(s.nature)) p.arms.push(s.nature); const l = syncArm(g, s.nature).filter(k => k.kind !== 'passif'); for (const k of l) if (k.kind === 'actif') toBar(p, 'don', k.id); if (l.length) more = ` Nouveau : ${l.map(k => k.name).join(', ')}.`; }
   recalc(g); g.sfx('levelup'); g.changed(); return { ok: true, msg: `${s.name} : rang ${p.skills[id]}.${more}` };
 }
-/** Points de compétence placés : armes, compétences et maîtrises. */
-export const placed = (g: Sim) => { const p = g.state.player; return Math.max(0, (p.level - 1) * SKILL_POINTS - p.skillPoints); };
-/** Rend tous les points de compétence. L'arme de prédilection garde son premier rang, offert, et chaque spécialisation aussi. La barre ne perd que ce qui n'est plus appris ; les recharges continuent. */
-export function resetSkills(g: Sim) {
-  const p = g.state.player; p.skills = {}; p.mastery = {}; p.auras = []; for (const s of p.specs) p.mastery[s] = 1; p.arms = p.weapon ? [p.weapon] : [];
-  if (p.weapon) { p.skills[natureId(p.weapon)] = 1; syncArm(g, p.weapon); } p.bar = p.bar.map(b => (b?.k === 'don' && !p.skills[b.id] ? null : b));
-  p.skillPoints = (p.level - 1) * SKILL_POINTS; recalc(g);
+/** Colonne des Compétences où se dépense une compétence : la page Armes, ou une spécialisation. */
+const columnOf = (g: Sim, id: string): TreeId | undefined => { const t = g.content.skills[id]?.tree; return t && isWeaponTree(g.content, t) ? 'armes' : t; };
+/** Points de compétence placés, en tout ou dans une colonne. Ne comptent pas les rangs offerts ni les compétences d'arme, qui suivent leur nature. */
+export function placed(g: Sim, tree?: TreeId): number {
+  const p = g.state.player; if (!tree) return Math.max(0, (p.level - 1) * SKILL_POINTS - p.skillPoints); if (tree !== 'armes' && !p.specs.includes(tree as SpecId)) return 0;
+  const free = tree === 'armes' ? (p.weapon ? 1 : 0) : 1, own = Object.keys(p.skills).reduce((n, id) => n + (g.content.skills[id]?.tree === tree ? p.skills[id] : 0), 0);
+  return Math.max(0, own + (p.mastery[tree as SpecId] ?? 0) - free);
 }
-/** Bouton « Réinitialiser » des Compétences : gratuit, attributs intacts. */
-export function respecSkills(g: Sim): Result {
-  const n = placed(g); if (!n) return g.fail('Aucun point à rendre.'); resetSkills(g); g.sfx('holy'); g.changed(); return { ok: true, msg: `${n} point${n > 1 ? 's' : ''} de compétence rendu${n > 1 ? 's' : ''}. Tes spécialisations restent.` };
+/** Rend les points de compétence, tous ou ceux d'une colonne. L'arme de prédilection garde son premier rang, offert, et chaque spécialisation aussi. La barre ne perd que ce qui n'est plus appris ; les recharges continuent. */
+export function resetSkills(g: Sim, tree?: TreeId) {
+  const p = g.state.player, total = (p.level - 1) * SKILL_POINTS, points = tree ? Math.min(total, p.skillPoints + placed(g, tree)) : total;
+  if (!tree) p.mastery = {}; p.skills = tree ? Object.fromEntries(Object.entries(p.skills).filter(([id]) => columnOf(g, id) !== tree)) : {};
+  for (const s of p.specs) if (!tree || tree === s) p.mastery[s] = 1;
+  if (!tree || tree === 'armes') { p.arms = p.weapon ? [p.weapon] : []; if (p.weapon) { p.skills[natureId(p.weapon)] = 1; syncArm(g, p.weapon); } }
+  p.auras = p.auras.filter(id => p.skills[id]); p.bar = p.bar.map(b => (b?.k === 'don' && !p.skills[b.id] ? null : b)); p.skillPoints = points; recalc(g);
+}
+/** Bouton « Réinitialiser » des Compétences, pour tout ou pour une colonne : gratuit, attributs intacts. */
+export function respecSkills(g: Sim, tree?: TreeId): Result {
+  const n = placed(g, tree); if (!n) return g.fail('Aucun point à rendre.'); resetSkills(g, tree); g.sfx('holy'); g.changed();
+  const s = n > 1 ? 's' : '', ou = !tree ? '' : ` (${tree === 'armes' ? ARMES.name : g.content.specs[tree as SpecId].name})`; return { ok: true, msg: `${n} point${s} de compétence rendu${s}${ou}.${tree ? '' : ' Tes spécialisations restent.'}` };
 }
 /** Rend aussi les points d'attribut (maître payant, et reprise des sauvegardes d'avant les spécialisations). */
 export function resetPoints(g: Sim) {

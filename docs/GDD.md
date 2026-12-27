@@ -300,7 +300,7 @@ Aucune classe à la création. Tous les personnages commencent avec 6 dans chaqu
 | Niveau 3 | Première spécialisation, parmi 8 | Barre de maîtrise et arbre complet |
 | Niveau 10 | Seconde spécialisation, parmi les 7 autres | Second arbre, et la paire donne la classe avec son bonus |
 
-Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-tête des Compétences, rend gratuitement et après confirmation tous les points d'armes, de compétences et de maîtrise ; spécialisations et attributs ne bougent pas. Un maître (Sœur Clémence) rend en plus les points d'attribut, contre des deniers.
+Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-tête des Compétences, rend gratuitement les points d'une colonne au choix (Armes, première ou seconde spécialisation) ou de toutes à la fois, points de maîtrise compris ; les autres colonnes, les spécialisations et attributs ne bougent pas. Un maître (Sœur Clémence) rend en plus les points d'attribut, contre des deniers.
 
 ### Fonctionnement des arbres
 
