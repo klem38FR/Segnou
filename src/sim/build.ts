@@ -8,6 +8,7 @@ import { availCount, give, makeStack, takeAvail } from './inventory';
 import { gainProf, gainActivity, profLevel } from './stats';
 import { questEvent } from './quests';
 import { heir } from './posts';
+import { kitItems, standDown } from './guards';
 
 export const BUILD_RANGE = 12;
 export const structHpMax = (g: Sim, d: BuildDef) => Math.round(d.hp * (1 + 0.015 * (profLevel(g, 'construction') - 1)));
@@ -75,9 +76,9 @@ function raise(g: Sim, id: string, x: number, y: number): Result {
 function removeStruct(g: Sim, st: StructState) {
   const next = heir(g, st); // un champ perd une parcelle : son cultivateur garde les autres
   const w = g.state.map; w.structs = w.structs.filter(s => s !== st); g.ix.syncStructs(); g.flowDirty = true;
-  for (const v of w.villagers) if (v.job === st.sid) v.job = next;
+  for (const v of w.villagers) if (v.job === st.sid) { standDown(v); v.job = next; }
   const cx = st.x + 0.5, cy = st.y + 0.5;
-  if (st.items) for (const it of st.items) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
+  for (const it of [...(st.items ?? []), ...kitItems(st)]) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
   for (const j of st.queue ?? []) for (const c of g.recipe(j.recipe)?.in ?? []) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty * j.qty), t: -99999 });
   const crop = st.crop && g.content.crops[st.crop.id]; if (crop) { const seed = Object.values(g.content.items).find(i => i.seed?.crop === crop.id); if (seed) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, seed.id), t: 0 }); }
 }

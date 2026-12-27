@@ -118,7 +118,7 @@ function slot(i: number) {
   if (!pause) { app.act(game.useBar(i)); return; } const n = orders.length; orders = orders.filter(o => o.slot !== i); if (b.k !== 'objet' || orders.length === n) orders.push({ slot: i, ...aim() });
 }
 /** Poste de travail à portée de main : ouvre le Domaine sur sa fiche. */
-function gerer() { const sid = game?.postNear() ?? null; if (sid === null) toast('Approche-toi d\'un atelier, d\'un bâtiment de production ou d\'une parcelle.'); else app.open('domaine', sid); }
+function gerer() { const sid = game?.postNear() ?? null; if (sid === null) toast('Approche-toi d\'un atelier, d\'un bâtiment de production, d\'une parcelle ou d\'un poste de garde.'); else app.open('domaine', sid); }
 function interact() { if (!game || pause) return; const r = game.interact(); if (r.msg) toast(r.msg, r.ok ? 'info' : 'mauvais'); }
 function aim() {
   if (touch && game) { const p = game.state.player; let b: { x: number; y: number } | null = null, d = 8; for (const c of game.state.map.creatures) if (!c.ally && c.hp > 0) { const q = Math.hypot(c.x - p.x, c.y - p.y); if (q < d) { d = q; b = c; } } if (b) return { x: b.x, y: b.y }; if (target && target.kind === 'node') return { x: target.x, y: target.y }; const m = Math.hypot(stick.x, stick.y); return m > .1 ? { x: p.x + stick.x / m * 2, y: p.y + stick.y / m * 2 } : { x: p.x + Math.cos(p.dir) * 2, y: p.y + Math.sin(p.dir) * 2 }; }
@@ -156,7 +156,7 @@ document.addEventListener('pointerup', e => {
   const key = d.k + d.i, now = performance.now();
   if (d.k === 'arbre') return; if (d.k === 'bar') { if (!panels!.cur) slot(+d.i); else if (!d.win) panels!.grab(g.state.player.bar[+d.i]); return; } if (d.k === 'objet') { if (!panels!.cur) app.act(g.usePower(d.i)); else panels!.grab({ k: 'pouvoir', id: d.i }); return; }
   if (d.k === 'eq' && !panels!.cur) { if (d.i !== 'bouclier') nextHand(); return; }
-  if ((lastClick.k === key && now - lastClick.t < 350 || e.shiftKey) && panels!.cur === 'inventaire') { lastClick.k = ''; panels!.quick(d.k, d.i); } else { lastClick = { k: key, t: now }; panels!.slotClick(d.k, d.k === 'eq' ? d.i : +d.i); }
+  if ((lastClick.k === key && now - lastClick.t < 350 || e.shiftKey) && panels!.cur === 'inventaire') { lastClick.k = ''; panels!.quick(d.k, d.i); } else { lastClick = { k: key, t: now }; panels!.slotClick(d.k, d.k === 'eq' || d.k === 'garde' ? d.i : +d.i); }
 });
 document.addEventListener('pointercancel', () => { drag?.el?.remove(); drag = null; });
 function bindHud() {

@@ -115,3 +115,5 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 /* Niveau minimum d'un donjon : une ligne de plus sous la minicarte, le suivi descend d'autant */
 #hud:has(#h-palier b) #suivi{top:270px}
 @media(max-width:820px){#hud:has(#h-palier b) #suivi{top:206px}}
+/* Garnison : une fiche par place, six cases, puis ce que le sac peut y mettre */
+.garnison .place{display:grid;gap:7px;padding:8px 0;border-top:1px solid #ffffff12}.garnison .kit{display:flex;flex-wrap:wrap;gap:5px}.garnison .kit .slot{width:62px;height:62px}.garnison .kit .slot>span{font-size:11px;line-height:1.1}.confier{display:grid;gap:6px;background:#0000001f;border:1px solid var(--cadre);border-radius:4px;padding:8px}.confier h4{margin:0;font-size:16px}.confier .rang{align-items:center}.confier .liste{max-height:230px;overflow-y:auto}

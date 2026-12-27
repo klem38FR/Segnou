@@ -19,6 +19,7 @@ export const tips = [
   "Esquive au bon moment : les cercles au sol annoncent les gros coups.",
   "L'arc demande des flèches. Garde plumes et silex, tu en feras vite.",
   "Un villageois veut un lit, à manger, puis un métier. Dans cet ordre.",
+  "Un garde porte les armes et l'armure que tu lui confies, et rien ne s'use. Il lui faut un poste de garde ou une tour, et sa solde.",
   "Ateliers et parcelles emploient aussi des villageois. Approche-toi et presse la touche G pour choisir qui, et quoi.",
   "Un villageois tient six parcelles voisines. Laisse des graines dans un coffre : il fait le reste.",
   "L'hiver, seul le chou pousse. Un cultivateur sans graines de chou regarde tomber la neige.",

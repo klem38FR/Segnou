@@ -33,8 +33,8 @@ export function weaponDamage(def: ItemDef | undefined, s: ItemStack): [number, n
 }
 
 /** Capacités de l'équipement porté et en état. Une même capacité ne se cumule pas : le meilleur rang l'emporte. */
-export function itemPowers(g: Sim): { def: PowerDef; rank: number; slot: EquipSlot }[] {
-  const out = new Map<string, { def: PowerDef; rank: number; slot: EquipSlot }>(), eq = g.state.player.equip; for (const k in eq) { const s = eq[k as EquipSlot]; if (!s || (s.dur !== undefined && s.dur <= 0)) continue; const r = powerRank(g.content, s); for (const id of powersOf(g.content, s)) { const def = g.content.powers[id], o = out.get(id); if (def && (!o || o.rank < r)) out.set(id, { def, rank: r, slot: k as EquipSlot }); } } return [...out.values()];
+export function itemPowers(g: Sim, eq: Partial<Record<EquipSlot, ItemStack>> = g.state.player.equip): { def: PowerDef; rank: number; slot: EquipSlot }[] {
+  const out = new Map<string, { def: PowerDef; rank: number; slot: EquipSlot }>(); for (const k in eq) { const s = eq[k as EquipSlot]; if (!s || (s.dur !== undefined && s.dur <= 0)) continue; const r = powerRank(g.content, s); for (const id of powersOf(g.content, s)) { const def = g.content.powers[id], o = out.get(id); if (def && (!o || o.rank < r)) out.set(id, { def, rank: r, slot: k as EquipSlot }); } } return [...out.values()];
 }
 export const FIST: NonNullable<ItemDef['weapon']> = { style: 'melee', min: 2, max: 4, interval: 0.6, range: 1.3, arc: 90 };
 /** Bouclier tenu en main 2 et en état ; une arme en main 2 n'en est pas un. */
@@ -57,12 +57,21 @@ export const lack = (v: number) => Math.max(0, Math.min(1, (25 - v) / 25));
 /** Surcharge : 1 jusqu'à 100 % de la charge, puis chute linéaire, quasi immobile à 150 %. */
 export const loadFactor = (weight: number, carry: number) => Math.max(0.06, Math.min(1, 1 - (weight / Math.max(1, carry) - 1) * 1.88));
 
-/** Tout ce que donne l'équipement porté : objets en état et capacités passives. */
-export function gearMods(g: Sim): StatMods {
+/** Tout ce que donne un équipement, celui du joueur par défaut : objets en état et capacités passives. */
+export function gearMods(g: Sim, eq: Partial<Record<EquipSlot, ItemStack>> = g.state.player.equip): StatMods {
   const a = {} as Record<ModKey, number>; for (const k of MODS) a[k] = 0;
-  for (const s of Object.values(g.state.player.equip)) if (s && !(s.dur !== undefined && s.dur <= 0)) addMods(a, itemMods(g.content.items[s.id], s));
-  for (const q of itemPowers(g)) if (q.def.kind === 'passif') addMods(a, plus(q.def.mods ?? {}, q.def.perRank, q.rank - 1));
+  for (const s of Object.values(eq)) if (s && !(s.dur !== undefined && s.dur <= 0)) addMods(a, itemMods(g.content.items[s.id], s));
+  for (const q of itemPowers(g, eq)) if (q.def.kind === 'passif') addMods(a, plus(q.def.mods ?? {}, q.def.perRank, q.rank - 1));
   return a;
+}
+/** Ce que les attributs et le niveau ajoutent aux autres caractéristiques, pour le joueur comme pour ses gardes. */
+export function body(a: Record<ModKey, number>, level: number) {
+  const { str, dex, int, vit, spi } = a;
+  a.hpMax += 72 + vit * 6 + (level - 1) * 8; a.staMax += 78 + vit * 2; a.manaMax += 20 + int * 4 + (level - 1) * 2;
+  a.hpRegen += 0.25 + spi * 0.03; a.staRegen += 13 + spi * 0.2; a.manaRegen += 0.8 + spi * 0.1;
+  a.meleePct += str * 1.3; a.rangedPct += dex * 1.3; a.spellPct += int * 1.5;
+  a.critPct += 4 + dex * 0.2; a.critDmgPct += 50; a.atkSpeedPct += dex * 0.3; a.moveSpeedPct += dex * 0.1; a.carry += 60 + str * 3;
+  for (const k of ['resFeu', 'resGivre', 'resPoison'] as const) a[k] += spi * 0.6;
 }
 export function computeDerived(g: Sim): Derived {
   const p = g.state.player, c = g.content, a = {} as Record<ModKey, number>;
@@ -74,12 +83,7 @@ export function computeDerived(g: Sim): Derived {
   for (const id in p.profs) addMods(a, c.profs[id as ProfId]?.perLevel, p.profs[id as ProfId].level - 1);
   for (const b of p.buffs) addMods(a, b.mods);
   for (const r of c.ranks) if (r.rank === p.rank) addMods(a, r.mods);
-  const { str, dex, int, vit, spi } = a;
-  a.hpMax += 72 + vit * 6 + (p.level - 1) * 8; a.staMax += 78 + vit * 2; a.manaMax += 20 + int * 4 + (p.level - 1) * 2;
-  a.hpRegen += 0.25 + spi * 0.03; a.staRegen += 13 + spi * 0.2; a.manaRegen += 0.8 + spi * 0.1;
-  a.meleePct += str * 1.3; a.rangedPct += dex * 1.3; a.spellPct += int * 1.5;
-  a.critPct += 4 + dex * 0.2; a.critDmgPct += 50; a.atkSpeedPct += dex * 0.3; a.moveSpeedPct += dex * 0.1; a.carry += 60 + str * 3;
-  for (const k of ['resFeu', 'resGivre', 'resPoison'] as const) a[k] += spi * 0.6;
+  body(a, p.level);
   // besoins : malus progressifs, visibles dans la fiche
   const hun = lack(p.hunger), thi = lack(p.thirst), ene = lack(p.energy), col = lack(p.warmth);
   a.moveSpeedPct -= 12 * hun + 12 * thi + 18 * ene + 12 * col; a.dmgPct -= 15 * hun + 10 * ene + 10 * col; a.staRegen *= 1 - 0.35 * thi - 0.35 * ene; a.hpRegen *= 1 - Math.max(hun, thi);

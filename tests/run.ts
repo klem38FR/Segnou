@@ -815,4 +815,47 @@ test('logis : dormir y fixe le retour devant sa porte, compagnons, raid', () => 
   const g = neuf(21), p = g.state.player; degage(g); p.level = 5; g.recalc(); pose(g, 'logis', 5); p.x = 136.5; p.y = 144.5; const f = g.spawn('loup', p.x + 1, p.y, 1)!; f.ally = true; f.life = 999; entre(g); ok(g.state.logis.creatures.includes(f as never), 'le compagnon suit'); pose(g, 'paillasse'); p.energy = 20; const t = g.state.time; const b = g.state.logis.structs[0]; p.x = b.x + 0.5; p.y = b.y + 2.4; g.aim = { x: b.x + 0.5, y: b.y + 1 }; good(g.interact(), 'dormir'); ok(g.state.time > t, 'le temps du monde passe'); const d = g.logisDoor()!; ok(p.respawn.x === d.front.x && p.respawn.y === d.front.y && p.bed!.x === d.center.x, 'retour devant la porte');
   p.hp = 1; g.die(); g.respawn(); ok(g.state.map === g.state.world && Math.hypot(p.x - d.front.x, p.y - d.front.y) < 1.5, 'réveil devant le logis'); g.state.raidActive = true; p.x = d.front.x; p.y = d.front.y; g.aim = { ...d.center }; ok(!g.interact().ok && g.state.map === g.state.world, "pas pendant l'assaut");
 });
+// ---------- Gardes du domaine ----------
+/** Le hameau nu, un bâtiment de garde à portée du joueur, et ses villageois au repos. */
+function garnison(def: string, lvl = 10, seed = 61) { const q = hameau(seed, 12), g = q.g, p = g.state.player; q.V.forEach(v => (v.job = null)); p.level = lvl; g.recalc(); p.hp = p.hpMax; const sid = q.put(def, 150, 146); g.wix.syncStructs(); g.state.nextRaidDay = 1e9; p.x = 149; p.y = 149; return { ...q, sid, p, post: () => g.guardPost(sid)! }; }
+/** Met l'objet dans une case précise du sac et la renvoie. */
+const enSac = (g: Sim, id: string, o: Partial<ItemStack> = {}) => { const v = g.state.player.inv, i = v.indexOf(null); v[i] = { ...makeStack(g, id), ...o }; return i; };
+const PANOPLIE = ['epee_fer', 'rondache', ...(['tete', 'torse', 'jambes', 'pieds'] as const).map(s => Object.values(C.items).filter(d => d.equip?.slot === s && (d.equip.reqLevel ?? 1) <= 10).sort((a, b) => (b.equip!.reqLevel ?? 1) - (a.equip!.reqLevel ?? 1))[0].id)];
+test('gardes : poste de garde plus facile que la tour, places par bâtiment', () => {
+  const b = C.builds, val = (id: string) => b[id].cost.reduce((n, c) => n + c.qty * C.items[c.id].value, 0); ok(b.poste_garde.guards === 1 && b.tour_guet.guards === 2 && b.tour_baliste.guards === 2, 'places'); ok(val('poste_garde') < val('tour_guet') / 2, `coût ${val('poste_garde')} contre ${val('tour_guet')}`); ok((b.poste_garde.reqLevel ?? 1) < b.tour_guet.reqLevel!, 'niveau'); ok(!b.poste_garde.turret, 'ne tire pas seul');
+  const g = make(); has(g, 'bois', 60); has(g, 'planche', 20); has(g, 'pierre', 20); buildNear(g, 'etabli'); buildNear(g, 'poste_garde'); ok(g.guardPosts().length === 1, 'bâti au premier niveau');
+  for (const [def, n] of [['poste_garde', 1], ['tour_guet', 2], ['tour_baliste', 2]] as const) {
+    const { g, V, sid, post } = garnison(def); for (let k = 0; k < n; k++) good(g.assignVillager(V[k].id, sid), 'affectation'); ok(!g.assignVillager(V[n].id, sid).ok, `${def} : complet`); ok(post().guards.length === n && post().guards.every((q, k) => q.worker === V[k]), 'chacun sa place');
+    good(g.assignVillager(V[0].id, null), 'repos'); ok(post().guards[0].worker === null, 'place libérée'); good(g.setGuard(sid, 0, V[2].id), 'remplaçant'); ok(V[2].job === sid && V[2].place === 0, 'enrôlé'); good(g.setGuard(sid, 0, null), 'relève'); ok(V[2].job === null && V[2].place === undefined, 'libéré'); ok(!g.setGuard(sid, n, V[2].id).ok, 'place inconnue');
+  }
+});
+test('gardes : confier un inventaire complet, niveau, deux mains, reprise', () => {
+  const { g, V, sid, p, post } = garnison('tour_guet'); good(g.assignVillager(V[0].id, sid), 'garde'); const pv0 = post().guards[0].hpMax;
+  for (const id of PANOPLIE) { const i = enSac(g, id); good(g.equipGuard(sid, 0, i), id); ok(p.inv[i] === null, `${id} quitte le sac`); } const q = post().guards[0]; ok(Object.keys(q.kit).length === 6, `six pièces (${Object.keys(q.kit)})`); ok(q.hpMax >= pv0 && q.armor > 0 && V[0].hpMax === q.hpMax, 'caractéristiques'); ok(Object.keys(post().guards[1].kit).length === 0, "l'autre place reste vide");
+  // niveau : l'objet, son éventuel seuil relevé, et rien d'autre
+  let i = enSac(g, 'epee_fer', { lvl: 11 }); const kit = JSON.stringify(q.kit); const r = g.equipGuard(sid, 0, i); ok(!r.ok && /niveau 11/.test(r.msg ?? ''), `refus : ${r.msg}`); ok(p.inv[i]?.id === 'epee_fer' && JSON.stringify(post().guards[0].kit) === kit, 'rien ne bouge'); p.level = 11; good(g.equipGuard(sid, 0, i), 'au niveau 11'); ok(p.inv[i]?.id === 'epee_fer' && p.inv[i]?.lvl === undefined, "l'ancienne revient"); p.inv[i] = null; p.level = 10; ok(post().guards[0].blocks.some(b => /niveau 11/.test(b)), 'sans effet sous le niveau');
+  // deux mains
+  i = enSac(g, 'espadon_fer'); good(g.equipGuard(sid, 0, i), 'espadon'); ok(!post().guards[0].kit.bouclier && g.count('rondache') === 1, 'la rondache revient'); ok(!g.equipGuard(sid, 0, p.inv.findIndex(s => s?.id === 'rondache')).ok, 'mains prises'); good(g.unequipGuard(sid, 0, 'arme'), 'reprise'); ok(g.count('espadon_fer') === 1, 'espadon rendu');
+  i = enSac(g, 'epee_fer'); good(g.equipGuard(sid, 0, i), 'main 1'); i = enSac(g, 'dague_fer'); good(g.equipGuard(sid, 0, i, 'bouclier'), 'main 2'); ok(post().guards[0].kit.bouclier?.id === 'dague_fer', 'deux armes'); 
+  ok(!g.equipGuard(sid, 0, enSac(g, 'baies')).ok, 'des baies'); ok(!g.equipGuard(sid, 0, enSac(g, 'epee_fer', { dur: 0 })).ok, "hors d'usage"); p.x = 120; ok(!g.unequipGuard(sid, 0, 'arme').ok && !g.equipGuard(sid, 0, 0).ok, 'de trop loin'); ok(!!post().guards[0].kit.arme, 'toujours là'); sane(g);
+});
+test("gardes : ils se battent, l'équipement ne s'use pas, le gibier est épargné", () => {
+  const reste: string[] = [];
+  for (const arme of ['epee_fer', 'arc_court']) {
+    const { g, V, sid, p, post } = garnison('poste_garde'); for (const id of [arme, ...PANOPLIE.slice(arme === 'arc_court' ? 2 : 1)]) good(g.equipGuard(sid, 0, enSac(g, id)), id); good(g.assignVillager(V[0].id, sid), 'garde'); run(g, 12); const c = { x: 151, y: 148.8 }; ok(Math.hypot(V[0].x - c.x, V[0].y - c.y) < 2.5, `au poste (${V[0].x.toFixed(1)}, ${V[0].y.toFixed(1)})`);
+    const avant = JSON.stringify(post().guards[0].kit); p.x = p.y = 128; g.arrive(); g.state.world.creatures = []; const cerf = g.spawn('lapin', 154, 151, 1)!, loups = [0, 1, 2, 3].slice(arme === 'arc_court' ? 2 : 0).map(k => g.spawn('loup', 156 + k * 0.7, 152, 5)!); for (const e of loups) e.aiState = 'chase'; const pv = V[0].hp; run(g, 40, () => { p.hp = p.hpMax; fill(g); return I(); });
+    ok(loups.every(e => e.hp <= 0), `${arme} : loups restants ${loups.map(e => e.hp)}, garde ${V[0].hp}`); ok(JSON.stringify(post().guards[0].kit) === avant, `${arme} : usure`); ok(cerf.hp > 0 || cerf.animT > 5, `lapin épargné (${arme}, ${cerf.hp} pv, ${cerf.x} ${cerf.y})`); reste.push(`${arme} ${Math.round(V[0].hp)}/${Math.round(pv)} pv`); sane(g);
+  }
+  return reste.join(', ');
+});
+test("gardes : vaincu jusqu'au matin, solde impayée, équipement gardé", () => {
+  const { g, V, sid, p, post } = garnison('tour_baliste'), v = V[0]; good(g.equipGuard(sid, 0, enSac(g, 'epee_fer')), 'épée'); good(g.assignVillager(v.id, sid), 'garde'); run(g, 0.5); const o = g.spawn('ours', v.x + 1, v.y + 0.3, 10)!; o.hp = o.hpMax = 9999; o.aiState = 'chase'; p.x = 120; p.y = 122; g.arrive();
+  for (let k = 0; k < 120 && !v.down; k++) run(g, 0.5, () => { p.hp = p.hpMax; o.hp = 9999; return I(); }); ok(v.down === true && v.hp >= 1, `l'ours l'emporte (${v.hp} pv, ${v.x} ${v.y} contre ${o.x} ${o.y} ${o.aiState})`); ok(g.state.world.villagers.includes(v) && v.job === sid, 'il ne meurt pas et garde sa place'); ok(post().guards[0].kit.arme?.id === 'epee_fer', "l'épée reste"); ok(post().guards[0].blocks.some(b => /matin/.test(b)), 'expliqué'); 
+  calm(g); g.state.world.creatures = []; run(g, 3); const h = loadGame(C, g.save()) as Sim, w = h.state.world.villagers.find(q => q.id === v.id)!; ok(w.down === true && w.job === sid && h.guardPost(sid)!.guards[0].kit.arme?.id === 'epee_fer', 'sauvegarde');
+  p.gold = 500; g.state.world.creatures = []; skip(g, (30 - g.hour()) % 24 + 0.5, 'attente'); ok(!v.down && v.hp === v.hpMax, `rétabli à l'aube (${v.hp}/${v.hpMax})`);
+  v.unpaid = true; g.state.world.creatures = []; delete v.swing; g.spawn('loup', v.x + 3, v.y, 1)!.raid = true; run(g, 4); ok(!v.swing, 'sans solde, il ne se bat pas'); ok(post().guards[0].blocks.some(b => /impayée/.test(b)), 'expliqué');
+});
+test('gardes : démolir le poste rend tout, changer de métier libère la place', () => {
+  const { g, V, sid, p } = garnison('tour_guet'); for (const id of PANOPLIE) good(g.equipGuard(sid, 1, enSac(g, id)), id); good(g.setGuard(sid, 1, V[0].id), 'place 2'); good(g.demolish(sid), 'démolition'); ok(V[0].job === null && V[0].place === undefined && V[0].hpMax === 60, 'au repos'); const sol = g.state.world.drops.map(d => d.item?.id); ok(PANOPLIE.every(id => sol.includes(id) || g.count(id) > 0), `rendu : ${sol}`); void p;
+});
 console.log(fails ? `\n${fails} test(s) en échec` : `\nTout est vert : ${checks} vérifications`); process.exit(fails ? 1 : 0);
