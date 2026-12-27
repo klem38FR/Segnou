@@ -256,6 +256,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | UI-07 | Premier geste, volumes à 0 puis au maximum | Son activé après le geste, musique et effets réglables séparément | M | P2 |
 | UI-08 | Une heure de jeu avec grande base et raid, console ouverte | Aucune erreur, fluidité et mémoire relevées sur une machine décrite | M | P2 |
 | UI-09 | Lire tous les panneaux en français | Pas d'identifiant technique, de coupure ni de faute visible | M | P3 |
+| UI-11 | Se tenir sur un tapis, en haut, au milieu et en bas | Le tapis reste à plat sous le héros, jamais devant lui | A | P2 |
 
 ## 4. Gravité et priorité
 
