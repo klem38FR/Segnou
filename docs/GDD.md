@@ -235,7 +235,7 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 
 Quand un poste a plusieurs productions, le joueur choisit ; la première est celle par défaut. Les productions au choix ne rendent jamais plus que la recette du joueur avec les mêmes matières. Celles par défaut des métiers déjà en place n'ont pas changé.
 
-**Embauche.** Le premier villageois coûte 1 000 deniers, chaque suivant 750 de plus que le précédent : 2 750 pour les deux premiers, 43 750 pour dix, 231 000 pour vingt-quatre. La remise marchande ne s'applique pas.
+**Embauche.** Le premier villageois coûte 200 deniers, chaque suivant 150 de plus que le précédent : 550 pour les deux premiers, 8 750 pour dix, 46 200 pour vingt-quatre. Le but est un gros village actif. La remise marchande ne s'applique pas.
 
 **Solde.** Chaque matin à 6 h, chaque villageois, avec ou sans tâche, coûte 5 deniers par niveau du personnage, pris dans sa bourse où qu'il soit. À la valeur moyenne du butin revendu, un domaine plein coûte environ six à onze adversaires ordinaires par jour jusqu'au niveau 20, trois au niveau 30, deux au niveau 50. Si la bourse ne suffit pas, ceux qui tiennent un poste sont payés d'abord. Les autres cessent le travail jusqu'au matin suivant : ils restent, mangent, gardent leur poste et leur humeur, et ne réclament pas d'arriérés.
 

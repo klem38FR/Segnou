@@ -387,7 +387,7 @@ test('villageois : recrutement, travail, repas, départ', () => {
 });
 test('solde : versée chaque aube, impayée elle arrête le travail sans faire partir personne', () => {
   const { g } = domaine(['cabane_bucheron'], 2, { pain: 60 }), W = g.state.world, p = g.state.player, [v, o] = W.villagers, dits: string[] = []; g.on(e => { if (e.type === 'toast') dits.push(e.msg); }); W.villagers.reverse(); // celui qui travaille est le dernier de la liste
-  p.level = 6; const s = g.wage(); ok(s === 30, `solde au niveau 6 : ${s}`); ok(g.recruitPrice() === 2500, 'prix du troisième'); p.derived.pricePct = 30; ok(g.recruitPrice() === 2500, 'remise sans effet'); W.villagers = []; ok(g.recruitPrice() === 1000, 'prix du premier'); W.villagers = [o, v];
+  p.level = 6; const s = g.wage(); ok(s === 30, `solde au niveau 6 : ${s}`); ok(g.recruitPrice() === 500, 'prix du troisième'); p.derived.pricePct = 30; ok(g.recruitPrice() === 500, 'remise sans effet'); W.villagers = []; ok(g.recruitPrice() === 200, 'prix du premier'); W.villagers = [o, v];
   p.gold = 2 * s; passe(g, 1); const b = total(g, 'bois'); ok(p.gold === 0 && b > 0 && !v.unpaid && !o.unpaid, `payés, au travail : ${p.gold}, ${b}`); ok(dits.some(t => /Solde versée : 60 deniers pour 2/.test(t)), 'versement annoncé');
   p.gold = s - 1; const m = v.mood; passe(g, 1); ok(p.gold === s - 1 && total(g, 'bois') === b && !!v.unpaid && !!o.unpaid, 'impayés : rien de produit, rien de pris'); ok(v.mood >= m, 'nourri : humeur intacte'); ok(dits.some(t => /Solde impayée/.test(t)) && /Solde impayée/.test(g.postInfo(v.job!)!.blocks[0]), 'annoncé et affiché au poste');
   const h = loadGame(C, g.save()) as Sim; ok(h.state.world.villagers.every(x => x.unpaid), 'gardé dans la sauvegarde');
