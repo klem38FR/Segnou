@@ -3,7 +3,7 @@ import { CONTENT } from './data';
 import { newGame, loadGame } from './sim';
 import { createRenderer } from './render';
 import { createAudio } from './audio';
-import { App, Options, $, avail, esc, itemHtml, powerHtml, skillHtml } from './ui/dom';
+import { App, Options, $, esc, itemHtml, powerHtml, skillHtml } from './ui/dom';
 import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
 import { showTitle, hideTitle } from './ui/title';
@@ -180,8 +180,8 @@ function frame(now: number) {
 /** Souris posée deux secondes sur un atelier : sa zone de travail apparaît en vert ; sur une parcelle, celles qu'un même villageois tient. */
 let areaOf = -1, areaT = 0;
 function station(dt: number) {
-  const g = game!, w = renderer.screenToWorld(mouse.x, mouse.y), free = !touch && !panels!.cur && !dead && !placing && !tool && g.state.map.kind !== 'grotte' && document.elementFromPoint(mouse.x, mouse.y) === cv;
-  const s = free ? g.state.map.structs.find(s => { const d = CONTENT.builds[s.def]; return (d.station || d.farm && g.state.map === g.state.world) && w.x >= s.x && w.y >= s.y - 0.4 && w.x < s.x + d.w && w.y < s.y + d.h; }) : undefined; const id = s?.sid ?? -1;
+  const g = game!, w = renderer.screenToWorld(mouse.x, mouse.y), free = !touch && !panels!.cur && !dead && !placing && !tool && g.state.map.kind !== 'grotte';
+  const s = free ? g.state.map.structs.find(s => { const d = CONTENT.builds[s.def]; return (d.station || d.farm && g.state.map === g.state.world) && w.x >= s.x && w.y >= s.y - 0.4 && w.x < s.x + d.w && w.y < s.y + d.h; }) : undefined; const id = s && document.elementFromPoint(mouse.x, mouse.y) === cv ? s.sid : -1; // lire ce qui est sous la souris coûte une mise en page : seulement au-dessus d'un poste
   if (id !== areaOf) { areaOf = id; areaT = 0; renderer.setArea(null); } else if (id >= 0 && areaT < 2) { areaT += dt; if (areaT >= 2) renderer.setArea(id); }
 }
 /** Flèche vers la prochaine étape de quête, et fiche de l'unité survolée. */
@@ -190,7 +190,7 @@ function guide(dt: number) {
   const g = game!, p = g.state.player, cap = $('#cap'), out = g.state.map === g.state.world; goalT -= dt; if (goalT <= 0) { goalT = .4; goal = out ? g.questTargets()[0] ?? null : null; }
   const s = goal && renderer.worldToScreen(goal.x, goal.y), mx = 70, top = 96, bot = 150, vis = s && s.x > mx && s.x < innerWidth - mx && s.y > top && s.y < innerHeight - bot, d = goal ? Math.hypot(goal.x - p.x, goal.y - p.y) : 0; cap.hidden = !goal || !out || !!panels?.cur || dead || d < 2.5;
   if (!cap.hidden && s) { const cx = innerWidth / 2, cy = (top + innerHeight - bot) / 2, a = Math.atan2(s.y - cy, s.x - cx); let x = s.x, y = s.y - 58; if (!vis) { const f = Math.min((innerWidth / 2 - mx) / Math.abs(Math.cos(a) || 1e-6), ((innerHeight - bot - top) / 2) / Math.abs(Math.sin(a) || 1e-6)); x = cx + Math.cos(a) * f; y = cy + Math.sin(a) * f; } cap.style.transform = `translate(${x}px,${y}px)`; (cap.firstElementChild as HTMLElement).style.transform = `rotate(${vis ? Math.PI / 2 : a}rad)`; cap.lastElementChild!.textContent = `${Math.round(d)} m`; }
-  unitT -= dt; if (unitT > 0) return; unitT = .08; const w = renderer.screenToWorld(mouse.x, mouse.y), u = touch ? (target?.kind === 'npc' || target?.kind === 'villager' ? g.unitAt(target.x, target.y - .5) : null) : document.elementFromPoint(mouse.x, mouse.y) === cv && !panels?.cur && !dead && !placing ? g.unitAt(w.x, w.y) : null; uEl.hidden = !u; if (!u) return;
+  unitT -= dt; if (unitT > 0) return; unitT = .08; const w = renderer.screenToWorld(mouse.x, mouse.y), u = touch ? (target?.kind === 'npc' || target?.kind === 'villager' ? g.unitAt(target.x, target.y - .5) : null) : !panels?.cur && !dead && !placing && document.elementFromPoint(mouse.x, mouse.y) === cv ? g.unitAt(w.x, w.y) : null; uEl.hidden = !u; if (!u) return;
   const gap = u.level - p.level, ton = u.tone !== 'ennemi' ? u.tone : gap >= 4 ? 'mortel' : gap >= 2 ? 'dur' : 'ennemi', h = `<b class="${ton}">${esc(u.name)}</b><span>Niveau ${u.level}</span><small>${esc(u.sub)}${ton === 'mortel' ? ', bien trop fort pour toi' : ton === 'dur' ? ', dangereux' : ''}</small>${u.hpMax ? `<i><i style="width:${Math.max(0, 100 * u.hp! / u.hpMax)}%"></i></i><small>${Math.ceil(u.hp!)}/${u.hpMax} vie</small>` : ''}`; if (uEl.dataset.h !== h) { uEl.dataset.h = h; uEl.innerHTML = h; }
   const at = touch ? renderer.worldToScreen(u.x, u.y - 1.6) : mouse; uEl.style.left = Math.min(innerWidth - uEl.offsetWidth - 8, at.x + 18) + 'px'; uEl.style.top = Math.max(8, at.y - uEl.offsetHeight - 12) + 'px';
 }

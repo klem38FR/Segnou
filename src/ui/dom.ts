@@ -22,13 +22,14 @@ export interface Options { musique: number; effets: number; pauseAuto: boolean; 
 
 export const $ = <E extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as E;
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const cache = new Map<string, string>();
+const cache = new Map<string, string>(); let easel: HTMLCanvasElement | null = null;
 export function iconUrl(ic: IconSpec): string {
   const k = ic.shape + ic.color + (ic.color2 ?? '') + (ic.form ?? 0) + (ic.mark ?? '') + (ic.ground ?? '');
   let u = cache.get(k);
   if (!u) {
-    const c = document.createElement('canvas'); c.width = c.height = 96;
-    drawIcon(c.getContext('2d')!, ic, 96); u = c.toDataURL(); cache.set(k, u);
+    // une seule toile, relue à chaque icône : gardée en mémoire centrale ; fixer sa taille la remet à neuf
+    const c = easel ??= document.createElement('canvas'), q = c.getContext('2d', { willReadFrequently: true })!; c.width = c.height = 96;
+    drawIcon(q, ic, 96); u = c.toDataURL(); cache.set(k, u);
   }
   return u;
 }

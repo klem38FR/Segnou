@@ -1,5 +1,5 @@
 /** Quêtes faites main et contrats : comptage, remise, rangs. */
-import type { Cost, Objective, QuestDef, QuestState, RankDef, Result } from '../core/types';
+import type { Objective, QuestDef, QuestState, RankDef, Result } from '../core/types';
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
 import { countIn, give, makeStack, makeUnique, genGear, takeFrom } from './inventory';

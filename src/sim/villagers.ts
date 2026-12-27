@@ -1,5 +1,5 @@
 /** Villageois : recrutement, affectation, production, nourriture, humeur, flânerie. */
-import type { ItemStack, Result, SpriteLook, StructState, VillagerState } from '../core/types';
+import type { Result, SpriteLook, VillagerState } from '../core/types';
 import type { Sim } from './game';
 import type { MapIndex } from './grid';
 import { addTo, makeStack, takeFrom } from './inventory';

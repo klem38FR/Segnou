@@ -5,7 +5,7 @@ import { RARITY, affinity, lineOf, rank } from '../core/rarity';
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
 import type { Dr } from './grid';
-import { gainXp, itemMods, recalc } from './stats';
+import { gainXp, itemMods } from './stats';
 import { plantSeed } from './build';
 import { hold } from './bar';
 import { toolLock } from './combat';
@@ -101,7 +101,7 @@ const affixesOf = (g: Sim, d: ItemDef) => { const slot = slotOf(d), all = g.cont
 export const affixFor = (g: Sim, d: ItemDef, mod: ModKey) => affixesOf(g, d).find(a => a.mod === mod);
 /** Donne à un objet sa rareté : bonus dans sa lignée, à l'échelle de son palier, puis capacités. `keep` : bonus ou capacité imposé par une fusion. Règles : core/rarity.ts. */
 export function addAffixes(g: Sim, s: ItemStack, rarity: Rarity, rng: Rng, up = 0, keep: { mod?: { mod: ModKey; f: number /* force, de 0 à 1 */ }; power?: string } = {}): ItemStack {
-  const d = g.content.items[s.id], slot = slotOf(d), R = RARITY[rarity], t = d.tier; if (rarity === 'commun' || rarity === 'unique') return s;
+  const d = g.content.items[s.id], R = RARITY[rarity], t = d.tier; if (rarity === 'commun' || rarity === 'unique') return s;
   if (d.tool) { s.rarity = rarity; s.mods = { harvestPct: Math.round((rng.int(6, 10) + t * 3) * (1 + rank(rarity) * 0.25) * R.power) }; s.powers = rollPowers(g, d, R.powers, rng); s.name = `${d.name} ${rarity === 'epique' ? 'du Maître-Récolteur' : 'du Moissonneur'}`; return s; }
   const pool = affixesOf(g, d).map(a => ({ a, weight: affinity(d, a.mod) })).filter(q => q.weight > 0);
   const n = rng.int(R.affixes[0], R.affixes[1]), mods: StatMods = {}, used = new Set<ModKey>(), cap = rarity === 'epique' ? 3 : rarity === 'rare' ? 2 : 1; let pre = '', suf = '', np = 0, ns = 0;

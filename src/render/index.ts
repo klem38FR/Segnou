@@ -9,7 +9,7 @@ import { NODE_BOX, SWAY, TREES, drawDecor, drawFishSpot, drawNode, drawPortal } 
 import { FLAT, STRUCT_UP, WALLISH, drawCrop, drawStruct, drawStructAnim, smokeAt } from './structs';
 import { Terrain } from './tiles';
 import { GARDEN } from '../sim/logis';
-import { Ctx, DYE, INK, TAU, box, clamp, ell, flame, hash, ink, lerp, limb, ln, mkCanvas, poly, rgb, rgba, setLine, shade, strHash } from './util';
+import { Ctx, DYE, INK, TAU, box, clamp, ell, hash, lerp, ln, mkCanvas, poly, rgba, setLine } from './util';
 
 export { drawIcon } from './icons';
 export { drawCharacter } from './characters';
@@ -215,7 +215,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     glowNodes = []; for (let cy = Math.max(0, y0 / CELL | 0) - 0; cy <= (y1 + 4) / CELL; cy++) for (let cx = Math.max(0, (x0 - 2) / CELL | 0); cx <= (x1 + 2) / CELL; cx++) { const b = buckets.get(cy * 1024 + cx); if (b) for (const n of b) if (n.x > x0 - 2 && n.x < x1 + 2 && n.y > y0 - 2 && n.y < y1 + 4) { if (m.nodes.get(n.nid) !== n) { bSize = -1; continue; } list.push({ y: n.y + 0.88, k: K.Node, o: n }); if (n.respawnAt == null && game.content.nodes[n.def]?.sprite === 'crystal') glowNodes.push(n); } }
     const inV = (a: { x: number; y: number }, q = 2) => a.x > x0 - q && a.x < x1 + q && a.y > y0 - q && a.y < y1 + q + 1;
     if (area) { world(); ctx.fillStyle = 'rgba(127,214,127,.16)'; for (const t of area.tiles) ctx.fillRect(t.x, t.y, 1.01, 1.01); ctx.fillStyle = 'rgba(127,214,127,.38)'; ctx.strokeStyle = 'rgba(190,255,180,.8)'; ctx.lineWidth = 0.05; for (const id of area.chests) { const s = m.structs.find(q => q.sid === id), d = s && B[s.def]; if (s && d) { ctx.fillRect(s.x, s.y, d.w, d.h); ctx.strokeRect(s.x + 0.03, s.y + 0.03, d.w - 0.06, d.h - 0.06); } } }
-    for (const o of m.decor) if (inV(o) && !(o.kind === 'well' && wellAt(m, o, -1, 0) | wellAt(m, o, 0, -1))) list.push({ y: TX(o.y) + 0.85, k: K.Decor, o }); for (const q of m.gates ?? []) { const open = game!.gateOpen(q.place); q.tiles.forEach((t, i) => { if (inV(t)) list.push({ y: t.y + 0.9, k: K.Gate, o: { ...t, open, dir: q.dir, first: i === 0, last: i === q.tiles.length - 1 } }); }); } for (const o of m.portals) if (inV(o)) list.push({ y: o.kind === 'descente' ? TX(o.y) : TX(o.y) + 0.5, k: K.Portal, o }); for (const o of m.drops) if (inV(o)) list.push({ y: o.y, k: K.Drop, o }); for (const o of m.creatures) if (inV(o, 3)) list.push({ y: o.y, k: K.Creature, o }); for (const o of m.npcs) if (inV(o)) list.push({ y: o.y, k: K.Npc, o }); for (const o of m.villagers) if (inV(o)) list.push({ y: o.y, k: K.Villager, o }); list.push({ y: p.y + 0.01, k: K.Player, o: p });
+    for (const o of m.decor) if (inV(o) && !(o.kind === 'well' && wellAt(m, o, -1, 0) | wellAt(m, o, 0, -1))) list.push({ y: TX(o.y) + 0.85, k: K.Decor, o }); for (const q of m.gates ?? []) { if (!q.tiles.some(t => inV(t))) continue; const open = game!.gateOpen(q.place); q.tiles.forEach((t, i) => { if (inV(t)) list.push({ y: t.y + 0.9, k: K.Gate, o: { ...t, open, dir: q.dir, first: i === 0, last: i === q.tiles.length - 1 } }); }); } for (const o of m.portals) if (inV(o)) list.push({ y: o.kind === 'descente' ? TX(o.y) : TX(o.y) + 0.5, k: K.Portal, o }); for (const o of m.drops) if (inV(o)) list.push({ y: o.y, k: K.Drop, o }); for (const o of m.creatures) if (inV(o, 3)) list.push({ y: o.y, k: K.Creature, o }); for (const o of m.npcs) if (inV(o)) list.push({ y: o.y, k: K.Npc, o }); for (const o of m.villagers) if (inV(o)) list.push({ y: o.y, k: K.Villager, o }); list.push({ y: p.y + 0.01, k: K.Player, o: p });
     list.sort((a, b) => a.y - b.y);
     for (const { k, o } of list) switch (k) {
       case K.Node: node(o); break; case K.Struct: struct(o); break; case K.Drop: drop(o); break; case K.Creature: creature(o); break; case K.Player: player(); break;
@@ -239,4 +239,3 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     setGhost(g) { ghost = g; }, setHighlight(t) { hi = t; }, setArea(sid) { area = sid === null ? null : game?.workArea(sid) ?? null; },
   };
 }
-void flame; void ink; void limb; void rgb; void shade; void strHash;
