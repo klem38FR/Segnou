@@ -235,6 +235,10 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 
 Quand un poste a plusieurs productions, le joueur choisit ; la première est celle par défaut. Les productions au choix ne rendent jamais plus que la recette du joueur avec les mêmes matières. Celles par défaut des métiers déjà en place n'ont pas changé.
 
+**Embauche.** Le premier villageois coûte 1 000 deniers, chaque suivant 750 de plus que le précédent : 2 750 pour les deux premiers, 43 750 pour dix, 231 000 pour vingt-quatre. La remise marchande ne s'applique pas.
+
+**Solde.** Chaque matin à 6 h, chaque villageois, avec ou sans tâche, coûte 5 deniers par niveau du personnage, pris dans sa bourse où qu'il soit. À la valeur moyenne du butin revendu, un domaine plein coûte environ six à onze adversaires ordinaires par jour jusqu'au niveau 20, trois au niveau 30, deux au niveau 50. Si la bourse ne suffit pas, ceux qui tiennent un poste sont payés d'abord. Les autres cessent le travail jusqu'au matin suivant : ils restent, mangent, gardent leur poste et leur humeur, et ne réclament pas d'arriérés.
+
 **Affecter.** Depuis le panneau Domaine, ou sur place : près d'un poste, la touche G (ou le bouton au-dessus de la barre) ouvre sa fiche, avec le villageois, la production, les matières et ce qui bloque. Les fenêtres des ateliers et de la grange y mènent aussi.
 
 **Cultivateur.** Un villageois tient jusqu'à six parcelles, à dix tuiles au plus de la première. Tant qu'il fait jour, il récolte ce qui est mûr, sème ce qui est vide et arrose. Les graines viennent des coffres, la récolte et ses graines y retournent. Coffres pleins : la récolte attend sur pied. Le joueur choisit la culture, ou laisse « Légumes de saison » : le légume le plus nourrissant dont il reste des graines et qui mûrira avant la mauvaise saison. Une culture en place va toujours à son terme. Le rendement suit l'humeur, sans le bonus de pratique ni l'expérience du joueur. Les parcelles du Logis ne sont pas concernées : les villageois appartiennent au monde.
