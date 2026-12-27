@@ -210,6 +210,22 @@ test('réinitialiser : gratuit, tous les points, voies et attributs gardés, bar
   good(g.setBar(5, { k: 'pouvoir', id: 'arme_epee' }), 'case'); good(g.setBar(0, { k: 'don', id: 'frappe_lourde' }), 'clic droit'); const str = p.attrs.str; ok(g.skillsPlaced() === 11, `placés ${g.skillsPlaced()}`); good(g.respecSkills(), 'réinitialiser');
   ok(p.skillPoints === 33 && p.gold === 7 && p.attrs.str === str && p.attrPoints === 2 && p.specs.join() === 'guerre,foi' && p.mastery.guerre === 1 && p.mastery.foi === 1 && !p.auras.length && g.className() === 'Templier', 'rendu'); ok(p.bar[5]?.id === 'arme_epee' && !p.bar[0] && p.bar.every(b => b?.k !== 'don' || !!p.skills[b.id]), 'barre'); ok(p.cooldowns.frappe_lourde === 2, 'une recharge ne se contourne pas'); ok(!g.respecSkills().ok, 'deux fois'); sane(g);
 });
+test('réinitialiser une colonne : armes, spécialisation 1 ou 2, sans toucher aux autres', () => {
+  const pret = () => {
+    const g = make('guerrier', 5), p = g.state.player; voies(g, 12, 'guerre', 'foi'); p.skillPoints = 33; const aura = Object.values(C.skills).find(s => s.kind === 'aura' && s.tree === 'foi')!;
+    for (const [s, n] of [['guerre', 4], ['foi', Math.max(aura.need, 3)]] as const) while (p.mastery[s]! < n) good(g.raiseMastery(s), 'maîtrise'); for (const id of ['frappe_lourde', 'nature_epee', 'nature_faux', 'nature_faux', 'type_cac1', 'ambidextrie']) good(g.learnSkill(id), id);
+    p.skills[aura.id] = 1; p.skillPoints--; p.auras = [aura.id]; good(g.setBar(0, { k: 'don', id: 'frappe_lourde' }), 'case'); good(g.setBar(1, { k: 'don', id: aura.id }), 'case'); g.recalc(); return { g, p, aura: aura.id };
+  };
+  const cols = ['armes', 'guerre', 'foi'] as const, out: string[] = [];
+  for (const t of cols) {
+    const { g, p, aura } = pret(), n = g.skillsPlaced(t), libres = p.skillPoints, autres = cols.filter(c => c !== t), avant = autres.map(c => g.skillsPlaced(c)); ok(n > 0 && n + avant[0] + avant[1] === g.skillsPlaced(), `la somme des colonnes fait le total : ${n} + ${avant}`);
+    const garde = Object.fromEntries(Object.entries(p.skills).filter(([id]) => { const k = C.skills[id].tree; return (k in C.weapons ? 'armes' : k) !== t; }));
+    good(g.respecSkills(t), t); ok(p.skillPoints === libres + n && g.skillsPlaced(t) === 0 && autres.every((c, i) => g.skillsPlaced(c) === avant[i]), `${t} : points`); ok(Object.entries(garde).every(([id, r]) => p.skills[id] === r), `${t} : une autre colonne a bougé`); ok(p.specs.join() === 'guerre,foi' && p.mastery.guerre === (t === 'guerre' ? 1 : 4) && (p.mastery.foi === 1) === (t === 'foi'), `${t} : maîtrises`);
+    ok(p.skills.nature_epee === (t === 'armes' ? 1 : 2) && p.arms.includes('faux') === (t !== 'armes'), `${t} : armes`); ok(!!p.bar[0] === (t !== 'guerre') && !!p.bar[1] === (t !== 'foi') && p.auras.includes(aura) === (t !== 'foi'), `${t} : barre et aura`); ok(!g.respecSkills(t).ok, `${t} : deux fois`); sane(g);
+    for (const c of autres) good(g.respecSkills(c), c); ok(p.skillPoints === 33 && !g.skillsPlaced(), 'les trois colonnes rendent tout'); out.push(`${t} ${n}`);
+  }
+  const { g } = pret(); ok(!g.respecSkills('ombre').ok && !g.respecSkills('epee').ok, 'colonne que le joueur n\'a pas'); return out.join(', ');
+});
 test('ancienne sauvegarde (arbres d\'armes) : points repris ou rendus, compétences et barre gardées', () => {
   const DE: Record<string, string> = {}; for (const q of Object.values(C.powers)) if (q.grip && q.id === gripOf(q.grip)) DE[q.was![0]] = q.id;
   const vieux = (lvl: number, arms: WeaponFam[], skills: Record<string, number>, pts: number) => { const g = make('guerrier', 8), d = JSON.parse(g.save()), q = d.player; d.version = 4; q.level = lvl; q.arms = arms; q.skills = skills; q.skillPoints = pts; q.bar = q.bar.map(() => null); let k = 1; for (const id in skills) if (id in DE || C.skills[id]?.kind === 'actif') q.bar[k++] = { k: 'don', id }; return { h: loadGame(C, JSON.stringify(d)) as Sim, bar: q.bar as ({ id: string } | null)[] }; };
