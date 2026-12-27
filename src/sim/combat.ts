@@ -6,7 +6,7 @@ import { whoOf } from './grid';
 import { itemPowers, activeWeapon, offWeapon, shieldOf, gainActivity, gainProf, gainXp, profLevel, typePct, weaponDamage } from './stats';
 import { countIn, dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { assaultKill, questEvent } from './quests';
-import { RARES, groupLevel, wildGap } from '../core/scaling';
+import { RARES, groupLevel, tensTaken, wildGap } from '../core/scaling';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
 import { familyOf, isWeaponTree, statusList } from '../core/skills';
 import { effective, multiplier } from '../core/damage';
@@ -55,7 +55,7 @@ export function hurtCreature(g: Sim, c: Cr, h: Hit): number {
   // même ordre que League of Legends : dégâts bruts, puis multiplicateur de résistance de la cible
   const q = h.player ? g.state.player.derived : null, phys = h.type === 'physique', own = !phys && h.type !== 'sacre' && h.type === d.dmgType ? 65 : 0;
   const arm = d.armor * ((c as Cr).k?.armor ?? 1), R = effective(phys ? arm : arm * 0.4 + own, phys ? { shred: c.shred && c.shred.t > g.clock ? c.shred.pct : 0, penPct: q?.penPct, pen: q?.letalite } : { penPct: q?.penMagPct });
-  let n = h.dmg * multiplier(R) * (h.type === 'sacre' && d.family === 'mort' ? 1.35 : 1);
+  let n = h.dmg * multiplier(R) * (h.type === 'sacre' && d.family === 'mort' ? 1.35 : 1) * tensTaken(c.k?.tens);
   n = Math.max(1, Math.round(n)); c.hp -= n; c.flash = 0.18; g.emit({ type: 'damage', x: c.x, y: c.y, amount: n, crit: !!h.crit, on: 'ennemi', dmgType: h.type });
   if (h.knock && !c.boss && (d.scale ?? 1) < 1.5) { const a = Math.atan2(c.y - f.y, c.x - f.x); g.ix.move(c, Math.cos(a) * h.knock, Math.sin(a) * h.knock, crRadius(d), whoOf(d)); }
   applyStatus(g, c, h.status, c.boss); if (!c.ally) c.seen = true;
@@ -245,5 +245,5 @@ export function tickStatuses(g: Sim, dt: number, second: boolean) {
   const p = g.state.player, d = p.derived;
   for (const s of p.statuses) { s.t -= dt; if (s.dps > 0 && !g.state.over) { const res = s.id === 'brulure' ? d.resFeu : s.id === 'poison' ? d.resPoison : 0, n = s.dps * multiplier(res); hurtRaw(g, n * dt, s.id); if (second && !g.state.over) g.emit({ type: 'damage', x: p.x, y: p.y, amount: Math.max(1, Math.round(n)), crit: false, on: 'joueur', dmgType: DOT[s.id] }); } }
   if (p.statuses.some(s => s.t <= 0)) p.statuses = p.statuses.filter(s => s.t > 0);
-  for (const c of g.state.map.creatures as Cr[]) { if (!c.statuses.length || c.hp <= 0) continue; for (const s of c.statuses) { s.t -= dt; if (s.dps > 0 && c.hp > 0) { const n = s.dps * (1 + (g.state.player.level - 1) * 0.06) * (1 + (s.id === 'brulure' ? d.feuPct : s.id === 'poison' ? d.poisonPct : s.id === 'saignement' ? (d.meleePct + d.rangedPct) * 0.3 : 0) / 100); c.hp -= n * dt; if (second) g.emit({ type: 'damage', x: c.x, y: c.y, amount: Math.max(1, Math.round(n)), crit: false, on: 'ennemi', dmgType: DOT[s.id] }); if (c.hp <= 0) killCreature(g, c, true); } } c.statuses = c.statuses.filter(s => s.t > 0); }
+  for (const c of g.state.map.creatures as Cr[]) { if (!c.statuses.length || c.hp <= 0) continue; for (const s of c.statuses) { s.t -= dt; if (s.dps > 0 && c.hp > 0) { const n = s.dps * (1 + (g.state.player.level - 1) * 0.06) * (1 + (s.id === 'brulure' ? d.feuPct : s.id === 'poison' ? d.poisonPct : s.id === 'saignement' ? (d.meleePct + d.rangedPct) * 0.3 : 0) / 100) * tensTaken(c.k?.tens); c.hp -= n * dt; if (second) g.emit({ type: 'damage', x: c.x, y: c.y, amount: Math.max(1, Math.round(n)), crit: false, on: 'ennemi', dmgType: DOT[s.id] }); if (c.hp <= 0) killCreature(g, c, true); } } c.statuses = c.statuses.filter(s => s.t > 0); }
 }

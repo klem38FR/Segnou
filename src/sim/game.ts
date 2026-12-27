@@ -6,7 +6,7 @@ import { Rng } from './rng';
 import { Flow, MapIndex, type Cr, type Dr, type Npc } from './grid';
 import { BIOMES, GEN, generateWorld } from './worldgen';
 import { generateCave } from './cavegen';
-import { adapt, extraFoes, groupLevel, groupMight, instanceGap, instanceRef, topGap } from '../core/scaling';
+import { adapt, extraFoes, groupLevel, groupMight, instanceGap, instanceRef, tensHp, tensOf, topGap } from '../core/scaling';
 import { generateDungeon } from './dungeongen';
 import * as St from './stats';
 import * as Sc from './score';
@@ -97,9 +97,11 @@ export class Sim implements IGame {
   get party() { return 1 + this.mates.length; }
   /** Niveau de l'instance en cours, fixé quand on y entre ; sinon celui qu'elle prendrait maintenant. */
   instanceLevel(def: CaveDef): number { const c = this.priv.cave; return (c?.id === def.id && c.level) || instanceRef(def.min, this.levels()); }
+  /** Niveau de référence du lieu : celui de l'instance en cours, sinon celui du groupe. */
+  refLevel(): number { const d = this.caveDef(); return d ? this.instanceLevel(d) : Math.round(groupLevel(this.levels())); }
   spawn(def: string, x: number, y: number, level: number, boss = false, adapted = false): Cr | null {
-    const d: EnemyDef | undefined = this.content.enemies[def]; if (!d) return null; const k = adapted ? adapt(d, Math.round(level), this.state.map === this.state.world ? 1 : this.party, groupMight(this.levels())) : null, lv = k ? Math.max(1, Math.round(level)) : Math.max(d.level, Math.round(level)), hp = Math.round(d.hp * (k ? k.hp : 1 + (lv - d.level) * 0.1) * (this.state.difficulty === 'rude' ? 1.15 : 1));
-    const c: Cr = { eid: this.nextId(), def, level: lv, x, y, vx: 0, vy: 0, dir: this.rng.next() * 6.28, hp, hpMax: hp, statuses: [], anim: 'idle', animT: 0, flash: 0, home: { x, y }, target: null, aiState: 'idle', aiT: this.rng.next() * 3, atkCd: 0.5 }; if (boss) c.boss = true; if (k) c.k = { dmg: k.dmg, armor: k.armor, gold: k.gold, hp: k.hp }; this.state.map.creatures.push(c); return c;
+    const d: EnemyDef | undefined = this.content.enemies[def]; if (!d) return null; const k = adapted ? adapt(d, Math.round(level), this.state.map === this.state.world ? 1 : this.party, groupMight(this.levels())) : null, tens = k ? tensOf(this.refLevel()) : 0, lv = k ? Math.max(1, Math.round(level)) : Math.max(d.level, Math.round(level)), hp = Math.round(d.hp * (k ? k.hp * tensHp(tens) : 1 + (lv - d.level) * 0.1) * (this.state.difficulty === 'rude' ? 1.15 : 1));
+    const c: Cr = { eid: this.nextId(), def, level: lv, x, y, vx: 0, vy: 0, dir: this.rng.next() * 6.28, hp, hpMax: hp, statuses: [], anim: 'idle', animT: 0, flash: 0, home: { x, y }, target: null, aiState: 'idle', aiT: this.rng.next() * 3, atkCd: 0.5 }; if (boss) c.boss = true; if (k) c.k = { dmg: k.dmg, armor: k.armor, gold: k.gold, hp: k.hp, tens }; this.state.map.creatures.push(c); return c;
   }
   alertPack(c: Cr) { const fam = this.content.enemies[c.def]?.family; for (const o of this.state.map.creatures) { const d = this.content.enemies[o.def]; if (o !== c && !o.ally && o.hp > 0 && o.aiState !== 'chase' && d?.family === fam && d.ai !== 'fuyard' && Math.hypot(o.x - c.x, o.y - c.y) < 5) { o.aiState = 'chase'; o.aiT = 0; } } }
   bossDown(c: Cr, d: EnemyDef) { const cave = this.caveDef(); this.state.flags['boss:' + c.def] = true; if (cave && cave.boss === c.def) this.state.flags['bossJour:' + cave.id] = Math.round(this.dayf() * 100) / 100; Qu.questEvent(this, 'boss', c.def); this.toast(`${d.name} est vaincu !`, 'bon'); this.sfx('quest'); }

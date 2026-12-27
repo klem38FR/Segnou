@@ -8,7 +8,7 @@ import { addAffixes, affixFor, climb, genGear, makeUnique, slotOf, stackValue } 
 import { MODS } from '../src/sim/stats';
 import { WEIGHT } from '../src/sim/score';
 import { setItemLevel } from '../src/sim/itemlevel';
-import { TIER_COLOR, groupLevel, groupMight, instanceGap, instanceRef } from '../src/core/scaling';
+import { TIER_COLOR, groupLevel, groupMight, instanceGap, instanceRef, tensHp, tensOf, tensTaken } from '../src/core/scaling';
 import { GEAR_LEVEL, tierFor } from '../src/core/types';
 import { activityXp, foeXp, profXpFor, scaledFoeXp, xpFor } from '../src/core/xp';
 import { RARITIES, RARITY, rank } from '../src/core/rarity';
@@ -31,7 +31,7 @@ import { wind } from '../src/sim/words';
 import { MATTER, SORTS, matterOf, passes, type SortKey } from '../src/core/tri';
 import { readFileSync } from 'node:fs';
 import { domaine, observe, passe, satiete, total } from './domaine';
-import { bestTool, hurtCreature, rollHit } from '../src/sim/combat';
+import { bestTool, hurtCreature, rollHit, tickStatuses } from '../src/sim/combat';
 
 declare const process: { argv: string[]; exit(n: number): void };
 const only = process.argv[2]; let fails = 0, checks = 0;
@@ -658,6 +658,15 @@ test('échelle : dehors de -3 à +2, instances de -1 à +7, référence et renfo
   const near = (a: number, b: number) => Math.abs(a - b) < 0.01; ok(groupLevel([17]) === 17 && groupMight([17]) === 1, 'seul'); ok(near(groupLevel([5, 8, 30]), (43 / 3 + 30) / 2) && near(groupMight([5, 8, 30]), 1.1), 'groupe 5, 8, 30'); ok(groupMight([10, 10, 10]) === 1 && near(groupMight([1, 20, 20]), 1.21), 'renfort');
   const lv = new Set<number>(); for (const L of [1, 6, 20, 45, 60]) { const g = make('guerrier', 40 + L), s = g.state, p = s.player; boost(g, L); for (const [x, y] of [[144, 144], [190, 144], [144, 60], [230, 200], [60, 210]]) { const f = g.wix.nearestFree(x, y); p.x = f.x; p.y = f.y; for (let k = 0; k < 40; k++) { calm(g); spawnWild(g); for (const c of s.world.creatures) { const d = c.level - L; ok(c.level >= Math.max(1, L - 3) && d <= 2, `niveau ${c.level} pour ${L}`); if (L === 45) lv.add(d); } } } } ok(lv.has(-3) && lv.has(2), `écarts dehors ${[...lv].sort((a, b) => a - b)}`);
   for (const L of [1, 10, 30, 60]) for (const k of ['commun', 'gardien', 'maitre'] as const) for (const d of [0, 0.5, 1]) for (const plus of [0, 1, 2]) for (const r of [0, 0.5, 1]) { const v = instanceGap(k, L, d, plus, r); ok(v >= -1 && v <= 7, `écart ${v}`); } ok(instanceGap('maitre', 40, 1, 2) === 7 && instanceGap('commun', 40, 0, 0, 0) === -1, 'bornes atteintes'); return `dehors ${[...lv].sort((a, b) => a - b).join(', ')}`;
+});
+test('endurance : +10 % de vie et 5 % de dégâts en moins par dizaine du niveau de référence, partout, sauf pour les alliés', () => {
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-9; for (const [L, n] of [[1, 0], [9, 0], [10, 1], [19, 1], [20, 2], [59, 5], [60, 6], [70, 7]]) ok(tensOf(L) === n && near(tensHp(n), 1 + 0.1 * n) && near(tensTaken(n), 1 - 0.05 * n), `dizaines au niveau ${L}`);
+  const d = C.enemies.ours, coup = (g: Sim, tens: number | undefined, type: 'physique' | 'feu' | 'sacre') => { const c = g.spawn('ours', 150, 150, 60, false, true)!; c.k!.tens = tens; c.hp = c.hpMax = 1e7; return hurtCreature(g, c, { dmg: 1e5, type }); };
+  const hp = (L: number, lv = 30) => { const g = make('guerrier', 7), p = g.state.player; p.level = L; return g.spawn('ours', 150, 150, lv, false, true)!; }; ok(hp(9).k!.tens === 0 && Math.abs(hp(60).hpMax / hp(9).hpMax - 1.6) < 0.002, 'vie : la dizaine vient du joueur, pas de la créature'); ok(hp(59, 61).k!.tens === 5, 'une créature 61 pour un joueur 59 : cinq dizaines');
+  const g = make('guerrier', 7), s = g.state, p = s.player; p.level = 60; for (const t of ['physique', 'feu', 'sacre'] as const) ok(Math.abs(coup(g, 6, t) / coup(g, 0, t) - 0.7) < 0.001, `résistance : ${t}`); ok(coup(g, undefined, 'feu') === coup(g, 0, 'feu'), 'créature d\'une ancienne sauvegarde : sans renfort');
+  const brule = (tens: number) => { calm(g); const c = g.spawn('ours', p.x + 20, p.y, 60, false, true)!; c.k!.tens = tens; c.hp = c.hpMax = 1e7; c.statuses = [{ id: 'brulure', t: 9, dps: 1000 }]; tickStatuses(g, 1, false); return 1e7 - c.hp; }; ok(Math.abs(brule(6) / brule(0) - 0.7) < 0.001, 'brûlure');
+  const ami = g.spawn('loup', 150, 150, 60)!; ok(!ami.k, 'un allié invoqué ne reçoit rien'); calm(g); g.spawn(d.id, 150, 150, 60, false, true); const h = loadGame(C, g.save()) as Sim; ok(h.state.world.creatures.some(c => c.k?.tens === 6), 'gardé au rechargement');
+  const cit = C.caves.find(c => c.min === 70)!; p.level = 45; g.loadCave(cit, 1, 'haut'); const l = s.map.creatures.filter(c => !c.ally); ok(l.length > 0 && l.every(c => c.k?.tens === 7), `${cit.name} : le minimum du donjon compte`); return `${cit.name} : ${l.length} occupants à +70 %`;
 });
 test('portes : villages éloignés gardés, niveau ou prestige, histoire jamais bloquée', () => {
   const gated = C.settlements.filter(s => s.gate).map(s => s.id), order = [...C.settlements].sort((a, b) => a.ring - b.ring).map(s => s.id); ok(gated.length === 3 && order.slice(0, 2).every(id => !gated.includes(id)), `gardés : ${gated}`);

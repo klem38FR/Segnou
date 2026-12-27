@@ -7,7 +7,7 @@ import { whoOf } from './grid';
 import { crRadius, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
 import { damageStruct } from './build';
 import { guardNear, guardsUp, hurtGuard } from './guards';
-import { groupLevel, wildGap } from '../core/scaling';
+import { groupLevel, tensHp, tensTaken, wildGap } from '../core/scaling';
 
 export const ACTIVE = 30, DESPAWN = 46;
 /** Statut infligé, ses dégâts suivant ceux de la créature. */
@@ -137,6 +137,6 @@ export function updateTowers(g: Sim, dt: number) {
     const cx = s.x + d.w / 2, cy = s.y + d.h / 2; let b: Cr | null = null, bd = t.range;
     for (const c of g.state.world.creatures) if (!c.ally && c.hp > 0 && (c.raid || c.aiState === 'chase' || g.content.enemies[c.def]?.ai === 'agressif')) { const e = Math.hypot(c.x - cx, c.y - cy); if (e < bd) { bd = e; b = c; } }
     if (!b) { g.towerCd.set(s.sid, 0.3); continue; }
-    g.towerCd.set(s.sid, t.interval); hurtCreature(g, b, { dmg: t.dmg * (b.k?.hp ?? 1), /* le domaine tient, quel que soit le niveau du joueur */ type: 'physique', from: { x: cx, y: cy } }); g.sfx('arrow'); g.emit({ type: 'fx', kind: 'hit', x: b.x, y: b.y });
+    g.towerCd.set(s.sid, t.interval); hurtCreature(g, b, { dmg: t.dmg * (b.k?.hp ?? 1) * tensHp(b.k?.tens) / tensTaken(b.k?.tens), /* le domaine tient, quel que soit le niveau du joueur */ type: 'physique', from: { x: cx, y: cy } }); g.sfx('arrow'); g.emit({ type: 'fx', kind: 'hit', x: b.x, y: b.y });
   }
 }
