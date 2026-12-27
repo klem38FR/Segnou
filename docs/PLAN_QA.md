@@ -164,7 +164,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | DON-03 | Finir un donjon au niveau conseillé, sans tricher | Faisable, ni mur ni promenade | M | P1 |
 | DON-04 | Entrer dans chaque instance aux niveaux 1, 7, 20 et 45 | Occupants au niveau du joueur, ou au minimum du donjon s'il est plus haut ; 7 de plus au maximum | A | P1 |
 | DON-05 | Approcher et ouvrir la carte devant chaque grand donjon, puis entrer sous et au-dessus de son minimum | « Niveau 30+ » à « Niveau 70+ » en gras au-dessus du nom, vert, jaune, orange, rouge, violet ; avertissement en dessous, indexation au-dessus | A | P1 |
-| HIS-00 | Regarder un personnage avant, pendant et après sa quête | Repère, nom et point de carte colorés seulement si une quête est disponible, en cours ou à rendre | A | P1 |
+| HIS-00 | Regarder un personnage avant, pendant et après sa quête | Repère, nom coloré et point de carte seulement si une quête est disponible, en cours ou à rendre | A | P1 |
 | HIS-01 | Dérouler toute l'histoire, chaque décision | Aucun blocage, victoire à la dernière quête | A | P1 |
 | HIS-02 | Vaincre un maître avant l'heure, fuir un assaut, sauvegarder au milieu | L'étape compte quand elle s'ouvre, la vague repart de zéro ou se retrouve | A | P1 |
 | HIS-03 | Arriver à chaque palier sous le niveau, puis au niveau | Pause annoncée une fois, reprise signalée, donneur indiqué | A | P1 |
