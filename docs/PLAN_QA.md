@@ -246,6 +246,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | UI-01 | Nouvelle partie, nom vide, très long ou contenant `<b>` | Validation claire, texte affiché tel quel, jamais interprété | M | P1 |
 | UI-02 | Ouvrir et fermer chaque `PanelId` au clavier et à la souris | Aucun panneau bloqué, aucune attaque déclenchée par un clic d'interface | M | P1 |
 | UI-03 | Interaction (E), barre mêlée (16 cases), R et outils portés, clic droit de combat, roulade, touches changées, deux mains à la souris | Chaque commande agit une fois, y compris sur clavier AZERTY | M | P1 |
+| UI-10 | Jouer à la manette, du titre à un combat ; tous les menus, coffre, pose, combinaisons réassignées ; passer au clavier et revenir ; débrancher | Aucun bouton hors d'atteinte, étiquettes à jour, une combinaison ne déclenche pas ses touches seules, pause au débranchement | A et M (manette réelle) | P1 |
 | UI-04 | Perdre le focus touche enfoncée, puis revenir | Le personnage ne marche pas seul, pas de saut de temps | M | P1 |
 | UI-05 | Redimensionner, zoom 24, 44 et 72, écran haute densité | Visée exacte, texte lisible, rien hors écran | M | P2 |
 | UI-06 | Observer jour, nuit, grotte, boss et raid | Joueur, ennemis et zones de danger distinguables sans se fier à la seule couleur | M | P2 |

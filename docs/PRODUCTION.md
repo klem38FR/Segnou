@@ -15,7 +15,7 @@ But : un prototype jouable de bout en bout, en 2D, solo, dans un navigateur, à 
 | Personnage | Arme de prédilection, 8 spécialisations, 28 classes, 5 attributs, arbres de compétences, équipement à affixes et raretés, durabilité | Éditeur de personnage avancé |
 | Combat | Temps réel avec pause active, esquive, blocage, états, boss | Groupe de compagnons contrôlables, combat au tour par tour |
 | Monde social | Quêtes principales et secondaires, contrats, commerce, entraînement, auberge, réputation | Romances, réactions en chaîne entre factions |
-| Technique | Sauvegarde locale, clavier et souris | Multijoueur, mobile, manette, traductions, magasin en ligne |
+| Technique | Sauvegarde locale, clavier et souris, manette | Multijoueur, mobile, traductions, magasin en ligne |
 | Image et son | Dessin et sons simples, lisibles | Modèles Blender, doublage, cinématiques |
 
 « Dans la v0.1 » signifie prévu et permis par le contrat, pas livré. L'état réel s'établit par le plan QA.

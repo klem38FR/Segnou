@@ -4,7 +4,7 @@
 
 JRPG médiéval de survie PvE, en 2D vue de dessus, solo, jouable dans un navigateur. Récolter, fabriquer, bâtir son domaine, explorer grottes et comptoirs, et s'élever jusqu'au rang de seigneur.
 
-- Combat en temps réel avec pause active.
+- Combat en temps réel avec pause active, au clavier et à la souris ou à la manette, toutes commandes modifiables.
 - Monde hybride : nature et grottes générées, villes et quêtes faites main.
 - Une histoire en dix actes (38 quêtes), du niveau 1 au niveau 60, 28 quêtes uniques, des décisions, des panneaux d'annonces dans chaque village, et les doléances de tes propres villageois.
 - Un monde qui suit le niveau du joueur (de -3 à +2), et 14 instances plus rudes (de -1 à +7, avec un niveau minimum de 30 à 70 pour les cinq grands donjons) : sous-boss, maître, coffres scellés.
