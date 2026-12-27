@@ -73,9 +73,11 @@ export function forge(g: Sim, r: RecipeDef, grade: number, level: number, tier: 
   }
   return s;
 }
+/** Expérience et pratique d'une fabrication ; `part` : ce qui en revient au joueur. */
+export function learn(g: Sim, r: RecipeDef, grade: number, part = 1) { gainActivity(g, r.xp * part, GEAR_LEVEL[g.content.items[r.out.id].tier]); if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3) * part); }
 function finish(g: Sim, r: RecipeDef, st: StructState | null, grade = 0) {
   const d = g.content.items[r.out.id]; if (!d) return; const s = forge(g, r, grade, profLevel(g, r.prof), st ? g.content.builds[st.def]?.stationTier ?? 1 : 1, g.state.player.derived.craftQualityPct);
-  gainActivity(g, r.xp, GEAR_LEVEL[d.tier]); if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3));
+  learn(g, r, grade);
   give(g, s);
   questEvent(g, 'craft', r.out.id, r.out.qty); g.sfx('craft');
 }

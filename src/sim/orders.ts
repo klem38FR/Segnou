@@ -2,7 +2,7 @@
 import { ORDER_RADIUS } from '../core/types';
 import type { Content, OrderInfo, OrderRow, OrderState, RecipeDef, Result, StructState, VillagerState } from '../core/types';
 import { GRADES } from '../core/grades';
-import { STN, forge, gradeCost, knowHow, workTime } from './craft';
+import { STN, forge, gradeCost, knowHow, learn, workTime } from './craft';
 import type { Sim } from './game';
 import { addTo, countIn, itemName, makeStack, rectGap, takeFrom } from './inventory';
 import { fits } from './posts';
@@ -10,7 +10,7 @@ import { profLevel } from './stats';
 import { SEC_PER_HOUR, START_HOUR } from './survival';
 import { workRate } from './villagers';
 
-const SLOW = 4;                     // un villageois met quatre fois le temps du joueur
+const LEARN = 0.5;                  // part de l'expérience et de la pratique qui revient au joueur
 const DAWN = 6, DUSK = 18, SHIFT = DUSK - DAWN; // journée de travail, en heures
 const WALK = 1.7;                   // tuiles par seconde, le pas des villageois
 const MAX_ORDERS = 6;
@@ -39,7 +39,7 @@ function pick(g: Sim, r: RecipeDef, qty: number, grade: number) {
   });
   return l.sort((a, b) => Number(!!a.reasons.length) - Number(!!b.reasons.length) || backlog(a.st) - backlog(b.st))[0] ?? null;
 }
-const unitHours = (g: Sim, st: StructState, r: RecipeDef, grade: number) => workTime(g, r, st, grade) * SLOW / SEC_PER_HOUR;
+const unitHours = (g: Sim, st: StructState, r: RecipeDef, grade: number) => workTime(g, r, st, grade) / SEC_PER_HOUR;
 export function orderInfo(g: Sim, id: string, qty = 1, grade = 0): OrderInfo | null {
   const r = g.recipe(id), q = r && GRADES[grade] && pick(g, r, qty, grade); if (!r || !q) return null; const d = g.content.builds[q.st.def];
   return { sid: q.st.sid, worker: q.v.name, job: d.job!.name, ok: !q.reasons.length, reasons: q.reasons, needs: q.needs, hours: unitHours(g, q.st, r, grade) / workRate(q.v), chest: g.structName(depots(g, q.st)[0] ?? q.st) };
@@ -95,7 +95,7 @@ function deliver(g: Sim, st: StructState, v: VillagerState, o: OrderState): bool
   const r = g.recipe(o.recipe); if (!r) { st.orders!.shift(); return true; } const chests = depots(g, st);
   if (!fits(g, chests, [makeStack(g, r.out.id, r.out.qty)])) { if (!o.full) { o.full = true; g.toast(`${v.name} a fini un ouvrage, mais tes coffres sont pleins : ${g.content.items[r.out.id].name}.`, 'mauvais'); g.changed(); } return false; }
   const s = forge(g, r, o.grade ?? 0, o.level, g.content.builds[st.def].stationTier ?? 1); let left = s.qty, at: StructState | null = null; for (const c of chests) if (left > 0) { const n = addTo(g, c.items!, { ...s, qty: left }); if (n < left) at ??= c; left = n; }
-  delete o.full; o.t = 0; o.qty--; if (o.qty <= 0) { st.orders!.shift(); g.toast(`${v.name} a terminé ta commande : ${itemName(g, s)}. À prendre dans : ${g.structName(at!)}.`, 'bon'); } g.invChanged(); return true;
+  learn(g, r, o.grade ?? 0, LEARN); delete o.full; o.t = 0; o.qty--; if (o.qty <= 0) { st.orders!.shift(); g.toast(`${v.name} a terminé ta commande : ${itemName(g, s)}. À prendre dans : ${g.structName(at!)}.`, 'bon'); } g.invChanged(); return true;
 }
 /** Part de la journée restée libre pour la production habituelle, de 0 à 1. */
 export const freeShare = (st: StructState) => Math.max(0, 1 - (st.busy ?? 0) / SHIFT);

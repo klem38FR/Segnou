@@ -244,9 +244,9 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 **Commandes à distance.** Dans la fenêtre Artisanat, de n'importe où (forêt, donjon, Logis), une recette peut être confiée au villageois qui tient l'atelier voulu. Le joueur choisit « Toi » ou le villageois ; loin de l'atelier, c'est le villageois d'office. Règles, dans `src/sim/orders.ts` :
 
 - **Qui.** Le titulaire de l'atelier de la recette. Les recettes faites à la main vont à qui exerce le même métier dans un atelier : menuiserie à l'établi, couture à la tannerie ou au métier à tisser. S'ils sont plusieurs, celui qui a les matériaux, puis le moins chargé.
-- **Savoir-faire.** Celui du joueur : recette connue, niveau de pratique et facture. La qualité suit cette pratique et l'atelier, sans les bonus de qualité du joueur. Ni expérience, ni pratique, ni objectif « Fabriquer » pour le joueur.
+- **Savoir-faire.** Celui du joueur : recette connue, niveau de pratique et facture. La qualité suit cette pratique et l'atelier, sans les bonus de qualité du joueur. Le joueur reçoit la moitié de l'expérience et de la pratique d'une fabrication faite de ses mains, à chaque pièce rangée. Les objectifs « Fabriquer » demandent toujours les siennes.
 - **Matériaux.** Pris dans tous les coffres à 50 cases au plus de son atelier (bord à bord), le plus proche d'abord, jamais dans le sac du joueur. Ils sont réservés dès la commande, et rendus si elle est annulée.
-- **Temps.** Il marche jusqu'au coffre le plus loin dont il a besoin et en revient, puis met quatre fois la durée du joueur, plus si son humeur est basse. Il travaille de 6 h à 18 h, y compris quand le joueur dort, attend ou explore un donjon.
+- **Temps.** Il marche jusqu'au coffre le plus loin dont il a besoin et en revient, puis fabrique à la vitesse du joueur, plus lentement si son humeur est basse. Il travaille de 6 h à 18 h, y compris quand le joueur dort, attend ou explore un donjon.
 - **Rangement.** Dans le coffre le plus proche de son atelier, puis le suivant s'il est plein ; les cases des ateliers en dernier. Tout est plein : la pièce finie attend.
 - **Production habituelle.** La commande passe avant. À l'aube, production et matières consommées baissent de la part des douze heures passée sur les commandes.
 - **File.** Six commandes par poste. Solde impayée ou poste vide : elles attendent.
