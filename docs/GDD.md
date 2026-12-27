@@ -771,9 +771,14 @@ Bâtiment de 6x4, sans couchage de villageois, dont la porte ouvre sur l'intéri
 
 ### Mise à l'échelle des instances
 
-Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste fixe pendant la visite. Aucun niveau n'est exigé. Règles : `src/core/scaling.ts`.
+Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste fixe pendant la visite. L'entrée n'est jamais bloquée. Règles : `src/core/scaling.ts`.
 
-- Occupants : de -1 à +7 par rapport au joueur. Le commun monte avec les étages, le gardien le dépasse, le maître tient le haut. L'écart le plus fort grandit avec le joueur : +3 au niveau 3, +5 au niveau 9, +7 à partir du niveau 15. Vie, dégâts, armure, expérience et or suivent des courbes de référence. Certains donjons ajoutent 1 ou 2 niveaux, sans dépasser +7.
+- Niveau de référence minimum (`min`, 30, 40, 50, 60 ou 70) : réservé aux donjons avancés. L'instance prend le plus haut de ce minimum et du niveau de référence du ou des joueurs ; dès que les joueurs le dépassent, l'indexation habituelle prend la suite. Les autres instances n'en ont pas.
+- Affichage : « Niveau 30+ » au-dessus du nom, en gras, à l'entrée, sur la grande carte et sous la minicarte. 30 vert, 40 jaune, 50 orange, 60 rouge, 70 violet. Entrer sous le niveau minimum déclenche un avertissement.
+- Le niveau maximum du joueur restant 60, un donjon de niveau 70 est toujours au-dessus de lui.
+- Les panneaux ne proposent chasse et nettoyage que dans les donjons dont le joueur a atteint le minimum ; au niveau 60, dans tous.
+
+- Occupants : de -1 à +7 par rapport au niveau de l'instance. Le commun monte avec les étages, le gardien le dépasse, le maître tient le haut. L'écart le plus fort grandit avec le joueur : +3 au niveau 3, +5 au niveau 9, +7 à partir du niveau 15. Vie, dégâts, armure, expérience et or suivent des courbes de référence. Certains donjons ajoutent 1 ou 2 niveaux, sans dépasser +7.
 - Butin et coffres : palier du niveau de l'instance.
 - Groupe de n joueurs : vie x(1 + 0,7 (n - 1)), dégâts x(1 + 0,1 (n - 1)), un quart d'occupants en plus par joueur. Le jeu étant solo, n vaut toujours 1 ; la formule est testée jusqu'à 4.
 - Au grand air, les créatures vont de -3 (près du départ) à +2 (aux confins) autour du joueur. L'espèce dépend toujours du lieu. La vie du gibier craintif monte moins vite. Les assaillants d'un raid restent dans cette fourchette ; tours et constructions tiennent à tout niveau.
@@ -795,16 +800,16 @@ L'histoire n'est jamais bloquée : une quête en cours, ou la prochaine quête p
 
 Instances en bâtiment : pièces, portes, mobilier. Le gardien d'étage tient l'escalier : il faut le vaincre pour monter. Le maître revient après 6 jours. Chaque lieu a sa place dans l'histoire (voir `LORE.md`).
 
-| Lieu | Étages | Sous-boss | Maître | Quête |
-|---|---|---|---|---|
-| La Tour du Guet-Dormant | 2 | Le Guetteur | Le Borgne | Le guet qui dort |
-| Le Cellier aux Métiers | 1 | - | La Fileuse | Le fil noir |
-| Le Moulin Noyé | 1 | - | La Meunière | Le moulin noyé |
-| Le Bastion Sans-Roi | 3 | Sergent du Bastion | Le Connétable Sans-Roi | La relève |
-| L'Abbaye des Veilleurs | 3 | Chantre sans sommeil | L'Abbesse aux yeux ouverts | Laisser dormir |
-| Le Manoir de Haute-Brume | 3 | Majordome | Le Marquis de Haute-Brume | Refuser une invitation |
-| La Tour du Cartographe | 5 | Armure scellée | Le Cartographe | Une carte juste |
-| La Citadelle Creuse | 4 | Héraut de la Citadelle | Le Roi Creux | Le trône de personne |
+| Lieu | Niveau minimum | Étages | Sous-boss | Maître | Quête |
+|---|---|---|---|---|---|
+| La Tour du Guet-Dormant | - | 2 | Le Guetteur | Le Borgne | Le guet qui dort |
+| Le Cellier aux Métiers | - | 1 | - | La Fileuse | Le fil noir |
+| Le Moulin Noyé | - | 1 | - | La Meunière | Le moulin noyé |
+| Le Bastion Sans-Roi | 30 | 3 | Sergent du Bastion | Le Connétable Sans-Roi | La relève |
+| L'Abbaye des Veilleurs | 40 | 3 | Chantre sans sommeil | L'Abbesse aux yeux ouverts | Laisser dormir |
+| Le Manoir de Haute-Brume | 50 | 3 | Majordome | Le Marquis de Haute-Brume | Refuser une invitation |
+| La Tour du Cartographe | 60 | 5 | Armure scellée | Le Cartographe | Une carte juste |
+| La Citadelle Creuse | 70 | 4 | Héraut de la Citadelle | Le Roi Creux | Le trône de personne |
 
 Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion (Mine Sourde), la Tire-Laine (Coupe-Jarrets), le Sacristain (Prieuré), le Drac borgne (Gouffre), le Sénéchal (Malebalme).
 

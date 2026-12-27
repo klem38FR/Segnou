@@ -3,7 +3,7 @@ import type { EnemyDef, Objective, QuestDef, QuestKind, QuestState, RankDef, Res
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
 import { countIn, give, makeStack, makeUnique, genGear, takeFrom } from './inventory';
-import { gainXp, recalc, xpFor } from './stats';
+import { LEVEL_MAX, gainXp, recalc, xpFor } from './stats';
 import { prestige } from './build';
 import { boards, topicOf, type Kind, type Topic } from '../data/boards';
 
@@ -146,7 +146,7 @@ export function makeContracts(g: Sim, npc: string, place: string, day: number): 
   const c = g.content, lvl = g.state.player.level, seed = g.state.seed, pl = c.settlements.find(s => s.id === place)?.name ?? 'le bourg', de = lieu(pl, 'de'), a = lieu(pl, 'à');
   const foes = fitFoes(g), B = boards[place];
   const res = Object.values(c.items).filter(i => (i.cat === 'ressource' || i.cat === 'nourriture' || i.cat === 'composant') && i.value > 0 && i.tier <= Math.min(3, 1 + Math.floor(lvl / 5))), crafts = c.recipes.filter(r => r.known && (r.profLevel ?? 0) <= 3 + lvl / 2 && c.items[r.out.id] && !c.items[r.out.id].loot && c.items[r.out.id].tier <= Math.min(4, 1 + Math.floor(lvl / 4)));
-  const seen = c.caves.filter(k => g.state.flags['visite:' + k.id]), known = c.settlements.filter(s => s.id !== place && (g.state.flags['visite:' + s.id] || s.id === 'gue')), taste = B?.taste ?? ['prime', 'commande', 'ouvrage'];
+  const seen = c.caves.filter(k => g.state.flags['visite:' + k.id] && (lvl >= LEVEL_MAX || (k.min ?? 0) <= lvl) /* jamais dans un donjon encore trop rude */), known = c.settlements.filter(s => s.id !== place && (g.state.flags['visite:' + s.id] || s.id === 'gue')), taste = B?.taste ?? ['prime', 'commande', 'ouvrage'];
   const make = (id: string, kind: Kind, rng: Rng, period: 'jour' | 'quinzaine', k: number): QuestDef => {
     const base = { id, kind: 'secondaire' as const, giver: npc, period }, to = (t: Topic) => ({ turnIn: B?.takers[t] ?? npc }), pay = (p: number, gold: number) => ({ xp: 0, part: p * k, gold: Math.round(gold * k), rep: period === 'jour' ? 2 : 3 }), wage = 14 + lvl * 7;
     if (kind === 'purge' && !seen.length) kind = 'prime'; if ((kind === 'livraison' || kind === 'ronde') && !known.length) kind = 'commande'; if (kind === 'ouvrage' && !crafts.length) kind = 'commande';

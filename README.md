@@ -7,7 +7,7 @@ JRPG médiéval de survie PvE, en 2D vue de dessus, solo, jouable dans un naviga
 - Combat en temps réel avec pause active.
 - Monde hybride : nature et grottes générées, villes et quêtes faites main.
 - Une histoire en dix actes (38 quêtes), du niveau 1 au niveau 60, 28 quêtes uniques, des décisions, des panneaux d'annonces dans chaque village, et les doléances de tes propres villageois.
-- Un monde qui suit le niveau du joueur (de -3 à +2), et 14 instances plus rudes (de -1 à +7) : sous-boss, maître, coffres scellés.
+- Un monde qui suit le niveau du joueur (de -3 à +2), et 14 instances plus rudes (de -1 à +7, avec un niveau minimum de 30 à 70 pour les cinq grands donjons) : sous-boss, maître, coffres scellés.
 - Des villages lointains gardés : un niveau, un prestige ou l'histoire en ouvrent les portes.
 - 893 objets sur dix paliers, du niveau 1 au niveau 60, trois lignées d'armure, cinq raretés, bonus et capacités actives ou passives. Les bonus d'une pièce relèvent son niveau requis entre deux paliers. Un sac porté dans le dos agrandit l'inventaire de 4 à 30 cases.
 - Deux mains libres : épée et bouclier, deux épées, épée et grimoire, ou une arme à deux mains.

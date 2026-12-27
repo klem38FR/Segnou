@@ -6,7 +6,7 @@ import { Rng } from './rng';
 import { Flow, MapIndex, type Cr, type Dr, type Npc } from './grid';
 import { BIOMES, GEN, generateWorld } from './worldgen';
 import { generateCave } from './cavegen';
-import { adapt, extraFoes, groupLevel, groupMight, instanceGap, topGap } from '../core/scaling';
+import { adapt, extraFoes, groupLevel, groupMight, instanceGap, instanceRef, topGap } from '../core/scaling';
 import { generateDungeon } from './dungeongen';
 import * as St from './stats';
 import * as Sc from './score';
@@ -94,7 +94,7 @@ export class Sim implements IGame {
   levels() { return [this.state.player.level, ...this.mates]; }
   get party() { return 1 + this.mates.length; }
   /** Niveau de l'instance en cours, fixé quand on y entre ; sinon celui qu'elle prendrait maintenant. */
-  instanceLevel(def: CaveDef): number { const c = this.priv.cave; return (c?.id === def.id && c.level) || Math.max(1, Math.round(groupLevel(this.levels()))); }
+  instanceLevel(def: CaveDef): number { const c = this.priv.cave; return (c?.id === def.id && c.level) || instanceRef(def.min, this.levels()); }
   spawn(def: string, x: number, y: number, level: number, boss = false, adapted = false): Cr | null {
     const d: EnemyDef | undefined = this.content.enemies[def]; if (!d) return null; const k = adapted ? adapt(d, Math.round(level), this.state.map === this.state.world ? 1 : this.party, groupMight(this.levels())) : null, lv = k ? Math.max(1, Math.round(level)) : Math.max(d.level, Math.round(level)), hp = Math.round(d.hp * (k ? k.hp : 1 + (lv - d.level) * 0.1) * (this.state.difficulty === 'rude' ? 1.15 : 1));
     const c: Cr = { eid: this.nextId(), def, level: lv, x, y, vx: 0, vy: 0, dir: this.rng.next() * 6.28, hp, hpMax: hp, statuses: [], anim: 'idle', animT: 0, flash: 0, home: { x, y }, target: null, aiState: 'idle', aiT: this.rng.next() * 3, atkCd: 0.5 }; if (boss) c.boss = true; if (k) c.k = { dmg: k.dmg, armor: k.armor, gold: k.gold, hp: k.hp }; this.state.map.creatures.push(c); return c;
@@ -192,7 +192,7 @@ export class Sim implements IGame {
   }
   private usePortal(i: number): Result {
     const s = this.state, q = s.map.portals[i]; if (!q) return this.fail('Aucun passage ici.'); if (s.map === s.logis) return this.leaveLogis(); const def = this.content.caves.find(c => c.id === q.cave); if (!def) return this.fail('Le passage est effondré.');
-    if (s.map === s.world) { if (s.raidActive) return this.fail("Pas pendant l'assaut : défends ton domaine !"); if (def.reqItem && !this.count(def.reqItem)) return this.fail(`Il te faut : ${this.content.items[def.reqItem]?.name ?? def.reqItem}.`); this.keepAllies(() => this.loadCave(def, 1, 'haut')); this.visit(def.id, def.name, true); const L = this.instanceLevel(def); this.toast(`${def.name} s'adapte à toi : ennemis de niveau ${Math.max(1, L - 1)} à ${L + Math.min(topGap(L), topGap(L) - 2 + (def.plus ?? 0))}.`, 'info'); }
+    if (s.map === s.world) { if (s.raidActive) return this.fail("Pas pendant l'assaut : défends ton domaine !"); if (def.reqItem && !this.count(def.reqItem)) return this.fail(`Il te faut : ${this.content.items[def.reqItem]?.name ?? def.reqItem}.`); this.keepAllies(() => this.loadCave(def, 1, 'haut')); this.visit(def.id, def.name, true); const L = this.instanceLevel(def); const foes = `ennemis de niveau ${Math.max(1, L - 1)} à ${L + Math.min(topGap(L), topGap(L) - 2 + (def.plus ?? 0))}`, low = L > Math.round(groupLevel(this.levels())); this.toast(low ? `${def.name}, niveau ${def.min} au minimum : ${foes}. Tu es niveau ${s.player.level}.` : `${def.name} s'adapte à toi : ${foes}.`, low ? 'mauvais' : 'info'); }
     else if (def.donjon && q.kind === 'descente' && s.map.creatures.some(c => c.elite && c.hp > 0)) return this.fail(`L'escalier est gardé : vaincs d'abord ${this.content.enemies[def.donjon.guard]?.name ?? 'le gardien'}.`);
     else { this.rememberCave(); this.keepAllies(() => (q.kind === 'descente' ? this.loadCave(def, q.floor, 'haut') : q.floor >= 1 ? this.loadCave(def, q.floor, 'bas') : this.exitCave(def.id))); }
     this.arrive(); this.emit({ type: 'map' }); this.sfx('door'); this.changed(); return { ok: true, msg: s.map === s.world ? 'Retour au grand air.' : s.map.name };

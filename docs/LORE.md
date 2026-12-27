@@ -50,7 +50,7 @@ Les lieux arrivent un par un, du plus petit au plus grand, chacun avec une raiso
 | IX. Lâcher | Tour du Cartographe | ce que chacun a su laisser partir |
 | X. Rentrer | Citadelle | ce que Guigard avait recopié, et où cela mène |
 
-L'ordre vient du récit. L'histoire marque un temps à certains paliers, notés dans les tableaux plus bas : le niveau du joueur, parfois le rang du domaine, l'ouvre de nouveau.
+L'ordre vient du récit. L'histoire marque un temps à certains paliers, notés dans les tableaux plus bas : le niveau du joueur, parfois le rang du domaine, l'ouvre de nouveau. Les instances prennent le niveau du joueur ; les cinq grands donjons ont en plus un niveau minimum, de 30 (Bastion) à 70 (Citadelle), dix au-dessus du palier qui y mène. Rien n'interdit d'y entrer plus tôt.
 
 ## Réponses gardées
 
