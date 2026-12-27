@@ -97,6 +97,13 @@ export function drawDecor(c: Ctx, k: MapState['decor'][number]['kind'], t: numbe
     case 'candles': for (const [x, y, h] of [[-0.15, 0, 0.2], [0.03, 0.05, 0.3], [0.18, -0.03, 0.15]]) { box(c, x - 0.045, y - h, 0.09, h, '#e9dcb8', 0.7, 0.02); flame(c, x, y - h, 0.15, t + x * 9); } break;
   }
 }
+/** Panneau de quêtes : deux poteaux, un petit toit, des annonces clouées. Origine au pied, au milieu. */
+export function drawBoard(c: Ctx) {
+  ell(c, 0, 0.02, 0.62, 0.17, 'rgba(38,24,30,.3)', 0); for (const x of [-0.46, 0.46]) box(c, x - 0.05, -1.32, 0.1, 1.34, '#6b4a30', 0.8);
+  box(c, -0.55, -1.2, 1.1, 0.76, '#9a7146', 0.9, 0.03); for (const y of [-0.95, -0.7]) ln(c, [-0.52, y, 0.52, y], 0.02, 'rgba(60,36,24,.5)');
+  poly(c, [-0.7, -1.18, -0.52, -1.46, 0.52, -1.46, 0.7, -1.18], '#8c4a30', 0.9);
+  for (const [x, y, w, h, a, col] of [[-0.44, -1.13, 0.26, 0.32, -0.05, '#f0e2bc'], [-0.1, -1.1, 0.24, 0.26, 0.06, '#e2cd9a'], [0.2, -1.13, 0.24, 0.34, 0.03, '#f4e9cc'], [-0.36, -0.76, 0.3, 0.24, 0.04, '#e2cd9a'], [0.02, -0.8, 0.26, 0.28, -0.06, '#f0e2bc']] as const) { c.save(); c.translate(x, y); c.rotate(a); box(c, 0, 0, w, h, col, 0.5); for (let i = 1; i < 4; i++) ln(c, [0.04, (h * i) / 4, w - 0.05 - (i === 3 ? 0.07 : 0), (h * i) / 4], 0.016, 'rgba(70,46,34,.7)'); ell(c, w / 2, 0.025, 0.022, 0.022, '#c4432e', 0); c.restore(); }
+}
 export function wellSprite(c: Ctx) {
   c.fillStyle = 'rgba(32,20,30,.27)'; c.beginPath(); c.ellipse(0, -0.12, 0.52, 0.22, 0, 0, TAU); c.fill(); c.beginPath(); c.moveTo(-0.42, -0.42); c.lineTo(-0.42, -0.14); c.quadraticCurveTo(0, 0.14, 0.42, -0.14); c.lineTo(0.42, -0.42); c.closePath(); c.fillStyle = '#a89c86'; c.fill(); ink(c); for (const [x, y] of [[-0.25, -0.2], [0, -0.1], [0.25, -0.2], [-0.12, -0.02], [0.13, -0.02]]) ln(c, [x, y - 0.04, x, y + 0.04], 0.025, '#6d6456'); ln(c, [-0.4, -0.23, 0, -0.03, 0.4, -0.23], 0.022, '#6d6456');
   ell(c, 0, -0.42, 0.42, 0.17, '#c0b49c'); ell(c, 0, -0.41, 0.3, 0.11, '#24384a', 0.8); ln(c, [-0.15, -0.4, 0.05, -0.38], 0.025, '#7fa0b4'); for (const x of [-0.36, 0.36]) limb(c, [x, -0.42, x, -1.05], 0.075, '#7a5232'); limb(c, [-0.36, -0.93, 0.36, -0.93], 0.05, '#7a5232'); ln(c, [0.02, -0.93, 0.02, -0.6], 0.025, '#d8c79c'); box(c, -0.06, -0.63, 0.16, 0.15, '#8d633c', 0.8, 0.02);

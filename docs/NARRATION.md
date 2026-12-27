@@ -16,15 +16,34 @@ Le joueur arrive là, serf en fuite, et allume un feu.
 
 ## Arc
 
-Cinq actes. Détail, serments, chronologie et tableaux de quêtes : `LORE.md`.
+Dix actes. Détail, serments, chronologie et tableaux de quêtes : `LORE.md`.
 
 1. **S'installer.** Survivre, se faire un nom, trouver un collier de Malebalme au cou d'une ourse et un ordre de garde signé hier.
 2. **Comprendre.** Le linceul inachevé, la mine qui paie ses morts, le sceau volé, le moulin noyé : d'autres que Guigard retiennent.
 3. **Défaire.** Reprendre la charte, dégeler la porte, apprendre qui il était, puis lui donner congé.
 4. **Tenir.** Le titre s'écrit au registre de Mahaut, là où tout a commencé.
-5. **Les cinq serments.** La formule de l'Abbé venait d'ailleurs. Cinq maîtres, cinq clous, et une dernière nuit au Gué-Perdu.
+5. **Veiller.** La formule de l'Abbé venait d'ailleurs : cinq trous dans la marge, cinq clous. Au bastion, une garnison écrit chaque semaine depuis soixante ans et attend la relève.
+6. **Relever.** Le Connétable apprend qu'on peut partir. À l'hospice, ses soldats ne savent plus s'allonger, et l'un d'eux récite une prière sans fin.
+7. **Endormir.** La cloche de l'abbaye se tait. Le sommeil qu'elle retenait se répand, et l'eau rend l'argenterie d'une table dressée depuis cent ans.
+8. **Décliner.** Une invitation refusée. Puis les collines bougent : quelqu'un corrige le pays pour le faire ressembler à sa carte.
+9. **Lâcher.** Une carte juste, puis ce que chacun a su laisser partir. Le premier clou bat le rappel de ses morts.
+10. **Rentrer.** Un trône vide, et une dernière nuit au Gué-Perdu.
+
+L'histoire marque un temps entre les actes, aux niveaux 15, 20, 30, 40, 50 et 60. Ses neuf personnages ne donnent rien d'autre : Mahaut, Dame Ysolde, le capitaine Roland, Sœur Clémence, Guenièvre, Colin, Eudes, Maître Ferréol, Aldegonde.
 
 ## Personnages
+
+### Ceux qui sont partis
+
+Ils ont quitté leur village et vivent près d'une grotte. Certaines annonces se rendent à eux.
+
+| Personnage | Rôle | Vit près de | Exemple de voix |
+|---|---|---|---|
+| Isnard | Ancien passeur du Gué-Perdu | La Balme aux Renards | « La rivière est partie, il y a vingt ans. J'ai mis un moment à comprendre que j'avais le droit aussi. » |
+| Lubin | Chevrier, ancien apprenti tisserand | La Tour du Guet-Dormant | « Tu viens de la part de Maître Anselme ? Non ? Alors assieds-toi. Oui ? Assieds-toi quand même. » |
+| Gildas | Ancien batelier de Roselières | Le Moulin Noyé | « Si Margot demande, je nage. Je nage très bien. » |
+| Arnaud | Ancien boiseur de Fontforge | La Mine Sourde | « Écoute le bois. Quand il craque, c'est bien. Quand il se tait, tu cours. » |
+| Mélisende | Ancienne guetteuse du Col-Transi | La Crypte du Prieuré Muet | « Parlez, parlez. Ici, personne d'autre ne le fait. » |
 
 ### Le Gué-Perdu
 
@@ -51,6 +70,8 @@ La ville des tisserands. On y entend les métiers avant de voir les toits, et le
 | Bertrade | Grainetière | « Touchez la terre avant de toucher mes graines. Voilà. Maintenant, on peut causer. » |
 | Capitaine Roland | Maître du guet | « Garde haute ! Voilà. Bonjour. » |
 | Firmin | Crieur public et loueur de charrettes | « OYEZ ! Pardon. L'habitude. Oyez. » |
+| Sergente Hermeline | Guet de Tisseranges | « Le capitaine pense, moi je marche. On se complète. » |
+| Novice Perpétue | Aide à l'hospice | « Parlez bas, il y en a onze qui dorment. Douze, avec sœur Clémence. » |
 
 ### Roselières
 
@@ -73,6 +94,7 @@ Une ville de marteaux accrochée à la roche rousse. La fumée y sert de beffroi
 | Brunehilde | Armurière | « Tourne-toi. Bras levés. Tu prends du quarante-quatre et tu protèges mal ton flanc gauche. » |
 | Thibaud | Chef des mineurs | « T'as de la place dans les poches ? Alors t'es mineur. » |
 | Eudes | Enlumineur, un peu mage par accident | « Ne marchez pas sur... trop tard. Ce n'est rien. C'était un évangile. » |
+| Blaise | Apprenti enlumineur | « Maître Eudes est occupé à ne pas renverser quelque chose. Je peux aider ? » |
 | Pernelle | Aubergiste de l'Enclume Tiède | « Bière, ragoût, silence. Le silence est en supplément. » |
 | Hugon | Recruteur | « Des bras ! Des dos ! Quelques têtes, sur demande ! » |
 

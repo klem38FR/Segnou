@@ -4,9 +4,10 @@ const LEVEL_MAX = 60;
 import type { Content, Cost, WeaponFam } from '../core/types';
 import { gripOf } from '../core/skills';
 import { CONTENT } from './index';
+import { boards, lessons, wants } from './boards';
 
-const LAYOUT_OK = /^[#r_.,=~DPFTW0-9]+$/;
-const WALK = /[_.,=DF0-9]/;
+const LAYOUT_OK = /^[#r_.,=~DPFTW0-9a-c]+$/;
+const WALK = /[_.,=DF0-9a-c]/;
 
 /** Vérifie la cohérence du contenu. Retourne la liste des erreurs, vide si tout va bien. */
 export function validate(c: Content): string[] {
@@ -89,9 +90,9 @@ export function validate(c: Content): string[] {
     const found = new Set<string>();
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const ch = L[y][x];
-      if (/\d/.test(ch)) { if (found.has(ch)) E(`lieu ${s.id} : repère ${ch} en double`); found.add(ch); if (!s.npcs[ch]) E(`lieu ${s.id} : repère ${ch} sans PNJ`); if (!seen[y][x]) E(`lieu ${s.id} : PNJ ${s.npcs[ch]} inatteignable`); }
+      if (/[0-9a-c]/.test(ch)) { if (found.has(ch)) E(`lieu ${s.id} : repère ${ch} en double`); found.add(ch); if (!s.npcs[ch]) E(`lieu ${s.id} : repère ${ch} sans PNJ`); if (!seen[y][x]) E(`lieu ${s.id} : PNJ ${s.npcs[ch]} inatteignable`); }
       if (ch === 'D' && !seen[y][x]) E(`lieu ${s.id} : porte murée en ${x},${y}`);
-      if (ch === '_') for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = L[y + dy]?.[x + dx]; if (!o || !/[#_D0-9]/.test(o)) E(`lieu ${s.id} : bâtiment ouvert en ${x},${y}`); }
+      if (ch === '_') for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = L[y + dy]?.[x + dx]; if (!o || !/[#_D0-9a-c]/.test(o)) E(`lieu ${s.id} : bâtiment ouvert en ${x},${y}`); }
     }
     const col = (x: number) => L.map(r => r[x]).join(''); // palissade à une case du bord
     for (const [side, line] of [['nord', L[1]], ['sud', L[h - 2]], ['ouest', col(1)], ['est', col(w - 2)]] as const) { const in_ = line.slice(2, -2); if (!in_.includes('P')) E(`lieu ${s.id} : palissade ${side} absente`); if (!WALK.test(in_)) E(`lieu ${s.id} : pas d'ouverture ${side}`); }
@@ -99,7 +100,7 @@ export function validate(c: Content): string[] {
   }
   for (const s of c.settlements) if (s.gate && (!c.npcs[s.gate.guard] || s.gate.level < 2 || s.gate.prestige < 1)) E(`porte de ${s.id}`);
   for (const n of Object.values(c.npcs)) {
-    if (!placed.has(n.id) && !c.settlements.some(s => s.gate?.guard === n.id)) E(`PNJ ${n.id} sans lieu`); if (!n.greeting.length) E(`PNJ ${n.id} muet`);
+    if (n.away) { if (placed.has(n.id) || !c.caves.some(k => k.id === n.away!.place) || !c.settlements.some(s => s.id === n.away!.from)) E(`PNJ ${n.id} : exil`); } else if (!placed.has(n.id) && !c.settlements.some(s => s.gate?.guard === n.id)) E(`PNJ ${n.id} sans lieu`); if (!n.greeting.length) E(`PNJ ${n.id} muet`);
     for (const x of n.shop?.stock ?? []) { item(x.id, `boutique ${n.id}`); if (c.items[x.id]?.cat === 'quete') E(`boutique ${n.id} : objet de quête`); }
     for (const x of n.trains ?? []) if (!c.profs[x.prof]) E(`PNJ ${n.id} : pratique ${x.prof}`);
     for (const x of n.quests ?? []) { if (!c.quests[x]) E(`PNJ ${n.id} : quête ${x}`); else if (c.quests[x].giver !== n.id) E(`PNJ ${n.id} : quête ${x} donnée par ${c.quests[x].giver}`); givers.set(x, n.id); }
@@ -130,6 +131,16 @@ export function validate(c: Content): string[] {
     if (q.when && !c.quests[q.when.quest]?.choices?.some(x => x.id === q.when!.choice)) E(`${w} : décision ${q.when.quest}`); 
     if (q.rewards.items) cost(q.rewards.items, w); if (q.rewards.unique && !c.uniques[q.rewards.unique]) E(`${w} : unique ${q.rewards.unique}`); if (q.rewards.recipe && !recipeIds.has(q.rewards.recipe)) E(`${w} : recette ${q.rewards.recipe}`);
   }
+  // ----- Trois familles : l'histoire (orange), les quêtes uniques (jaune), les annonces (panneaux) -----
+  for (const q of Object.values(c.quests)) for (const id of [q.giver, q.turnIn ?? q.giver]) { const n = c.npcs[id]; if (n && n.role !== (q.kind === 'principale' ? 'principal' : 'secondaire')) E(`quête ${q.id} : ${id} sert à deux familles de quêtes`); if (n?.board) E(`quête ${q.id} : confiée à un panneau`); }
+  for (const s of c.settlements) {
+    const P = Object.values(s.npcs).filter(n => c.npcs[n]?.board), B = boards[s.id]; if (P.length !== 1 || !B) { E(`lieu ${s.id} : ${P.length} panneau(x)`); continue; }
+    for (const id of Object.values(B.takers)) if (!Object.values(s.npcs).includes(id) || c.npcs[id]?.role !== 'secondaire') E(`panneau de ${s.id} : ${id} ne peut rien recevoir`);
+    if (c.npcs[B.exile]?.away?.from !== s.id) E(`panneau de ${s.id} : exilé ${B.exile}`); if (!Object.values(s.npcs).some(n => c.npcs[n]?.role === 'secondaire')) E(`lieu ${s.id} : personne à qui livrer`);
+  }
+  for (const [j, l] of Object.entries(wants)) { if (j !== 'repos' && !Object.values(c.builds).some(b => b.job?.id === j)) E(`doléances : métier ${j}`); for (const [id] of l) item(id, `doléances ${j}`); }
+  for (const b of Object.values(c.builds)) if (b.job && !wants[b.job.id]) E(`doléances : rien pour ${b.job.id}`); for (const [id] of lessons) if (!c.recipes.some(r => r.out.id === id && r.known)) E(`doléances : ${id} non fabricable`);
+  { const need = (id: string): number => { const q = c.quests[id]; return Math.max(q.floor?.level ?? 0, ...(q.requires ?? []).map(need)); }; let top = 0; for (const q of Object.values(c.quests)) if (q.floor) { if (q.kind !== 'principale') E(`quête ${q.id} : palier hors de l'histoire`); if (q.floor.rank !== undefined && !c.ranks[q.floor.rank]) E(`quête ${q.id} : rang du palier`); if (need(q.id) !== q.floor.level) E(`quête ${q.id} : palier ${q.floor.level} sous un palier déjà franchi`); top = Math.max(top, q.floor.level); } if (top !== LEVEL_MAX) E(`histoire : dernier palier ${top} au lieu de ${LEVEL_MAX}`); }
   // ----- Rangs et quêtes : pas de blocage mutuel -----
   { const done = new Set<string>(); let rank = 0, moved = true;
     while (moved) { moved = false;

@@ -111,6 +111,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-11 | Touche G près d'un poste, puis choisir villageois et production | Fiche ouverte, affectation visible en jeu | A | P1 |
 | VIL-12 | Chaumière entourée d'ateliers, postes derrière elle et au champ, deux jours et deux nuits | Bâtiments contournés, portes franchies, jamais 2 s à marcher sur place | A | P1 |
 | VIL-13 | Recharger une partie où un villageois est bloqué ou pris dans un mur | Il repart | A | P1 |
+| VIL-14 | Passer l'aube avec assez de deniers, trop peu, puis de nouveau assez | Solde prélevée ; impayés à l'arrêt sans départ, signalés au poste ; reprise sans arriérés | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |
@@ -153,9 +154,13 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | DON-01 | Générer chaque étage sur 10 graines | Tout relié, un gardien ou un maître, deux coffres au moins, entrée sans créature | A | P1 |
 | DON-02 | Monter sans vaincre le gardien ; ouvrir un coffre scellé | Refus avec message | A | P1 |
 | DON-03 | Finir un donjon au niveau conseillé, sans tricher | Faisable, ni mur ni promenade | M | P1 |
-| DON-04 | Entrer dans chaque instance aux niveaux 1, 7, 20 et 45 | Occupants au niveau du joueur, 6 de plus au maximum | A | P1 |
+| DON-04 | Entrer dans chaque instance aux niveaux 1, 7, 20 et 45 | Occupants au niveau du joueur, ou au minimum du donjon s'il est plus haut ; 7 de plus au maximum | A | P1 |
+| DON-05 | Approcher et ouvrir la carte devant chaque grand donjon, puis entrer sous et au-dessus de son minimum | « Niveau 30+ » à « Niveau 70+ » en gras au-dessus du nom, vert, jaune, orange, rouge, violet ; avertissement en dessous, indexation au-dessus | A | P1 |
 | HIS-01 | Dérouler toute l'histoire, chaque décision | Aucun blocage, victoire à la dernière quête | A | P1 |
 | HIS-02 | Vaincre un maître avant l'heure, fuir un assaut, sauvegarder au milieu | L'étape compte quand elle s'ouvre, la vague repart de zéro ou se retrouve | A | P1 |
+| HIS-03 | Arriver à chaque palier sous le niveau, puis au niveau | Pause annoncée une fois, reprise signalée, donneur indiqué | A | P1 |
+| ANN-02 | Rendre une annonce au panneau, puis au destinataire affiché | Refus, puis paiement ; jamais un personnage de l'histoire | A | P1 |
+| ANN-03 | Doléances sur 24 jours, renvoi du signataire, sauvegarde | Trois par jour, rendues au bon villageois, reprises par un autre | A | P1 |
 | ANN-01 | Lire toutes les annonces de 30 jours à 5 niveaux | Faisables, françaises, payées sans excès | A | P2 |
 | EQU-01 | Porter une pièce sans le niveau ou l'attribut | Refus avec message | A | P1 |
 | EQU-02 | Tirer chaque objet à chaque rareté | Nombre de bonus et de capacités conforme, bonus dans la lignée | A | P1 |

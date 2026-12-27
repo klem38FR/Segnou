@@ -126,8 +126,8 @@ export function generateWorld(c: Content, seed: number, gen = GEN): World {
             const near = [s.layout[y]?.[x - 1], s.layout[y]?.[x + 1], s.layout[y - 1]?.[x], s.layout[y + 1]?.[x]];
             if (near.includes('_')) t = T.WOODFLOOR;
             const nx = x0 + x + 0.5, ny = y0 + y + 0.5;
-            const n: Npc = { eid: 0, x: nx, y: ny, vx: 0, vy: 0, dir: Math.PI / 2, hp: 100, hpMax: 100, statuses: [], anim: 'idle', animT: 0, flash: 0, def: nid, settlement: s.id, hx: nx, hy: ny, wt: 2 + hash2(seed, x, y) * 6, wx: nx, wy: ny };
-            map.npcs.push(n); targets.push(i);
+            const n: Npc = { eid: 0, x: nx, y: ny, vx: 0, vy: 0, dir: Math.PI / 2, hp: 100, hpMax: 100, statuses: [], anim: 'idle', animT: 0, flash: 0, def: nid, settlement: s.id, hx: nx, hy: ny, wt: c.npcs[nid].board ? 1e9 : 2 + hash2(seed, x, y) * 6, wx: nx, wy: ny };
+            map.npcs.push(n); if (/\d/.test(ch)) targets.push(i); // les lettres, ajoutées plus tard, ne changent pas les chemins des mondes déjà commencés
           }
         }
       }
@@ -172,6 +172,8 @@ export function generateWorld(c: Content, seed: number, gen = GEN): World {
   for (const s of c.settlements) placeSettlement(s); map.npcs.push(...guards);
   for (const d of c.caves) if (!d.donjon) placeCave(d);
   for (const d of c.caves) if (d.donjon) placeDungeon(d); // après les grottes : leurs emplacements ne bougent pas
+  // ceux qui ont quitté leur village, à côté du lieu où ils se sont retirés
+  for (const n of Object.values(c.npcs)) { const q = n.away && map.places.find(q => q.id === n.away!.place); if (!q) continue; const k = c.caves.find(d => d.id === q.id)?.donjon ? 3 : 2, x = q.x + k, y = q.y + k; map.npcs.push({ eid: 0, x, y, vx: 0, vy: 0, dir: Math.PI / 2, hp: 100, hpMax: 100, statuses: [], anim: 'idle', animT: 0, flash: 0, def: n.id, settlement: n.away!.from, hx: x, hy: y, wt: 1e9, wx: x, wy: y } as Npc); }
   carvePaths(tiles, zone, map, targets, id(mid, mid), seed);
 
   // ---- ressources ----

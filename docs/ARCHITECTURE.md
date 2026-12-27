@@ -8,6 +8,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | --- | --- |
 | `index.ts` | exports publics : `newGame`, `loadGame` (et `Sim` pour les tests) |
 | `progress.ts` | arme de prédilection, spécialisations, classe, maîtrise, apprentissage, auras |
+| `doleances.ts` | quêtes quotidiennes des villageois |
 | `guide.ts` | repères de quête, unité sous la souris |
 | `../core/damage.ts` | multiplicateur de résistance et pénétration |
 | `../core/grades.ts` | factures d'artisanat |
@@ -61,7 +62,7 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 
 - Niveau d'une pièce : `sim/itemlevel.ts`, écrit dans `ItemStack.lvl` seulement s'il dépasse celui de la base.
 - Mains : l'emplacement `arme` est la main 1, `bouclier` la main 2 (noms gardés pour les anciennes sauvegardes). `Sim.hand` dit quelle main agit pendant un coup ou une compétence ; `Derived.off` donne les chiffres de la main 2.
-- Échelle : `core/scaling.ts` (`groupLevel`, `groupMight`, `instanceGap`, `wildGap`). `Sim.mates` contient les niveaux des autres joueurs, vide en solo.
+- Échelle : `core/scaling.ts` (`groupLevel`, `instanceRef` pour le niveau minimum d'un donjon, `groupMight`, `instanceGap`, `wildGap`). `Sim.mates` contient les niveaux des autres joueurs, vide en solo.
 - Portes : `sim/gates.ts` écrit `MapIndex.shut`, qui n'arrête que le joueur.
 - Son : aucune source en boucle hors musique. Eau, pluie et vent sont des notes isolées et espacées.
 

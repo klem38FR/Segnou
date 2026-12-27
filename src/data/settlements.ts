@@ -1,10 +1,10 @@
 import type { SettlementDef } from '../core/types';
-/** Plans : voir LAYOUT dans types.ts. Chaque palissade est ouverte sur ses 4 côtés, là où passent les chemins. */
+/** Plans : voir LAYOUT dans types.ts. Lettres a à c : panneau et personnages ajoutés plus tard, sans effet sur le tracé des chemins. Chaque palissade est ouverte sur ses 4 côtés, là où passent les chemins. */
 export const settlements: SettlementDef[] = [
   {
     id: 'gue', name: "Le Gué-Perdu", kind: 'comptoir', biome: 'plaine', ring: 0.16, angle: 20,
     desc: "Cinq toits autour d'un gué que la rivière a déplacé il y a vingt ans. Personne n'a changé le nom, par principe.",
-    npcs: { '0': 'mahaut', '1': 'barnabe', '2': 'odile', '3': 'gontran', '4': 'perrin' },
+    npcs: { a: 'panneau_gue', '0': 'mahaut', '1': 'barnabe', '2': 'odile', '3': 'gontran', '4': 'perrin' },
     layout: [
       ',,,,,,,,,,,,,,==,,,,,,,,,,,,,,',
       ',PPPPPPPPPPPPP==PPPPPPPPPPPPP,',
@@ -15,7 +15,7 @@ export const settlements: SettlementDef[] = [
       ',P,#_____#,,,,==,,,#______#,P,',
       ',P,###D###,,,,==,,,###D####,P,',
       ',P,,,,.,,,,........,,,.,,,~~P,',
-      ',P,,,,.,,,,.W....T.,,,.,,,~~P,',
+      ',P,,,,.,,,,.Wa...T.,,,.,,,~~P,',
       '===========........===========',
       '===========........===========',
       ',P,,,,,.,,,.T.....4,,,,.,,,,P,',
@@ -33,27 +33,27 @@ export const settlements: SettlementDef[] = [
   {
     id: 'tisseranges', name: "Tisseranges", kind: 'ville', biome: 'plaine', ring: 0.35, angle: 190,
     desc: "La ville des tisserands. On y entend les métiers avant de voir les toits, et les commérages avant les métiers.",
-    npcs: { '0': 'ysolde', '1': 'clemence', '2': 'anselme', '3': 'jacquemin', '4': 'bertrade', '5': 'roland', '6': 'firmin' },
+    npcs: { a: 'panneau_tisseranges', b: 'hermeline', c: 'perpetue', '0': 'ysolde', '1': 'clemence', '2': 'anselme', '3': 'jacquemin', '4': 'bertrade', '5': 'roland', '6': 'firmin' },
     layout: [
       ',,,,,,,,,,,,,,,,,,,,==,,,,,,,,,,,,,,,,,,,,',
       ',PPPPPPPPPPPPPPPPPPP==PPPPPPPPPPPPPPPPPPP,',
       ',P,,,,,,,,,,,,,,,,,,==,,,,,,,,,,,,,,,,,,P,',
       ',P,,##########,rrrr,==,,#######,,,,,,,,,P,',
-      ',P,,#________#,rrrr,==,,#_____#,,#######P,',
+      ',P,,#________#,rrrr,==,,#_c___#,,#######P,',
       ',P,,#___0____#,rrrr,==,,#__1__#,,#_____#P,',
       ',P,,#________#,rrrr,==,,#_____#,,#__2__#P,',
       ',P,,#________#,,,,,,==,,###D###,,#_____#P,',
       ',P,,#________#,,,,,,==,,,,,.,,,,,#_____#P,',
       ',P,,#####D####,,,,,,==,,,,,.,,,,,###D###P,',
       ',P,,,,,,,.,,,,..............,,,,,,,,.,,,P,',
-      ',P,,,,,,,.,,,,.T..........T.,,,,,,,,.,,,P,',
+      ',P,,,,,,,.,,,,.Ta.........T.,,,,,,,,.,,,P,',
       ',P,,FFFFF.FF,,..........6...,,,,,,,,.,,,P,',
       ',P,,,,,,,.,,,,..............,,,,,,,,.,,,P,',
       '==============......WW......==============',
       '==============......WW......==============',
       ',P,,,,,.,,,,,,..............,,,,,,,,,,,,P,',
       ',P,,FFF.FFFF,,..............,,FFFFFFFFF,P,',
-      ',P,,,,,.,,,,,,.T..........T.,,,,,T,,,,,,P,',
+      ',P,,,,,.,,,,,,.T.......b..T.,,,,,T,,,,,,P,',
       ',P,####D####,,..............,,,,,,,,,,,,P,',
       ',P,#_______#,,,,.,,,==,,,,,.,,,,,,rrrrr,P,',
       ',P,#_______#,,,,.,,,==,,,,,.,,,,,,rrrrr,P,',
@@ -70,7 +70,7 @@ export const settlements: SettlementDef[] = [
   {
     id: 'roselieres', gate: { level: 6, prestige: 60, guard: 'garde_roselieres' }, name: "Roselières", kind: 'comptoir', biome: 'marais', ring: 0.58, angle: 95,
     desc: "Un comptoir sur pilotis, entre deux eaux. On y vend du poisson, des simples et des conseils à voix basse.",
-    npcs: { '0': 'nestor', '1': 'guenievre', '2': 'margot', '3': 'colin' },
+    npcs: { a: 'panneau_roselieres', '0': 'nestor', '1': 'guenievre', '2': 'margot', '3': 'colin' },
     layout: [
       ',,,,,,,,,,,,,,,==,,,,,,,,,,,,,,,',
       ',PPPPPPPPPPPPPP==PPPPPPPPPPPPPP,',
@@ -82,7 +82,7 @@ export const settlements: SettlementDef[] = [
       ',P,,,,.,,,,,.T....T.,,,,.,,,,,P,',
       '============........============',
       '============........============',
-      ',P,,,,,.,,,,.W......,,,,,,,,,,P,',
+      ',P,,,,,.,,,,.Wa.....,,,,,,,,,,P,',
       ',P,,###D###,.......3,,rrrrr,,,P,',
       ',P,,#_____#,,,,==,,,,,rrrrr,,,P,',
       ',P,,#_2___#,,,,==,,,,,rrrrr,,,P,',
@@ -99,7 +99,7 @@ export const settlements: SettlementDef[] = [
   {
     id: 'fontforge', gate: { level: 8, prestige: 90, guard: 'garde_fontforge' }, name: "Fontforge", kind: 'ville', biome: 'montagne', ring: 0.62, angle: 285,
     desc: "Une ville de marteaux accrochée à la roche rousse. La fumée y sert de beffroi.",
-    npcs: { '0': 'ferreol', '1': 'brunehilde', '2': 'thibaud', '3': 'eudes', '4': 'pernelle', '5': 'hugon' },
+    npcs: { a: 'panneau_fontforge', b: 'blaise', '0': 'ferreol', '1': 'brunehilde', '2': 'thibaud', '3': 'eudes', '4': 'pernelle', '5': 'hugon' },
     layout: [
       ',,,,,,,,,,,,,,,,,,==,,,,,,,,,,,,,,,,,,',
       ',PPPPPPPPPPPPPPPPP==PPPPPPPPPPPPPPPPP,',
@@ -111,7 +111,7 @@ export const settlements: SettlementDef[] = [
       ',P,#_______#,,,,,,==,,,###D###,rrrr,P,',
       ',P,#_______#,,,,,,==,,,,,,.,,,,rrrr,P,',
       ',P,#####D###...............,,,,,,,,,P,',
-      ',P,,,,,,.,,,.T..........T.,,,,,,,,,,P,',
+      ',P,,,,,,.,,,.Ta.........T.,,,,,,,,,,P,',
       ',P,,,,,,.,,,..............,,,,,,,,,,P,',
       ',P,,,,,,.,,,..............,,,,,,,,,,P,',
       '============......W.......============',
@@ -125,7 +125,7 @@ export const settlements: SettlementDef[] = [
       ',P,,#__2___#,rrrr,==,,#____#,.#____#P,',
       ',P,,#______#,rrrr,==,,#____#,,#____#P,',
       ',P,,########,rrrr,==,,#__3_#,,######P,',
-      ',P,,,,,,,,,,,rrrr,==,,#____#,,,,,,,,P,',
+      ',P,,,,,,,,,,,rrrr,==,,#_b__#,,,,,,,,P,',
       ',P,,,,,,,,,,,,,,,,==,,######,,,,,,,,P,',
       ',PPPPPPPPPPPPPPPPP==PPPPPPPPPPPPPPPPP,',
       ',,,,,,,,,,,,,,,,,,==,,,,,,,,,,,,,,,,,,',
@@ -134,7 +134,7 @@ export const settlements: SettlementDef[] = [
   {
     id: 'col_transi', gate: { level: 12, prestige: 150, guard: 'garde_col' }, name: "Le Col-Transi", kind: 'comptoir', biome: 'neige', ring: 0.88, angle: 325,
     desc: "Trois maisons, un poêle, et le vent. Après, il n'y a plus que Malebalme.",
-    npcs: { '0': 'ulric', '1': 'aldegonde', '2': 'josse', '3': 'sans_nom' },
+    npcs: { a: 'panneau_col_transi', '0': 'ulric', '1': 'aldegonde', '2': 'josse', '3': 'sans_nom' },
     layout: [
       ',,,,,,,,,,,,,==,,,,,,,,,,,,,',
       ',PPPPPPPPPPPP==PPPPPPPPPPPP,',
@@ -147,7 +147,7 @@ export const settlements: SettlementDef[] = [
       ',P,,,,.,,,.T....T.,,,.,,,,P,',
       '==========........==========',
       '==========........==========',
-      ',P,,,,,.,,.W......,,,,,,,,P,',
+      ',P,,,,,.,,.Wa.....,,,,,,,,P,',
       ',P,,###D###......3,,,,,,,,P,',
       ',P,,#_____#,,==,,,,rrrrr,,P,',
       ',P,,#_2___#,,==,,,,rrrrr,,P,',

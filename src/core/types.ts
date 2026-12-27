@@ -116,12 +116,12 @@ export interface BiomeDef { id: BiomeId; name: string; danger: number; warmth: n
 // ---------- Constructions ----------
 export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone'
   | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
-  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector';
+  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances';
 export type BuildCat = 'survie' | 'atelier' | 'habitat' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec; w: number; h: number; cost: Cost[];
   hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
-  storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */;
+  storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */;
   job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */ }; // production d'un villageois affecté
   tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
 }
@@ -199,12 +199,12 @@ export interface SettlementDef {
   id: string; name: string; kind: 'ville' | 'comptoir'; desc: string; biome: BiomeId; ring: number /* 0 = proche du départ, 1 = loin de tout ; distance normalisée souhaitée */;
   angle: number /* degrés, direction depuis le départ, 0 = est, 90 = sud */; layout: string[] /* plan ASCII, voir LAYOUT ci-dessous */; gate?: { level: number; prestige: number; guard: string /* id de NpcDef */ } /* portes gardées : niveau OU prestige */; npcs: Record<string, string> /* chiffre ou lettre minuscule du plan -> id de NpcDef */;
 }
-/** LAYOUT : '#' mur, 'r' toit plein (non praticable), '_' plancher, '.' pavé, ',' herbe, '=' chemin, '~' eau, 'D' porte (praticable), 'P' palissade (mur), 'F' champ, 'T' torche décor sur pavé, 'W' puits, '0'-'9' PNJ sur pavé. Autres lettres interdites. */
+/** LAYOUT : '#' mur, 'r' toit plein (non praticable), '_' plancher, '.' pavé, ',' herbe, '=' chemin, '~' eau, 'D' porte (praticable), 'P' palissade (mur), 'F' champ, 'T' torche décor sur pavé, 'W' puits, '0'-'9' PNJ sur pavé, relié aux chemins, 'a'-'c' panneau ou PNJ ajouté après coup, sans effet sur les chemins des mondes déjà commencés. Autres lettres interdites. */
 export type SpriteLook = { skin: string; hair: string; cloth: string; cloth2: string; hat?: 'none' | 'hood' | 'helm' | 'straw' | 'crown' | 'mitre'; beard?: boolean; dress?: boolean };
 export interface NpcDef {
   id: string; name: string; title: string; look: SpriteLook; greeting: string[]; topics?: { label: string; text: string }[];
   shop?: { buys: ItemCat[]; stock: { id: string; qty: number; }[]; gearTier?: number /* + équipement magique aléatoire */ };
-  trains?: { prof: ProfId; max: number; pricePerLevel: number }[]; quests?: string[]; board?: boolean /* contrats générés */; inn?: { price: number };
+  trains?: { prof: ProfId; max: number; pricePerLevel: number }[]; quests?: string[]; board?: boolean /* panneau de quêtes : un objet, pas une personne */; role?: 'principal' | 'secondaire' /* calculé, voir data/index.ts */; away?: { from: string; place: string } /* a quitté son village ; vit devant ce lieu */; inn?: { price: number };
   recruits?: boolean; travel?: boolean; respec?: { price: number }; fuses?: 'forge' | 'couture' /* fond trois pièces en une, voir sim/recycle.ts */;
 }
 export type Objective =
@@ -225,11 +225,13 @@ export type Objective =
 export interface QuestDef {
   id: string; name: string; kind: 'principale' | 'secondaire'; giver: string; turnIn?: string /* défaut giver */; intro: string; progress: string; outro: string;
   objectives: (Objective & { text: string; say?: string /* réplique du PNJ quand l'étape se fait */ })[]; requires?: string[]; reqLevel?: number;
-  act?: number /* histoire : acte */; ordered?: boolean /* étapes dans l'ordre */; period?: 'jour' | 'quinzaine' | 'semaine' /* annonces */;
+  act?: number /* histoire : acte */; ordered?: boolean /* étapes dans l'ordre */; period?: 'jour' | 'quinzaine' | 'semaine' /* annonces */; floor?: { level: number; rank?: number } /* palier de reprise : ce niveau, ou ce rang de domaine */; citizen?: { id: number; name: string } /* doléance : à rendre à ce villageois du domaine */;
   choices?: { id: string; label: string; outro: string; unique?: string; items?: Cost[]; gold?: number; rep?: { place: string; n: number } }[] /* décision à la remise */; when?: { quest: string; choice: string } /* suite d'une décision */;
   rewards: { xp: number; part?: number /* + part du niveau en cours */; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number; gear?: { level: number /* 0 : ton niveau */; rarity: Rarity }[] /* équipement tiré au sort */ };
 }
-export interface CaveDef { id: string; name: string; theme: 'grotte' | 'crypte' | 'mine' | 'antre' | 'bastion' | 'abbaye' | 'manoir' | 'tour' | 'citadelle'; donjon?: { guard: string /* gardien d'étage : sa mort ouvre l'escalier */ }; level: number /* niveau d'origine des occupants ; en jeu, celui du joueur */; plus?: number /* écart voulu avec le joueur */; guard?: string /* sous-boss des étages intermédiaires */; clues?: { node: string; qty: number }[] /* indices de quête, répartis sur les étages */; ring: number; angle: number; floors: number; size: number; enemies: { id: string; weight: number }[]; nodes: { id: string; density: number }[]; boss: string; desc: string; reqItem?: string; terrain?: BiomeId /* sol recherché par la génération, là où un texte le nomme */ }
+/** Niveaux de référence possibles d'une instance exigeante. */
+export type RefTier = 30 | 40 | 50 | 60 | 70;
+export interface CaveDef { id: string; name: string; theme: 'grotte' | 'crypte' | 'mine' | 'antre' | 'bastion' | 'abbaye' | 'manoir' | 'tour' | 'citadelle'; donjon?: { guard: string /* gardien d'étage : sa mort ouvre l'escalier */ }; level: number /* niveau d'origine des occupants ; en jeu, celui du joueur */; plus?: number /* écart voulu avec le joueur */; min?: RefTier /* niveau de référence minimum : en dessous, l'instance ne descend pas */; guard?: string /* sous-boss des étages intermédiaires */; clues?: { node: string; qty: number }[] /* indices de quête, répartis sur les étages */; ring: number; angle: number; floors: number; size: number; enemies: { id: string; weight: number }[]; nodes: { id: string; density: number }[]; boss: string; desc: string; reqItem?: string; terrain?: BiomeId /* sol recherché par la génération, là où un texte le nomme */ }
 export interface RankDef { rank: number; title: string; desc: string; needs: { prestige: number; level: number; villagers: number; quest?: string }; mods: StatMods; villagerCap: number }
 
 // ---------- Contenu complet, exporté par src/data/index.ts sous le nom CONTENT ----------
@@ -253,7 +255,7 @@ export interface PlayerState extends Actor {
 }
 export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: { x: number; y: number; r: number; t: number; max: number } }
 export interface NpcState extends Actor { def: string; settlement: string }
-export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */ }
+export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
 export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; hitT: number }
 export interface CraftJob { recipe: string; qty: number; t: number; total: number; grade?: number }
@@ -282,7 +284,7 @@ export interface PostInfo {
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
 export interface InputState { mx: number; my: number /* -1..1 */; aimX: number; aimY: number /* tuiles */; attack: boolean /* main 1 */; attack2?: boolean /* main 2 : coup, ou garde avec un bouclier ou une main libre */; sprint: boolean; block: boolean; dodge: boolean /* impulsion */ }
 export type Result = { ok: true; msg?: string } | { ok: false; msg: string };
-export type PanelId = 'inventaire' | 'perso' | 'competences' | 'artisanat' | 'construction' | 'quetes' | 'carte' | 'coffre' | 'pnj' | 'domaine' | 'menu' | 'choix';
+export type PanelId = 'inventaire' | 'perso' | 'competences' | 'artisanat' | 'construction' | 'quetes' | 'carte' | 'coffre' | 'pnj' | 'domaine' | 'doleances' | 'menu' | 'choix';
 export type InteractTarget = { kind: 'npc' | 'struct' | 'plan' | 'node' | 'portal' | 'drop' | 'water' | 'villager'; id: number; x: number; y: number; label: string };
 export type GameEvent =
   | { type: 'toast'; msg: string; tone: 'info' | 'bon' | 'mauvais' | 'quete' }
@@ -295,7 +297,10 @@ export type GameEvent =
 export type SfxId = 'swing' | 'hit' | 'hurt' | 'chop' | 'mine' | 'pick' | 'pickup' | 'eat' | 'drink' | 'craft' | 'build' | 'break' | 'coin' | 'quest' | 'levelup' | 'open' | 'close' | 'arrow' | 'fire' | 'frost' | 'holy' | 'death' | 'horn' | 'splash' | 'error' | 'door' | 'click';
 export interface NewGameOpts { name: string; seed: number; look: SpriteLook; difficulty: Difficulty; monde?: string /* nom du monde */ }
 
-export interface QuestTarget { quest: string; name: string; label: string; x: number; y: number; main: boolean }
+export interface QuestTarget { quest: string; name: string; label: string; x: number; y: number; main: boolean; kind: QuestKind }
+/** Trois familles de quêtes, trois couleurs : histoire (orange vif), quête unique (jaune), annonce ou doléance (parchemin). */
+export type QuestKind = 'principale' | 'unique' | 'annonce';
+export const QUEST_COLOR: Record<QuestKind, string> = { principale: '#ff6a13', unique: '#ffd34d', annonce: '#e9d8ae' };
 export interface UnitInfo { key: string; name: string; sub: string; level: number; hp?: number; hpMax?: number; tone: 'ennemi' | 'neutre' | 'ami'; x: number; y: number }
 
 export interface IGame {
@@ -329,8 +334,11 @@ export interface IGame {
   shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result; sellMany(npc: number, list: number[]): Result /* piles entières */;
   lockItem(i: number | WornSlot): Result; weakItems(): WeakItem[]; salvageInfo(s: ItemStack): SalvageInfo; salvageYield(list: number[]): { id: string; min: number; max: number }[]; salvage(list: number[]): Result;
   fuseRefusal(npc: number, s: ItemStack): string | null; fuseKind(s: ItemStack): string; fusePlan(npc: number, list: number[], keep?: FuseKeep): FusePlan | null; fuse(npc: number, list: number[], keep?: FuseKeep): Result & { item?: ItemStack };
-  train(npc: number, prof: ProfId): Result; trainPrice(npc: number, prof: ProfId): number | null; sleepInn(npc: number): Result; respec(npc: number): Result; recruit(npc: number): Result; recruitPrice(): number; travelOptions(npc: number): { id: string; name: string; price: number; closed?: string /* pourquoi la porte est fermée */ }[]; gateOpen(place: string): boolean; travel(npc: number, place: string): Result;
+  train(npc: number, prof: ProfId): Result; trainPrice(npc: number, prof: ProfId): number | null; sleepInn(npc: number): Result; respec(npc: number): Result; recruit(npc: number): Result; recruitPrice(): number; wage(): number /* solde d'un villageois, par jour */; travelOptions(npc: number): { id: string; name: string; price: number; closed?: string /* pourquoi la porte est fermée */ }[]; gateOpen(place: string): boolean; travel(npc: number, place: string): Result;
   // quêtes
+  /** Doléances du jour, et celles à rendre à un villageois. */
+  doleances(): QuestDef[]; citizenQuests(id: number): { active: QuestDef[]; ready: QuestDef[] }; acceptDoleance(sid: number, id: string): Result; turnInCitizen(villager: number, id: string): Result;
+  questKind(d: QuestDef): QuestKind; questReceiver(d: QuestDef): { name: string; where: string } | null /* à qui la rendre */; storyPause(): { def: QuestDef; need: string } | null /* l'histoire attend un palier */;
   questDef(id: string): QuestDef; questsAt(npc: number): { offer: QuestDef[]; active: QuestDef[]; ready: QuestDef[] }; acceptQuest(npc: number, id: string): Result; turnIn(npc: number, id: string, choice?: string): Result; questXp(d: QuestDef): number; npcLine(def: string): string | null /* réplique de quête du dernier échange */; abandonQuest(id: string): void;
   // domaine
   posts(): PostInfo[]; postInfo(sid: number): PostInfo | null /* poste d'un bâtiment ou d'une parcelle */; postNear(): number | null /* poste à portée de main */; setTask(sid: number, task: string): Result /* '' : la production par défaut */;

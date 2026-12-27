@@ -52,7 +52,7 @@ export function onHour(g: Sim) {
     if (ix.sid[nid] || ix.floor[nid] || (m === s.map && Math.hypot(nd.x + 0.5 - s.player.x, nd.y + 0.5 - s.player.y) < 1.5)) continue;
     nd.respawnAt = null; nd.hp = g.content.nodes[nd.def].hp; ix.syncNode(nd);
   }
-  const kept = new Set(fields(g).filter(f => f.worker).flatMap(f => f.plots)); // un villageois s'en charge : inutile de prévenir
+  const kept = new Set(fields(g).filter(f => f.worker && !f.worker.unpaid).flatMap(f => f.plots)); // un villageois s'en charge : inutile de prévenir
   for (const st of [...w.structs, ...s.logis.structs]) if (st.crop) { // le logis pousse au rythme du monde où l'on joue
     const c = g.content.crops[st.crop.id]; if (!c) { st.crop = undefined; continue; }
     if (s.weather === 'pluie') st.crop.watered = true;

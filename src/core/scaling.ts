@@ -2,7 +2,7 @@
  * Instances (grottes, tours, donjons) : elles prennent le niveau de qui entre et la taille du groupe, au lieu d'un niveau fixe.
  * Le jeu est solo : le groupe vaut 1. La formule est prête pour plusieurs joueurs, et testée de 1 à 4.
  */
-import type { EnemyDef } from './types';
+import type { EnemyDef, RefTier } from './types';
 /** Courbes de référence des créatures. Un rapport entre deux niveaux suffit : chaque créature garde son caractère. */
 const HP = (l: number) => 14 + 9 * l + 1.05 * l * l, DMG = (l: number) => 4 + 1.3 * l + 0.055 * l * l;
 export interface Adapt { hp: number; dmg: number; armor: number; gold: number }
@@ -15,6 +15,12 @@ export function adapt(d: Pick<EnemyDef, 'level'> & Partial<Pick<EnemyDef, 'ai'>>
 export const extraFoes = (party: number) => 0.25 * (Math.max(1, party) - 1);
 /** Niveau de référence d'un groupe : à mi-chemin entre la moyenne et le plus haut. Seul, c'est ton niveau. */
 export function groupLevel(levels: number[]): number { if (!levels.length) return 1; const mean = levels.reduce((a, l) => a + l, 0) / levels.length; return (mean + Math.max(...levels)) / 2; }
+/** Niveau de référence d'une instance : son minimum s'il y en a un, puis celui du groupe dès qu'il le dépasse. */
+export const instanceRef = (min: number | undefined, levels: number[]) => Math.max(1, min ?? 1, Math.round(groupLevel(levels)));
+/** Couleur du niveau minimum, du plus abordable au plus rude : vert, jaune, orange, rouge, violet. */
+export const TIER_COLOR: Record<RefTier, string> = { 30: '#74d653', 40: '#ffdc3c', 50: '#ff9a2e', 60: '#ff5548', 70: '#c78bff' };
+/** Mention affichée au-dessus du nom. Le « + » dit que l'instance monte ensuite avec le joueur. */
+export const tierLabel = (min: RefTier) => `Niveau ${min}+`;
 /** Renfort de vie et de résistance : 10 % composés par joueur au-dessus de la moyenne. Seul ou à niveaux égaux : aucun. */
 export function groupMight(levels: number[]): number { const mean = levels.reduce((a, l) => a + l, 0) / Math.max(1, levels.length); return 1.1 ** levels.filter(l => l > mean + 1e-9).length; }
 /** Écart maximal d'une instance avec le joueur : 7 niveaux, mais atteint peu à peu (un +7 au niveau 3 serait un mur). */

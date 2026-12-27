@@ -17,7 +17,7 @@ Avant d'agir, lis `docs/LORE.md`, `docs/NARRATION.md`, `src/data/story.ts`, `src
 ### Quest Designer
 - Responsabilité : suite de l'histoire, instances introduites peu à peu, quêtes uniques, annonces périodiques.
 - Questions : que fait le joueur, avec ses mains ? Est-ce le même geste que la quête précédente ? Le lieu a-t-il un sous-boss, un maître, une chose à trouver ? Que change la décision ?
-- Critères de qualité : jamais deux quêtes d'histoire de suite avec la même structure ; au moins trois types d'objectifs par acte (sauf l'acte IV, bref) ; toute décision a deux issues valables et au moins une trace plus tard ; aucun niveau exigé pour l'histoire, les instances s'adaptent.
+- Critères de qualité : jamais deux quêtes d'histoire de suite avec la même structure ; au moins trois types d'objectifs par acte (sauf l'acte IV, bref) ; toute décision a deux issues valables et au moins une trace plus tard ; l'histoire ne demande un niveau qu'à ses paliers (champ `floor`), le dernier au niveau 60 ; un personnage sert l'histoire ou les quêtes uniques, jamais les deux.
 
 ### Dialogue Writer
 - Responsabilité : `intro`, `progress`, `outro`, répliques (`SAY`), issues des décisions.

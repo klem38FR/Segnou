@@ -26,7 +26,7 @@ Multijoueur, 3D, montures, reproduction animale, navigation. Les distances sont 
 | 5 minutes | Remplir le sac, rentrer, fabriquer, construire une pièce de plus |
 | 1 jour (14 min réelles) | Manger, boire, arroser, sortir le jour, se barricader ou dormir la nuit |
 | 1 séance | Une quête, une grotte ou un nouveau palier de matériau |
-| Campagne | Six rangs, six boss, onze quêtes principales |
+| Campagne | Six rangs, 38 quêtes d'histoire en dix actes, du niveau 1 au niveau 60 |
 
 ### Premier quart d'heure
 
@@ -234,6 +234,10 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Colporteur | Étal de marché | 4 Sel gemme, 3 Corde, 6 Clous | 4 Planche |
 
 Quand un poste a plusieurs productions, le joueur choisit ; la première est celle par défaut. Les productions au choix ne rendent jamais plus que la recette du joueur avec les mêmes matières. Celles par défaut des métiers déjà en place n'ont pas changé.
+
+**Embauche.** Le premier villageois coûte 1 000 deniers, chaque suivant 750 de plus que le précédent : 2 750 pour les deux premiers, 43 750 pour dix, 231 000 pour vingt-quatre. La remise marchande ne s'applique pas.
+
+**Solde.** Chaque matin à 6 h, chaque villageois, avec ou sans tâche, coûte 5 deniers par niveau du personnage, pris dans sa bourse où qu'il soit. À la valeur moyenne du butin revendu, un domaine plein coûte environ six à onze adversaires ordinaires par jour jusqu'au niveau 20, trois au niveau 30, deux au niveau 50. Si la bourse ne suffit pas, ceux qui tiennent un poste sont payés d'abord. Les autres cessent le travail jusqu'au matin suivant : ils restent, mangent, gardent leur poste et leur humeur, et ne réclament pas d'arriérés.
 
 **Affecter.** Depuis le panneau Domaine, ou sur place : près d'un poste, la touche G (ou le bouton au-dessus de la barre) ouvre sa fiche, avec le villageois, la production, les matières et ce qui bloque. Les fenêtres des ateliers et de la grange y mènent aussi.
 
@@ -767,9 +771,14 @@ Bâtiment de 6x4, sans couchage de villageois, dont la porte ouvre sur l'intéri
 
 ### Mise à l'échelle des instances
 
-Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste fixe pendant la visite. Aucun niveau n'est exigé. Règles : `src/core/scaling.ts`.
+Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste fixe pendant la visite. L'entrée n'est jamais bloquée. Règles : `src/core/scaling.ts`.
 
-- Occupants : de -1 à +7 par rapport au joueur. Le commun monte avec les étages, le gardien le dépasse, le maître tient le haut. L'écart le plus fort grandit avec le joueur : +3 au niveau 3, +5 au niveau 9, +7 à partir du niveau 15. Vie, dégâts, armure, expérience et or suivent des courbes de référence. Certains donjons ajoutent 1 ou 2 niveaux, sans dépasser +7.
+- Niveau de référence minimum (`min`, 30, 40, 50, 60 ou 70) : réservé aux donjons avancés. L'instance prend le plus haut de ce minimum et du niveau de référence du ou des joueurs ; dès que les joueurs le dépassent, l'indexation habituelle prend la suite. Les autres instances n'en ont pas.
+- Affichage : « Niveau 30+ » au-dessus du nom, en gras, à l'entrée, sur la grande carte et sous la minicarte. 30 vert, 40 jaune, 50 orange, 60 rouge, 70 violet. Entrer sous le niveau minimum déclenche un avertissement.
+- Le niveau maximum du joueur restant 60, un donjon de niveau 70 est toujours au-dessus de lui.
+- Les panneaux ne proposent chasse et nettoyage que dans les donjons dont le joueur a atteint le minimum ; au niveau 60, dans tous.
+
+- Occupants : de -1 à +7 par rapport au niveau de l'instance. Le commun monte avec les étages, le gardien le dépasse, le maître tient le haut. L'écart le plus fort grandit avec le joueur : +3 au niveau 3, +5 au niveau 9, +7 à partir du niveau 15. Vie, dégâts, armure, expérience et or suivent des courbes de référence. Certains donjons ajoutent 1 ou 2 niveaux, sans dépasser +7.
 - Butin et coffres : palier du niveau de l'instance.
 - Groupe de n joueurs : vie x(1 + 0,7 (n - 1)), dégâts x(1 + 0,1 (n - 1)), un quart d'occupants en plus par joueur. Le jeu étant solo, n vaut toujours 1 ; la formule est testée jusqu'à 4.
 - Au grand air, les créatures vont de -3 (près du départ) à +2 (aux confins) autour du joueur. L'espèce dépend toujours du lieu. La vie du gibier craintif monte moins vite. Les assaillants d'un raid restent dans cette fourchette ; tours et constructions tiennent à tout niveau.
@@ -791,16 +800,16 @@ L'histoire n'est jamais bloquée : une quête en cours, ou la prochaine quête p
 
 Instances en bâtiment : pièces, portes, mobilier. Le gardien d'étage tient l'escalier : il faut le vaincre pour monter. Le maître revient après 6 jours. Chaque lieu a sa place dans l'histoire (voir `LORE.md`).
 
-| Lieu | Étages | Sous-boss | Maître | Quête |
-|---|---|---|---|---|
-| La Tour du Guet-Dormant | 2 | Le Guetteur | Le Borgne | Le guet qui dort |
-| Le Cellier aux Métiers | 1 | - | La Fileuse | Le fil noir |
-| Le Moulin Noyé | 1 | - | La Meunière | Le moulin noyé |
-| Le Bastion Sans-Roi | 3 | Sergent du Bastion | Le Connétable Sans-Roi | La relève |
-| L'Abbaye des Veilleurs | 3 | Chantre sans sommeil | L'Abbesse aux yeux ouverts | Laisser dormir |
-| Le Manoir de Haute-Brume | 3 | Majordome | Le Marquis de Haute-Brume | Refuser une invitation |
-| La Tour du Cartographe | 5 | Armure scellée | Le Cartographe | Une carte juste |
-| La Citadelle Creuse | 4 | Héraut de la Citadelle | Le Roi Creux | Le trône de personne |
+| Lieu | Niveau minimum | Étages | Sous-boss | Maître | Quête |
+|---|---|---|---|---|---|
+| La Tour du Guet-Dormant | - | 2 | Le Guetteur | Le Borgne | Le guet qui dort |
+| Le Cellier aux Métiers | - | 1 | - | La Fileuse | Le fil noir |
+| Le Moulin Noyé | - | 1 | - | La Meunière | Le moulin noyé |
+| Le Bastion Sans-Roi | 30 | 3 | Sergent du Bastion | Le Connétable Sans-Roi | La relève |
+| L'Abbaye des Veilleurs | 40 | 3 | Chantre sans sommeil | L'Abbesse aux yeux ouverts | Laisser dormir |
+| Le Manoir de Haute-Brume | 50 | 3 | Majordome | Le Marquis de Haute-Brume | Refuser une invitation |
+| La Tour du Cartographe | 60 | 5 | Armure scellée | Le Cartographe | Une carte juste |
+| La Citadelle Creuse | 70 | 4 | Héraut de la Citadelle | Le Roi Creux | Le trône de personne |
 
 Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion (Mine Sourde), la Tire-Laine (Coupe-Jarrets), le Sacristain (Prieuré), le Drac borgne (Gouffre), le Sénéchal (Malebalme).
 
@@ -808,9 +817,33 @@ Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion 
 
 ### Quêtes
 
-- **Histoire** : 26 quêtes en cinq actes, sans niveau exigé. Récompense en part du niveau en cours.
+Trois familles, trois couleurs, partout les mêmes (tête des personnages, nom, carte, suivi, journal) :
+
+| Famille | Couleur et forme | Qui la donne |
+|---|---|---|
+| Histoire | orange vif, losange | neuf personnages qui ne servent qu'à elle |
+| Quête unique | jaune, rond | les autres habitants |
+| Annonce ou doléance | parchemin, carré | un panneau de village, ou la Maison des doléances |
+
+Un personnage de l'histoire garde ses services (commerce, entraînement, soins), jamais de quête unique ni d'annonce. `validate.ts` le vérifie.
+
+- **Histoire** : 38 quêtes en dix actes, jusqu'au niveau 60. Récompense en part du niveau en cours. Elle marque un temps aux paliers ci-dessous ; entre deux paliers, ses récompenses couvrent la moitié à deux tiers du chemin, le reste vient des quêtes uniques, des panneaux, du domaine et du combat.
+
+| Reprise | Condition |
+|---|---|
+| Acte III, l'assaut de Malebalme (`q08`) | niveau 10, ou rang de Franc-tenancier |
+| Acte V, Veiller | niveau 15, ou rang de Châtelain |
+| Acte VI, Relever : le Bastion | niveau 20 |
+| Acte VII, Endormir : l'Abbaye | niveau 30 |
+| Acte VIII, Décliner : le Manoir | niveau 40 |
+| Acte IX, Lâcher : la Tour du Cartographe | niveau 50 |
+| Acte X, Rentrer : la Citadelle | niveau 60 |
+
+Chaque donjon s'ouvre dans l'histoire dix niveaux sous son niveau minimum (30, 40, 50, 60, 70). L'écart est voulu : tenter tout de suite, ou mettre l'histoire de côté et monter en niveaux.
+
 - **Uniques** : 28 quêtes, dont deux qui dépendent d'une décision.
-- **Annonces** : cinq panneaux, chacun avec ses préférences. Une corvée du jour, trois contrats renouvelés tous les deux jours, une chasse de la semaine (maître ou sous-boss d'un lieu déjà visité). Six annonces en cours au plus.
+- **Annonces** : cinq panneaux, un par village, chacun avec ses préférences. Le destinataire est écrit sur l'annonce avant de l'accepter : un habitant du village dont c'est l'affaire, le destinataire d'un colis, ou, pour une annonce sur dix environ, quelqu'un qui a quitté le village et vit près d'une grotte (paie augmentée d'un quart). Table : `src/data/boards.ts`. Une corvée du jour, trois contrats renouvelés tous les deux jours, une chasse de la semaine (maître ou sous-boss d'un lieu déjà visité). Six annonces en cours au plus.
+- **Doléances** : la Maison des doléances se bâtit à partir du rang de Franc-tenancier. Trois demandes par jour au plus, une par villageois recruté, selon son métier. Chacune se rend au villageois qui l'a signée ; il y gagne 10 d'humeur. S'il quitte le domaine, un autre la reprend. Elles ne comptent pas dans les six annonces. Règles : `src/sim/doleances.ts`.
 
 | Objectif | Ce qu'on fait |
 |---|---|
@@ -825,7 +858,7 @@ Les grottes à étages ont aussi un sous-boss, sans escalier fermé : le Porion 
 
 ## 10. Interface et commandes
 
-Repère « Ton domaine » : sur la carte et la minicarte, il marque la dernière couche (paillasse, lit, maison) où le joueur a dormi. Absent tant qu'il n'a dormi dans aucune ; une chambre d'auberge ne le déplace pas, et il reste en place si la couche est détruite.
+Repère « Ton domaine » : sur la carte et la minicarte, il marque la dernière couche (paillasse, lit, maison) où le joueur a dormi. Absent tant qu'il n'a dormi dans aucune ; une chambre d'auberge ne le déplace pas, et il reste en place si la couche est détruite. Quand il sort du champ de la minicarte, il passe sur son bord, avec une pointe qui donne la direction ; si une flèche de quête occupe la même place, il recule un peu vers le centre, sur le même axe.
 
 Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers la prochaine étape (y compris le matériau manquant le plus proche pendant la première quête). Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie. La fiche s'affiche en haut à gauche, à droite des PV du joueur, pour laisser le centre libre ; si la barre d'un chef ou un écran étroit n'y laissent pas la place, elle passe juste sous l'état du joueur.
 
