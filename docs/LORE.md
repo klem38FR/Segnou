@@ -45,7 +45,7 @@ Les lieux arrivent un par un, du plus petit au plus grand, chacun avec une raiso
 | IV. Tenir | le domaine | le titre |
 | V. Les cinq serments | Bastion, Abbaye, Manoir, Tour du Cartographe, Citadelle | ce que Guigard avait recopié |
 
-Les instances prennent le niveau du joueur : l'ordre vient du récit, pas d'une barrière de niveau.
+Les instances prennent le niveau du joueur ; celles de l'acte V ont en plus un niveau minimum, de 30 (Bastion) à 70 (Citadelle). Rien n'interdit d'y entrer plus tôt : l'ordre vient du récit, pas d'une porte fermée.
 
 ## Réponses gardées
 
