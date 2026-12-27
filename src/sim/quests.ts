@@ -3,7 +3,8 @@ import type { EnemyDef, Objective, QuestDef, QuestKind, QuestState, RankDef, Res
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
 import { countIn, give, makeStack, makeUnique, genGear, takeFrom } from './inventory';
-import { LEVEL_MAX, gainXp, recalc, xpFor } from './stats';
+import { LEVEL_MAX, gainXp, recalc } from './stats';
+import { shareXp } from '../core/xp';
 import { prestige } from './build';
 import { boards, topicOf, type Kind, type Topic } from '../data/boards';
 
@@ -48,7 +49,7 @@ export const bossPlace = (g: Sim, id: string) => g.content.caves.find(c => c.bos
 export const cluePlace = (g: Sim, node: string) => g.content.caves.find(c => c.clues?.some(q => q.node === node))?.id;
 /** Une étape est ouverte si la quête n'est pas ordonnée, ou si tout ce qui précède est fait. */
 export const isOpen = (d: QuestDef, counts: number[], i: number) => !d.ordered || d.objectives.slice(0, i).every((o, k) => (counts[k] ?? 0) >= target(o));
-export const questXp = (g: Sim, d: QuestDef) => Math.round(d.rewards.xp + (d.rewards.part ?? 0) * xpFor(g.state.player.level));
+export const questXp = (g: Sim, d: QuestDef) => Math.round(d.rewards.xp + (d.rewards.part ?? 0) * shareXp(g.state.player.level));
 /** Remise en main propre : l'objet quitte le sac quand on parle à la bonne personne. */
 export function deliver(g: Sim, npc: string) {
   for (const q of Object.values(g.state.quests)) if (q.status === 'active') { const d = questDef(g, q.id); d.objectives.forEach((o, i) => { if (o.type !== 'livrer' || o.npc !== npc || (q.counts[i] ?? 0) >= o.qty || !isOpen(d, q.counts, i) || countIn(g.state.player.inv, o.id) < o.qty) return; takeFrom(g.state.player.inv, o.id, o.qty); q.counts[i] = o.qty; if (o.say) g.said = { npc, text: o.say }; g.toast(`${o.text} : remis.`, 'quete'); g.sfx('coin'); g.invChanged(); }); }

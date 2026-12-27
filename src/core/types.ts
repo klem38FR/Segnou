@@ -228,7 +228,7 @@ export interface QuestDef {
   objectives: (Objective & { text: string; say?: string /* réplique du PNJ quand l'étape se fait */ })[]; requires?: string[]; reqLevel?: number;
   act?: number /* histoire : acte */; ordered?: boolean /* étapes dans l'ordre */; period?: 'jour' | 'quinzaine' | 'semaine' /* annonces */; floor?: { level: number; rank?: number } /* palier de reprise : ce niveau, ou ce rang de domaine */; citizen?: { id: number; name: string } /* doléance : à rendre à ce villageois du domaine */;
   choices?: { id: string; label: string; outro: string; unique?: string; items?: Cost[]; gold?: number; rep?: { place: string; n: number } }[] /* décision à la remise */; when?: { quest: string; choice: string } /* suite d'une décision */;
-  rewards: { xp: number; part?: number /* + part du niveau en cours */; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number; gear?: { level: number /* 0 : ton niveau */; rarity: Rarity }[] /* équipement tiré au sort */ };
+  rewards: { xp: number; part?: number /* + part de la base du niveau en cours, voir shareXp */; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number; gear?: { level: number /* 0 : ton niveau */; rarity: Rarity }[] /* équipement tiré au sort */ };
 }
 /** Niveaux de référence possibles d'une instance exigeante. */
 export type RefTier = 30 | 40 | 50 | 60 | 70;
