@@ -62,7 +62,7 @@ export function setTask(g: Sim, sid: number, task: string): Result {
 
 // ---------- Travail des champs ----------
 /** Tout tiendrait-il dans ces rangements ? */
-export function fits(g: Sim, chests: StructState[], l: ItemStack[]) { const bags = chests.map(c => c.items!.map(i => (i ? { ...i } : null))); return l.every(q => bags.reduce((left, b) => (left > 0 ? addTo(g, b, { ...q, qty: left }) : 0), q.qty) <= 0); }
+export function fits(g: Sim, chests: StructState[], l: ItemStack[]) { const bags = chests.map(c => c.items!.map(i => (i ? { ...i } : null))); return l.every(q => bags.reduce((left, b) => (left > 0 ? addTo(g, b, { ...q, qty: left }, true) : 0), q.qty) <= 0); }
 /** Un passage : récolter ce qui est mûr, semer ce qui est vide, arroser ce qui est sec. Le grain vient des coffres et y retourne. */
 export function tend(g: Sim, v: VillagerState, st: StructState, dawn: boolean): { made: number; why: string } {
   const f = fieldOf(g, st); let made = 0, why = ''; if (!f || f.worker !== v) return { made, why }; const near = stores(g, st); if (!near.length) return { made, why: 'il lui faut un coffre pour les graines et la récolte.' };

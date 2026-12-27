@@ -147,5 +147,5 @@ export function fuse(g: Sim, npc: number, list: number[], keep: FuseKeep = {}): 
   const d = g.content.items[plan.id], m = plan.keep.mod, kept: Kept = m ? { mod: { mod: m, f: Math.max(...l.map(s => strength(g, s, m))) } } : { power: plan.keep.power }; let roll = g.rng.next(), r = plan.rarities[plan.rarities.length - 1]; for (const x of plan.rarities) { if (roll < x.chance) { r = x; break; } roll -= x.chance; }
   let item = forge(g, d, plan.quality, r.rarity, kept, g.rng); for (let k = 0; k < 200; k++) { const n = itemScore(g, item); if (n >= r.min && n <= r.max) break; item = forge(g, d, plan.quality, r.rarity, kept, g.rng); } // la fourchette annoncée est tenue
   if (l.some(s => s.bought)) item.bought = true;
-  p.gold -= plan.cost; for (const i of list) p.inv[i] = null; p.inv[Math.min(...list)] = item; g.addRep(a.settlement, plan.cost / 250, true); g.sfx('craft'); g.invChanged(); return { ok: true, msg: `Obtenu : ${itemName(g, item)}, puissance ${itemScore(g, item)}.`, item };
+  p.gold -= plan.cost; for (const i of list) p.inv[i] = null; item.got = g.nextId(); p.inv[Math.min(...list)] = item; g.addRep(a.settlement, plan.cost / 250, true); g.sfx('craft'); g.invChanged(); return { ok: true, msg: `Obtenu : ${itemName(g, item)}, puissance ${itemScore(g, item)}.`, item };
 }
