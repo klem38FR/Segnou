@@ -112,6 +112,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-12 | Chaumière entourée d'ateliers, postes derrière elle et au champ, deux jours et deux nuits | Bâtiments contournés, portes franchies, jamais 2 s à marcher sur place | A | P1 |
 | VIL-13 | Recharger une partie où un villageois est bloqué ou pris dans un mur | Il repart | A | P1 |
 | VIL-14 | Passer l'aube avec assez de deniers, trop peu, puis de nouveau assez | Solde prélevée ; impayés à l'arrêt sans départ, signalés au poste ; reprise sans arriérés | A | P1 |
+| VIL-15 | Poser des plans, garnir les coffres, affecter un maçon ; puis dormir, entrer au Logis, occuper la place | Matériaux portés de jour seulement, rien de perdu ni créé, chantier achevé, blocage annoncé | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |

@@ -34,7 +34,7 @@ export function topicOf(i: ItemDef): Topic {
 export const wants: Record<string, [string, number][]> = {
   repos: [['baies', 10], ['bois', 8], ['lin', 6]], menuisier: [['resine', 5], ['bois', 14]], fondeur: [['argile', 12], ['charbon', 6]], forgeron: [['minerai_fer', 6], ['charbon', 8]],
   tanneur: [['peau', 6], ['sel', 6]], tisserand: [['lin', 10], ['plume', 8]], cuisinier: [['champignon', 8], ['viande_crue', 6]], apothicaire: [['herbe', 10], ['baies', 12]],
-  meunier: [['ble', 12], ['pierre', 12]], cultivateur: [['branche', 12], ['pierre', 10]], bucheron: [['corde', 3], ['silex', 5]], carrier: [['torche', 4], ['corde', 3]],
+  meunier: [['ble', 12], ['pierre', 12]], cultivateur: [['branche', 12], ['pierre', 10]], bucheron: [['corde', 3], ['silex', 5]], macon: [['corde', 3], ['argile', 10]], carrier: [['torche', 4], ['corde', 3]],
   mineur: [['torche', 5], ['viande_cuite', 4]], chasseur: [['fleche', 20], ['silex', 6]], pecheur: [['corde', 3], ['roseau', 10]], paysan: [['bois', 10], ['silex', 5]],
   fermier: [['branche', 12], ['roseau', 10]], colporteur: [['planche', 8], ['outre', 2]],
 };

@@ -160,7 +160,7 @@ Recettes à apprendre :
 
 ## 6. Construction et domaine
 
-Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont apportées au fur et à mesure (E, ou bouton « Apporter »), et il s'élève quand tout est là. Retirer un plan rend tout. Avec tous les matériaux en main, il se bâtit d'un coup. Les ateliers, hors feux, offrent 12 cases de rangement où l'artisanat vient puiser. Les objets fabriqués, eux, demandent toutes leurs ressources d'emblée.
+Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont apportées au fur et à mesure (E, ou bouton « Apporter »), et il s'élève quand tout est là. Un maçon peut s'en charger, voir plus bas. Retirer un plan rend tout. Avec tous les matériaux en main, il se bâtit d'un coup. Les ateliers, hors feux, offrent 12 cases de rangement où l'artisanat vient puiser. Les objets fabriqués, eux, demandent toutes leurs ressources d'emblée.
 
 
 | Construction | Catégorie | Taille | Coût | PV | Prestige | Condition |
@@ -170,6 +170,15 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Paillasse | survie | 1x2 | 10 Fibres végétales, 4 Branche | 40 | 1 | - |
 | Collecteur de pluie | survie | 1x1 | 6 Planche, 6 Roseau | 90 | 2 | - |
 | Puits | survie | 2x2 | 40 Pierre, 8 Planche, 4 Corde | 500 | 8 | niveau 4 |
+| Plancher | survie | 1x1 | 2 Planche | 80 | 0 | - |
+| Dallage | survie | 1x1 | 3 Pierre | 160 | 0 | - |
+| Mur de bois | survie | 1x1 | 2 Bûche | 160 | 0 | - |
+| Mur de pierre | survie | 1x1 | 5 Pierre, 1 Argile | 420 | 1 | niveau 3 |
+| Porte de bois | survie | 1x1 | 4 Planche, 1 Corde | 130 | 0 | - |
+| Porte ferrée | survie | 1x1 | 6 Planche, 8 Clous, 1 Lingot de fer | 380 | 1 | niveau 5 |
+| Coffre | survie | 1x1 | 6 Planche | 120 | 1 | - |
+| Grand coffre | survie | 2x1 | 16 Planche, 10 Clous | 260 | 3 | niveau 4 |
+| Lit | survie | 1x2 | 8 Planche, 2 Toile de lin, 8 Fibres végétales | 120 | 3 | - |
 | Établi | atelier | 2x1 | 8 Bûche, 4 Pierre | 150 | 2 | - |
 | Fourneau | atelier | 2x2 | 20 Pierre, 10 Argile | 300 | 4 | - |
 | Forge | atelier | 2x2 | 24 Pierre, 8 Brique, 4 Lingot de cuivre, 6 Bûche | 350 | 7 | - |
@@ -178,19 +187,10 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Cuisine | atelier | 2x1 | 8 Planche, 12 Pierre, 4 Brique | 220 | 5 | - |
 | Alambic | atelier | 1x1 | 4 Lingot de cuivre, 4 Brique, 4 Planche | 160 | 6 | niveau 3 |
 | Moulin | atelier | 3x3 | 24 Planche, 30 Pierre, 16 Clous, 4 Corde | 600 | 14 | niveau 4 |
-| Plancher | habitat | 1x1 | 2 Planche | 80 | 0 | - |
-| Dallage | habitat | 1x1 | 3 Pierre | 160 | 0 | - |
-| Mur de bois | habitat | 1x1 | 2 Bûche | 160 | 0 | - |
-| Mur de pierre | habitat | 1x1 | 5 Pierre, 1 Argile | 420 | 1 | niveau 3 |
-| Porte de bois | habitat | 1x1 | 4 Planche, 1 Corde | 130 | 0 | - |
-| Porte ferrée | habitat | 1x1 | 6 Planche, 8 Clous, 1 Lingot de fer | 380 | 1 | niveau 5 |
-| Coffre | habitat | 1x1 | 6 Planche | 120 | 1 | - |
-| Grand coffre | habitat | 2x1 | 16 Planche, 10 Clous | 260 | 3 | niveau 4 |
-| Lit | habitat | 1x2 | 8 Planche, 2 Toile de lin, 8 Fibres végétales | 120 | 3 | - |
-| Chaumière | habitat | 4x3 | 24 Bûche, 16 Planche, 20 Roseau, 12 Pierre | 700 | 10 | rang 1 |
-| Maison longue | habitat | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1300 | 22 | rang 2 |
-| Logis | habitat | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1000 | 12 | niveau 3, un par monde |
-| Manoir | habitat | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | rang 4 |
+| Chaumière | village | 4x3 | 24 Bûche, 16 Planche, 20 Roseau, 12 Pierre | 700 | 10 | rang 1 |
+| Maison longue | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1300 | 22 | rang 2 |
+| Logis | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1000 | 12 | niveau 3, un par monde |
+| Manoir | village | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | rang 4 |
 | Parcelle | production | 2x2 | 4 Branche, 2 Pierre | 60 | 1 | - |
 | Cabane de bûcheron | production | 3x2 | 20 Bûche, 8 Planche | 400 | 6 | rang 1 |
 | Carrière | production | 3x3 | 16 Bûche, 16 Pierre, 4 Corde | 500 | 7 | rang 1 |
@@ -199,6 +199,7 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Hutte de pêcheur | production | 3x2 | 14 Bûche, 16 Roseau, 3 Corde | 350 | 6 | rang 1 |
 | Grange | production | 4x3 | 30 Bûche, 20 Planche, 12 Clous | 800 | 10 | rang 2 |
 | Poulailler | production | 2x2 | 12 Planche, 12 Fibres végétales, 4 Plume | 200 | 4 | - |
+| Loge du maçon | production | 3x2 | 16 Bûche, 8 Planche, 20 Pierre | 450 | 7 | rang 1 |
 | Étal de marché | production | 3x2 | 20 Planche, 4 Toile de lin, 12 Clous | 350 | 12 | rang 2 |
 | Palissade | defense | 1x1 | 2 Bûche, 1 Branche | 260 | 0 | - |
 | Portail | defense | 2x1 | 10 Planche, 3 Corde | 340 | 2 | - |
@@ -226,6 +227,7 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Meunier | Moulin | 8 Farine, ou 4 Farine | 8 Blé, ou 8 Orge |
 | Bûcheron | Cabane de bûcheron | 12 Bûche, 4 Branche | - |
 | Carrier | Carrière | 12 Pierre, 4 Argile | - |
+| Maçon | Loge du maçon | Porte 20 matériaux par heure de jour aux chantiers | Ce que demandent les plans posés |
 | Mineur | Puits de mine | 5 Minerai de fer, 4 Houille | 1 Viande rôtie |
 | Chasseur | Loge de chasse | 4 Viande crue, 2 Peau brute, 3 Plume | - |
 | Pêcheur | Hutte de pêcheur | 5 Poisson | - |
@@ -242,6 +244,8 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 **Affecter.** Depuis le panneau Domaine, ou sur place : près d'un poste, la touche G (ou le bouton au-dessus de la barre) ouvre sa fiche, avec le villageois, la production, les matières et ce qui bloque. Les fenêtres des ateliers et de la grange y mènent aussi.
 
 **Cultivateur.** Un villageois tient jusqu'à six parcelles, à dix tuiles au plus de la première. Tant qu'il fait jour, il récolte ce qui est mûr, sème ce qui est vide et arrose. Les graines viennent des coffres, la récolte et ses graines y retournent. Coffres pleins : la récolte attend sur pied. Le joueur choisit la culture, ou laisse « Légumes de saison » : le légume le plus nourrissant dont il reste des graines et qui mûrira avant la mauvaise saison. Une culture en place va toujours à son terme. Le rendement suit l'humeur, sans le bonus de pratique ni l'expérience du joueur. Les parcelles du Logis ne sont pas concernées : les villageois appartiennent au monde.
+
+**Maçon.** De 7 h à 18 h, il prend dans tous les coffres du dehors ce que demandent les plans posés, jusqu'à 20 matériaux par heure (moins si son humeur est basse), et achève ceux qui ont tout reçu, même quand le joueur dort ou explore une grotte. Il sert d'abord les chantiers que les coffres peuvent finir, puis les plus anciens. Si le joueur ou une créature occupe la place, il attend l'heure suivante. L'intérieur du Logis reste au joueur. Règles : `src/sim/mason.ts`.
 
 **Équilibre visé.** Un villageois mange 30 points de satiété par jour. Un cultivateur de légumes en nourrit trois, lui compris, mais pas quatre, sur deux années de jeu (`npx tsx tests/domaine.ts`, cinq pains par bouche au départ). Environ un tiers des bras va donc aux champs. L'hiver, seul le chou pousse.
 
