@@ -303,6 +303,7 @@ export type GameEvent =
   | { type: 'toast'; msg: string; tone: 'info' | 'bon' | 'mauvais' | 'quete' }
   | { type: 'damage'; x: number; y: number; amount: number; crit: boolean; on: 'joueur' | 'ennemi' | 'struct' | 'node'; dmgType?: DamageType }
   | { type: 'text'; x: number; y: number; msg: string; color: string }
+  | { type: 'gain'; n: number; label: string; color: string } // objet ou expérience reçus : défilent l'un après l'autre au-dessus du héros
   | { type: 'fx'; kind: 'slash' | 'whirl' | 'explosion' | 'heal' | 'buff' | 'dash' | 'hit' | 'chop' | 'mine' | 'pick' | 'build' | 'levelup' | 'summon' | 'splash' | 'death' | 'shout'; x: number; y: number; r?: number; dir?: number; dmgType?: DamageType }
   | { type: 'sfx'; id: SfxId }
   | { type: 'open'; panel: PanelId; id?: number /* npc: index dans map.npcs ; struct: sid */; station?: StationId }
