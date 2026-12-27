@@ -1,5 +1,5 @@
 /** Cœur de la simulation : état, boucle, interactions, changement de carte. Implémente IGame sans DOM. */
-import type { MapState, AttrKey, BiomeId, CaveDef, Content, Derived, EnemyDef, EquipSlot, GameEvent, GameState, IGame, InputState, InteractTarget, ItemStack, NewGameOpts, NodeState, NpcDef, PlayerState, ProfId, QuestDef, RecipeDef, Result, SeasonId, SfxId, StationId, StructState, Buff } from '../core/types';
+import type { TreeId, MapState, AttrKey, BiomeId, CaveDef, Content, Derived, EnemyDef, EquipSlot, GameEvent, GameState, IGame, InputState, InteractTarget, ItemStack, NewGameOpts, NodeState, NpcDef, PlayerState, ProfId, QuestDef, RecipeDef, Result, SeasonId, SfxId, StationId, StructState, Buff } from '../core/types';
 import { T } from '../core/types';
 import { Rng } from './rng';
 import { Flow, MapIndex, type Cr, type Dr, type Npc } from './grid';
@@ -354,7 +354,7 @@ export class Sim implements IGame {
   train(n: number, p: ProfId) { return Np.train(this, n, p); }
   trainPrice(n: number, p: ProfId) { return Np.trainPrice(this, n, p); }
   sleepInn(n: number) { return Np.sleepInn(this, n); }
-  respecSkills() { return Pg.respecSkills(this); } skillsPlaced() { return Pg.placed(this); }
+  respecSkills(t?: TreeId) { return Pg.respecSkills(this, t); } skillsPlaced(t?: TreeId) { return Pg.placed(this, t); }
   respec(n: number) { return Np.respec(this, n); }
   recruit(n: number) { return Vi.recruit(this, n); }
   recruitPrice() { return Vi.recruitPrice(this); }
