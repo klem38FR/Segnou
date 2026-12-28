@@ -117,7 +117,7 @@ Tableaux écrits par `npx tsx tests/lore.ts`.
 |---|---|---|---|---|
 | m06 | Les cinq clous (palier : niveau 15 ou rang de Châtelain) | Aldegonde puis Eudes | Veiller devant Malebalme (21 h à 5 h) ; Montrer la charte à Eudes, à Fontforge |  |
 | m11 | Ce que dit la marge | Eudes | Faire de la place dans le Prieuré Muet ; Copier la marge, de nuit, devant le Prieuré Muet (21 h à 5 h) ; Rapporter 3 essences spectrales à Eudes |  |
-| m12 | Soixante ans de courrier | Dame Ysolde puis Capitaine Roland | Demander à Mahaut qui apporte ces lettres ; Guetter le porteur depuis la tour de guet (20 h à 5 h) ; Remettre à Roland la caisse, emballée dans 4 toiles |  |
+| m12 | Soixante ans de courrier | Dame Ysolde puis Capitaine Roland | Demander à Mahaut qui apporte ces lettres ; Guetter le porteur depuis la tour de guet (20 h à 5 h) ; Remettre 4 toiles de lin au Capitaine Roland, pour emballer la caisse |  |
 | m13 | Des bras pour une relève | Capitaine Roland | Rendre 15 morts au repos ; Fabriquer 10 torches ; Tenir les abords de Fontforge |  |
 
 ### VI. Relever
