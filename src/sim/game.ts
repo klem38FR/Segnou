@@ -91,7 +91,7 @@ export class Sim implements IGame {
   caveDef(): CaveDef | undefined { return this.priv.cave && this.state.map !== this.state.world ? this.content.caves.find(c => c.id === this.priv.cave!.id) : undefined; }
   npcAt(i: number): { ok: true; def: NpcDef; id: string; settlement: string } | { ok: false; msg: string } { const n = this.state.map.npcs[i], p = this.state.player, d = n && this.content.npcs[n.def]; if (!d) return { ok: false, msg: 'Personne à qui parler.' }; if (Math.hypot(n.x - p.x, n.y - p.y) > 6) return { ok: false, msg: `${d.name} est trop loin.` }; return { ok: true, def: d, id: n.def, settlement: n.settlement }; }
   isContract(id: string) { return id.startsWith('contrat:'); }
-  contracts(npc: string, place: string): QuestDef[] { const slot = this.day(), b = this.priv.boards[npc]; if (b && b.day === slot) return b.defs; const defs = Qu.makeContracts(this, npc, place, slot); this.priv.boards[npc] = { day: slot, defs }; return defs; }
+  contracts(npc: string, place: string): QuestDef[] { const slot = this.day(), b = this.priv.boards[npc]; if (b && b.day === slot) return b.defs; const defs = Qu.refreshBoard(this, npc, place, slot); this.priv.boards[npc] = { day: slot, defs }; return defs; }
   findContract(id: string) { for (const b of Object.values(this.priv.boards)) { const d = b.defs.find(d => d.id === id); if (d) return d; } return undefined; }
   /** Niveaux des compagnons de jeu. Toujours vide : le jeu est solo, mais l'échelle est prête. */ mates: number[] = [];
   levels() { return [this.state.player.level, ...this.mates]; }
@@ -465,6 +465,7 @@ export function loadGame(content: Content, json: string): IGame {
     if (d.version < 4) { const r = Br.adoptTools(g), c = r && (r.k === 'objet' ? content.items : r.k === 'don' ? content.skills : content.powers)[r.id]; if (c) g.note = [g.note, `La touche R change maintenant l'équipement en main, et ta barre est pleine : ${c.name} n'a plus de case. À replacer depuis le Sac ou les Compétences.`].filter(Boolean).join(' '); g.recalc(); }
     if (arms) { arms.open.forEach(s => Br.toBar(p, 'don', s.id)); p.bar = p.bar.map(b => (b?.k === 'don' && !p.skills[b.id] ? null : b)); g.note = [g.note, `Chaque arme porte maintenant sa propre compétence, et la page « Armes » renforce celles que tu manies. Tes points y sont repris${arms.back ? `, et ${arms.back} te ${arms.back > 1 ? 'sont rendus' : 'est rendu'}` : ''}.`].filter(Boolean).join(' '); }
     Gt.giftGates(g); g.state.flags.niveaux60 = true; g.arrive(); delete g.state.flags.logisOffert; // ancien droit à un logis gratuit : retiré, le logis se paie toujours
+    { const n = Qu.cleanBoards(g); if (n) g.note = [g.note, `Les panneaux ne proposent plus les adversaires de l'histoire : ${n > 1 ? `${n} chasses en cours ont été remplacées` : 'ta chasse en cours a été remplacée'}, à voir au journal.`].filter(Boolean).join(' '); }
     if (d.arrivee) Qu.resumeStory(g); if (d.perdues) g.note = [g.note, `Te voici dans « ${g.monde} ». Les quêtes en cours sont à reprendre auprès de qui les donne.`].filter(Boolean).join(' ');
     g.state.version = SAVE_VERSION; for (const k of Object.keys(g.state.flags)) if (k.startsWith('choix:')) delete g.state.flags[k]; return g;
   } catch (e) { throw new Error('Sauvegarde illisible : ' + (e instanceof Error ? e.message : String(e))); }

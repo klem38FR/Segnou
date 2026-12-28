@@ -165,6 +165,8 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | DON-04 | Entrer dans chaque instance aux niveaux 1, 7, 20 et 45 | Occupants au niveau du joueur, ou au minimum du donjon s'il est plus haut ; 7 de plus au maximum | A | P1 |
 | DON-05 | Approcher et ouvrir la carte devant chaque grand donjon, puis entrer sous et au-dessus de son minimum | « Niveau 30+ » à « Niveau 70+ » en gras au-dessus du nom, vert, jaune, orange, rouge, violet ; avertissement en dessous, indexation au-dessus | A | P1 |
 | HIS-00 | Regarder un personnage avant, pendant et après sa quête | Repère, nom coloré et point de carte seulement si une quête est disponible, en cours ou à rendre | A | P1 |
+| HIS-00b | Lire les annonces de tous les panneaux, à tous les niveaux ; reprendre une partie avec une chasse à l'Abbé sans visage affichée, acceptée, puis accomplie | Aucun adversaire de l'histoire proposé ; chasse remplacée si elle n'est pas faite, payée si elle l'est | A | P1 |
+| HIS-00c | Relever les cinq panneaux le même jour, avec des annonces déjà acceptées | Aucune cible, aucun objet demandé deux fois | A | P1 |
 | HIS-01 | Dérouler toute l'histoire, chaque décision | Aucun blocage, victoire à la dernière quête | A | P1 |
 | HIS-02 | Vaincre un maître avant l'heure, fuir un assaut, sauvegarder au milieu | L'étape compte quand elle s'ouvre, la vague repart de zéro ou se retrouve | A | P1 |
 | HIS-03 | Arriver à chaque palier sous le niveau, puis au niveau | Pause annoncée une fois, reprise signalée, donneur indiqué | A | P1 |
