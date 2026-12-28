@@ -28,6 +28,7 @@ import { effective, multiplier } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
 import { parse } from '../src/sim/save';
 import { wind } from '../src/sim/words';
+import { MORCEAUX, accord, degre, melodie } from '../src/audio/partitions';
 import { Combos, Saisie, idsFenetre, idsJeu, lire, loadPad, padBindOf, rebindPad, resetPad, rulesOf, savedPad, split, stickOf, unbindPad } from '../src/ui/manette';
 import { MATTER, SORTS, matterOf, passes, type SortKey } from '../src/core/tri';
 import { readFileSync } from 'node:fs';
@@ -974,5 +975,18 @@ test('manette : aucune combinaison d\'origine en double, réassigner échange, r
 test('manette : saisie d\'une combinaison, zone morte, gâchettes', () => {
   const s = new Saisie('carte', 0, 0); ok(s.update(['A'], 10) === null && !s.keys.length, 'le bouton d\'ouverture ne compte pas'); s.update([], 20); s.update(['LT'], 30); s.update(['LT', 'LB'], 40); s.update(['LT', 'LB', 'Y'], 50); ok(s.update(['LT', 'LB'], 60) === 'LT+LB+Y', 'trois touches'); const v = new Saisie('carte', 0, 0); v.update([], 0); ok(v.update([], 5100) === 'annule', 'abandon');
   ok(stickOf(.1, .1).m === 0 && stickOf(1, 0).m === 1 && stickOf(.5, 0).m < .5, 'zone morte'); const B = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })); B[7] = { pressed: true, touched: true, value: .1 }; ok(!lire({ buttons: B, axes: [0, 0, 0, 0] }).down.length, 'gâchette effleurée'); B[7].value = .8; ok(lire({ buttons: B, axes: [0, 0, 1, 0] }).down[0] === 'RT', 'gâchette');
+});
+test('musique : partitions justes, mesures pleines, temps forts sur l\'accord', () => {
+  for (const [id, m] of Object.entries(MORCEAUX)) {
+    const N = m.temps * 2; for (const s of [...m.ordre, ...(m.entree ? [m.entree] : [])]) ok(m.sections[s], `${id} : section ${s} absente`); for (const s of Object.keys(m.sections)) ok(s === m.entree || m.ordre.includes(s), `${id} : section ${s} jamais jouée`); if (m.fin) accord(m.fin);
+    for (const [s, sec] of Object.entries(m.sections)) {
+      const ch = sec.ch.split(' ').map(accord); for (const p of sec.p) {
+        if (p.pat) { ok(p.pat.split(' ').every(k => /^([.-]|\d(\+\d)*)$/.test(k)), `${id}.${s} : motif ${p.pat}`); continue; }
+        const bars = melodie(p.mel!); ok(bars.length === ch.length, `${id}.${s} : ${bars.length} mesures pour ${ch.length} accords`);
+        p.mel!.split('|').forEach((b, i) => { ok(b.trim().split(/\s+/).reduce((a, k) => a + +k.split(':')[1], 0) === N, `${id}.${s} mesure ${i + 1} : durée`); const e = bars[i][0]; if (e?.t === 0) ok(ch[i].includes(e.m % 12) || e.d <= 2 && Math.abs(bars[i][1].m - e.m) <= 2 /* appoggiature résolue */, `${id}.${s} mesure ${i + 1} : le premier temps sort de l'accord`); for (const n of bars[i]) if (n.d >= 4) ok(ch[i].includes(n.m % 12), `${id}.${s} mesure ${i + 1} : note longue hors de l'accord`); });
+      }
+    }
+  }
+  ok(degre(accord('F'), 0, 36, true) === 41 && degre(accord('Dm'), 3, 50) === 62, 'notes d\'accord');
 });
 console.log(fails ? `\n${fails} test(s) en échec` : `\nTout est vert : ${checks} vérifications`); process.exit(fails ? 1 : 0);

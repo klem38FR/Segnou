@@ -254,6 +254,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | UI-05 | Redimensionner, zoom 24, 44 et 72, écran haute densité | Visée exacte, texte lisible, rien hors écran | M | P2 |
 | UI-06 | Observer jour, nuit, grotte, boss et raid | Joueur, ennemis et zones de danger distinguables sans se fier à la seule couleur | M | P2 |
 | UI-07 | Premier geste, volumes à 0 puis au maximum | Son activé après le geste, musique et effets réglables séparément | M | P2 |
+| UI-07b | Marcher en campagne, entrer en ville, dans une grotte, dans un donjon ; déclencher puis finir un combat | Un morceau par lieu ; le combat entre sans trou ni coupure, le calme revient après un accord de fin | M | P2 |
 | UI-08 | Une heure de jeu avec grande base et raid, console ouverte | Aucune erreur, fluidité et mémoire relevées sur une machine décrite | M | P2 |
 | UI-09 | Lire tous les panneaux en français | Pas d'identifiant technique, de coupure ni de faute visible | M | P3 |
 

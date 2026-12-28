@@ -1,31 +1,26 @@
-/** Son de Sègnou : tout est synthétisé (Web Audio). Bruitages, musique modale générative, ambiances. */
+/** Son de Sègnou : tout est synthétisé (Web Audio). Bruitages, ambiances, musique du titre, et choix du morceau en jeu (joué par musique.ts). */
 import { T, type GameEvent, type IAudio, type IGame, type SfxId } from '../core/types';
+import { createMusique, type Musique } from './musique';
+import type { Piste } from './partitions';
 
-type Mood = 'titre' | 'jour' | 'nuit' | 'ville' | 'grotte' | 'combat';
+type Mood = 'titre' | Piste;
 type Voice = 'luth' | 'flute' | 'vielle' | 'cloche';
 interface Style {
   bpm: number; beats: number /* temps par mesure */; root: number /* note MIDI */; mode: number[]; chords: number[][] /* degrés par mesure, au choix par section */;
   lead: Voice; lead2: Voice; plucks: number[] /* arpège : indices de l'accord, -1 = silence, par demi-temps */; drone: number; density: number; drum: number[] /* force par demi-temps */; vol: number; rest: number /* mesures de silence après le couplet */; high: number;
 }
-const DOR = [0, 2, 3, 5, 7, 9, 10], MIX = [0, 2, 4, 5, 7, 9, 10], AEO = [0, 2, 3, 5, 7, 8, 10], PHR = [0, 1, 3, 5, 7, 8, 10];
-const STYLES: Record<Mood, Style> = {
-  titre: { bpm: 76, beats: 3, root: 50, mode: DOR, chords: [[0, 6, 3, 0, 0, 6, 4, 0], [2, 6, 3, 4, 2, 6, 4, 0]], lead: 'flute', lead2: 'vielle', plucks: [0, 2, 3, 1, 2, 3], drone: 0.5, density: 0.62, drum: [0, 0, 0, 0, 0, 0], vol: 0.95, rest: 1, high: 12 },
-  jour: { bpm: 92, beats: 3, root: 55, mode: MIX, chords: [[0, 6, 3, 0, 0, 3, 6, 0], [3, 0, 6, 0, 3, 4, 6, 0]], lead: 'luth', lead2: 'flute', plucks: [0, -1, 2, 1, 3, 2], drone: 0.22, density: 0.6, drum: [0, 0, 0, 0, 0, 0], vol: 0.8, rest: 6, high: 12 },
-  nuit: { bpm: 58, beats: 4, root: 50, mode: AEO, chords: [[0, 5, 3, 0, 0, 6, 4, 0], [5, 6, 0, 0, 3, 5, 4, 0]], lead: 'flute', lead2: 'luth', plucks: [0, -1, 2, -1, 3, -1, 1, -1], drone: 0.38, density: 0.34, drum: [0, 0, 0, 0, 0, 0, 0, 0], vol: 0.72, rest: 6, high: 7 },
-  ville: { bpm: 118, beats: 4, root: 53, mode: MIX, chords: [[0, 0, 6, 3, 0, 3, 6, 0], [4, 3, 0, 6, 4, 3, 6, 0]], lead: 'vielle', lead2: 'flute', plucks: [0, 2, 1, 3, 0, 2, 3, 1], drone: 0.32, density: 0.78, drum: [0.8, 0, 0.35, 0.25, 0.6, 0, 0.4, 0.25], vol: 0.72, rest: 3, high: 12 },
-  grotte: { bpm: 50, beats: 4, root: 43, mode: PHR, chords: [[0, 0, 1, 0, 0, 5, 1, 0], [3, 1, 0, 0, 5, 1, 0, 0]], lead: 'cloche', lead2: 'vielle', plucks: [0, -1, -1, -1, 2, -1, -1, -1], drone: 0.8, density: 0.2, drum: [0.35, 0, 0, 0, 0, 0, 0, 0], vol: 0.8, rest: 3, high: 19 },
-  combat: { bpm: 138, beats: 4, root: 50, mode: DOR, chords: [[0, 0, 6, 0, 0, 3, 6, 4], [5, 6, 0, 0, 5, 6, 4, 4]], lead: 'vielle', lead2: 'vielle', plucks: [0, 0, 2, 0, 3, 0, 2, 1], drone: 0.6, density: 0.72, drum: [1, 0, 0.45, 0.6, 1, 0.3, 0.7, 0.45], vol: 0.85, rest: 0, high: 12 },
-};
-interface Player { mood: Mood; out: GainNode; next: number /* date audio de la prochaine mesure */; bar: number; motif: Motif[]; drone: OscillatorNode[]; stopAt: number; last: number }
+const DOR = [0, 2, 3, 5, 7, 9, 10];
+const TITRE: Style = { bpm: 76, beats: 3, root: 50, mode: DOR, chords: [[0, 6, 3, 0, 0, 6, 4, 0], [2, 6, 3, 4, 2, 6, 4, 0]], lead: 'flute', lead2: 'vielle', plucks: [0, 2, 3, 1, 2, 3], drone: 0.5, density: 0.62, drum: [0, 0, 0, 0, 0, 0], vol: 0.95, rest: 1, high: 12 };
+interface Player { out: GainNode; next: number /* date audio de la prochaine mesure */; bar: number; motif: Motif[]; drone: OscillatorNode[]; stopAt: number; last: number }
 interface Motif { t: number; d: number; s: number /* pas relatif */; acc: boolean }
 const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
 export function createAudio(): IAudio {
   let ac: AudioContext | null = null, dead = false, game: IGame | null = null, off: (() => void) | null = null, forced: 'titre' | 'auto' = 'titre';
   const vol = { musique: 0.55, effets: 0.75 };
-  let master!: GainNode, music!: GainNode, sfx!: GainNode, amb!: GainNode, wet!: GainNode, noise!: AudioBuffer, players: Player[] = [];
+  let master!: GainNode, music!: GainNode, sfx!: GainNode, amb!: GainNode, wet!: GainNode, noise!: AudioBuffer, players: Player[] = [], musique: Musique | null = null;
   const lastPlay = new Map<SfxId, number>();
-  let mood: Mood = 'titre', combatT = 0, scanT = 0, birdT = 3, cricketT = 1, dripT = 2, crackT = 0, waterT = 0, rainT = 0, gustT = 4, windy = 0; const near = { eau: 0, feu: 0 };
+  let mood: Mood | null = null, night = false, town = false, combatT = 0, scanT = 0, birdT = 3, cricketT = 1, dripT = 2, crackT = 0, waterT = 0, rainT = 0, gustT = 4, windy = 0; const near = { eau: 0, feu: 0 };
 
   function init() {
     if (ac || dead) return; const AC = (globalThis as any).AudioContext ?? (globalThis as any).webkitAudioContext; if (!AC) { dead = true; return; }
@@ -33,6 +28,7 @@ export function createAudio(): IAudio {
       ac = new AC() as AudioContext; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(ac.destination); master = ac.createGain(); master.gain.value = 0.9; master.connect(comp);
       music = ac.createGain(); music.gain.value = vol.musique; music.connect(master); sfx = ac.createGain(); sfx.gain.value = vol.effets; sfx.connect(master); amb = ac.createGain(); amb.gain.value = vol.effets * 0.8; amb.connect(master);
       const n = ac.sampleRate, ir = ac.createBuffer(2, n * 1.9, n); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const k = i / d.length; lp += (Math.random() * 2 - 1 - lp) * (0.55 - 0.4 * k); d[i] = lp * (1 - k) ** 2.6; } } const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = 0.5; wet.connect(cv); cv.connect(master);
+      musique = createMusique(ac, music);
       noise = ac.createBuffer(1, n * 2, n); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     } catch { ac = null; dead = true; }
   }
@@ -62,14 +58,14 @@ export function createAudio(): IAudio {
   // ---- composition : motif de deux mesures, varié selon la forme A A' B A''
   function motif(st: Style): Motif[] { const out: Motif[] = [], half = st.beats * 4, rhythm = st.beats === 3 ? [[2, 1, 3], [3, 1, 2], [2, 2, 2], [1, 1, 1, 3], [6]] : [[2, 2, 4], [3, 1, 2, 2], [2, 1, 1, 4], [4, 2, 2], [1, 1, 2, 4], [8]]; let t = 0; while (t < half) { const r = rhythm[Math.random() * rhythm.length | 0]; for (const d of r) { out.push({ t, d, s: [-2, -1, -1, 1, 1, 2, 0, 3, -3][Math.random() * 9 | 0], acc: t % st.beats === 0 }); t += d; } } return out; }
   const pitch = (st: Style, deg: number) => { const o = Math.floor(deg / 7); return st.root + o * 12 + st.mode[((deg % 7) + 7) % 7]; };
-  function startMood(m: Mood) {
-    const t = ac!.currentTime, fade = m === 'combat' ? 0.7 : 2.4; for (const p of players) if (!p.stopAt) { p.out.gain.cancelScheduledValues(t); p.out.gain.setTargetAtTime(0, t, fade / 3); p.stopAt = t + fade * 1.6; }
-    const st = STYLES[m], out = ac!.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(st.vol, t + (m === 'combat' ? 0.5 : 3)); out.connect(music); const drone: OscillatorNode[] = [], lp = ac!.createBiquadFilter(), dg = ac!.createGain(); lp.type = 'lowpass'; lp.frequency.value = m === 'grotte' ? 230 : 420; dg.gain.value = st.drone * 0.11; lp.connect(dg); dg.connect(out);
+  function stopTitle() { const t = ac!.currentTime, fade = 2.4; for (const p of players) if (!p.stopAt) { p.out.gain.cancelScheduledValues(t); p.out.gain.setTargetAtTime(0, t, fade / 3); p.stopAt = t + fade * 1.6; } }
+  function startTitle() {
+    const st = TITRE, t = ac!.currentTime, out = ac!.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(st.vol, t + 3); out.connect(music); const drone: OscillatorNode[] = [], lp = ac!.createBiquadFilter(), dg = ac!.createGain(); lp.type = 'lowpass'; lp.frequency.value = 420; dg.gain.value = st.drone * 0.11; lp.connect(dg); dg.connect(out);
     for (const [s, c] of [[-12, -4], [-12, 4], [-5, 0]]) { const o = ac!.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(st.root + s); o.detune.value = c; o.connect(lp); o.start(); drone.push(o); } const sw = ac!.createOscillator(), sg = ac!.createGain(); sw.frequency.value = 0.11; sg.gain.value = st.drone * 0.035; sw.connect(sg); sg.connect(dg.gain); sw.start(); drone.push(sw);
-    players.push({ mood: m, out, next: t + (m === 'combat' ? 0.08 : 0.6), bar: 0, motif: motif(st), drone, stopAt: 0, last: 4 });
+    players.push({ out, next: t + 0.6, bar: 0, motif: motif(st), drone, stopAt: 0, last: 4 });
   }
   function bar(p: Player) {
-    const st = STYLES[p.mood], half = 30 / st.bpm, n = st.beats * 2, form = 16 + st.rest, i = p.bar % form, t0 = p.next; if (i === 0) p.motif = motif(st);
+    const st = TITRE, half = 30 / st.bpm, n = st.beats * 2, form = 16 + st.rest, i = p.bar % form, t0 = p.next; if (i === 0) p.motif = motif(st);
     if (i < 16) {
       const sec = i >> 2, B = sec === 2, ch = st.chords[B ? 1 : 0][i % 8], tri = [ch, ch + 2, ch + 4, ch + 7], hum = () => (Math.random() - 0.5) * 0.014;
       st.plucks.forEach((k, j) => { if (k >= 0 && (Math.random() < 0.93 || j === 0)) pluck(pitch(st, tri[k]) + (k === 0 ? -12 : 0) + (st.root < 46 ? 12 : 0), t0 + j * half + Math.abs(hum()), (j === 0 ? 0.3 : 0.19) * (0.85 + Math.random() * 0.3), p.out); }); st.drum.forEach((v, j) => { if (v) drum(t0 + j * half + Math.abs(hum()) * 0.5, v * (0.8 + Math.random() * 0.25), p.out, j === 0 || v >= 0.8); });
@@ -80,7 +76,10 @@ export function createAudio(): IAudio {
   }
   function wanted(dt: number): Mood {
     if (forced === 'titre' || !game) return 'titre'; const s = game.state, p = s.player, m = s.map; combatT -= dt; if (s.raidActive && m === s.world) combatT = Math.max(combatT, 1); for (const c of m.creatures) if (c.hp > 0 && !c.ally && (c.target != null || c.boss) && Math.hypot(c.x - p.x, c.y - p.y) < (c.boss ? 12 : 9)) { const ai = game.content.enemies[c.def]?.ai; if (ai && ai !== 'fuyard') { combatT = 5; break; } }
-    if (combatT > 0 && p.hp > 0) return 'combat'; if (m.kind === 'grotte') return 'grotte'; for (const q of m.places) if ((q.kind === 'ville' || q.kind === 'comptoir') && Math.hypot(q.x - p.x, q.y - p.y) < q.r + 3) return 'ville'; const d = game.daylight(); return d < (mood === 'nuit' ? 0.45 : 0.3) ? 'nuit' : 'jour';
+    const instance = m.kind === 'grotte'; if (combatT > 0 && p.hp > 0) return instance ? 'combatSombre' : 'combat';
+    if (instance) return game.content.caves.find(c => c.id === m.portals[0]?.cave)?.donjon ? 'donjon' : 'grotte';
+    // Marges : ni la lisière d'une ville ni le crépuscule ne font hésiter la musique.
+    night = game.daylight() < (night ? 0.45 : 0.3); town = m.places.some(q => (q.kind === 'ville' || q.kind === 'comptoir') && Math.hypot(q.x - p.x, q.y - p.y) < q.r + (town ? 8 : 3)); return town ? (night ? 'villeNuit' : 'ville') : night ? 'nuit' : 'jour';
   }
   // ---- ambiances
   function ambience(dt: number) {
@@ -115,7 +114,7 @@ export function createAudio(): IAudio {
     attach(g) { off?.(); game = g; combatT = 0; off = g.on((e: GameEvent) => { if (e.type === 'sfx') play(e.id); }); },
     update(dt) {
       if (!ac || ac.state !== 'running') return; try {
-        const t = ac.currentTime, w = wanted(dt), cur = players.find(p => !p.stopAt); if (!cur || cur.mood !== w) { mood = w; startMood(w); }
+        const t = ac.currentTime, w = wanted(dt); if (w !== mood) { mood = w; if (w === 'titre') { musique!.aller(null); startTitle(); } else { stopTitle(); musique!.aller(w); } } musique!.avancer();
         for (const p of players) { if (p.stopAt && t > p.stopAt) { for (const o of p.drone) o.stop(); p.out.disconnect(); continue; } if (p.stopAt) continue; if (p.next < t - 0.2) p.next = t + 0.05; while (p.next < t + 0.35) bar(p); } players = players.filter(p => !(p.stopAt && t > p.stopAt)); ambience(dt);
       } catch { /* contexte fermé */ }
     },

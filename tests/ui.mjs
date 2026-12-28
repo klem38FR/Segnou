@@ -351,7 +351,7 @@ await test('deux mains : glisser une seconde arme, clic droit, solidité en barr
   await p.keyboard.press('KeyP'); ok(/\+ 6/.test(await p.textContent('.attributs')), 'part de l\'équipement'); await p.screenshot({ path: OUT + '/perso.png' }); await fermer(); await p.keyboard.press('KeyI'); await clic(inv(await idx('espadon_fer'))); await w(400); await clic('[data-a=equiper]'); ok(await E(() => !SEGNOU.game.state.player.equip.bouclier) && await p.isVisible('.fenetre .slot.prise'), 'main 2 prise'); await p.screenshot({ path: OUT + '/sac.png' });
 });
 await test('ambiance : rivière et pluie sans bruit continu, sans erreur', async () => {
-  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../src/audio/index.ts', import.meta.url), 'utf8'); ok(!/\.loop\s*=\s*true/.test(src), 'une source tourne en boucle');
+  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../src/audio/index.ts', import.meta.url), 'utf8') + readFileSync(new URL('../src/audio/musique.ts', import.meta.url), 'utf8'); ok(!/\.loop\s*=\s*true/.test(src), 'une source tourne en boucle');
   await open(); await neuf(); await p.mouse.click(700, 300); await E(() => { const g = SEGNOU.game, m = g.state.world; plaine(); for (let y = 140; y < 150; y++) for (let x = 146; x < 150; x++) m.tiles[y * m.w + x] = 2; g.state.weather = 'pluie'; }); await w(2500);
 });
 for (const [nom, o] of [['390x844 tactile', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['720x700', { viewport: { width: 720, height: 700 } }], ['1280x600', { viewport: { width: 1280, height: 600 } }], ['1920x1080', { viewport: { width: 1920, height: 1080 } }]]) await test(`écran ${nom} : fenêtres dans l'écran, boutons atteignables`, async () => {
