@@ -13,6 +13,7 @@ import { GEAR_LEVEL, tierFor } from '../src/core/types';
 import { activityXp, foeXp, profXpFor, scaledFoeXp, shareXp, xpFor } from '../src/core/xp';
 import { RARITIES, RARITY, rank } from '../src/core/rarity';
 import { growth, reqLevel } from '../src/sim/itemlevel';
+import { PISTE } from '../src/sim/arene';
 import { MapIndex } from '../src/sim/grid';
 import { inZone } from '../src/sim/boss';
 import { roomSize } from '../src/sim/bossroom';
@@ -21,7 +22,7 @@ import { give, makeStack } from '../src/sim/inventory';
 import { skip } from '../src/sim/survival';
 import { spawnWild } from '../src/sim/ai';
 import { ARMES, gripOf, natureCap, natureId, natureLevel, natureRank, opensAt, powerRank, powersOf } from '../src/core/skills';
-import { asks, carried, deliver, lieu, makeContracts, questEvent, storyFoes } from '../src/sim/quests';
+import { asks, carried, deliver, handIn, lieu, makeContracts, questEvent, storyFoes } from '../src/sim/quests';
 import { npcMark, villagerMark } from '../src/render/marks';
 import { Rng } from '../src/sim/rng';
 import type { DangerZone, GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
@@ -284,9 +285,18 @@ test('factures : débloquées par la pratique, plus chères, plus fortes, statis
   const g = make('guerrier', 14), p = g.state.player; p.level = 20; has(g, 'bois', 30); has(g, 'fibre', 30); ok(!g.craft('gourdin', 1, 1).ok, 'verrouillée'); p.profs.menuiserie.level = 18; ok(g.gradeLevel('gourdin', 1) === 3 && g.gradeLevel('planche', 1) === null, 'niveaux'); const n = g.count('bois'); good(g.craft('gourdin', 1, 4), 'maître'); ok(n - g.count('bois') === 6, `coût triple : ${n - g.count('bois')}`); run(g, 14); const s = p.inv.find(s => s?.id === 'gourdin' && s.grade === 4)!; ok(s && /de maître$/.test(g.itemName(s)) && (s.mods?.str ?? 0) >= 3 && (s.mods?.vit ?? 0) > 0, JSON.stringify(s)); const a = g.weaponDamage(s)!, b = g.weaponDamage(makeStack(g, 'gourdin'))!; ok(a[1] > b[1], `${a} contre ${b}`); has(g, 'bois', 30); has(g, 'fibre', 9); good(g.craft('gourdin', 1, 2), 'belle'); const m = g.count('bois'); g.cancelCraft(0); ok(g.count('bois') === m + 4, 'annulation rend tout'); return g.itemName(s);
 });
 test('repères : chaque quête principale guide vers un but, unité sous la souris avec son niveau', () => {
-  const g = neuf(5), p = g.state.player; const t = g.questTargets(); ok(t.length === 1 && t[0].quest === 'q01' && t[0].main && Math.hypot(t[0].x - p.x, t[0].y - p.y) < 30, `q01 : ${JSON.stringify(t)}`); has(g, 'branche', 40); has(g, 'pierre', 40); has(g, 'fibre', 40); ok(g.questTargets().length === 1, 'q01 avec matériaux');
+  const g = neuf(5), p = g.state.player; ok(!g.questTargets().length, `q01 : rien à pointer, tout se fabrique : ${JSON.stringify(g.questTargets())}`); has(g, 'branche', 40); has(g, 'pierre', 40); has(g, 'fibre', 40); ok(!g.questTargets().length, 'q01 avec matériaux');
   for (const q of Object.values(C.quests).filter(q => q.kind === 'principale' && q.id !== 'q01')) for (const st of ['active', 'prete'] as const) { g.state.quests = { [q.id]: { id: q.id, status: st, counts: q.objectives.map(() => 0) } }; const r = g.questTargets(); const libre = st === 'active' && q.objectives.every(o => ['rank', 'level', 'kill', 'craft', 'build', 'collect'].includes(o.type)); ok(r.length === 1 || libre, `${q.id} ${st} sans repère`); }
   const w = g.spawn('loup', p.x + 2, p.y, 3)!, u = g.unitAt(w.x, w.y - 0.4); ok(u && u.level === 3 && u.name === 'Loup' && u.tone === 'ennemi', JSON.stringify(u)); const n = g.state.map.npcs[0], v = g.unitAt(n.x, n.y - 0.5); ok(v && v.level >= 2 && v.tone === 'ami', JSON.stringify(v)); ok(g.unitAt(p.x - 8, p.y - 8) === null || true, '');
+});
+test('repères : un personnage ou un lieu, jamais une ressource ni une bête', () => {
+  const g = neuf(5), W = g.state.world;
+  for (const q of Object.values(C.quests)) q.objectives.forEach((o, i) => {
+    const counts = q.objectives.map((x, k) => k === i ? 0 : 'qty' in x ? x.qty : 1); g.state.quests = { [q.id]: { id: q.id, status: 'active', counts } }; const r = g.questTargets().filter(t => t.quest === q.id);
+    if (o.type === 'craft' || o.type === 'build' || o.type === 'collect') ok(!r.length, `${q.id} ${o.type} : ${JSON.stringify(r)}`);
+    for (const t of r) ok(W.places.some(l => l.x === t.x && l.y === t.y) || W.npcs.some(n => n.x === t.x && n.y === t.y), `${q.id} : ${t.label}`);
+    if (o.type === 'livrer') { const n = W.npcs.find(n => n.def === o.npc)!; ok(r.length === 1 && r[0].x === n.x && r[0].y === n.y, `${q.id} : remise sans destinataire`); }
+  });
 });
 test('grotte de bout en bout : descente, boss, sortie, boss absent', () => {
   const g = make('guerrier', 31), s = g.state, p = s.player; boost(g, 14); p.attrs.str += 30; p.attrs.vit += 40; g.recalc(); let vict = 0; g.on(e => { if (e.type === 'toast' && /vaincu/.test(e.msg)) vict++; });
@@ -1003,10 +1013,28 @@ test('arène : vagues sans fin, plus fortes et plus nombreuses, relues sur le ni
   const { g, p, st } = arene(); entreArene(g, st); let n = 0; let ouvert = 0; g.on(e => { if (e.type === 'open' && e.panel === 'arene') ouvert++; }); const quetes = JSON.stringify(g.state.quests), flags = Object.keys(g.state.flags).filter(k => k.startsWith('boss')).length;
   for (let w = 1; w <= 12; w++) {
     const L = p.level, a = g.arena!; ok(a.wave === w && a.phase === 'annonce' && !g.nextWave().ok, `vague ${w} annoncée`); const or = p.gold, sac = p.inv.reduce((s, i) => s + (i?.qty ?? 0), 0), { l, debout } = vague(g), ch = l.filter(c => c.boss); ok(l.length >= n && debout <= 9, `vague ${w} : ${l.length} après ${n}, ${debout} debout`); n = l.length; ok(l.every(c => c.level === L - 2 + w + (c.boss ? 1 : 0)), `niveaux ${l.map(c => c.level)} pour un joueur ${L}`); ok(ch.length === (w % 5 ? 0 : 1), 'champion toutes les cinq vagues');
-    ok(p.gold - or === a.reward!.gold && a.reward!.gold > 0 && a.reward!.items.length > 0, 'deniers et matériaux'); ok(p.inv.reduce((s, i) => s + (i?.qty ?? 0), 0) - sac + g.state.map.drops.reduce((s, d) => s + (d.item?.qty ?? 0), 0) >= a.reward!.items.reduce((s, i) => s + i.qty, 0) - 1e-9, 'rendus au sac'); if (w % 5 === 0) ok(a.reward!.items.some(i => rank(i.rarity ?? 'commun') >= rank('rare') && reqLevel(C.items[i.id], i) <= p.level), "équipement rare à ta portée"); ok(p.hp === p.hpMax, 'vie rendue');
+    ok(p.gold - or === a.reward!.gold && a.reward!.gold > 0 && a.reward!.items.length > 0, 'deniers et matériaux'); ok(p.inv.reduce((s, i) => s + (i?.qty ?? 0), 0) - sac + g.state.map.drops.reduce((s, d) => s + (d.item?.qty ?? 0), 0) >= a.reward!.items.reduce((s, i) => s + i.qty, 0) - 1e-9, 'rendus au sac'); if (w % 5 === 0) ok(a.reward!.items.some(i => rank(i.rarity ?? 'commun') >= rank('rare') && reqLevel(g, i) <= p.level), "équipement rare à ta portée"); ok(p.hp === p.hpMax, 'vie rendue');
     for (let i = 0; i < p.inv.length; i++) p.inv[i] = null; g.state.map.drops = []; run(g, 1.5); ok(ouvert === w, `choix proposé ${ouvert} fois`); if (w === 3) p.level += 5; good(g.nextWave(), 'relancer');
   }
   ok(g.arenaInfo().record === 12, 'meilleure vague'); ok(JSON.stringify(g.state.quests) === quetes && Object.keys(g.state.flags).filter(k => k.startsWith('boss')).length === flags, 'aucune quête, aucun maître'); g.mates = [p.level + 10]; const seul = p.level; ok(g.arenaInfo().next.level > seul - 2 + g.arena!.wave + 1, 'niveau du groupe'); return `${n} adversaires à la vague 12`;
+});
+test('arène : des troupes variées, bêtes, hommes et morts, sans redite d\'une vague à l\'autre', () => {
+  const packs = C.arena.packs, noms = packs.map(q => q.name); ok(new Set(noms).size === noms.length && packs.every((q, i) => !i || q.min >= packs[i - 1].min), 'troupes distinctes, de la plus douce à la plus rude');
+  const all = new Set<string>(); for (const lvl of [2, 10, 25, 45, 60]) for (const seed of [21, 22, 23]) {
+    const { g, st } = arene(seed, lvl); entreArene(g, st); const a = g.arena!, vus: string[] = [], especes = new Set<string>();
+    for (let w = 1; w <= 10; w++) {
+      const q = a.pack, rec = vus.slice(-4), i = noms.indexOf(q.name), prev = packs[noms.indexOf(vus[vus.length - 1])]; ok(q.min <= a.level, `${q.name} au niveau ${a.level}`); ok(q.name !== prev?.name, `${q.name} deux fois de suite`); if (lvl >= 10) ok(!rec.includes(q.name) && prev?.kind !== q.kind, `niveau ${lvl}, vague ${w} : ${q.name} après ${rec}`); vus.push(noms[i]);
+      const l = a.queue.filter(e => !e.chief); ok(new Set(l.map(e => e.def)).size === Math.min(new Set(q.foes).size, l.length) || l.length < q.foes.length, `${q.name} : toutes ses espèces`); ok(l.every(e => q.foes.includes(e.def)) && a.queue.filter(e => e.chief).every(e => e.def === q.chief), 'composition'); for (const e of a.queue) { especes.add(e.def); all.add(e.def); }
+      a.queue = []; g.state.map.creatures = []; a.phase = 'repit'; good(g.nextWave(), 'suite');
+    }
+    ok(especes.size >= 9, `niveau ${lvl} : ${especes.size} espèces en dix vagues`); for (const f of ['loup', 'ours', 'hommes'] as const) if (lvl >= 25) ok(packs.filter(q => q.min <= lvl).slice(-8).some(q => f === 'hommes' ? q.kind === f : [...q.foes, q.chief].some(e => C.enemies[e].family === f)), `${f} au niveau ${lvl}`);
+  }
+  return `${all.size} espèces vues`;
+});
+test('arène : toute espèce traverse la piste pour venir au contact, même la plus myope', () => {
+  const ids = [...new Set(C.arena.packs.flatMap(q => [...q.foes, q.chief]))]; for (const id of ids) { const { g, p, st } = arene(21, 10); entreArene(g, st); const a = g.arena!; a.queue = [{ def: id }]; a.t = 0; run(g, 0.2); p.x = PISTE.x; p.y = PISTE.y + 6; let c = g.state.map.creatures.find(q => q.def === id); for (let k = 0; !c && k < 10; k++) { run(g, 0.1); c = g.state.map.creatures.find(q => q.def === id); }
+    ok(!!c, `${id} entre`); c!.x = PISTE.x; c!.y = PISTE.y - 6.5; run(g, 12, () => { p.hp = p.hpMax; return I(); }); const d = Math.hypot(c!.x - p.x, c!.y - p.y); ok(d <= C.enemies[id].range + 1, `${id} reste à ${d.toFixed(1)} cases`); }
+  return `${ids.length} espèces`;
 });
 test('arène : tomber ou partir ne coûte rien', () => {
   const { g, p, st } = arene(); has(g, 'pierre', 33); p.gold = 777; entreArene(g, st); vague(g); run(g, 1.5); good(g.nextWave(), 'suite'); run(g, 5); const avant = biens(g), or = p.gold, morts = p.deaths; ok(p.gold > 777, 'première vague payée'); p.hp = 1; g.die(); ok(g.state.over && g.state.map.drops.length === 0, 'rien au sol'); g.respawn(); ok(!g.arena && g.state.map === g.state.world && !g.state.over, 'dehors'); ok(biens(g) === avant && p.gold === or && p.deaths === morts && p.hp === p.hpMax, 'rien de perdu'); ok(Math.hypot(p.x - st.x - 2.5, p.y - st.y - 5.5) < 1.5, 'devant la porte'); sane(g);
@@ -1067,6 +1095,15 @@ test("gardes : vaincu jusqu'au matin, solde impayée, équipement gardé", () =>
 test('gardes : démolir le poste rend tout, changer de métier libère la place', () => {
   const { g, V, sid, p } = garnison('tour_guet'); for (const id of PANOPLIE) good(g.equipGuard(sid, 1, enSac(g, id)), id); good(g.setGuard(sid, 1, V[0].id), 'place 2'); good(g.demolish(sid), 'démolition'); ok(V[0].job === null && V[0].place === undefined && V[0].hpMax === 60, 'au repos'); const sol = g.state.world.drops.map(d => d.item?.id); ok(PANOPLIE.every(id => sol.includes(id) || g.count(id) > 0), `rendu : ${sol}`); void p;
 });
+// ---------- Objets d'histoire ----------
+test('objets de quête : un seul exemplaire, plus aucun une fois la quête rendue, vieux doublons retirés', () => {
+  const R = 'registre_mine', g = make('guerrier', 9), s = g.state, sol = () => s.map.drops.filter(d => d.item?.id === R).length; calm(g); plat(g); s.map.drops = [];
+  const abat = () => { const e = g.spawn('contremaitre', s.player.x + 5, s.player.y, 6)!; hurtCreature(g, e, { dmg: 1e9, type: 'physique', player: true }); };
+  abat(); ok(sol() === 1, 'il tombe avant même la quête'); abat(); ok(sol() === 2, 'pas encore ramassé'); for (const d of s.map.drops) if (d.item?.id === R) { d.x = s.player.x; d.y = s.player.y; d.t = 1; } run(g, 0.2); ok(g.count(R) === 1 && sol() === 0, `un seul en poche : ${g.count(R)}, au sol ${sol()}`); abat(); ok(sol() === 0, 'déjà en poche : il ne retombe pas');
+  has(g, R); has(g, 'cle_malebalme'); s.quests.q06 = { id: 'q06', status: 'prete', counts: [1, 1] }; let h = loadGame(C, g.save()) as Sim; ok(h.count(R) === 1 && /Registre de la mine/.test(h.note ?? ''), 'quête à rendre : il en reste un');
+  good(handIn(g, 'q06'), 'remise'); ok(g.count(R) === 0, 'rendue : plus aucun'); abat(); ok(sol() === 0, 'rendue : il ne tombe plus');
+  has(g, R); has(g, R); h = loadGame(C, g.save()) as Sim; ok(h.count(R) === 0 && h.count('cle_malebalme') === 1, 'partie d\'avant : doublons retirés, clé gardée'); ok(!(loadGame(C, h.save()) as Sim).note, 'annoncé une seule fois');
+});
 // ---------- Manette ----------
 const joue = (c: Combos, ...etapes: string[]) => etapes.map(d => c.update(d ? d.split(' ') : [], rulesOf(idsJeu), 'jeu').map(e => (e.on ? '' : '-') + e.id).join(' ')).join(' | ');
 test('manette : la plus longue combinaison l\'emporte, à une, deux et trois touches', () => {
@@ -1099,6 +1136,7 @@ test('musique : partitions justes, mesures pleines, temps forts sur l\'accord', 
       }
     }
   }
+  const z = MORCEAUX.arene, entree = z.sections[z.entree!].ch.split(' ').length * z.temps * 60 / z.bpm; ok(z.annonce && entree > 2.5 && entree <= 3, `arène : l'entrée dure ${entree} s pour 3 s d'annonce`); ok(z.bpm > MORCEAUX.combat.bpm, 'arène : plus lente que le combat ordinaire');
   ok(degre(accord('F'), 0, 36, true) === 41 && degre(accord('Dm'), 3, 50) === 62, 'notes d\'accord');
 });
 console.log(fails ? `\n${fails} test(s) en échec` : `\nTout est vert : ${checks} vérifications`); process.exit(fails ? 1 : 0);

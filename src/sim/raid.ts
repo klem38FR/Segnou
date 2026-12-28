@@ -1,7 +1,7 @@
 /** Raids nocturnes sur le domaine, annoncés au soir, proportionnels au prestige. Les assaillants ne surgissent que dans le noir, hors de tout halo. Reportés si le joueur est sous terre ou au loin. */
 import type { Sim } from './game';
 import { prestige } from './build';
-import { CRYSTAL_GLOW, DECOR_GLOW, FLICKER, GLOW, HOUSE_GLOW, LAVA_GLOW, ROOM_GLOW } from '../core/light';
+import { CRYSTAL_GLOW, DECOR_GLOW, FLICKER, GLOW, HOUSE_GLOW, LANTERNE, LAVA_GLOW, ROOM_GLOW } from '../core/light';
 import { T } from '../core/types';
 import { shareXp } from '../core/xp';
 import { groupLevel } from '../core/scaling';
@@ -17,7 +17,7 @@ export function baseCenter(g: Sim): { x: number; y: number } | null {
 /** Vrai là où aucun halo fixe n'arrive (constructions, torches des lieux, logis habités, lave, cristaux), autour de (cx, cy) dans un carré de demi-côté R. */
 export function darkness(g: Sim, cx: number, cy: number, R: number): (x: number, y: number) => boolean {
   const m = g.state.world, l: { x: number; y: number; r: number }[] = [], add = (x: number, y: number, r: number) => { if (Math.abs(x - cx) < R + r + 1 && Math.abs(y - cy) < R + r + 1) l.push({ x, y, r: r * FLICKER }); };
-  for (const s of m.structs) { const d = g.content.builds[s.def]; if (d?.light) add(s.x + d.w / 2, s.y + d.h - 0.6, d.light * GLOW); else if (d && ['house', 'longhouse', 'manor'].includes(d.sprite)) add(s.x + d.w / 2, s.y + d.h, HOUSE_GLOW); }
+  for (const s of m.structs) { const d = g.content.builds[s.def]; if (d?.light) add(s.x + d.w / 2, s.y + d.h - 0.6, d.light * GLOW); else if (d && ['house', 'longhouse', 'manor'].includes(d.sprite)) add(s.x + d.w / 2, s.y + d.h, HOUSE_GLOW); else if (d?.sprite === 'mineshaft') add(s.x + LANTERNE[0], s.y + LANTERNE[1], HOUSE_GLOW); }
   for (const d of m.decor) if (DECOR_GLOW[d.kind]) add(Math.floor(d.x) + 0.5, Math.floor(d.y) + (d.kind === 'torch' ? 0.1 : 0.7), DECOR_GLOW[d.kind]);
   for (const n of m.npcs) if (m.tiles[(n.y | 0) * m.w + (n.x | 0)] === T.WOODFLOOR) add(n.x, n.y - 0.4, ROOM_GLOW);
   for (let y = Math.max(0, Math.floor(cy - R) - 3); y <= Math.min(m.h - 1, cy + R + 3); y++) for (let x = Math.max(0, Math.floor(cx - R) - 3); x <= Math.min(m.w - 1, cx + R + 3); x++) {

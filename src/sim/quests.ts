@@ -61,6 +61,16 @@ export function carried(g: Pick<Sim, 'count' | 'content'>, d: QuestDef, counts: 
   const o = d.objectives[i]; if (o.type !== 'livrer' || (counts[i] ?? 0) >= o.qty) return null;
   const have = Math.min(o.qty, g.count(o.id)); return { have, see: have >= o.qty && isOpen(d, counts, i) ? whoWhere(g, o.npc) : '' };
 }
+/** Exemplaires en trop d'un objet d'histoire : tout ce qui dépasse le besoin des quêtes pas encore rendues, `more` compris. Un objet qu'aucune quête ne réclame, comme une clé, n'est jamais en trop. */
+export function surplus(g: Sim, id: string, more = 0): number {
+  if (g.content.items[id]?.cat !== 'quete') return 0; let need = 0, asked = false;
+  for (const d of Object.values(g.content.quests)) for (const o of d.objectives) if (o.type === 'collect' && o.id === id) { asked = true; if (g.state.quests[d.id]?.status !== 'finie') need = Math.max(need, o.qty); }
+  return asked ? Math.max(0, countIn(g.state.player.inv, id) + more - need) : 0;
+}
+/** Retire du sac les objets d'histoire en trop. Renvoie leurs noms. */
+export function dropSurplus(g: Sim): string[] {
+  const inv = g.state.player.inv; return [...new Set(inv.flatMap(s => (s ? [s.id] : [])))].filter(id => { const n = surplus(g, id); if (n) takeFrom(inv, id, n); return n > 0; }).map(id => g.content.items[id].name);
+}
 export const questXp = (g: Sim, d: QuestDef) => Math.round(d.rewards.xp + (d.rewards.part ?? 0) * shareXp(g.state.player.level));
 /** Remise en main propre : l'objet quitte le sac quand on parle à la bonne personne. */
 export function deliver(g: Sim, npc: string) {
@@ -102,7 +112,7 @@ export function refreshQuests(g: Sim) {
   }
 }
 function finishQuest(g: Sim, d: QuestDef, q: QuestState, choice?: NonNullable<QuestDef['choices']>[number]) {
-  q.status = 'finie'; if (choice) { q.choice = choice.id; g.state.flags['decision:' + d.id] = 1 + d.choices!.indexOf(choice); if (choice.rep) g.addRep(choice.rep.place, choice.rep.n); }
+  q.status = 'finie'; dropSurplus(g); if (choice) { q.choice = choice.id; g.state.flags['decision:' + d.id] = 1 + d.choices!.indexOf(choice); if (choice.rep) g.addRep(choice.rep.place, choice.rep.n); }
   const p = g.state.player, xp = questXp(g, d), r = choice ? { ...d.rewards, gold: d.rewards.gold + (choice.gold ?? 0), items: [...(d.rewards.items ?? []), ...(choice.items ?? [])], unique: choice.unique ?? d.rewards.unique } : d.rewards, name = d.name;
   if (r.gold) { p.gold += r.gold; g.sfx('coin'); } for (const c of r.items ?? []) give(g, makeStack(g, c.id, c.qty)); if (r.unique && g.content.uniques[r.unique]) give(g, makeUnique(g, r.unique, p.level)); for (const q of r.gear ?? []) { const it = genGear(g, q.level || p.level, g.rng, q.rarity, 0.04); if (it) give(g, it); } if (r.recipe) g.learnRecipe(r.recipe);
   if (r.rep) { const pl = g.content.settlements.find(s => Object.values(s.npcs).includes(d.giver))?.id; if (pl) g.addRep(pl, r.rep); }

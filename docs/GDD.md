@@ -825,6 +825,36 @@ Bâtiment de 5x5 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 c
 - **Deux modes à la porte.** Contre les vagues : ouvert. Contre d'autres joueurs : affiché, fermé tant que le jeu est solo.
 - **Vagues sans fin.** Trois secondes d'annonce, puis les adversaires entrent par les trois herses. La première vague en compte 3, la neuvième 9, et ainsi de suite sans plafond ; neuf au plus sont debout à la fois, les autres attendent derrière les herses. Paisible : un quart de moins.
 - **Niveau.** Relu au début de chaque vague sur les joueurs présents (niveau de référence d'un groupe), moins un à la première, puis un de plus par vague. Venant groupés, ils n'ont que la moitié de la vie et des coups d'un adversaire de ce niveau au début ; cette part monte de 5,5 points par vague, atteint l'égalité à la dixième et continue.
+- **Troupes.** Chaque vague tire l'une des huit troupes les plus rudes que son niveau permet, sans revoir les quatre dernières et en changeant de genre (bêtes, hommes, morts) d'une vague à l'autre, tant que le niveau laisse le choix. Toutes les espèces d'une troupe se présentent, à tour de rôle.
+- **Adversaires propres à l'arène**, introuvables ailleurs : même table que les autres créatures (`src/data/enemies.ts`), même vigueur que les troupes de leur tranche.
+
+| Troupe | Niveau des adversaires | Genre | Adversaires | Champion |
+|---|---|---|---|---|
+| La ménagerie | 1 et plus | Bêtes | Gros rat, Loup, Chauve-souris | Ours |
+| La meute | 1 et plus | Bêtes | Loup, Loup affamé | Chef de meute |
+| Les rôdeurs | 1 et plus | Hommes | Détrousseur, Coupe-jarret | Brute à gages |
+| La battue | 3 et plus | Bêtes | Sanglier, Lynx | Taureau de combat |
+| Les coupe-bourses | 4 et plus | Hommes | Détrousseur, Archer brigand, Coupe-jarret | Brute à gages |
+| Les ours de foire | 5 et plus | Bêtes | Ours dressé, Loup affamé | Ours des cavernes |
+| Les mal enterrés | 6 et plus | Morts et choses | Mort debout, Archer sans repos, Goule | Garde creux |
+| Les rampants | 7 et plus | Bêtes | Araignée des balmes, Vipère des paluds | Troll des cols |
+| Les déserteurs | 8 et plus | Hommes | Piquier déserteur, Incendiaire, Détrousseur | Capitaine de bande |
+| Les pénitents | 9 et plus | Morts et choses | Pénitent creux, Spectre, Mort debout | Golem de molasse |
+| Le belluaire et ses fauves | 10 et plus | Bêtes | Loup affamé, Ours dressé, Lynx, Taureau de combat | Belluaire |
+| La meute pâle | 11 et plus | Morts et choses | Loup spectral, Spectre | Troll des cols |
+| Les bêtes des cols | 14 et plus | Bêtes | Drac des eaux, Araignée des balmes | Wyverne |
+| Les Sans-Roi | 20 et plus | Hommes | Garde Sans-Roi, Arbalétrier Sans-Roi, Limier de garnison | Sergent du Bastion |
+| La meute de guerre | 20 et plus | Bêtes | Loup de guerre, Ours de guerre | Ours blanc des cimes |
+| Les routiers | 22 et plus | Hommes | Routier, Arbalétrier routier, Piquier routier | Capitaine des routiers |
+| Les veilleurs | 25 et plus | Morts et choses | Moine veilleur, Ombre du cloître, Gargouille | Chantre sans sommeil |
+| La grande battue | 27 et plus | Bêtes | Taureau noir, Lynx des neiges, Loup de guerre | Aurochs |
+| La maisonnée | 30 et plus | Morts et choses | Valet creux, Armure vide | Majordome |
+| Le nid des balmes | 31 et plus | Bêtes | Araignée géante, Vipère noire | Mère des balmes |
+| Les tueurs à gages | 33 et plus | Hommes | Tueur à gages, Arbalétrier routier | Maître d'armes |
+| Les arpenteurs | 36 et plus | Morts et choses | Apprenti arpenteur, Armure vide | Armure scellée |
+| Le grand belluaire | 38 et plus | Bêtes | Ours de guerre, Lynx des neiges, Loup de guerre, Taureau noir | Grand belluaire |
+| La garde de la Citadelle | 42 et plus | Morts et choses | Champion creux, Arbalétrier creux | Héraut de la Citadelle |
+
 - **Champion** toutes les cinq vagues, un niveau au-dessus, 30 % de vie en plus. Aucun maître de donjon ni personnage de l'histoire.
 - **Fin de vague.** Vie, mana et endurance reviennent, puis le joueur relance ou sort. Il peut fermer la fenêtre pour s'équiper : la porte au sud la rouvre. Sortir en plein combat n'abandonne que la vague en cours.
 - **Récompenses** au sac à chaque vague remportée, rien sur les corps : deniers, deux à quatre lots de matériaux, une chance sur quatre d'une pièce d'équipement au niveau du joueur. Un champion en laisse toujours une, rare au moins, et une matière rare dès le niveau 18.
@@ -926,7 +956,7 @@ Chaque donjon s'ouvre dans l'histoire dix niveaux sous son niveau minimum (30, 4
 
 Repère « Ton domaine » : sur la carte et la minicarte, il marque la dernière couche (paillasse, lit, maison) où le joueur a dormi. Absent tant qu'il n'a dormi dans aucune ; une chambre d'auberge ne le déplace pas, et il reste en place si la couche est détruite. Quand il sort du champ de la minicarte, il passe sur son bord, avec une pointe qui donne la direction ; si une flèche de quête occupe la même place, il recule un peu vers le centre, sur le même axe.
 
-Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers la prochaine étape (y compris le matériau manquant le plus proche pendant la première quête). Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie. La fiche s'affiche en haut à gauche, à droite des PV du joueur, pour laisser le centre libre ; si la barre d'un chef ou un écran étroit n'y laissent pas la place, elle passe juste sous l'état du joueur.
+Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers le personnage à voir ou le lieu à rejoindre (balme, donjon, comptoir). Une chasse montre un antre de ces bêtes, pas la bête la plus proche ; hors histoire, seulement s'il est déjà découvert. Récolte, fabrication et construction n'ont aucun repère, première quête comprise : le journal dit quoi faire. Une remise montre toujours son destinataire, même si le sac est vide. Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie. La fiche s'affiche en haut à gauche, à droite des PV du joueur, pour laisser le centre libre ; si la barre d'un chef ou un écran étroit n'y laissent pas la place, elle passe juste sous l'état du joueur.
 
 
 Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis seize cases. Les deux clics montrent les armes équipées ; l'outil pris en main remplace l'arme dans la première. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Le panneau latéral du Sac et celui des Compétences montrent toujours ces cases sur un clavier dessiné, même sans rien de choisi : cliquer une case occupée saisit son contenu, cliquer une autre case l'y pose, deux cases occupées échangent leur contenu, et on peut glisser un objet sur une touche. Le clavier suit les réglages de Menu, Clavier-souris : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
