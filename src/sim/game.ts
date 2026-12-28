@@ -30,6 +30,7 @@ import * as Gu from './guards';
 import * as Po from './posts';
 import * as Or from './orders';
 import * as Rd from './raid';
+import { domainAltar } from './autel';
 import * as Pg from './progress';
 import * as Gd from './guide';
 import * as Gt from './gates';
@@ -82,6 +83,13 @@ export class Sim implements IGame {
   private flow(f: Flow) { const x = Math.floor(this.state.player.x), y = Math.floor(this.state.player.y); if (f.tx !== x || f.ty !== y ? f.age > 0.12 : f.age > 1) f.compute(this.ix, x, y); return f; }
   flowPlayer() { return this.flow(this.fPlayer); }
   flowRaid() { return this.flow(this.fRaid); }
+  /** Cases d'un autel de quête, dures le temps qu'il est dressé. */ altarTiles = new Set<number>();
+  private fAutel = new Flow(false, 40);
+  flowAltar(a: { x: number; y: number }) { const f = this.fAutel; if (f.tx !== a.x || f.ty !== a.y || f.age > 2) f.compute(this.wix, a.x, a.y); return f; }
+  altarDown(q: import('../core/types').QuestState) { Qu.altarDown(this, q); }
+  shootAt(c: Cr, d: EnemyDef, at: { x: number; y: number }, dmg: number) { Cb.shoot(this, c.x, c.y, Math.atan2(at.y - c.y, at.x - c.x), d.projectileSpeed!, d.range + 2, dmg, d.dmgType ?? 'physique', 'ennemi', { src: c.def }); this.sfx(d.dmgType === 'feu' ? 'fire' : 'arrow'); }
+  /** Autels de quête, pour le rendu et l'interface : le premier est celui qu'on assiège, s'il y en a un. */
+  questAltars() { return Object.values(this.state.quests).filter(q => q.autel && q.status !== 'finie').map(q => ({ ...q.autel!, quest: q.id, held: !!this.state.flags['assaut:' + q.id] })).sort((a, b) => Number(b.held) - Number(a.held)); }
   flowBase(force = false): Flow | null { return this.toBase(this.fBase, 2, force); }
   /** Même but, trois fois plus loin : pour les assaillants partis d'au-delà des lumières. */
   flowFar(force = false): Flow | null { return this.toBase(this.fLoin, 5, force); }
@@ -121,7 +129,7 @@ export class Sim implements IGame {
     try {
       if (s.over) { p.animT += dt; return; }
       this.aim.x = fin(input.aimX, p.x + Math.cos(p.dir)); this.aim.y = fin(input.aimY, p.y + Math.sin(p.dir));
-      this.fPlayer.age += dt; this.fRaid.age += dt; this.fBase.age += dt; this.fLoin.age += dt; if (this.flowDirty) { this.flowDirty = false; this.fPlayer.age = this.fRaid.age = this.fBase.age = this.fLoin.age = 99; }
+      this.fPlayer.age += dt; this.fRaid.age += dt; this.fBase.age += dt; this.fAutel.age += dt; this.fLoin.age += dt; if (this.flowDirty) { this.flowDirty = false; this.fPlayer.age = this.fRaid.age = this.fBase.age = this.fLoin.age = 99; }
       this.sec += dt; const second = this.sec >= 1; if (second) this.sec -= 1;
       const off = !!St.offWeapon(this); if (input.attack2 && !off /* une arme à deux mains dont la case 0 est garnie lance sa compétence : l'interface n'envoie alors pas attack2 */) input = { ...input, block: true };
       this.movePlayer(dt, input); if (input.attack) Cb.playerAttack(this, this.aim.x, this.aim.y); if (input.attack2 && off) Cb.playerAttack(this, this.aim.x, this.aim.y, 2);
@@ -243,7 +251,7 @@ export class Sim implements IGame {
     const s = this.state, p = s.player; if (!s.over) return; if (this.arena) { s.over = false; s.paused = false; p.anim = 'idle'; p.animT = 0; p.dodgeT = 0; for (const k of ['hunger', 'thirst', 'energy', 'warmth'] as const) p[k] = Math.max(p[k], 30); this.recalc(); p.hp = p.hpMax; p.stamina = p.derived.staMax; p.mana = p.derived.manaMax; Ar.leaveArena(this); this.toast("On te relève devant l'arène. Tu n'as rien perdu.", 'info'); return; }
     if (s.map !== s.world) { this.rememberCave(); this.exitCave(); this.out = null; } s.over = false; s.paused = false; const f = this.wix.nearestFree(p.respawn.x, p.respawn.y); p.x = f.x; p.y = f.y;
     p.hunger = Math.max(p.hunger, 45); p.thirst = Math.max(p.thirst, 45); p.energy = Math.max(p.energy, 45); p.warmth = Math.max(p.warmth, 55); p.anim = 'idle'; p.animT = 0; p.dodgeT = 0; p.buffs = []; this.recalc(); p.hp = Math.round(p.hpMax * 0.6); p.stamina = p.derived.staMax; p.mana = p.derived.manaMax * 0.5;
-    s.world.creatures = s.world.creatures.filter(c => c.raid || Math.hypot(c.x - p.x, c.y - p.y) > 12); for (const c of s.world.creatures) if (!c.raid && c.aiState === 'chase') c.aiState = 'return';
+    s.world.creatures = s.world.creatures.filter(c => c.raid || c.quest || Math.hypot(c.x - p.x, c.y - p.y) > 12); for (const c of s.world.creatures) if (!c.raid && !c.quest && c.aiState === 'chase') c.aiState = 'return';
     this.arrive(); this.emit({ type: 'map' }); this.toast('Tu reviens à toi. Ton sac est resté là où tu es tombé.', 'info'); this.changed();
   }
 
@@ -347,6 +355,7 @@ export class Sim implements IGame {
   order(id: string, q: number, g = 0) { return Or.order(this, id, q, g); }
   orders() { return Or.orders(this); }
   cancelOrder(sid: number, i: number) { return Or.cancelOrder(this, sid, i); }
+  altarLock(d: import('../core/types').BuildDef) { return Bd.altarLock(this, d); }
   canPlace(d: string, x: number, y: number) { return Bd.canPlace(this, d, x, y); }
   place(d: string, x: number, y: number) { return Bd.place(this, d, x, y); }
   demolish(sid: number) { return Bd.demolish(this, sid); }
@@ -446,7 +455,7 @@ export function newGame(content: Content, o: NewGameOpts): IGame {
   const seed = Math.floor(fin(o.seed)) >>> 0, g = new Sim(content, seed), { map, biomes } = generateWorld(content, seed), st0 = content.start, logis = makeLogis(); g.biomes = biomes; g.monde = (o.monde ?? '').trim().slice(0, 24) || `Monde ${seed}`; g.content = localize(content, map); g.lix = new MapIndex(logis, content); const c = map.w / 2 + 0.5;
   const profs = {} as PlayerState['profs']; for (const id in content.profs) profs[id as ProfId] = { level: 1, xp: 0, next: St.profXpFor(1) };
   const p: PlayerState = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: 'idle', animT: 0, flash: 0, name: o.name || 'Sans-Nom', look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: St.xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, energy: 100, warmth: 75, gold: 10, inv: new Array(Inv.INV_SIZE).fill(null), equip: {}, tools: {}, bar: new Array(BAR).fill(null), held: null, skills: {}, cooldowns: {}, buffs: [], profs, recipes: [], rank: 0, rep: {}, derived: {} as Derived, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, bed: null, kills: 0, deaths: 0 };
-  g.state = { version: SAVE_VERSION, seed, gen: GEN, time: 0, paused: false, player: p, map, world: map, logis, quests: {}, flags: { 'visite:depart': true, portes: true, niveaux60: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map(r => r.minDay), 99)), raidActive: false, weather: 'clair', over: false, shops: {}, handCraft: [], difficulty: o.difficulty };
+  g.state = { version: SAVE_VERSION, seed, gen: GEN, time: 0, paused: false, player: p, map, world: map, logis, quests: {}, flags: { 'visite:depart': true, portes: true, niveaux60: true, autelDit: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map(r => r.minDay), 99)), raidActive: false, weather: 'clair', over: false, shops: {}, handCraft: [], difficulty: o.difficulty };
   map.npcs.forEach(n => (n.eid = g.nextId())); g.ix = g.wix = new MapIndex(map, content);
   for (const id of st0.equip) { const s = Inv.makeStack(g, id), sl = Inv.slotOf(content.items[id]); if (sl && !p.equip[sl]) p.equip[sl] = s; else Inv.addTo(g, p.inv, s); } for (const q of st0.items) if (content.items[q.id]) Inv.addTo(g, p.inv, Inv.makeStack(g, q.id, q.qty));
   for (const q of st0.items) { const d = content.items[q.id]; if (d && (d.use || d.light)) Br.toBar(p, 'objet', q.id); }
@@ -496,6 +505,7 @@ export function loadGame(content: Content, json: string): IGame {
     if (arms) { arms.open.forEach(s => Br.toBar(p, 'don', s.id)); p.bar = p.bar.map(b => (b?.k === 'don' && !p.skills[b.id] ? null : b)); g.note = [g.note, `Chaque arme porte maintenant sa propre compétence, et la page « Armes » renforce celles que tu manies. Tes points y sont repris${arms.back ? `, et ${arms.back} te ${arms.back > 1 ? 'sont rendus' : 'est rendu'}` : ''}.`].filter(Boolean).join(' '); }
     Gt.giftGates(g); g.state.flags.niveaux60 = true; g.arrive(); delete g.state.flags.logisOffert; // ancien droit à un logis gratuit : retiré, le logis se paie toujours
     { const n = Qu.cleanBoards(g); if (n) g.note = [g.note, `Les panneaux ne proposent plus les adversaires de l'histoire : ${n > 1 ? `${n} chasses en cours ont été remplacées` : 'ta chasse en cours a été remplacée'}, à voir au journal.`].filter(Boolean).join(' '); }
+    if (!g.state.flags.autelDit) { g.state.flags.autelDit = true; if (!domainAltar(g) && map.structs.some(s => ['village', 'production'].includes(content.builds[s.def].cat))) g.note = [g.note, `Ton domaine peut dresser un autel (Construire, onglet Village). Il le faut pour bâtir du neuf en Village et Production ; ce qui est debout le reste.`].filter(Boolean).join(' '); }
     if (d.arrivee) Qu.resumeStory(g); if (d.perdues) g.note = [g.note, `Te voici dans « ${g.monde} ». Les quêtes en cours sont à reprendre auprès de qui les donne.`].filter(Boolean).join(' ');
     g.state.version = SAVE_VERSION; for (const k of Object.keys(g.state.flags)) if (k.startsWith('choix:')) delete g.state.flags[k]; return g;
   } catch (e) { throw new Error('Sauvegarde illisible : ' + (e instanceof Error ? e.message : String(e))); }

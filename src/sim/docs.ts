@@ -15,7 +15,7 @@ type Full = SaveData & { jeu: 'segnou'; ids: { perso: string; monde: string } };
 export interface PersoDoc { jeu: 'segnou-perso'; version: number; id: string; monde: string /* celui où il se trouve */; player: SaveData['player']; quests: GameState['quests']; flags: Flags; handCraft: GameState['handCraft']; over: boolean; logis: NonNullable<SaveData['logis']>; sejours: Record<string, Sejour>; lieu?: 'logis'; out?: SaveData['out']; grotte: SaveData['priv']['cave']; cave: SaveData['cave']; next: number }
 export interface MondeDoc { jeu: 'segnou-monde'; version: number; id: string; nom: string; hote: string /* dernier personnage à y avoir joué */; state: Omit<SaveData['state'], 'quests' | 'handCraft' | 'over'>; rng: number; priv: Omit<SaveData['priv'], 'cave'>; world: SaveData['world'] }
 
-const DU_MONDE = /^(bossJour:|raidAnnonce$|raidNombre$|dernierCoup$)/, DU_SEJOUR = /^(visite:|vu:|boss:|porte:)/;
+const DU_MONDE = /^(bossJour:|raidAnnonce$|raidNombre$|raidSiege$|dernierCoup$)/, DU_SEJOUR = /^(visite:|vu:|boss:|porte:)/;
 const pick = (f: Flags, keep: (k: string) => boolean): Flags => Object.fromEntries(Object.entries(f).filter(([k]) => keep(k)));
 const mine = (k: string) => !DU_MONDE.test(k) && !DU_SEJOUR.test(k);
 

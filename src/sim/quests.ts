@@ -6,6 +6,7 @@ import { countIn, give, makeStack, makeUnique, genGear, takeFrom } from './inven
 import { LEVEL_MAX, gainXp, recalc } from './stats';
 import { shareXp } from '../core/xp';
 import { prestige } from './build';
+import { AUTEL, LOIN, PRES, altarDist, altarHp, altarMid, altarSpot, heldAltar, syncAltars, waveSpots } from './autel';
 import { boards, topicOf, type Kind, type Topic } from '../data/boards';
 
 /** « de Le Gué-Perdu » se dit « du Gué-Perdu ». */
@@ -83,11 +84,28 @@ export function tickQuests(g: Sim) {
   for (const q of Object.values(s.quests)) { if (q.status !== 'active') continue; const d = questDef(g, q.id); d.objectives.forEach((o, i) => {
     if ((o.type !== 'veille' && o.type !== 'assaut') || (q.counts[i] ?? 0) >= target(o) || !isOpen(d, q.counts, i)) return; const pl = W.places.find(x => x.id === o.place); if (!pl) return; const near = s.map === W ? Math.hypot(p.x - pl.x, p.y - pl.y) : 1e9;
     if (o.type === 'veille') { const h = g.hour(), ok = o.from <= o.to ? h >= o.from && h < o.to : h >= o.from || h < o.to; if (ok && near < pl.r + 4) { q.counts[i] = 1; hit = true; g.toast(`${o.text} : fait.`, 'quete'); tell(g, o); } return; }
-    const key = 'assaut:' + q.id, foes = W.creatures.filter(c => c.quest === q.id && c.hp > 0);
-    if (s.flags[key] && (near > 48 || !foes.length)) { W.creatures = W.creatures.filter(c => c.quest !== q.id); delete s.flags[key]; q.counts[i] = 0; if (near > 48) g.toast(`${d.name} : tu as quitté les lieux, tout est à refaire.`, 'mauvais'); return; }
-    if (!s.flags[key] && near < pl.r + 3 && !s.raidActive) { s.flags[key] = true; q.counts[i] = 0; let a = g.rng.next() * 6.28; for (const f of o.foes) for (let k = 0; k < f.qty; k++) { a += 6.28 / o.qty; const e = g.wix.nearestFree(p.x + Math.cos(a) * 10, p.y + Math.sin(a) * 10, 'creature', 12), c = g.spawn(f.id, e.x, e.y, p.level, false, true); if (c) { c.quest = q.id; c.aiState = 'chase'; } } g.toast(`${o.text} : ils arrivent !`, 'mauvais'); g.sfx('horn'); }
+    tickAssaut(g, q, d, o, i);
   }); }
-  if (hit) { refreshQuests(g); g.changed(); }
+  syncAltars(g); if (hit) { refreshQuests(g); g.changed(); }
+}
+/** Assaut : l'autel se dresse dès que l'étape s'ouvre, la vague vient quand le joueur s'en approche. S'il part, tout est à refaire ; si l'autel tombe, voir altarDown. */
+function tickAssaut(g: Sim, q: QuestState, d: QuestDef, o: Extract<Objective, { type: 'assaut' }> & { text: string }, i: number) {
+  const s = g.state, W = s.world, p = s.player, key = 'assaut:' + q.id, foes = W.creatures.filter(c => c.quest === q.id && c.hp > 0);
+  if (!q.autel) { const at = altarSpot(g, o.place) ?? (pl => pl && g.wix.nearestFree(pl.x, pl.y + pl.r + 5))(W.places.find(x => x.id === o.place)); if (!at) return; const hp = altarHp(g, foes); q.autel = { x: Math.floor(at.x), y: Math.floor(at.y), hp, hpMax: hp }; syncAltars(g); }
+  const a = q.autel, near = s.map === W ? altarDist(a, p.x, p.y) : 1e9;
+  if (a.bas) { if (near > LOIN) { delete a.bas; a.hp = a.hpMax; } return; }
+  if (s.flags[key]) { if (near <= 48 && foes.length) return; W.creatures = W.creatures.filter(c => c.quest !== q.id); delete s.flags[key]; q.counts[i] = 0; a.hp = a.hpMax; if (near > 48) g.toast(`${d.name} : tu as quitté les lieux, tout est à refaire.`, 'mauvais'); return; }
+  if (near > PRES || s.raidActive || heldAltar(g)) return; s.flags[key] = true; q.counts[i] = 0; const l = o.foes.flatMap(f => Array.from({ length: f.qty }, () => f.id)), at = waveSpots(g, a, (x, y) => W.places.some(z => (z.kind === 'ville' || z.kind === 'comptoir') && Math.max(Math.abs(z.x - x), Math.abs(z.y - y)) < z.r + 1.5), l.length);
+  const vague = l.flatMap((id, k) => { const c = g.spawn(id, at[k].x, at[k].y, p.level, false, true); if (!c) return []; c.quest = q.id; c.aiState = 'chase'; return [c]; });
+  a.hp = a.hpMax = altarHp(g, vague); g.toast(`${o.text} : ils arrivent ! Défends l'autel.`, 'mauvais'); g.sfx('horn');
+}
+/** L'autel est tombé : la vague se disperse. Une annonce est perdue, une quête de l'histoire ou d'un habitant se retente. */
+export function altarDown(g: Sim, q: QuestState) {
+  const s = g.state, d = questDef(g, q.id), a = q.autel!, m = altarMid(a); s.world.creatures = s.world.creatures.filter(c => c.quest !== q.id); delete s.flags['assaut:' + q.id];
+  g.sfx('break'); g.emit({ type: 'fx', kind: 'explosion', x: m.x, y: m.y, r: AUTEL / 2 });
+  if (q.contract) { q.status = 'finie'; q.perdue = true; delete q.autel; g.toast(`${d.name} : l'autel est tombé, l'annonce est perdue.`, 'mauvais'); syncAltars(g); pruneContracts(g); }
+  else { d.objectives.forEach((o, i) => { if (o.type === 'assaut' && (q.counts[i] ?? 0) < target(o)) q.counts[i] = 0; }); a.bas = true; g.toast(`${d.name} : l'autel est tombé. Éloigne-toi, le temps qu'on le relève, puis reviens tenter ta chance.`, 'mauvais'); }
+  g.changed();
 }
 export function assaultKill(g: Sim, id: string) {
   const q = g.state.quests[id]; if (!q || q.status !== 'active') return; const d = questDef(g, id), i = d.objectives.findIndex((o, k) => o.type === 'assaut' && (q.counts[k] ?? 0) < target(o) && isOpen(d, q.counts, k)); if (i < 0) return;
@@ -112,7 +130,7 @@ export function refreshQuests(g: Sim) {
   }
 }
 function finishQuest(g: Sim, d: QuestDef, q: QuestState, choice?: NonNullable<QuestDef['choices']>[number]) {
-  q.status = 'finie'; dropSurplus(g); if (choice) { q.choice = choice.id; g.state.flags['decision:' + d.id] = 1 + d.choices!.indexOf(choice); if (choice.rep) g.addRep(choice.rep.place, choice.rep.n); }
+  q.status = 'finie'; delete q.autel; syncAltars(g); dropSurplus(g); if (choice) { q.choice = choice.id; g.state.flags['decision:' + d.id] = 1 + d.choices!.indexOf(choice); if (choice.rep) g.addRep(choice.rep.place, choice.rep.n); }
   const p = g.state.player, xp = questXp(g, d), r = choice ? { ...d.rewards, gold: d.rewards.gold + (choice.gold ?? 0), items: [...(d.rewards.items ?? []), ...(choice.items ?? [])], unique: choice.unique ?? d.rewards.unique } : d.rewards, name = d.name;
   if (r.gold) { p.gold += r.gold; g.sfx('coin'); } for (const c of r.items ?? []) give(g, makeStack(g, c.id, c.qty)); if (r.unique && g.content.uniques[r.unique]) give(g, makeUnique(g, r.unique, p.level)); for (const q of r.gear ?? []) { const it = genGear(g, q.level || p.level, g.rng, q.rarity, 0.04); if (it) give(g, it); } if (r.recipe) g.learnRecipe(r.recipe);
   if (r.rep) { const pl = g.content.settlements.find(s => Object.values(s.npcs).includes(d.giver))?.id; if (pl) g.addRep(pl, r.rep); }
@@ -153,7 +171,7 @@ export function handIn(g: Sim, id: string, pick?: string): Result {
 export function resumeStory(g: Sim) { const Q = g.state.quests, d = !Q.q01 ? g.content.quests.q01 : Q.q01.status === 'finie' && !Q.q02 ? g.content.quests.q02 : null; if (d) startQuest(g, d, true); }
 export function abandonQuest(g: Sim, id: string) {
   const q = g.state.quests[id]; if (!q || q.status === 'finie') return; const d = questDef(g, id);
-  if (d.kind === 'principale') { g.toast('Une quête principale ne s\'abandonne pas.', 'mauvais'); return; } delete g.state.quests[id]; delete g.state.flags['assaut:' + id]; g.state.world.creatures = g.state.world.creatures.filter(c => c.quest !== id); g.toast(`Quête abandonnée : ${d.name}.`, 'info'); g.changed();
+  if (d.kind === 'principale') { g.toast('Une quête principale ne s\'abandonne pas.', 'mauvais'); return; } delete g.state.quests[id]; delete g.state.flags['assaut:' + id]; g.state.world.creatures = g.state.world.creatures.filter(c => c.quest !== id); syncAltars(g); g.toast(`Quête abandonnée : ${d.name}.`, 'info'); g.changed();
 }
 
 /** Maîtres et sous-boss visés par une quête de l'histoire : à elle seule, quel que soit le moment. Aucune annonce ne les propose. */

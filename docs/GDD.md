@@ -319,6 +319,14 @@ Une cloche demande quatre alliages, du cœur de chêne et deux cordes. Les ateli
 | 4 | Châtelain | 170 | 11 | 7 | Le serment et la charte | 14 |
 | 5 | Sègnou | 280 | 15 | 10 | Donner congé | 24 |
 
+### Tenir les abords d'un lieu
+
+Un autel se dresse hors du bourg dès que l'étape s'ouvre. La vague part quand le joueur arrive à 7 cases, et surgit à 10 à 14 cases de l'autel. Règles : `src/sim/autel.ts` et `src/sim/quests.ts`.
+- La moitié des assaillants vise l'autel, l'autre le joueur s'il est à moins de 16 cases. Au contact, tous s'en prennent au joueur. La zone protégée des bourgs ne les arrête pas.
+- Sa solidité suit la vague : 90 secondes sous les coups de tous, à tout niveau.
+- Autel tombé : une annonce est perdue, sans paie. Une quête de l'histoire ou d'un habitant se garde : à plus de 16 cases l'autel est relevé, et la vague se refait.
+- S'éloigner à plus de 48 cases remet tout à zéro, sans échec.
+
 ### Raids
 
 | Dès le jour | Nom | Assaillants |
@@ -328,6 +336,12 @@ Une cloche demande quatre alliages, du cœur de chêne et deux cordes. Les ateli
 | 20 | Ceux qui dorment mal | 5 Mort debout, 2 Archer sans repos, 2 Goule |
 | 30 | Le grand pillage | 5 Détrousseur, 4 Archer brigand, 3 Brute à gages |
 | 42 | La levée de Malebalme | 4 Garde creux, 4 Spectre, 3 Loup spectral |
+
+**L'autel du domaine** (`autel`, onglet Village, 20 pierres et 6 bûches, solidité 2000, un seul par domaine).
+- Il ouvre Village et Production, en plus des rangs et niveaux demandés. Survie, Ateliers, Défense et Décor restent libres. Dans une partie commencée avant lui, rien de bâti ni en chantier n'est touché : il ne manque que pour du neuf, et un message le dit une fois.
+- Tant qu'il est allumé, il est le but des raids. Sans lui, ils visent le coeur du domaine, comme avant.
+- À zéro, il s'éteint au lieu de disparaître : le raid est perdu, les assaillants repartent sans butin pour le joueur, et rien de neuf ne se bâtit en Village et Production jusqu'à sa réparation. L'existant continue de produire.
+- Un grand raid le frappe moins fort (`raidSiege`) : assailli par tous et sans défense, il tient environ 80 secondes. Un petit raid lui laisse plus.
 
 **Éclairer pour défendre.** À 22 h, les assaillants ne surgissent que dans le noir, jamais dans un halo : torches plantées, braseros, feux, bâtiments éclairés, lumière du joueur. Le halo dessiné et la règle partagent les mêmes rayons (`src/core/light.ts`), soit 1,35 fois la valeur `light`.
 - Ils cherchent d'abord une ombre à 16 à 22 tuiles du coeur du domaine. Si tout y est éclairé, le raid a lieu quand même : ils partent de la première ombre au-delà des lumières, jusqu'à 64 tuiles, hors des lieux habités, et marchent jusqu'au domaine.

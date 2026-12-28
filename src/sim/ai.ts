@@ -7,6 +7,7 @@ import { whoOf } from './grid';
 import { crRadius, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
 import { bossMove, updateTelegraph } from './boss';
 import { damageStruct } from './build';
+import { domainAltar, siege, wantsAltar } from './autel';
 import { guardNear, guardsUp, hurtGuard } from './guards';
 import { BOSS_SLOW, BOSS_WIND, groupLevel, wildGap } from '../core/scaling';
 
@@ -52,13 +53,13 @@ export function updateCreatures(g: Sim, dt: number) {
   const m = g.state.map, p = g.state.player, list = m.creatures as C[]; let gone = false; const act: C[] = []; const inTown = safeZone(g, p.x, p.y);
   for (const c of list) {
     c.animT += dt; if (c.flash > 0) c.flash = Math.max(0, c.flash - dt); if (c.hp <= 0) { if (c.animT > 1.2) gone = true; continue; }
-    const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp > ACTIVE && !c.ally && !c.raid && !guardNear(g, c.x, c.y, 12) /* un garde se bat même au loin : sa proie ne reste pas figée */) { c.vx = c.vy = 0; if (m === g.state.world && dp > DESPAWN) { c.hp = -1; c.animT = 9; gone = true; } continue; }
+    const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp > ACTIVE && !c.ally && !c.raid && !c.quest && !guardNear(g, c.x, c.y, 12) /* un garde se bat même au loin : sa proie ne reste pas figée */) { c.vx = c.vy = 0; if (m === g.state.world && dp > DESPAWN) { c.hp = -1; c.animT = 9; gone = true; } continue; }
     const d = g.content.enemies[c.def]; if (!d) { gone = true; c.hp = -1; c.animT = 9; continue; } act.push(c); c.atkCd = Math.max(0, c.atkCd - dt); c.aiT += dt;
     if (c.life !== undefined) { c.life -= dt; if (c.life <= 0) { c.hp = 0; c.animT = 0.6; c.anim = 'dead'; g.emit({ type: 'fx', kind: 'summon', x: c.x, y: c.y, r: 0.8 }); continue; } }
     if (c.telegraph) { rest(c); if (d.boss) updateTelegraph(g, c, d, dt); else c.telegraph = undefined; continue; }
     if (has(c, 'etourdi')) { rest(c); c.wind = undefined; continue; }
     if (c.wind !== undefined) { c.wind -= dt; c.vx = c.vy = 0; if (c.wind <= 0) { c.wind = undefined; strike(g, c, d, c.target !== null ? (list.find(o => o.eid === c.target && o.hp > 0) ?? guardsUp(g).find(v => v.eid === c.target) ?? null) : null); } continue; }
-    if (c.ally) ally(g, c, d, list, dt); else if (c.raid) raider(g, c, d, dp, dt); else hostile(g, c, d, dp, list, dt, inTown);
+    if (c.ally) ally(g, c, d, list, dt); else if (c.raid) raider(g, c, d, dp, dt); else if (!assaut(g, c, d, dp, dt)) hostile(g, c, d, dp, list, dt, inTown && !c.quest);
   }
   for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) { const a = act[i], b = act[j], dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 0.7 || Math.abs(dy) > 0.7) continue; const e = Math.hypot(dx, dy) || 0.01, need = 0.62; if (e < need) { const k = (need - e) * 0.25; g.ix.move(a, (-dx / e) * k, (-dy / e) * k, 0.3, whoOf(g.content.enemies[a.def])); g.ix.move(b, (dx / e) * k, (dy / e) * k, 0.3, whoOf(g.content.enemies[b.def])); } }
   if (g.ix.spikes) for (const c of act) if (!c.ally && c.hp > 0) { const s = g.ix.structAt(Math.floor(c.x), Math.floor(c.y)), z = s && g.content.builds[s.def]?.spikes; if (z && (c.shootT ?? 0) < g.clock) { c.shootT = g.clock + 0.9; hurtCreature(g, c, { dmg: z.dmg, type: 'physique', from: { x: s!.x + 0.5, y: s!.y + 0.5 } }); damageStruct(g, s!, 3); } }
@@ -77,10 +78,17 @@ function raider(g: Sim, c: C, d: EnemyDef, dp: number, dt: number) {
   const q = guardNear(g, c.x, c.y, Math.min(9, dp)); if (q && (q.d <= d.range + 0.2 || d.projectileSpeed || g.ix.clear(c.x, c.y, q.v.x, q.v.y, true, whoOf(d)))) { const see = g.ix.clear(c.x, c.y, q.v.x, q.v.y, false); if (see) { if (q.d <= (d.projectileSpeed ? d.range : d.range + 0.2)) { rest(c); if (c.atkCd <= 0) begin(c, q.v.x, q.v.y, q.v.eid, d); } else seek(g, c, d, q.v.x, q.v.y, d.speed, dt, false); return; } }
   const p = g.state.player; if (d.projectileSpeed && dp < d.range && g.ix.clear(c.x, c.y, p.x, p.y, false)) { rest(c); if (c.atkCd <= 0) begin(c, p.x, p.y, null, d); return; }
   if (dp < 9) { if (dp <= d.range + 0.2 && !d.projectileSpeed) { rest(c); if (c.atkCd <= 0) begin(c, p.x, p.y, null, d); return; } seek(g, c, d, p.x, p.y, d.speed, dt, true); return; }
-  // au contact d'une construction : il la démolit ; sinon il marche vers le cœur du domaine
+  // l'autel d'abord ; au contact d'une autre construction, il la démolit ; sinon il marche vers le cœur du domaine
+  const al = domainAltar(g), D = al && !al.out && g.content.builds[al.def]; if (al && D) { const ex = Math.max(al.x, Math.min(c.x, al.x + D.w)), ey = Math.max(al.y, Math.min(c.y, al.y + D.h)); if (Math.hypot(ex - c.x, ey - c.y) < 0.95 + crRadius(d)) { rest(c); c.dir = Math.atan2(al.y + D.h / 2 - c.y, al.x + D.w / 2 - c.x); if (c.atkCd <= 0) { c.atkCd = d.interval; c.anim = 'attack'; c.animT = 0; damageStruct(g, al, g.rng.range(d.dmg[0], d.dmg[1]) * Number(g.state.flags.raidSiege ?? 1)); g.sfx('hit'); } return; } }
   const cx = Math.floor(c.x), cy = Math.floor(c.y); for (const [i, j] of [[0, -1], [1, 0], [0, 1], [-1, 0], [0, 0]]) { const s = g.ix.structAt(cx + i, cy + j), b = s && g.content.builds[s.def]; if (s && b && !b.floor && !b.spikes) { rest(c); c.dir = Math.atan2(j, i); if (c.atkCd <= 0) { c.atkCd = d.interval; c.anim = 'attack'; c.animT = 0; damageStruct(g, s, g.rng.range(d.dmg[0], d.dmg[1]) * (c.raid ? 1 : scaleOf(c, d))); g.sfx('hit'); } return; } }
   const n = g.flowBase()?.next(cx, cy) ?? g.flowFar()?.next(cx, cy); if (n) { if (!breakAt(g, c, d, n.x, n.y, dt)) step(g, c, d, Math.atan2(n.y + 0.5 - c.y, n.x + 0.5 - c.x), d.speed, dt); }
   else { let b: { x: number; y: number } = p, bd = dp; for (const s of g.state.world.structs) { const e = Math.hypot(s.x - c.x, s.y - c.y); if (e < bd) { bd = e; b = { x: s.x + 0.5, y: s.y + 0.5 }; } } step(g, c, d, Math.atan2(b.y - c.y, b.x - c.x), d.speed, dt); }
+}
+/** Assaillant d'une quête : rien ne le fait renoncer, pas même le bourg. Vrai s'il s'occupe de l'autel, faux s'il en a après le joueur. */
+function assaut(g: Sim, c: C, d: EnemyDef, dp: number, dt: number): boolean {
+  const q = c.quest ? g.state.quests[c.quest] : undefined; if (!q) return false; c.aiState = 'chase'; if (!q.autel || q.autel.hp <= 0) return false;
+  if (!wantsAltar(c, dp, g.state.over) && (c.lost ?? 0) < 4) return false; // joueur hors d'atteinte : l'autel, faute de mieux
+  siege(g, c, d, q, ang => step(g, c, d, ang, d.speed, dt), () => rest(c), g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d)); c.lost = Math.max(0, (c.lost ?? 0) - dt * 0.5); return true;
 }
 function hostile(g: Sim, c: C, d: EnemyDef, dp: number, list: C[], dt: number, inTown: boolean) {
   const p = g.state.player, over = g.state.over;
@@ -90,7 +98,7 @@ function hostile(g: Sim, c: C, d: EnemyDef, dp: number, list: C[], dt: number, i
   } else if (c.aiState !== 'chase' && c.aiState !== 'return' && d.ai !== 'neutre' && !over && !inTown && dp < d.aggro * (c.boss ? 1 : 0.8 + 0.3 * (1 - g.daylight())) && g.ix.clear(c.x, c.y, p.x, p.y, false)) { c.aiState = 'chase'; c.aiT = 0; c.lost = 0; g.alertPack(c); if (c.boss) { g.toast(`${d.name} t'a repéré !`, 'mauvais'); g.sfx('horn'); } }
   if (c.aiState === 'chase') {
     const homeD = Math.hypot(c.x - c.home.x, c.y - c.home.y);
-    const near = guardNear(g, c.x, c.y, 12); if ((!near && (over || inTown || (!g.arena && dp > d.aggro * 2 + 6))) || homeD > (c.boss ? 20 : 30) || (c.lost ?? 0) > 6 || safeZone(g, c.x, c.y)) { c.aiState = 'return'; c.aiT = 0; c.lost = 0; return; }
+    const near = guardNear(g, c.x, c.y, 12); if (!c.quest && ((!near && (over || inTown || (!g.arena && dp > d.aggro * 2 + 6))) || homeD > (c.boss ? 20 : 30) || (c.lost ?? 0) > 6 || safeZone(g, c.x, c.y))) { c.aiState = 'return'; c.aiT = 0; c.lost = 0; return; }
     // cible : le joueur, ou une invocation plus proche
     let t: C | VillagerState | null = null, td = over || inTown ? 1e9 : dp; for (const o of list) if (o.ally && o.hp > 0) { const e = Math.hypot(o.x - c.x, o.y - c.y); if (e < td - 0.5) { td = e; t = o; } } if (near && near.d < td - 0.5) { td = near.d; t = near.v; }
     const tx = t ? t.x : p.x, ty = t ? t.y : p.y, eid = t?.eid ?? null;

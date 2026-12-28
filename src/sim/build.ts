@@ -11,6 +11,8 @@ import { gainProf, gainActivity, profLevel } from './stats';
 import { questEvent } from './quests';
 import { heir } from './posts';
 import { refund } from './orders';
+import { altarLost } from './raid';
+import { altarLit, domainAltar } from './autel';
 import { kitItems, standDown } from './guards';
 
 export const BUILD_RANGE = 12;
@@ -20,12 +22,18 @@ export const structHpMax = (g: Sim, d: BuildDef) => Math.round(d.hp * (1 + 0.015
 export function neutralZone(g: Sim, x: number, y: number, pad = 3): boolean {
   return g.state.world.places.some(p => p.kind !== 'depart' && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) < (p.kind === 'cave' ? 4 : p.r + pad));
 }
+/** Village et Production ne s'ouvrent qu'autour d'un autel allumé. Ce qui est déjà bâti, ou en chantier, n'est pas touché. null : rien ne s'y oppose. */
+export function altarLock(g: Sim, d: BuildDef): string | null {
+  if (d.altar || (d.cat !== 'village' && d.cat !== 'production') || altarLit(g)) return null; return domainAltar(g) ? "L'autel du domaine est éteint : répare-le d'abord." : "Dresse d'abord l'autel du domaine (onglet Village).";
+}
 /** `self` : construction ou chantier que l'on tourne, qui ne se gêne pas lui-même. */
 export function canPlace(g: Sim, id: string, x: number, y: number, self = 0): Result {
   const d = g.content.builds[id], s = g.state, p = s.player; const no = (msg: string): Result => ({ ok: false, msg });
   if (!d) return no('Construction inconnue.'); x = Math.floor(x); y = Math.floor(y);
   if (!g.atHome) return no('On ne bâtit pas sous terre.'); if (s.over) return no('Tu es à terre.');
   if (d.home) { if (s.map !== s.world) return no(`${d.name} : à bâtir dehors, dans le monde.`); if (g.myLogis() || s.world.plans?.some(q => q.def === id)) return no(`${d.name} : un seul par monde.`); }
+  if (d.altar) { if (s.map !== s.world) return no(`${d.name} : à bâtir dehors, dans le monde.`); if (domainAltar(g) || s.world.plans?.some(q => q.def === id)) return no(`${d.name} : un seul par domaine.`); }
+  { const l = altarLock(g, d); if (l) return no(l); }
   if (d.reqLevel && p.level < d.reqLevel) return no(`Niveau ${d.reqLevel} requis.`);
   if (d.reqRank && p.rank < d.reqRank) return no(`Rang requis : ${g.content.ranks.find(r => r.rank === d.reqRank)?.title ?? d.reqRank}.`);
   if (Math.hypot(x + d.w / 2 - p.x, y + d.h / 2 - p.y) > BUILD_RANGE) return no('Trop loin.');
@@ -35,6 +43,7 @@ export function canPlace(g: Sim, id: string, x: number, y: number, self = 0): Re
     if (!ix.inside(i, j)) return no('Hors de la carte.'); const k = j * m.w + i, t = m.tiles[k];
     if (!isNatural(t) && t !== T.PATH && t !== T.FIELD && !(m === s.logis && t === T.WOODFLOOR && !isDoorstep(i, j))) return no(t === T.WATER || t === T.DEEP ? "Impossible de bâtir sur l'eau." : m === s.logis && isDoorstep(i, j) ? 'Laisse le seuil dégagé.' : 'Terrain impraticable.');
     if (d.farm && t !== T.GRASS && t !== T.FOREST && t !== T.MARSH && t !== T.FIELD) return no('La terre est trop pauvre pour une culture.');
+    if (g.altarTiles.has(k) && m === s.world) return no('Un autel occupe la place.');
     const on = d.floor ? ix.floor[k] : ix.sid[k]; if (on && on !== self) return no('Emplacement déjà occupé.');
     const nd = m.nodes.get(k); if (nd && nd.respawnAt === null) return no(`Dégage d'abord : ${g.content.nodes[nd.def]?.name ?? 'obstacle'}.`);
   }
@@ -96,7 +105,7 @@ function removeStruct(g: Sim, st: StructState) {
 }
 export function demolish(g: Sim, sid: number): Result {
   const st = g.ix.byId.get(sid); if (!st) return g.fail('Construction introuvable.'); if (g.distStruct(st) > BUILD_RANGE) return g.fail('Trop loin.');
-  const d = g.content.builds[st.def]; removeStruct(g, st);
+  const d = g.content.builds[st.def]; if (d.altar && g.state.raidActive) return g.fail("Pas pendant l'assaut : défends ton autel !"); removeStruct(g, st);
   for (const c of d.cost) { const n = Math.floor(c.qty * 0.5); if (n > 0) give(g, makeStack(g, c.id, n), true); }
   g.sfx('break'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: `${d.name} : démoli, la moitié des matériaux est récupérée.${d.home && st.owner?.id === g.ids.perso ? " L'intérieur et son contenu t'attendent : rebâtis-le pour y revenir." : ''}` };
 }
@@ -119,10 +128,11 @@ export function repairStruct(g: Sim, sid: number): Result {
   const d = g.content.builds[st.def], max = structHpMax(g, d); if (st.hp >= max) return g.fail('Aucune réparation nécessaire.');
   const cost = d.cost.slice(0, 2).map(c => ({ id: c.id, qty: Math.max(1, Math.floor(c.qty * 0.4 * (1 - st.hp / max))) }));
   for (const c of cost) if (availCount(g, c.id) < c.qty) return g.fail(`Il manque : ${g.content.items[c.id]?.name ?? c.id} (${availCount(g, c.id)}/${c.qty}).`);
-  for (const c of cost) takeAvail(g, c.id, c.qty); st.hp = max; gainProf(g, 'construction', 2); g.sfx('build'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: `${d.name} : réparé.` };
+  for (const c of cost) takeAvail(g, c.id, c.qty); st.hp = max; const relit = !!st.out; if (relit) { delete st.out; g.ix.syncStructs(); } gainProf(g, 'construction', 2); g.sfx('build'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: relit ? `${d.name} : rallumé. Village et Production sont de nouveau ouverts.` : `${d.name} : réparé.` };
 }
 export function damageStruct(g: Sim, st: StructState, dmg: number) {
   const d = g.content.builds[st.def]; if (!d || st.hp <= 0) return; const n = Math.max(1, Math.round(dmg)); st.hp -= n; st.hitT = 0; g.emit({ type: 'damage', x: st.x + d.w / 2, y: st.y + d.h / 2, amount: n, crit: false, on: 'struct' });
+  if (st.hp <= 0 && d.altar) { st.hp = 0; st.out = true; g.ix.syncStructs(); g.sfx('break'); g.emit({ type: 'fx', kind: 'explosion', x: st.x + d.w / 2, y: st.y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); if (g.state.raidActive) altarLost(g); else g.toast(`${d.name} : éteint ! Répare-le pour bâtir de nouveau en Village et Production.`, 'mauvais'); g.changed(); return; }
   if (st.hp <= 0) { removeStruct(g, st); g.sfx('break'); g.emit({ type: 'fx', kind: 'explosion', x: st.x + d.w / 2, y: st.y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.toast(`${d.name} : détruit !${d.home ? " L'intérieur est intact, rebâtis-le pour y revenir." : ''}`, 'mauvais'); g.changed(); }
 }
 export const prestige = (g: Sim) => { let n = 0; for (const s of g.state.world.structs) n += g.content.builds[s.def]?.prestige ?? 0; return n + (villageBell(g)?.prestige ?? 0); };
