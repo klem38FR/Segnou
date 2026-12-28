@@ -194,6 +194,7 @@ La palissade, le portail et les deux portes se tournent d'un quart de tour : R (
 | Logis | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1000 | 12 | niveau 3, un par monde |
 | Arène | village | 5x5 | 60 Pierre, 24 Brique, 30 Bûche, 30 Planche, 30 Clous | 1500 | 15 | rang 1 |
 | Chapelle | village | 3x5 | 70 Pierre, 16 Bûche, 24 Planche, 20 Clous, 3 Toile de lin | 1200 | 18 | rang 2 |
+| Entrepôt | village | 5x3 | 40 Bûche, 30 Planche, 40 Pierre, 4 Corde | 900 | 10 | rang 1 |
 | Manoir | village | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | rang 4 |
 | Parcelle | production | 2x2 | 4 Branche, 2 Pierre | 60 | 1 | - |
 | Cabane de bûcheron | production | 3x2 | 20 Bûche, 8 Planche | 400 | 6 | rang 1 |
@@ -202,7 +203,6 @@ La palissade, le portail et les deux portes se tournent d'un quart de tour : R (
 | Loge de chasse | production | 3x2 | 18 Bûche, 4 Peau brute, 2 Corde | 400 | 7 | rang 1 |
 | Hutte de pêcheur | production | 3x2 | 14 Bûche, 16 Roseau, 3 Corde | 350 | 6 | rang 1 |
 | Grange | production | 4x3 | 30 Bûche, 20 Planche, 12 Clous | 800 | 10 | rang 2 |
-| Entrepôt | production | 5x3 | 40 Bûche, 30 Planche, 40 Pierre, 4 Corde | 900 | 10 | rang 1 |
 | Poulailler | production | 2x2 | 12 Planche, 12 Fibres végétales, 4 Plume | 200 | 4 | - |
 | Loge du maçon | production | 3x2 | 16 Bûche, 8 Planche, 20 Pierre | 450 | 7 | rang 1 |
 | Étal de marché | production | 3x2 | 20 Planche, 4 Toile de lin, 12 Clous | 350 | 12 | rang 2 |

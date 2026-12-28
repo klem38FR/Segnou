@@ -515,7 +515,7 @@ test('maçon : porte les coffres aux chantiers, les achève, et dit ce qui bloqu
   W.structs = W.structs.filter(s => !s.items); g.wix.syncStructs(); ok(info().blocks.some(b => /coffre/.test(b)), 'coffre réclamé');
 });
 test('menu de construction : la construction libre est dans Survie, les maisons dans Village', () => {
-  const de = (c: string) => Object.values(C.builds).filter(b => b.cat === c).map(b => b.id).join(' '); ok(de('village') === 'chaumiere maison_longue logis arene chapelle manoir', de('village')); for (const id of ['sol_bois', 'sol_pierre', 'mur_bois', 'mur_pierre', 'porte_bois', 'porte_pierre', 'coffre', 'grand_coffre', 'lit']) ok(C.builds[id].cat === 'survie', id); ok(C.builds.maconnerie.cat === 'production', 'maçon');
+  const de = (c: string) => Object.values(C.builds).filter(b => b.cat === c).map(b => b.id).join(' '); ok(de('village') === 'chaumiere maison_longue logis arene chapelle entrepot manoir', de('village')); for (const id of ['sol_bois', 'sol_pierre', 'mur_bois', 'mur_pierre', 'porte_bois', 'porte_pierre', 'coffre', 'grand_coffre', 'lit']) ok(C.builds[id].cat === 'survie', id); ok(C.builds.maconnerie.cat === 'production', 'maçon');
 });
 test('palissade, portail, porte : tournés à la pose, sur place ou en chantier', () => {
   const g = make(), p = g.state.player, W = g.state.world, m = W, i = (x: number, y: number) => y * m.w + x; p.x = p.y = 144.5; W.creatures = []; for (let y = 136; y < 153; y++) for (let x = 134; x < 155; x++) { g.ix.removeNode(i(x, y)); m.tiles[i(x, y)] = T.GRASS; g.ix.tile[i(x, y)] = 0; }
