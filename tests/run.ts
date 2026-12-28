@@ -1,4 +1,5 @@
 /** Tests de la simulation : `npm test`. Sans navigateur ni bibliothèque de test. Argument facultatif : filtre sur le nom. */
+import { CLUE_IDS } from '../src/render/indices';
 import { CONTENT as C } from '../src/data/index';
 import { loadGame, newGame, Sim } from '../src/sim/index';
 import { generateWorld } from '../src/sim/worldgen';
@@ -388,6 +389,9 @@ test('pratiques de combat : 5 % composés par niveau d\'écart, mêlée, tir et 
   const near = (a: number, b: number, w: string) => ok(Math.abs(a - b) < 0.02, `${w} : ${a} au lieu de ${b}`), out: string[] = [];
   for (const [cls, prof, base] of [['guerrier', 'melee', 2.5], ['rodeur', 'tir', 3]] as const) for (const gap of [-10, 0, 10]) { const g = make(cls, 6), p = g.state.player; calm(g); p.level = 20; g.recalc(); has(g, 'fleche', 50); let xp = 0; const c = g.spawn('ours', p.x + 1.3, p.y, 20 + gap, false, true)!; c.hp = c.hpMax = 1e6; ok(c.level === 20 + gap, 'niveau'); const q = p.profs[prof]; q.level = 20; q.xp = 0; q.next = 1e9; for (let t = 0; t < 40 && !xp; t++) { p.hp = p.hpMax; run(g, 0.1, () => I({ aimX: c.x, aimY: c.y, attack: true })); xp = q.xp; } near(xp, base * Math.pow(1.05, gap), `${prof} ${gap}`); out.push(`${prof} ${gap > 0 ? '+' : ''}${gap} : ${xp.toFixed(2)}`); }
   for (const gap of [null, 5]) { const g = make('guerrier', 6), p = g.state.player; calm(g); p.level = 20; g.recalc(); p.stamina = p.derived.staMax; p.mana = p.derived.manaMax; const id = don(g); const q = p.profs.melee; q.level = 20; q.xp = 0; q.next = 1e9; if (gap !== null) { const c = g.spawn('ours', p.x + 6, p.y, 25, false, true)!; g.aim = { x: c.x, y: c.y }; } good(g.usePower(id), id); near(q.xp, 4 * (gap === null ? 1 : Math.pow(1.05, gap)), `compétence ${gap}`); } return out.join(', ');
+});
+test('indices : chaque objet de quête des donjons a son propre dessin', () => {
+  const ids = Object.values(C.nodes).filter(n => n.sprite === 'indice').map(n => n.id); ok(ids.length > 0 && [...ids].sort().join() === [...CLUE_IDS].sort().join(), `indices ${ids} / dessins ${CLUE_IDS}`);
 });
 test('quêtes : étapes ordonnées, livraison, veille, assaut, indices, décision et sa suite', () => {
   const g = make('guerrier', 42), s = g.state, p = s.player; boost(g, 8); p.attrs.vit += 80; p.attrs.str += 60; g.recalc(); p.equip.arme = makeStack(g, 'epee_acier'); g.recalc(); const done = (...l: string[]) => l.forEach(id => (s.quests[id] = { id, status: 'finie', counts: [] })), who = (id: string) => npcIndex(g, d => d.id === id), say = (id: string) => { calm(g); goNpc(g, who(id)); const n = s.world.npcs[who(id)]; p.dir = Math.atan2(n.y - p.y, n.x - p.x); good(g.interact(), `parler à ${id}`); }, live = (sec: number) => run(g, sec, () => { p.hp = p.hpMax; fill(g); return I({ aimX: p.x + 1, aimY: p.y }); });
