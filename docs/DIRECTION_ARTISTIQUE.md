@@ -28,7 +28,7 @@ Raretés : magique `#6fa3e8`, rare `#f0cc4a`, unique `#f0823a`. Saisons : l'auto
 - Animaux et monstres non humanoïdes : profil uniquement à ce stade.
 - Bâtiments : façade au sud, toit qui monte vers le nord. Murs hauts de 0,6 tuile.
 - Terrain : frontières ondulées calculées au pixel, cuites par morceaux de 8x8 tuiles. Les constructions restent orthogonales.
-- Un bâtiment, une silhouette : la carrière est un front de pierre claire avec sa grue ; le puits de mine, un chevalement à molette sur un carreau noirci, wagonnet de minerai et lanterne. Molette et cuffat bougent. La loge de chasse est en rondins, avec un pignon aux grands bois de cerf, une peau tendue et du gibier pendu ; la hutte de pêcheur, en planches bleues sous un toit de roseau, avec barque, filet et poissons qui se balancent au séchoir.
+- Un bâtiment, une silhouette : la carrière est un front de taille en gradins de gros blocs clairs, avec sa fosse sciée, son tas de blocs équarris et une grue à flèche qui pivote pour les ranger ; le puits de mine, un chevalement à molette sur un carreau noirci, wagonnet de minerai et lanterne. Molette et cuffat bougent. La loge de chasse est en rondins, avec un pignon aux grands bois de cerf, une peau tendue et du gibier pendu ; la hutte de pêcheur, en planches bleues sous un toit de roseau, avec barque, filet et poissons qui se balancent au séchoir.
 - Matières : colombage pour les maisons, pierre crénelée pour les remparts, rondins pour le domaine.
 
 ## 4. Animation et effets
