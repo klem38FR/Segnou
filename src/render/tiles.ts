@@ -70,7 +70,7 @@ export class Terrain {
     for (let y = cy * CHUNK - 1; y <= cy * CHUNK + CHUNK; y++) for (let x = cx * CHUNK - 1; x <= cx * CHUNK + CHUNK; x++) this.crisp(c, x, y);
     setLine(lw); const ch: Chunk = { cv, sum, px, used: this.tick }; this.chunks.set(k, ch); this.baked += performance.now() - t0; return ch;
   }
-  at(x: number, y: number): number { const m = this.map!; if (x < 0 || y < 0 || x >= m.w || y >= m.h) { x = x < 0 ? 0 : x >= m.w ? m.w - 1 : x; y = y < 0 ? 0 : y >= m.h ? m.h - 1 : y; } const t = m.tiles[y * m.w + x]; return t === T.VOID ? (m.kind === 'monde' ? T.DEEP : m.kind === 'logis' ? T.VOID : T.CAVEWALL) : t; }
+  at(x: number, y: number): number { const m = this.map!; if (x < 0 || y < 0 || x >= m.w || y >= m.h) { x = x < 0 ? 0 : x >= m.w ? m.w - 1 : x; y = y < 0 ? 0 : y >= m.h ? m.h - 1 : y; } const t = m.tiles[y * m.w + x]; return t === T.VOID ? (m.kind === 'monde' ? T.DEEP : m.kind === 'logis' || m.kind === 'arene' ? T.VOID : T.CAVEWALL) : t; }
   private pixels(c: Ctx, tx: number, ty: number, px: number, S: number) {
     const A = Math.ceil(px * 0.36), Hf = Math.round(px * 0.72), W = S + 2 * A, H = S + 2 * A + Hf, cls = new Uint8Array(W * H), inv = 1 / px, warp = NOISE.warp, patch = NOISE.patch;
     // 1. classification sur la grille duale (centres de tuiles)

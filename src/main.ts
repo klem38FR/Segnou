@@ -85,7 +85,7 @@ function onEvent(e: GameEvent) {
   else if (e.type === 'choice' && e.kind === 'arme') { /* Mahaut le propose elle-même, à la remise de sa quête */ }
   else if (e.type === 'choice') { const g = game!; setTimeout(() => { if (g === game && g.pendingChoice() && !panels?.cur && !g.state.map.creatures.some(c => !c.ally && c.hp > 0 && c.aiState === 'chase')) app.open('choix'); }, 900); }
   else if (e.type === 'map') veil();
-  else if (e.type === 'death') { panels?.open(null); stopMode(); dead = true; held.clear(); const g = game!; setTimeout(() => { if (g !== game) return; overlay('mort', '<h2>Tu es tombé</h2><p>Une partie de tes deniers et tes matériaux sont restés sur place. Retourne les chercher.</p>', 'Se relever', () => { dead = false; g.respawn(); syncPause(); }); syncPause(); }, 1200); }
+  else if (e.type === 'death') { panels?.open(null); stopMode(); dead = true; held.clear(); const g = game!; setTimeout(() => { if (g !== game) return; overlay('mort', `<h2>Tu es tombé</h2><p>${g.arenaInfo().inside ? `La vague ${g.arenaInfo().wave} a eu raison de toi. Ici, tu ne perds rien : tes affaires, tes deniers et ce que les vagues remportées ont donné restent à toi.` : 'Une partie de tes deniers et tes matériaux sont restés sur place. Retourne les chercher.'}</p>`, 'Se relever', () => { dead = false; g.respawn(); syncPause(); }); syncPause(); }, 1200); }
   else if (e.type === 'victory') { story = true; syncPause(); overlay('', '<h2>Sègnou</h2><p>On ne te demande plus ton nom sur la route : on ôte son chapeau. Le domaine est à toi, et ceux qui y vivent aussi comptent sur toi. Rien ne t\'empêche de continuer.</p>', 'Continuer à régner', () => { story = false; syncPause(); }); }
 }
 

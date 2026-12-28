@@ -190,6 +190,7 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Chaumière | village | 4x3 | 24 Bûche, 16 Planche, 20 Roseau, 12 Pierre | 700 | 10 | rang 1 |
 | Maison longue | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1300 | 22 | rang 2 |
 | Logis | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1000 | 12 | niveau 3, un par monde |
+| Arène | village | 5x5 | 60 Pierre, 24 Brique, 30 Bûche, 30 Planche, 30 Clous | 1500 | 15 | rang 1 |
 | Manoir | village | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | rang 4 |
 | Parcelle | production | 2x2 | 4 Branche, 2 Pierre | 60 | 1 | - |
 | Cabane de bûcheron | production | 3x2 | 20 Bûche, 8 Planche | 400 | 6 | rang 1 |
@@ -793,6 +794,19 @@ Bâtiment de 6x4, sans couchage de villageois, dont la porte ouvre sur l'intéri
 | La Crypte du Prieuré Muet | 10 | 2 | 0.68 | 40 | L'Abbé sans visage |
 | Le Gouffre du Drac | 13 | 3 | 0.74 | 110 | Le Grand Drac |
 | Malebalme (Clé de Malebalme requise) | 16 | 3 | 0.94 | 345 | Sire Guigard le Creux |
+
+### Arène
+Bâtiment de 5x5 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 cases de rayon, sous des gradins. Règles : `src/sim/arene.ts`, troupes et matériaux : `src/data/arena.ts`.
+
+- **Deux modes à la porte.** Contre les vagues : ouvert. Contre d'autres joueurs : affiché, fermé tant que le jeu est solo.
+- **Vagues sans fin.** Trois secondes d'annonce, puis les adversaires entrent par les trois herses. La première vague en compte 3, la neuvième 9, et ainsi de suite sans plafond ; neuf au plus sont debout à la fois, les autres attendent derrière les herses. Paisible : un quart de moins.
+- **Niveau.** Relu au début de chaque vague sur les joueurs présents (niveau de référence d'un groupe), moins un à la première, puis un de plus par vague. Venant groupés, ils n'ont que la moitié de la vie et des coups d'un adversaire de ce niveau au début ; cette part monte de 5,5 points par vague, atteint l'égalité à la dixième et continue.
+- **Champion** toutes les cinq vagues, un niveau au-dessus, 30 % de vie en plus. Aucun maître de donjon ni personnage de l'histoire.
+- **Fin de vague.** Vie, mana et endurance reviennent, puis le joueur relance ou sort. Il peut fermer la fenêtre pour s'équiper : la porte au sud la rouvre. Sortir en plein combat n'abandonne que la vague en cours.
+- **Récompenses** au sac à chaque vague remportée, rien sur les corps : deniers, deux à quatre lots de matériaux, une chance sur quatre d'une pièce d'équipement au niveau du joueur. Un champion en laisse toujours une, rare au moins, et une matière rare dès le niveau 18.
+- **Expérience** : un quart de ce que donnerait le même adversaire dehors. Ces combats ne comptent pour aucune quête.
+- **Tomber ne coûte rien** : ni matériaux, ni deniers, ni récompense déjà gagnée ; on se relève devant la porte, en pleine forme. L'usure et les munitions tirées restent celles de tout combat.
+- Pas d'entrée pendant un raid. Une partie sauvegardée sur la piste reprend devant la porte.
 
 ### Mise à l'échelle des instances
 

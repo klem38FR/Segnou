@@ -26,6 +26,7 @@ import { quests } from './quests';
 import { caves } from './caves';
 import { ranks } from './ranks';
 import { raids } from './raids';
+import { arena } from './arena';
 import { villagerNames, tips, intro } from './text';
 
 const more = completeWeapons(baseItems), gear = completeGear(baseItems), items = byId([...Object.values(baseItems), ...more.items, ...gear.items]), recipes = [...baseRecipes, ...more.recipes, ...gear.recipes];
@@ -48,4 +49,4 @@ for (const q of Object.values(quests)) if (q.rewards.xp > 0 && q.id !== 'q01' &&
 for (const q of Object.values(quests)) if (q.kind === 'secondaire' && (q.reqLevel ?? 0) >= 3 && !q.rewards.gear && !q.rewards.unique) q.rewards.gear = [{ level: 0, rarity: 'magique' }];
 /** Chaque atelier (hors feux) offre un rangement ; ses matériaux servent aussi à fabriquer. */
 for (const b of Object.values(builds)) if (b.station && b.sprite !== 'campfire' && !b.storage) b.storage = 12;
-export const CONTENT: Content = { items, recipes, nodes, biomes, builds, crops, start, weapons, specs, classes, skills, profs, enemies, affixes, powers, uniques, settlements, npcs, quests, caves: [...caves, ...dungeons], ranks, raids, villagerNames, tips, intro };
+export const CONTENT: Content = { items, recipes, nodes, biomes, builds, crops, start, weapons, specs, classes, skills, profs, enemies, affixes, powers, uniques, settlements, npcs, quests, caves: [...caves, ...dungeons], ranks, raids, arena, villagerNames, tips, intro };

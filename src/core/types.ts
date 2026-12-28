@@ -116,12 +116,12 @@ export interface BiomeDef { id: BiomeId; name: string; danger: number; warmth: n
 // ---------- Constructions ----------
 export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone'
   | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
-  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost';
+  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost' | 'arena';
 export type BuildCat = 'survie' | 'atelier' | 'village' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec; w: number; h: number; cost: Cost[];
   hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
-  storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */;
+  storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */; arena?: boolean /* ouvre sur la piste, voir sim/arene.ts */;
   job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */; haul?: number /* maçon : matériaux portés aux chantiers par heure de jour */ }; // production d'un villageois affecté
   guards?: number /* villageois qui y montent la garde */; tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
 }
@@ -241,7 +241,10 @@ export interface Content {
   start: StartDef; weapons: Record<WeaponFam, WeaponFamDef>; specs: Record<SpecId, SpecDef>; classes: ClassDef[]; skills: Record<string, SkillDef>; profs: Record<ProfId, ProfDef>; enemies: Record<string, EnemyDef>; affixes: AffixDef[]; powers: Record<string, PowerDef>; uniques: Record<string, UniqueDef>;
   settlements: SettlementDef[]; npcs: Record<string, NpcDef>; quests: Record<string, QuestDef>; caves: CaveDef[]; ranks: RankDef[];
   raids: { minDay: number; enemies: { id: string; qty: number }[]; name: string }[]; villagerNames: string[]; tips: string[]; intro: string[];
+  arena: { packs: ArenaPack[]; loot: { id: string; min: number; max: number; from: number /* niveau du joueur */ }[] };
 }
+/** Troupe de l'arène, à partir d'un niveau d'adversaire. */
+export interface ArenaPack { min: number; name: string; foes: string[]; chief: string }
 
 // ==================== ÉTAT DE JEU ====================
 export interface Actor { eid: number; x: number; y: number; vx: number; vy: number; dir: number /* radians */; hp: number; hpMax: number; statuses: { id: StatusId; t: number; dps: number }[]; anim: 'idle' | 'walk' | 'attack' | 'hurt' | 'dead' | 'roll'; animT: number /* secondes depuis le début de l'anim */; flash: number }
@@ -277,7 +280,7 @@ export interface PlanState { pid: number; def: string; x: number; y: number; giv
 export interface DropState { did: number; x: number; y: number; item: ItemStack | null; gold?: number; t: number }
 export interface ProjectileState { pid: number; x: number; y: number; vx: number; vy: number; life: number; from: 'joueur' | 'ennemi'; kind: 'arrow' | 'fire' | 'frost' | 'poison' | 'holy' | 'bolt'; r: number }
 export interface MapState {
-  id: string /* 'monde', 'logis' ou 'cave:<caveId>:<étage>' */; kind: 'monde' | 'grotte' | 'logis'; name: string; w: number; h: number; tiles: Uint8Array; explored: Uint8Array; dark: boolean; theme?: CaveDef['theme'];
+  id: string /* 'monde', 'logis', 'arene' ou 'cave:<caveId>:<étage>' */; kind: 'monde' | 'grotte' | 'logis' | 'arene'; name: string; w: number; h: number; tiles: Uint8Array; explored: Uint8Array; dark: boolean; theme?: CaveDef['theme'];
   nodes: Map<number, NodeState>; creatures: CreatureState[]; npcs: NpcState[]; villagers: VillagerState[]; structs: StructState[]; plans?: PlanState[]; drops: DropState[]; projectiles: ProjectileState[];
   gates?: { place: string; tiles: { x: number; y: number }[]; dir: 'h' | 'v' }[];
   portals: { x: number; y: number; kind: 'cave' | 'sortie' | 'descente'; cave: string; floor: number; label: string }[]; places: { id: string; name: string; kind: 'ville' | 'comptoir' | 'cave' | 'depart'; x: number; y: number; r: number; known: boolean }[]; decor: { kind: 'torch' | 'well' | 'crate' | 'cart' | 'sign' | 'grave' | 'candles' | 'pillar' | 'shelf' | 'table' | 'barrel' | 'rack' | 'statue' | 'carpet' | 'bench'; x: number; y: number }[];
@@ -297,7 +300,7 @@ export interface PostInfo {
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
 export interface InputState { mx: number; my: number /* -1..1 */; aimX: number; aimY: number /* tuiles */; attack: boolean /* main 1 */; attack2?: boolean /* main 2 : coup, ou garde avec un bouclier ou une main libre */; sprint: boolean; block: boolean; dodge: boolean /* impulsion */ }
 export type Result = { ok: true; msg?: string } | { ok: false; msg: string };
-export type PanelId = 'inventaire' | 'perso' | 'competences' | 'artisanat' | 'construction' | 'quetes' | 'carte' | 'coffre' | 'pnj' | 'domaine' | 'doleances' | 'menu' | 'choix';
+export type PanelId = 'inventaire' | 'perso' | 'competences' | 'artisanat' | 'construction' | 'quetes' | 'carte' | 'coffre' | 'pnj' | 'domaine' | 'doleances' | 'menu' | 'choix' | 'arene';
 export type InteractTarget = { kind: 'npc' | 'struct' | 'plan' | 'node' | 'portal' | 'drop' | 'water' | 'villager'; id: number; x: number; y: number; label: string };
 export type GameEvent =
   | { type: 'toast'; msg: string; tone: 'info' | 'bon' | 'mauvais' | 'quete' }
@@ -317,11 +320,17 @@ export type QuestKind = 'principale' | 'unique' | 'annonce';
 export const QUEST_COLOR: Record<QuestKind, string> = { principale: '#ff6a13', unique: '#ffd34d', annonce: '#e9d8ae' };
 export interface UnitInfo { key: string; name: string; sub: string; level: number; hp?: number; hpMax?: number; tone: 'ennemi' | 'neutre' | 'ami'; x: number; y: number }
 
+/** L'arène vue du joueur, dehors comme dedans. Pendant le répit, `reward` est ce que la vague vient de rapporter, déjà au sac. */
+export interface ArenaInfo {
+  inside: boolean; record: number /* plus haute vague remportée */; next: { wave: number; level: number; count: number; chief: boolean /* menée par un champion */ };
+  wave: number; phase: 'annonce' | 'combat' | 'repit'; name: string /* troupe */; level: number; left: number; total: number; count: number /* secondes avant l'arrivée */; reward: { gold: number; items: ItemStack[] } | null;
+}
 export interface IGame {
   readonly content: Content; state: GameState;
   on(fn: (e: GameEvent) => void): () => void;
   update(dt: number, input: InputState): void; // no-op si state.paused ; dt plafonné à 0.1 par l'appelant
   setPaused(p: boolean): void;
+  arenaInfo(): ArenaInfo; enterArena(sid: number): Result; nextWave(): Result; leaveArena(): Result /* à tout moment, sans rien perdre */;
   save(): string; // JSON, personnage et monde ensemble ; load via loadGame() ; séparés par sim/docs.ts
   readonly ids: { perso: string; monde: string }; readonly monde: string /* nom du monde */; words(t: string): string /* remplace les directions, voir sim/words.ts */;
   // horloge

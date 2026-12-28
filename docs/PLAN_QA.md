@@ -241,6 +241,9 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | LOG-01 | Bâtir, ranger, cultiver, dormir dans le Logis, puis changer de monde | Même contenu partout, cultures sans recul ni bond | A | P1 |
 | LOG-03 | Reprendre un Logis aménagé dans le premier intérieur, plus grand | Meubles, contenu et cultures replacés, le reste rendu à l'entrée, personnage à l'entrée | A | P1 |
 | LOG-02 | Perdre le Logis, le rebâtir | Contenu gardé, inaccessible entre-temps | A | P1 |
+| ARE-01 | Bâtir l'arène, enchaîner douze vagues, changer de niveau entre deux | 5x5, dès Tenancier ; nombre et niveau montent, niveau relu à chaque vague, champion toutes les cinq | A | P1 |
+| ARE-02 | Tomber, puis sortir en plein combat avec un objet posé sur la piste | Rien de perdu, retour devant la porte, objet retrouvé dehors | A | P1 |
+| ARE-03 | Sauvegarder sur la piste, debout puis à terre, depuis le domaine et le Logis | Reprise devant la porte, sans perte ni doublon | A | P1 |
 | SAV-06 | Partie longue, stockage plein ou interdit | Message, la partie continue | M | P2 |
 
 ### Interface, rendu et son
@@ -253,9 +256,11 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | UI-04 | Perdre le focus touche enfoncée, puis revenir | Le personnage ne marche pas seul, pas de saut de temps | M | P1 |
 | UI-05 | Redimensionner, zoom 24, 44 et 72, écran haute densité | Visée exacte, texte lisible, rien hors écran | M | P2 |
 | UI-06 | Observer jour, nuit, grotte, boss et raid | Joueur, ennemis et zones de danger distinguables sans se fier à la seule couleur | M | P2 |
-| UI-07 | Premier geste, volumes à 0 puis au maximum | Son activé après le geste, musique et effets réglables séparément | M | P2 |
+| UI-07 | Premier geste, volumes à 0 puis à 100 %, à la souris, au clavier et à la manette | Son activé après le geste, musique et effets réglables séparément, bouton au bout de la jauge à 0 et à 100 %, silence complet à 0 % | M | P2 |
+| UI-07b | Marcher en campagne, entrer en ville, dans une grotte, dans un donjon ; déclencher puis finir un combat | Un morceau par lieu ; le combat entre sans trou ni coupure, le calme revient après un accord de fin | M | P2 |
 | UI-08 | Une heure de jeu avec grande base et raid, console ouverte | Aucune erreur, fluidité et mémoire relevées sur une machine décrite | M | P2 |
 | UI-09 | Lire tous les panneaux en français | Pas d'identifiant technique, de coupure ni de faute visible | M | P3 |
+| UI-11 | Se tenir sur un tapis, en haut, au milieu et en bas | Le tapis reste à plat sous le héros, jamais devant lui | A | P2 |
 
 ## 4. Gravité et priorité
 

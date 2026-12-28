@@ -42,7 +42,7 @@ src/core/types.ts    contrat commun à tous les pôles
 src/data/            contenu : objets, recettes, quêtes, lieux, créatures
 src/sim/             simulation, sans accès au DOM
 src/render/          rendu 2D
-src/audio/           musique et bruitages
+src/audio/           musique (partitions, orchestre) et bruitages
 src/ui/              interface
 src/main.ts          point d'entrée
 src/index.html       page modèle

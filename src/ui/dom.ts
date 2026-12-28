@@ -20,6 +20,10 @@ export interface App {
   options: Options; saveOptions(): void;
 }
 export interface Options { musique: number; effets: number; pauseAuto: boolean; zoom: number; clavierReplie?: boolean /* bouton Raccourcis */; touches?: Record<string, Bind> /* seulement ce que le joueur a changé */; manette?: PadOptions }
+/** Réglage de volume, de 0 à 100 %, avec sa valeur affichée. `attr` porte le data-* que l'écran écoute. */
+export const volumeHtml = (nom: string, v: number, attr: string) => { const n = Math.round(v * 100); return `<label class="regle">${nom}<span class="volume"><input type="range" min="0" max="100" value="${n}" aria-label="${nom}" ${attr}><output>${n} %</output></span></label>`; };
+/** Valeur choisie, de 0 à 1 ; met à jour le pourcentage affiché. */
+export const lireVolume = (i: HTMLInputElement) => { const o = i.nextElementSibling; if (o) o.textContent = `${i.value} %`; return +i.value / 100; };
 
 export const $ = <E extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as E;
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
