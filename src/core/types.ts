@@ -94,6 +94,8 @@ export interface PowerDef { id: string; name: string; kind: 'passif' | 'declench
 export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; powers?: string[] /* capacités : ids de PowerDef */; grade?: number /* facture 0..4, voir core/grades.ts */; lvl?: number /* niveau requis quand ses bonus le relèvent, voir sim/itemlevel.ts */; lock?: true /* protégé par le joueur */; bought?: true /* acheté à un marchand : ne se démantèle pas */; got?: number /* rang d'arrivée dans le sac ou le coffre, croissant ; absent : arrivé avant que le jeu le note */ }
 /** Pièce du sac moins puissante que celle portée ; `why` : raison de ne pas la proposer d'office. */
 export interface WeakItem { i: number; why: string | null }
+/** Fonte au fourneau ; `metal` : lingot principal de la pièce, null si elle n'est pas en métal. */
+export interface MeltInfo { metal: string | null; rate: number /* part des lingots rendue */; why: string | null /* ce qui empêche de fondre */ }
 export interface SalvageInfo { station: StationId; rate: number /* part des matériaux rendue */; prof?: ProfId; why: string | null /* ce qui empêche de démanteler */ }
 /** Ce qu'on garde d'une fusion : un bonus ou une capacité. */
 export interface FuseKeep { mod?: ModKey; power?: string }
@@ -383,6 +385,7 @@ export interface IGame {
   // PNJ (npc = index dans state.map.npcs ; pour acheter et vendre, un étal du domaine se désigne par -sid)
   shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result; sellMany(npc: number, list: number[]): Result /* piles entières */;
   lockItem(i: number | WornSlot): Result; weakItems(): WeakItem[]; salvageInfo(s: ItemStack): SalvageInfo; salvageYield(list: number[]): { id: string; min: number; max: number }[]; salvage(list: number[]): Result;
+  meltInfo(s: ItemStack): MeltInfo; meltYield(list: number[]): { id: string; min: number; max: number }[]; melt(list: number[]): Result;
   fuseRefusal(npc: number, s: ItemStack): string | null; fuseKind(s: ItemStack): string; fusePlan(npc: number, list: number[], keep?: FuseKeep): FusePlan | null; fuse(npc: number, list: number[], keep?: FuseKeep): Result & { item?: ItemStack };
   train(npc: number, prof: ProfId): Result; trainPrice(npc: number, prof: ProfId): number | null; sleepInn(npc: number): Result; respec(npc: number): Result; recruit(npc: number): Result; recruitPrice(): number; wage(): number /* solde d'un villageois, par jour */; travelOptions(npc: number): { id: string; name: string; price: number; closed?: string /* pourquoi la porte est fermée */ }[]; gateOpen(place: string): boolean; travel(npc: number, place: string): Result;
   // quêtes
