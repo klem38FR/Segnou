@@ -16,6 +16,7 @@ export function questTargets(g: Sim): QuestTarget[] {
       else if (o.type === 'kill') { const lairs = g.content.caves.filter(k => k.enemies.some(e => g.content.enemies[e.id]?.family === o.family)); add(o.text, place((lairs.find(k => place(k.id)?.known) ?? (main ? lairs[0] : undefined))?.id ?? '')); }
       if (out.length > hit) break; // un seul repère par quête : la prochaine étape
     }
+    if (q.id === 'q01') add('Mahaut, au Gué-Perdu', npc(d.giver)); // la toute première quête, où tout se fabrique, dit déjà vers qui aller
   }
   if (g.pendingChoice() === 'arme') { const m = npc('mahaut'); if (m) out.push({ quest: 'q02', name: "L'arme de Mahaut", label: 'Dire à Mahaut quelle arme tu préfères', x: m.x, y: m.y, main: true, kind: 'principale' }); }
   // entre deux quêtes de l'histoire : celui ou celle qui tient la suivante, si le palier est atteint
