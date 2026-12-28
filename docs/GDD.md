@@ -300,6 +300,10 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 | 30 | Le grand pillage | 5 Détrousseur, 4 Archer brigand, 3 Brute à gages |
 | 42 | La levée de Malebalme | 4 Garde creux, 4 Spectre, 3 Loup spectral |
 
+**Éclairer pour défendre.** À 22 h, les assaillants ne surgissent que dans le noir, jamais dans un halo : torches plantées, braseros, feux, bâtiments éclairés, lumière du joueur. Le halo dessiné et la règle partagent les mêmes rayons (`src/core/light.ts`), soit 1,35 fois la valeur `light`.
+- Ils cherchent d'abord une ombre à 16 à 22 tuiles du coeur du domaine, sinon plus loin. Sans la moindre ombre à portée, ils renoncent et l'assaut suivant est remis de 4 à 6 jours.
+- La lumière règle le lieu d'apparition, pas la marche : une fois là, ils traversent les zones éclairées.
+
 ## 7. Personnage
 
 Niveau maximum : 60. Coût d'un niveau : `U(1) = 120`, puis `U(n+1) = U(n) + 30 n`. Total jusqu'au niveau 60 : 1033680 XP. Par niveau : 3 points d'attribut, 3 points de compétence. Règles : `src/core/xp.ts`.

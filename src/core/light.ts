@@ -1,0 +1,5 @@
+/** Portée des lumières, en tuiles : la même pour le halo dessiné et pour savoir si un endroit est sombre. */
+export const GLOW = 1.35;          // halo d'une construction ou d'un objet : `light` x GLOW
+export const DECOR_GLOW: Record<string, number> = { torch: 5.6, candles: 3 };
+export const HOUSE_GLOW = 2.4, ROOM_GLOW = 3.6, LAVA_GLOW = 2.6, CRYSTAL_GLOW = 2.4;
+export const FLICKER = 1.08;       // le plus large qu'atteint une flamme qui vacille

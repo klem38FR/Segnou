@@ -11,6 +11,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `doleances.ts` | quêtes quotidiennes des villageois |
 | `guide.ts` | repères de quête, unité sous la souris |
 | `../core/damage.ts` | multiplicateur de résistance et pénétration |
+| `../core/light.ts` | rayons des halos, partagés par le rendu et l'apparition des raids |
 | `../core/grades.ts` | factures d'artisanat |
 | `../core/tri.ts` | ordres de tri, catégories, matière des ressources et composants (à compléter pour toute nouvelle ressource), filtre |
 | `../core/skills.ts` | calcul d'une compétence avec ses améliorations, partagé avec l'interface |
