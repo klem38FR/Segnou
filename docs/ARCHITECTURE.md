@@ -23,6 +23,8 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `recycle.ts` | protection (`ItemStack.lock`), pièces trop faibles, démantèlement, fusion ; `ItemStack.bought` marque les pièces achetées |
 | `bar.ts` | barre d'accès rapide : `PlayerState.bar` (18 cases, dont la 14 retirée quand R a changé de rôle, d'objets, de compétences ou de capacités d'objet, la 0 pour le clic droit à deux mains), outil en main `held` (R : `nextHand`), reprise des anciennes barres |
 | `inventory.ts`, `craft.ts`, `build.ts` | sac, butin, coffres ; files d'artisanat ; construction, cultures, prestige |
+| `banner.ts` | aspect des bannières (`StructState.banner`, absent : aspect d'origine) ; teintes et logos dans `../core/banner.ts`, dessin dans `render/banner.ts`. Champ facultatif : la version de sauvegarde ne change pas |
+| `boss.ts`, `bossroom.ts` | attaques annoncées et phases des maîtres ; salle dégagée au dernier étage |
 | `combat.ts`, `ai.ts`, `raid.ts` | attaque, récolte, sorts, projectiles ; comportements, apparitions, tours ; raids |
 | `survival.ts` | horloge, saisons, météo, besoins, sommeil et attente, événements horaires |
 | `npc.ts`, `quests.ts`, `villagers.ts` | commerce et services ; quêtes, contrats, rangs, victoire ; villageois |
@@ -30,6 +32,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `posts.ts` | postes de travail : groupes de parcelles (recalculés, jamais sauvés), production choisie (`StructState.task`), travail des champs, ce qui bloque |
 | `orders.ts` | commandes d'artisanat confiées aux villageois (`StructState.orders`) : avancées par `runOrders` à chaque pas d'horloge, d'après les heures de jour écoulées |
 | `mason.ts` | maçon : ordre des chantiers du monde, transport depuis les coffres, achèvement (`finish` dans `build.ts`) |
+| `entraide.ts` | demandes du maçon : `help` cherche qui peut fournir ce qui manque (lecture seule, sert aussi à la fiche du poste), `rally` passe les commandes et fait travailler les postes du dehors, chaque heure de jour. Rien n'est sauvé, sauf `OrderState.by` et le réglage `StructState.task`, facultatifs |
 | `save.ts` | format de sauvegarde et validation |
 | `docs.ts` | coupe une sauvegarde en un personnage et un monde, remet un personnage dans un monde |
 | `logis.ts` | intérieur du Logis : carte rattachée au personnage, la même dans tous ses mondes |

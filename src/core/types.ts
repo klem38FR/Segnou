@@ -5,6 +5,7 @@
  * La simulation (src/sim) ne touche jamais au DOM. Le rendu et l'UI ne modifient jamais l'état directement.
  */
 import type { SortKey } from './tri';
+import type { BannerLook } from './banner';
 
 // ---------- Icônes et sprites ----------
 /** Symboles réservés aux compétences, voir render/glyphs.ts. */
@@ -192,8 +193,16 @@ export interface EnemyDef {
   id: string; name: string; sprite: CreatureSprite; ai: AiKind; level: number; hp: number; dmg: [number, number]; armor: number; speed: number;
   range: number; interval: number; aggro: number; xp: number; gold: [number, number]; scale?: number; tint?: string; dmgType?: DamageType; status?: StatusApply; projectileSpeed?: number;
   loot: { id: string; min: number; max: number; chance: number }[]; gearChance: number /* 0..1, équipement aléatoire */; pack?: [number, number]; family: string /* pour les quêtes, ex. 'loup','bandit' */;
-  boss?: { summons?: string; summonEvery?: number; aoeEvery?: number; aoeRadius?: number };
+  boss?: { summons?: string; summonEvery?: number; grand?: number /* maître d'un grand donjon : multiplicateur de vie, voir bossMight */ } & BossPhases;
 }
+/** Zone d'une attaque annoncée. `turn` : degrés depuis la face du boss ; `late` : secondes avant qu'elle n'apparaisse. */
+export type BossZone = { late: number } & ({ form: 'cercle'; on: 'cible' | 'soi'; r: number } | { form: 'arc'; r: number; deg: number; turn: number } | { form: 'rect'; len: number; w: number; turn: number });
+export interface BossMove { name: string; wind: number /* secondes pour s'écarter */; mult: number /* du coup le plus fort */; zones: BossZone[]; dash?: boolean /* il parcourt son rectangle */ }
+/** Attaques de la première phase, puis de la seconde, à la moitié de la vie. */
+export interface BossPhases { one: BossMove[]; two: BossMove[] }
+/** Zone posée au sol, qui se remplit de t à max. dir et half en radians. */
+export type DangerZone = { x: number; y: number; t: number; max: number } & ({ form: 'cercle'; r: number } | { form: 'arc'; r: number; dir: number; half: number } | { form: 'rect'; len: number; w: number; dir: number });
+export interface Telegraph { move: BossMove; dir: number; t: number; wind: number; wait: BossZone[]; zones: DangerZone[] }
 
 // ---------- Lieux, PNJ, quêtes ----------
 export interface SettlementDef {
@@ -257,11 +266,11 @@ export interface PlayerState extends Actor {
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
   respawn: { x: number; y: number }; bed: { x: number; y: number } | null /* dernière couche où l'on a dormi : repère « Ton domaine » des cartes */; kills: number; deaths: number;
 }
-export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: { x: number; y: number; r: number; t: number; max: number } }
+export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */ }
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */; place?: number /* garde : sa place dans la tour ou le poste */; down?: boolean /* garde hors de combat jusqu'au matin */; swing?: 1 | 2 /* main du dernier coup */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
-export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; kits?: GuardKit[] /* équipement confié aux gardes, un par place */; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; orders?: OrderState[] /* commandes confiées au villageois du poste */; ordersAt?: number /* heure de jeu jusqu'où elles ont avancé */; busy?: number /* heures qu'elles lui ont prises depuis l'aube */; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; hitT: number }
+export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; banner?: BannerLook /* bannière personnalisée ; absent : aspect d'origine */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; kits?: GuardKit[] /* équipement confié aux gardes, un par place */; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; orders?: OrderState[] /* commandes confiées au villageois du poste */; ordersAt?: number /* heure de jeu jusqu'où elles ont avancé */; busy?: number /* heures qu'elles lui ont prises depuis l'aube */; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; hitT: number }
 /** Ce qu'un garde peut porter. Rien ne s'y use. */
 export const GUARD_SLOTS = ['arme', 'bouclier', 'tete', 'torse', 'jambes', 'pieds'] as const;
 export type GuardSlot = typeof GUARD_SLOTS[number];
@@ -271,10 +280,10 @@ export interface GuardInfo { worker: VillagerState | null; kit: GuardKit; hpMax:
 export interface GuardPost { sid: number; place: string; near: boolean /* le joueur peut toucher à l'équipement */; guards: GuardInfo[] }
 export interface CraftJob { recipe: string; qty: number; t: number; total: number; grade?: number }
 /** Commande passée à un villageois. Durées en heures de travail, matériaux déjà sortis des coffres. */
-export interface OrderState { recipe: string; qty: number; grade?: number; t: number /* sur la pièce en cours */; total: number /* par pièce */; trip: number /* trajet restant vers les coffres */; trip0: number; from: number /* sid du coffre le plus loin */; level: number /* pratique du joueur à la commande */; full?: boolean /* finie, mais coffres pleins */ }
+export interface OrderState { recipe: string; qty: number; grade?: number; t: number /* sur la pièce en cours */; total: number /* par pièce */; trip: number /* trajet restant vers les coffres */; trip0: number; from: number /* sid du coffre le plus loin */; level: number /* pratique du joueur à la commande */; full?: boolean /* finie, mais coffres pleins */; by?: string /* maçon qui la demande ; absent : le joueur */ }
 /** Ce que donnerait une commande, et ce qui l'empêche. */
 export interface OrderInfo { sid: number; worker: string; job: string; ok: boolean; reasons: string[]; needs: (Cost & { have: number })[] /* par fabrication, dans les coffres à sa portée */; hours: number /* de travail par fabrication, humeur comprise, hors trajet */; chest: string /* où ce sera rangé */ }
-export interface OrderRow { sid: number; i: number; recipe: string; qty: number; grade: number; worker: string /* vide : personne */; job: string; t: number; total: number; hours: number /* de travail restantes */; wait: string /* ce qui l'arrête */; doing: string }
+export interface OrderRow { sid: number; i: number; recipe: string; qty: number; grade: number; by?: string /* maçon qui la demande */; worker: string /* vide : personne */; job: string; t: number; total: number; hours: number /* de travail restantes */; wait: string /* ce qui l'arrête */; doing: string }
 /** Chantier : plan posé, matériaux apportés peu à peu. Sans collision ni effet tant qu'il n'est pas fini. */
 export interface PlanState { pid: number; def: string; x: number; y: number; given: Record<string, number> }
 export interface DropState { did: number; x: number; y: number; item: ItemStack | null; gold?: number; t: number }
@@ -294,7 +303,7 @@ export type Difficulty = 'paisible' | 'normal' | 'rude';
 /** Poste de travail d'un villageois : un bâtiment, ou un groupe de parcelles voisines. */
 export interface PostInfo {
   sid: number /* bâtiment, ou première parcelle du groupe */; job: string; place: string /* bâtiment, ou nombre de parcelles */; worker: VillagerState | null; rate: number /* rendement selon l'humeur, 0..1 */;
-  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; haul?: number /* maçon : matériaux portés par heure */; sites?: { name: string; have: number; need: number }[] /* maçon : chantiers du dehors ; needs est alors ce qui leur manque */; blocks: string[] /* ce qui l'arrête ou le ralentit */;
+  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; haul?: number /* maçon : matériaux portés par heure */; sites?: { name: string; have: number; need: number }[] /* maçon : chantiers du dehors ; needs est alors ce qui leur manque */; asks?: { item: string; qty: number; who: string; job: string; state: string }[] /* maçon : ce qu'il demande aux autres */; asked?: { item: string; qty: number; by: string } /* ce que le maçon lui demande */; blocks: string[] /* ce qui l'arrête ou le ralentit */;
 }
 
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
@@ -344,6 +353,8 @@ export interface IGame {
   itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
   // conteneurs
   transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result; transferAll(sid: number, dir: 'versCoffre' | 'versSac'): Result; canRename(st: StructState): boolean /* coffre ou grand coffre */; structName(st: StructState): string; renameChest(sid: number, name: string): Result /* vide : nom d'origine */;
+  // bannières
+  banners(): StructState[] /* du dehors, puis du Logis */; setBanner(sid: number, look: Partial<BannerLook>): Result; copyBanner(sid: number): Result /* même aspect pour toutes */;
   // artisanat (matériaux pris dans le sac et les coffres à moins de 10 tuiles de l'atelier ; à la main ou au chantier, à moins de 12 du joueur)
   available(id: string, station?: StationId): number; workArea(sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null /* surbrillance d'un atelier */;
   nearbyStations(): StationId[]; canCraft(recipeId: string, qty?: number, grade?: number): { ok: boolean; reasons: string[] }; craft(recipeId: string, qty: number, grade?: number): Result; gradePreview(recipeId: string, grade: number): ItemStack; gradeLevel(recipeId: string, grade: number): number | null /* pratique requise ; null = sans objet */; cancelCraft(index: number): void;

@@ -214,6 +214,8 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Chaise | decor | 1x1 | 3 Planche | 40 | 1 | - |
 | Bannière | decor | 1x1 | 3 Toile de lin, 2 Branche | 60 | 6 | - |
 
+Personnaliser une bannière : interagir avec elle, ou la choisir dans Domaine. 12 couleurs de tissu et 12 logos, gratuits et modifiables à volonté ; le logo prend de lui-même une teinte lisible sur le tissu. Chaque bannière a son aspect, un bouton l'applique à toutes. Le fanion de la carte prend la couleur de la première bannière.
+
 ### Métiers de villageois
 
 | Métier | Bâtiment | Produit par jour | Consomme |
@@ -229,7 +231,7 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Meunier | Moulin | 8 Farine, ou 4 Farine | 8 Blé, ou 8 Orge |
 | Bûcheron | Cabane de bûcheron | 12 Bûche, 4 Branche | - |
 | Carrier | Carrière | 12 Pierre, 4 Argile | - |
-| Maçon | Loge du maçon | Porte 20 matériaux par heure de jour aux chantiers | Ce que demandent les plans posés |
+| Maçon | Loge du maçon | Porte 20 matériaux par heure de jour aux chantiers, demande ce qui manque | Ce que demandent les plans posés |
 | Mineur | Puits de mine | 5 Minerai de fer, 4 Houille | 1 Viande rôtie |
 | Chasseur | Loge de chasse | 4 Viande crue, 2 Peau brute, 3 Plume | - |
 | Pêcheur | Hutte de pêcheur | 5 Poisson | - |
@@ -258,6 +260,13 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 **Cultivateur.** Un villageois tient jusqu'à six parcelles, à dix tuiles au plus de la première. Tant qu'il fait jour, il récolte ce qui est mûr, sème ce qui est vide et arrose. Les graines viennent des coffres, la récolte et ses graines y retournent. Coffres pleins : la récolte attend sur pied. Le joueur choisit la culture, ou laisse « Légumes de saison » : le légume le plus nourrissant dont il reste des graines et qui mûrira avant la mauvaise saison. Une culture en place va toujours à son terme. Le rendement suit l'humeur, sans le bonus de pratique ni l'expérience du joueur. Les parcelles du Logis ne sont pas concernées : les villageois appartiennent au monde.
 
 **Maçon.** De 7 h à 18 h, il prend dans tous les coffres du dehors ce que demandent les plans posés, jusqu'à 20 matériaux par heure (moins si son humeur est basse), et achève ceux qui ont tout reçu, même quand le joueur dort ou explore une grotte. Il sert d'abord les chantiers que les coffres peuvent finir, puis les plus anciens. Si le joueur ou une créature occupe la place, il attend l'heure suivante. L'intérieur du Logis reste au joueur. Règles : `src/sim/mason.ts`.
+
+**Entraide.** Quand les coffres n'ont pas ce que ses chantiers attendent, le maçon le demande aux autres villageois, chaque heure de jour, en remontant la chaîne : la planche au menuisier, puis la bûche au bûcheron s'il n'y a plus de bois. Règles, dans `src/sim/entraide.ts` :
+
+- **Ateliers.** Il passe une commande ordinaire, aux mêmes conditions que celles du joueur (recette connue, niveau de pratique, coffres à 50 cases, expérience). Il ne demande que ce qui manque, chantier par chantier, dans l'ordre où il les sert ; un artisan n'entame pas ce qu'un chantier attend tel quel.
+- **Dehors.** Bûcheron, carrier, mineur, paysan et les autres postes sans atelier travaillent pour lui heure par heure : autant d'objets par jour que d'ordinaire (seize pour un bûcheron, humeur bonne), mais tous de la sorte demandée. Ces heures sont retirées de leur production de l'aube : rien n'est créé en plus.
+- **Ce qui bloque.** La fiche du maçon montre ses demandes, à qui, et ce que personne ne peut fournir, avec le poste à pourvoir.
+- **Réglage.** « Demander aux villageois » par défaut, ou « Se contenter des coffres » si le joueur veut garder ses réserves.
 
 **Gardes.** Le poste de garde accueille un villageois, la tour de guet et la tour à baliste deux chacune. Chaque place a son inventaire : main 1, main 2, casque, plastron, jambières, bottes. Le joueur y confie des pièces de son sac, à six tuiles au plus du bâtiment ; elles y restent quand le garde change.
 - Rien ne s'use et les tirs ne consomment pas de munitions. Une pièce au-dessus du niveau du joueur est refusée ; ses attributs ne comptent pas. Si un personnage de plus bas niveau reprend le monde, la pièce reste en place, sans effet.
@@ -559,7 +568,7 @@ Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâ
 
 Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et un bonus sacré contre les morts.
 
- Coups annoncés au sol pour les boss. Blocage, esquive et pause active sont accessibles à toutes les classes.
+ Coups annoncés au sol pour les boss (voir « Maîtres de l'histoire »). Blocage, esquive et pause active sont accessibles à toutes les classes.
 
 | Armure complète | Armure | Dégâts reçus |
 |---|---|---|
@@ -630,6 +639,17 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 | L'Abbé sans visage | 11 | 1250 | 28-38 | 6 | 437 | boss |
 | Le Grand Drac | 14 | 2100 | 36-50 | 14 | 736 | boss |
 | Sire Guigard le Creux | 17 | 3100 | 44-60 | 22 | 1306 | boss |
+
+### Maîtres de l'histoire
+
+Les 14 maîtres de grotte et de donjon. Attaques : `src/data/bossmoves.ts` ; règles : `src/sim/boss.ts` ; vigueur : `bossMight` dans `src/core/scaling.ts`.
+
+- **Deux phases.** La seconde commence à la moitié de la vie, marquée d'un trait sur la barre : autres attaques, plus rapprochées, annoncées un peu plus vite. Un maître rentré chez lui et guéri reprend la première.
+- **2 à 4 attaques annoncées par phase**, jamais deux fois la même de suite. Trois formes, qui se remplissent avant de frapper : cercle (chute, choc au sol), arc (balayage), rectangle (tir, estoc, charge). Certaines s'enchaînent ou visent de nouveau. S'écarter, rouler ou bloquer ; un court répit suit, pour frapper.
+- **Vie et coups, en plus de l'adaptation au niveau.** Vie : x2 jusqu'au niveau 10, x3 au niveau 30, x4 au niveau 60. Coups : x3, x4,5 au niveau 60. Les cinq grands donjons partaient de plus haut : vie x1,5 (Roi Creux x1,2), coups x2,25. Les saignements et autres effets ne sont pas relevés.
+- **Coups ordinaires** plus forts mais 4,5 fois moins fréquents, préparés 0,6 s : le danger vient surtout des zones.
+- **Salle** de 17 x 13 cases, 19 x 15 dans les grands lieux (15 x 11 au pire), sans obstacle au milieu.
+- Les sous-boss ne changent pas.
 
 ### Équipement
 

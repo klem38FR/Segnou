@@ -40,7 +40,7 @@ Raretés : magique `#6fa3e8`, rare `#f0cc4a`, unique `#f0823a`. Saisons : l'auto
 | dead | 8 | 0,7 s puis fondu |
 
 - Les poses sont calculées, puis gardées en cache.
-- Télégraphe de boss : cercle garance qui se remplit, bord pointillé clair.
+- Télégraphe de boss : cercle, arc ou rectangle garance qui se remplit depuis son origine, bord pointillé clair. Seconde phase : barre de vie cerclée d'orange.
 - `prefers-reduced-motion` coupe la secousse, le balancement des arbres, la fumée et les feuilles volantes.
 - Lumière : calque multiplicatif réduit six fois. Nuit bleue, feux chauds, grottes sombres avec halo autour du joueur.
 

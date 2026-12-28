@@ -80,7 +80,7 @@ export class Hud {
     const at = this.app.busy() ? null : g.postNear(), q = at !== null && s.world.villagers.length ? g.postInfo(at) ?? g.guardPost(at) : null, pb = $<HTMLButtonElement>('#poste-b', this.root); pb.hidden = !q; if (q) { pb.dataset.id = '' + q.sid; this.set('#poste-b', 'h', `${'guards' in q ? `Garnison : ${q.guards.filter(x => x.worker).length}/${q.guards.length}` : q.worker ? `${esc(q.job)} : ${esc(q.worker.name)}` : `Affecter un villageois`} ${keyTag('gerer')}`); }
     // boss
     const b = s.map.creatures.find(c => c.boss && c.hp > 0 && (c.aiState === 'chase' || !!c.telegraph) && Math.hypot(c.x - p.x, c.y - p.y) < 18), be = $('#boss', this.root);
-    be.hidden = !b; if (b) { this.set('#boss p', 't', g.content.enemies[b.def].name); this.set('#boss .barre i', 'w', pc(b.hp, b.hpMax)); }
+    be.hidden = !b; if (b) { this.set('#boss p', 't', g.content.enemies[b.def].name); this.set('#boss .barre i', 'w', pc(b.hp, b.hpMax)); be.classList.toggle('phases', !!g.content.enemies[b.def].boss); be.classList.toggle('furie', !!b.fury); }
     // arène : où en est la vague
     const V = s.map.kind === 'arene' && !s.over ? g.arenaInfo() : null, ve = $('#vague', this.root); ve.hidden = !V; if (V) this.set('#vague', 'h', `<b>Vague ${V.wave}</b>${V.phase === 'annonce' ? `<span>${esc(V.name)}, niveau ${V.level}. Les herses se lèvent dans ${V.count}</span>` : V.phase === 'combat' ? `<span>${esc(V.name)}, niveau ${V.level}. Encore ${V.left} sur ${V.total}</span>` : '<span>remportée</span><button data-a="panel" data-p="arene">Continuer ou sortir</button>'}`);
     const ban = $('#banniere', this.root); ban.hidden = !mode; if (mode) this.set('#banniere', 'h', mode);

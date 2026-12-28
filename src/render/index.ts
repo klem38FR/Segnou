@@ -1,7 +1,7 @@
 /** Rendu Canvas 2D de Sègnou : orchestrateur (caméra, tri, caches, lumière, météo). */
 import { RARITIES } from '../core/rarity';
 import { TIER_COLOR, tierLabel } from '../core/scaling';
-import { QUEST_COLOR, ROLL, T, type Actor, type CreatureState, type EnemyDef, type Ghost, type IGame, type IRenderer, type IconSpec, type InteractTarget, type ItemStack, type MapState, type NodeState, type QuestKind, type SpriteLook, type StatusId, type StructState, type VillagerState, type GuardKit, type PlanState } from '../core/types';
+import { QUEST_COLOR, ROLL, T, type Actor, type CreatureState, type DangerZone, type EnemyDef, type Ghost, type IGame, type IRenderer, type IconSpec, type InteractTarget, type ItemStack, type MapState, type NodeState, type QuestKind, type SpriteLook, type StatusId, type StructState, type VillagerState, type GuardKit, type PlanState } from '../core/types';
 import { drawHuman, viewOf, type HumanOpts, type View } from './characters';
 import { CREATURE_BOX, FLYERS, drawCreature, isHumanoid } from './creatures';
 import { FONT, Fx } from './fx';
@@ -18,6 +18,8 @@ import { Ctx, DYE, INK, TAU, box, clamp, ell, hash, lerp, ln, mkCanvas, poly, rg
 export { drawIcon } from './icons';
 export { drawCharacter } from './characters';
 export { drawMap } from './map';
+export { drawLogo } from './banner';
+export { drawBanner } from './structs';
 
 interface Spr { cv: HTMLCanvasElement; ax: number; ay: number; px: number }
 const RAR: Record<string, string> = Object.fromEntries(RARITIES.slice(1).map(r => [r.id, r.color]));
@@ -102,7 +104,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   }
   function struct(e: StructState) {
     const r = structSprite(e.def, e.x, e.y, e); if (!r) return; const d = game!.content.builds[e.def], hit = struck(e), jit = hit < 0.3 ? Math.sin(hit * 55) * 0.05 * (1 - hit / 0.3) : 0; const p = game!.state.player, up = STRUCT_UP[d.sprite] ?? 0; if (up > 1 && !FLAT.has(d.sprite) && p.y < e.y + 0.6 && p.y > e.y - up && p.x > e.x - 0.2 && p.x < e.x + r.w + 0.2) ctx.globalAlpha = 0.55;
-    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night); ctx.globalAlpha = 1;
+    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night, e.banner); ctx.globalAlpha = 1;
     if (d.farm && e.crop) { const cd = game!.content.crops[e.crop.id], g = Math.floor(clamp(e.crop.growth, 0, 1) * 12) / 12, c = cd?.color ?? '#d9b84a', s = sprite(`k|${c}|${g}|${r.w}x${r.h}`, r.w + 0.6, r.h + 1, 0.3, 0.8, q => drawCrop(q, r.w, r.h, g, c, 0)); blit(s, e.x, e.y); if (g >= 1 && !calm && Math.random() < 0.02) fx.emit(e.x + Math.random() * r.w, e.y + Math.random() * r.h, 1, ['#ffe9a0'], 0.1, 0.6, 0.05, 0.9, 0, 0, 0.4); }
     const sm = !calm && smokeAt(d.sprite, r.w, r.h); if (sm && (d.sprite === 'campfire' || d.sprite === 'house' || d.sprite === 'longhouse' || d.sprite === 'logis' || d.sprite === 'manor' || e.queue?.length) && Math.random() < 0.05) fx.smoke(e.x + sm[0], e.y + sm[1]);
   }
@@ -118,8 +120,8 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     poly(ctx, [-r * 3.4, w, -r * 0.4, -r * 0.95, -r * 0.4, r * 0.95], rgba(c[0], 0.55), 0); if (p.kind === 'frost') poly(ctx, [r * 1.7, 0, 0, -r, -r * 1.4, 0, 0, r], c[1]); else ell(ctx, 0, 0, r * 1.15, r, c[1]); ell(ctx, r * 0.2, 0, r * 0.55, r * 0.5, c[2], 0); if (Math.random() < 0.5) fx.emit(p.x, p.y, 1, [c[1], c[0]], 0.4, 0.3, 0.07, 0.35, 1, 0, 0.55);
   }
   function telegraph(e: CreatureState) {
-    const t = e.telegraph!, k = clamp(t.t / t.max, 0, 1);
-    world(); ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, TAU); ctx.fillStyle = 'rgba(190,40,28,.2)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,196,120,.95)'; ctx.lineWidth = 0.07; ctx.setLineDash([0.3, 0.18]); ctx.lineDashOffset = -time; ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(t.x, t.y, t.r * k, 0, TAU); ctx.fillStyle = `rgba(214,58,34,${0.25 + k * 0.25})`; ctx.fill();
+    world(); const path = (z: DangerZone, k: number) => { ctx.beginPath(); if (z.form === 'cercle') ctx.arc(z.x, z.y, z.r * k, 0, TAU); else if (z.form === 'arc') { ctx.moveTo(z.x, z.y); ctx.arc(z.x, z.y, z.r * k, z.dir - z.half, z.dir + z.half); ctx.closePath(); } else { const c = Math.cos(z.dir), s = Math.sin(z.dir), l = z.len * k, w = z.w / 2; ctx.moveTo(z.x - s * w, z.y + c * w); ctx.lineTo(z.x + c * l - s * w, z.y + s * l + c * w); ctx.lineTo(z.x + c * l + s * w, z.y + s * l - c * w); ctx.lineTo(z.x + s * w, z.y - c * w); ctx.closePath(); } };
+    for (const z of e.telegraph!.zones) { const k = clamp(z.t / z.max, 0, 1); path(z, 1); ctx.fillStyle = 'rgba(190,40,28,.2)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,196,120,.95)'; ctx.lineWidth = 0.07; ctx.setLineDash([0.3, 0.18]); ctx.lineDashOffset = -time; ctx.stroke(); ctx.setLineDash([]); path(z, k); ctx.fillStyle = `rgba(214,58,34,${0.25 + k * 0.25})`; ctx.fill(); }
   }
 
   // ---- lumière
