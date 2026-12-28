@@ -44,6 +44,17 @@ await test('création : couleurs, allure et difficulté changent sans lancer la 
   for (const [k, v] of [['skin', 3], ['hair', 3], ['cloth', 1], ['cloth', 4]]) { const a = await vue(); await clic(`.nuance[data-k=${k}][data-v="${v}"]`); ok(await p.isVisible('.creation') && await E(() => !document.body.classList.contains('enjeu')), `${k} lance la partie`); ok(await vue() !== a, `${k} ne change pas l'aperçu`); ok(await p.$eval(`.nuance[data-k=${k}][data-v="${v}"]`, e => e.classList.contains('sel')), `${k} non retenu`); }
   await clic('[data-tog=beard]'); await clic('[data-diff=rude]'); ok(await p.inputValue('#nom') === 'Aubin', 'nom perdu'); await p.click('.creation footer .fort'); await p.click('#passer'); ok(await E(() => { const P = SEGNOU.game.state.player; return P.look.cloth === '#5b4560' && P.look.skin === '#7d5236' && P.look.beard && SEGNOU.game.state.difficulty === 'rude'; }), 'apparence non reprise en jeu');
 });
+await test('tapis : à plat sous les pieds, on marche dessus sans passer derrière', async () => {
+  await open(); await neuf(); await E(() => { plaine(); const g = SEGNOU.game; g.state.quests = {}; g.state.world.npcs = []; g.setPaused(true); });
+  // buste du héros : part des pixels qui changent quand on pose un tapis dessous ; à côté du héros, le tapis doit bien se voir
+  const lire = (dx, dy) => E(([dx, dy]) => { const c = document.querySelector('canvas'), P = SEGNOU.game.state.player, k = c.width / c.clientWidth, z = SEGNOU.renderer.zoom, s = SEGNOU.renderer.worldToScreen(P.x + dx, P.y + dy), n = Math.round(z * k * 0.16); return [...c.getContext('2d').getImageData(Math.round(s.x * k - n / 2), Math.round(s.y * k - n / 2), n, n).data]; }, [dx, dy]);
+  const ecart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n / (a.length / 4); };
+  for (const y of [144.6, 144.75, 144.95]) {
+    await E(y => { const g = SEGNOU.game; g.state.player.y = y; g.state.world.decor = []; }, y); await w(900); const corps = await lire(0, -0.5), sol = await lire(0.7, 0);
+    await E(() => SEGNOU.game.state.world.decor.push({ kind: 'carpet', x: 144.5, y: 144.5 })); await w(200); const c2 = ecart(corps, await lire(0, -0.5)), s2 = ecart(sol, await lire(0.7, 0));
+    ok(s2 > 0.8, `tapis absent (y ${y}, ${s2})`); ok(c2 < 0.35, `le tapis recouvre le héros (y ${y}, ${c2})`); await p.screenshot({ path: `${OUT}/tapis-${y}.png`, clip: { x: 520, y: 250, width: 240, height: 200 } });
+  }
+});
 await test('carte : « Ton domaine » marque la dernière couche où l\'on a dormi, pas le point de départ', async () => {
   await open(); await neuf(); await E(() => { plaine(); const g = SEGNOU.game; g.state.quests = {}; g.state.world.npcs = []; give('fibre', 40); give('branche', 20); g.state.player.x = 139.5; }); await poser('paillasse', 141, 143); await fermer(); await p.keyboard.press('Escape'); await fermer();
   // pixels bleus du repère (guède) autour d'un point du monde, sur la minicarte (64 cases, centrée sur le joueur)
