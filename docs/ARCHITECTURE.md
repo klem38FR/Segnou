@@ -30,6 +30,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `posts.ts` | postes de travail : groupes de parcelles (recalculés, jamais sauvés), production choisie (`StructState.task`), travail des champs, ce qui bloque |
 | `orders.ts` | commandes d'artisanat confiées aux villageois (`StructState.orders`) : avancées par `runOrders` à chaque pas d'horloge, d'après les heures de jour écoulées |
 | `mason.ts` | maçon : ordre des chantiers du monde, transport depuis les coffres, achèvement (`finish` dans `build.ts`) |
+| `entraide.ts` | demandes du maçon : `help` cherche qui peut fournir ce qui manque (lecture seule, sert aussi à la fiche du poste), `rally` passe les commandes et fait travailler les postes du dehors, chaque heure de jour. Rien n'est sauvé, sauf `OrderState.by` et le réglage `StructState.task`, facultatifs |
 | `save.ts` | format de sauvegarde et validation |
 | `docs.ts` | coupe une sauvegarde en un personnage et un monde, remet un personnage dans un monde |
 | `logis.ts` | intérieur du Logis : carte rattachée au personnage, la même dans tous ses mondes |

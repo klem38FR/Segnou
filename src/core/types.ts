@@ -271,10 +271,10 @@ export interface GuardInfo { worker: VillagerState | null; kit: GuardKit; hpMax:
 export interface GuardPost { sid: number; place: string; near: boolean /* le joueur peut toucher à l'équipement */; guards: GuardInfo[] }
 export interface CraftJob { recipe: string; qty: number; t: number; total: number; grade?: number }
 /** Commande passée à un villageois. Durées en heures de travail, matériaux déjà sortis des coffres. */
-export interface OrderState { recipe: string; qty: number; grade?: number; t: number /* sur la pièce en cours */; total: number /* par pièce */; trip: number /* trajet restant vers les coffres */; trip0: number; from: number /* sid du coffre le plus loin */; level: number /* pratique du joueur à la commande */; full?: boolean /* finie, mais coffres pleins */ }
+export interface OrderState { recipe: string; qty: number; grade?: number; t: number /* sur la pièce en cours */; total: number /* par pièce */; trip: number /* trajet restant vers les coffres */; trip0: number; from: number /* sid du coffre le plus loin */; level: number /* pratique du joueur à la commande */; full?: boolean /* finie, mais coffres pleins */; by?: string /* maçon qui la demande ; absent : le joueur */ }
 /** Ce que donnerait une commande, et ce qui l'empêche. */
 export interface OrderInfo { sid: number; worker: string; job: string; ok: boolean; reasons: string[]; needs: (Cost & { have: number })[] /* par fabrication, dans les coffres à sa portée */; hours: number /* de travail par fabrication, humeur comprise, hors trajet */; chest: string /* où ce sera rangé */ }
-export interface OrderRow { sid: number; i: number; recipe: string; qty: number; grade: number; worker: string /* vide : personne */; job: string; t: number; total: number; hours: number /* de travail restantes */; wait: string /* ce qui l'arrête */; doing: string }
+export interface OrderRow { sid: number; i: number; recipe: string; qty: number; grade: number; by?: string /* maçon qui la demande */; worker: string /* vide : personne */; job: string; t: number; total: number; hours: number /* de travail restantes */; wait: string /* ce qui l'arrête */; doing: string }
 /** Chantier : plan posé, matériaux apportés peu à peu. Sans collision ni effet tant qu'il n'est pas fini. */
 export interface PlanState { pid: number; def: string; x: number; y: number; given: Record<string, number> }
 export interface DropState { did: number; x: number; y: number; item: ItemStack | null; gold?: number; t: number }
@@ -294,7 +294,7 @@ export type Difficulty = 'paisible' | 'normal' | 'rude';
 /** Poste de travail d'un villageois : un bâtiment, ou un groupe de parcelles voisines. */
 export interface PostInfo {
   sid: number /* bâtiment, ou première parcelle du groupe */; job: string; place: string /* bâtiment, ou nombre de parcelles */; worker: VillagerState | null; rate: number /* rendement selon l'humeur, 0..1 */;
-  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; haul?: number /* maçon : matériaux portés par heure */; sites?: { name: string; have: number; need: number }[] /* maçon : chantiers du dehors ; needs est alors ce qui leur manque */; blocks: string[] /* ce qui l'arrête ou le ralentit */;
+  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; haul?: number /* maçon : matériaux portés par heure */; sites?: { name: string; have: number; need: number }[] /* maçon : chantiers du dehors ; needs est alors ce qui leur manque */; asks?: { item: string; qty: number; who: string; job: string; state: string }[] /* maçon : ce qu'il demande aux autres */; asked?: { item: string; qty: number; by: string } /* ce que le maçon lui demande */; blocks: string[] /* ce qui l'arrête ou le ralentit */;
 }
 
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
