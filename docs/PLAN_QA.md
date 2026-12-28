@@ -123,6 +123,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-22 | Démolir un bâtiment garni | Tout l'équipement rendu, garde au repos | A | P1 |
 | VIL-23 | Ouvrir la liste d'un poste ou d'une garnison quand des villageois travaillent ou montent la garde | « quitte : » suivi du métier ou de « garde » ; rien pour ceux qui sont sans tâche | A | P2 |
 | VIL-24 | Affecter un prêtre à la chapelle, blesser joueur, garde et créature alliée, dedans puis hors de portée | 1 % de vie par seconde en plus à 10 cases ou moins, rien au-delà ni sans solde | A | P1 |
+| VIL-25 | Suspendre chaque cloche dans la chapelle, la remplacer, la décrocher, démolir la chapelle | Soins 1,5, 2 puis 3 % ; récoltes, humeur et prestige en hausse ; l'ancienne cloche revient au sac, ou tombe au sol à la démolition | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |

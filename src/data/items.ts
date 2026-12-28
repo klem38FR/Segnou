@@ -36,6 +36,13 @@ export const items = byId<ItemDef>([
   I('lingot_lunaire', 'Lingot lunaire', C, 'ingot', '#8fc4d8', 60, 1.4, 560, 7, "Froid au toucher, même sortant du four."),
   I('lingot_solaire', 'Lingot solaire', C, 'ingot', '#f0a83a', 60, 1.4, 820, 8, "On le pose, on ne le range pas : il décolore le reste."),
   I('lingot_royal', 'Lingot des rois', C, 'ingot', '#c8405a', 60, 1.4, 1200, 9, "Il pèse ce que pesait la charge."),
+  // Alliages d'or et leurs cloches
+  I('alliage_or_argent', 'Alliage or-argent', C, 'ingot', '#ece0a6', 40, 2, 190, 4, "L'or pour la voix, l'argent pour qu'elle porte.", { c2: '#dfe6ec' }),
+  I('alliage_or_runique', 'Alliage or-runique', C, 'ingot', '#e0b63c', 40, 2, 350, 5, "L'or adoucit la rune. La rune fait semblant.", { c2: '#6f86c8' }),
+  I('alliage_or_solaire', 'Alliage or-solaire', C, 'ingot', '#ffb02e', 40, 2.2, 910, 8, "Le creuset reste tiède trois jours. On s'y chauffe les mains.", { c2: '#fff0b0' }),
+  I('cloche_or_argent', "Cloche d'or-argent", C, 'bell', '#ece0a6', 1, 9, 800, 4, "Claire comme un matin sans dette.", { c2: '#dfe6ec', bell: { pct: 0.5, range: 2, prod: 5, mood: 2, prestige: 10 } }),
+  I('cloche_or_runique', "Cloche d'or-runique", C, 'bell', '#e0b63c', 1, 10, 1450, 5, "Elle sonne une fois. On l'entend deux.", { c2: '#6f86c8', bell: { pct: 1, range: 4, prod: 10, mood: 4, prestige: 20 } }),
+  I('cloche_or_solaire', "Cloche d'or-solaire", C, 'bell', '#ffb02e', 1, 11, 3700, 8, "Quand elle sonne, les coqs se taisent. Ils savent reconnaître plus fort qu'eux.", { c2: '#fff0b0', bell: { pct: 2, range: 8, prod: 20, mood: 6, prestige: 40 } }),
   I('silex', 'Silex', R, 'stone', '#4c4a52', 60, 0.4, 2, 0, "Coupe la corde, le cuir et les doigts distraits."),
   I('fibre', 'Fibres végétales', R, 'fiber', '#8fa85a', 99, 0.1, 1, 0, "Orties et herbes longues, à tordre avec patience."),
   I('roseau', 'Roseau', R, 'fiber', '#b5a561', 60, 0.2, 1, 0, "Bon pour les toits, meilleur que rien pour les lits."),

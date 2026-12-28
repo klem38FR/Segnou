@@ -107,7 +107,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   }
   function struct(e: StructState) {
     const r = structSprite(e.def, e.x, e.y, e); if (!r) return; const d = game!.content.builds[e.def], hit = struck(e), jit = hit < 0.3 ? Math.sin(hit * 55) * 0.05 * (1 - hit / 0.3) : 0; const p = game!.state.player, up = STRUCT_UP[d.sprite] ?? 0; if (up > 1 && !FLAT.has(d.sprite) && p.y < e.y + 0.6 && p.y > e.y - up && p.x > e.x - 0.2 && p.x < e.x + r.w + 0.2) ctx.globalAlpha = 0.55;
-    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night, e.banner, game!.season() === 'hiver'); ctx.globalAlpha = 1;
+    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night, e.banner, game!.season() === 'hiver', e.bell && game!.content.items[e.bell.id]?.icon); ctx.globalAlpha = 1;
     if (d.farm && e.crop) { const cd = game!.content.crops[e.crop.id], g = Math.floor(clamp(e.crop.growth, 0, 1) * 12) / 12, c = cd?.color ?? '#d9b84a', s = sprite(`k|${c}|${g}|${r.w}x${r.h}`, r.w + 0.6, r.h + 1, 0.3, 0.8, q => drawCrop(q, r.w, r.h, g, c, 0)); blit(s, e.x, e.y); if (g >= 1 && !calm && Math.random() < 0.02) fx.emit(e.x + Math.random() * r.w, e.y + Math.random() * r.h, 1, ['#ffe9a0'], 0.1, 0.6, 0.05, 0.9, 0, 0, 0.4); }
     const sm = !calm && smokeAt(d.sprite, r.w, r.h); if (sm && (d.sprite === 'campfire' || d.sprite === 'house' || d.sprite === 'longhouse' || d.sprite === 'logis' || d.sprite === 'manor' || e.queue?.length) && Math.random() < 0.05) fx.smoke(e.x + sm[0], e.y + sm[1]);
   }

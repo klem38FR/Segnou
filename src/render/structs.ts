@@ -3,7 +3,7 @@ import type { SeasonId, StructSprite } from '../core/types';
 import type { BannerLook } from '../core/banner';
 import { drawArenaAnim, drawArenaStruct } from './arene';
 import { drawBannerCloth } from './banner';
-import { drawChapelAnim, drawChapelStruct } from './chapel';
+import { drawChapelAnim, drawChapelStruct, type BellLook } from './chapel';
 import { drawMineAnim, drawMineStruct } from './mine';
 import { drawBoard, wellSprite } from './props';
 import { Ctx, DYE, INK, TAU, blob, box, clipped, ell, flame, hash, ink, limb, ln, mix, poly, shade } from './util';
@@ -133,11 +133,11 @@ function building(c: Ctx, w: number, h: number, b: B) {
 }
 
 /** Points lumineux et parties mobiles : dessinés à chaque image par-dessus le sprite en cache. */
-export function drawStructAnim(c: Ctx, s: StructSprite, w: number, h: number, t: number, busy: boolean, night: number, flag?: BannerLook, snow?: boolean) {
+export function drawStructAnim(c: Ctx, s: StructSprite, w: number, h: number, t: number, busy: boolean, night: number, flag?: BannerLook, snow?: boolean, bell?: BellLook) {
   switch (s) {
     case 'campfire': flame(c, w / 2, h - 0.33, 0.62, t); flame(c, w / 2 - 0.14, h - 0.31, 0.34, t + 1.3); flame(c, w / 2 + 0.15, h - 0.3, 0.3, t + 2.1); break;
     case 'mineshaft': drawMineAnim(c, w, h, t, !!snow); break;
-    case 'chapel': drawChapelAnim(c, w, h, t); break;
+    case 'chapel': drawChapelAnim(c, w, h, t, bell); break;
     case 'arena': drawArenaAnim(c, w, h, t); break;
     case 'torchpost': flame(c, w / 2, h - 1.18, 0.46, t); break;
     case 'furnace': glow(c, w / 2, h - 0.1, t, busy ? 0.4 : 0.22); break;

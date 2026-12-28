@@ -2,6 +2,7 @@
 import type { Actor, HealAura, StructState } from '../core/types';
 import type { Sim } from './game';
 import { rectGap } from './inventory';
+import { healOf } from './bells';
 import { workRate } from './villagers';
 
 /** Secondes entre deux lueurs au-dessus d'un blessé. */
@@ -9,7 +10,7 @@ const GLOW = 3;
 interface Cure { st: StructState; w: number; h: number; heal: HealAura; rate: number }
 /** Chapelles dont le prêtre officie : solde versée. Son humeur règle la force de ses soins. */
 function cures(g: Sim): Cure[] {
-  const out: Cure[] = []; for (const v of g.state.world.villagers) { if (v.job === null || v.unpaid || v.down) continue; const st = g.wix.byId.get(v.job), d = st && g.content.builds[st.def]; if (st && d?.job?.heal) out.push({ st, w: d.w, h: d.h, heal: d.job.heal, rate: workRate(v) }); } return out;
+  const out: Cure[] = []; for (const v of g.state.world.villagers) { if (v.job === null || v.unpaid || v.down) continue; const st = g.wix.byId.get(v.job), d = st && g.content.builds[st.def], heal = st && healOf(g, st); if (st && d && heal) out.push({ st, w: d.w, h: d.h, heal, rate: workRate(v) }); } return out;
 }
 /** Vie rendue par seconde en ce point, en % de la vie maximale. Deux chapelles ne s'ajoutent pas : la meilleure compte. */
 const cureAt = (l: Cure[], x: number, y: number) => l.reduce((n, c) => (rectGap(c.st.x, c.st.y, c.w, c.h, x, y, 0, 0) <= c.heal.range ? Math.max(n, c.heal.pct * c.rate) : n), 0);

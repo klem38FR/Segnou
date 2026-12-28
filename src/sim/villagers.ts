@@ -3,6 +3,7 @@ import type { Result, SpriteLook, VillagerState } from '../core/types';
 import type { Sim } from './game';
 import type { MapIndex } from './grid';
 import { addTo, makeStack, takeFrom } from './inventory';
+import { bellYield, villageBell } from './bells';
 import { errand, freeShare } from './orders';
 import { haul, siteOf } from './mason';
 import { rally, talkOf } from './entraide';
@@ -52,11 +53,11 @@ function payday(g: Sim) {
 }
 /** À l'aube : solde, repas, humeur, production déposée dans les coffres. */
 export function dailyVillagers(g: Sim) {
-  const w = g.state.world; if (!w.villagers.length) return; payday(g); const chests = stores(g); let hungry = 0, made = 0, lost = 0; const beds = bedCount(g);
+  const w = g.state.world; if (!w.villagers.length) return; payday(g); const chests = stores(g); let hungry = 0, made = 0, lost = 0; const beds = bedCount(g), joy = villageBell(g)?.mood ?? 0, plus = bellYield(g);
   w.villagers.forEach((v, idx) => {
     let need = 30; // points de satiété par jour
     while (need > 0) { const best = meals(g, chests); if (!best) break; takeFrom(best.bag, best.id, 1); need -= best.hunger; }
-    const fed = need <= 0; if (!fed) hungry++; v.mood = Math.max(0, Math.min(100, v.mood + (fed ? 7 : need < 30 ? -10 : -24) + (idx < beds ? 0 : -15) + Math.min(4, g.state.player.rank)));
+    const fed = need <= 0; if (!fed) hungry++; v.mood = Math.max(0, Math.min(100, v.mood + (fed ? 7 : need < 30 ? -10 : -24) + (idx < beds ? 0 : -15) + Math.min(4, g.state.player.rank) + joy));
     recover(v); if (v.unpaid) return;
     const st = v.job !== null ? g.wix.byId.get(v.job) : undefined, def = st && g.content.builds[st.def]?.job; if (!st || !def) return;
     if (def.haul) return; /* il porte à chaque heure du jour */ if (def.heal) { worked(v); return; } /* il soigne, voir priest.ts */ const near = stores(g, st), rate = workRate(v); if (def.plots) { const r = tend(g, v, st, true); made += r.made; if (r.why) g.toast(`${v.name} (${def.name}) : ${r.why}`, 'mauvais'); if (r.made) worked(v); return; }
@@ -66,7 +67,7 @@ export function dailyVillagers(g: Sim) {
     if (!near.length) { g.toast('Tes villageois ont besoin d\'un coffre pour déposer leur production.', 'mauvais'); return; }
     for (const n of job.needs ?? []) { let left = part(n.qty); for (const c of near) left -= takeFrom(c.items!, n.id, left); }
     worked(v);
-    for (const o of job.perDay) { const f = o.qty * rate * share; let q = Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0); for (const c of near) { if (q <= 0) break; const l = addTo(g, c.items!, makeStack(g, o.id, q)); made += q - l; q = l; } lost += q; }
+    for (const o of job.perDay) { const f = o.qty * rate * share * (job.needs ? 1 : plus); let q = Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0); for (const c of near) { if (q <= 0) break; const l = addTo(g, c.items!, makeStack(g, o.id, q)); made += q - l; q = l; } lost += q; }
   });
   const gone = w.villagers.filter(v => v.mood <= 0); if (gone.length) { w.villagers = w.villagers.filter(v => v.mood > 0); g.toast(`${gone.map(v => v.name).join(', ')} : départ du domaine, faute de vivres.`, 'mauvais'); }
   if (hungry) g.toast(`${hungry} villageois ${hungry > 1 ? 'ont' : 'a'} le ventre creux : garnis tes coffres de nourriture.`, 'mauvais'); if (made) g.toast('Tes villageois ont déposé leur production du jour.', 'bon'); if (lost) g.toast('Tes coffres débordent : une partie de la production est perdue.', 'mauvais');
