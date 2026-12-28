@@ -11,6 +11,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `doleances.ts` | quêtes quotidiennes des villageois |
 | `guide.ts` | repères de quête, unité sous la souris |
 | `../core/damage.ts` | multiplicateur de résistance et pénétration |
+| `../core/light.ts` | rayons des halos, partagés par le rendu et l'apparition des raids |
 | `../core/grades.ts` | factures d'artisanat |
 | `../core/tri.ts` | ordres de tri, catégories, matière des ressources et composants (à compléter pour toute nouvelle ressource), filtre |
 | `../core/skills.ts` | calcul d'une compétence avec ses améliorations, partagé avec l'interface |
@@ -32,6 +33,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `posts.ts` | postes de travail : groupes de parcelles (recalculés, jamais sauvés), production choisie (`StructState.task`), travail des champs, ce qui bloque |
 | `orders.ts` | commandes d'artisanat confiées aux villageois (`StructState.orders`) : avancées par `runOrders` à chaque pas d'horloge, d'après les heures de jour écoulées |
 | `mason.ts` | maçon : ordre des chantiers du monde, transport depuis les coffres, achèvement (`finish` dans `build.ts`) |
+| `priest.ts` | prêtre : soins à chaque image autour des chapelles tenues ; rien de plus dans la sauvegarde |
 | `entraide.ts` | demandes du maçon : `help` cherche qui peut fournir ce qui manque (lecture seule, sert aussi à la fiche du poste), `rally` passe les commandes et fait travailler les postes du dehors, chaque heure de jour. Rien n'est sauvé, sauf `OrderState.by` et le réglage `StructState.task`, facultatifs |
 | `save.ts` | format de sauvegarde et validation |
 | `docs.ts` | coupe une sauvegarde en un personnage et un monde, remet un personnage dans un monde |

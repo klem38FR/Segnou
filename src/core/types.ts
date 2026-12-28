@@ -117,15 +117,17 @@ export interface BiomeDef { id: BiomeId; name: string; danger: number; warmth: n
 // ---------- Constructions ----------
 export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone'
   | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
-  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost' | 'arena' | 'mineshaft';
+  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost' | 'arena' | 'mineshaft' | 'chapel';
 export type BuildCat = 'survie' | 'atelier' | 'village' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec; w: number; h: number; cost: Cost[];
   hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
   storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */; arena?: boolean /* ouvre sur la piste, voir sim/arene.ts */;
-  job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */; haul?: number /* maçon : matériaux portés aux chantiers par heure de jour */ }; // production d'un villageois affecté
+  job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */; haul?: number /* maçon : matériaux portés aux chantiers par heure de jour */; heal?: HealAura /* prêtre : soins autour du bâtiment */ }; // production d'un villageois affecté
   guards?: number /* villageois qui y montent la garde */; tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
 }
+/** Soins d'un prêtre : portée en tuiles depuis les murs, et part de la vie maximale rendue par seconde, humeur bonne. */
+export interface HealAura { range: number; pct: number }
 /** Une production possible d'un poste, par jour. */
 export interface JobTask { id: string; perDay: Cost[]; needs?: Cost[] }
 export interface CropDef { id: string; name: string; days: number; yields: Cost[]; seasons: SeasonId[]; color: string }
@@ -303,7 +305,7 @@ export type Difficulty = 'paisible' | 'normal' | 'rude';
 /** Poste de travail d'un villageois : un bâtiment, ou un groupe de parcelles voisines. */
 export interface PostInfo {
   sid: number /* bâtiment, ou première parcelle du groupe */; job: string; place: string /* bâtiment, ou nombre de parcelles */; worker: VillagerState | null; rate: number /* rendement selon l'humeur, 0..1 */;
-  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; haul?: number /* maçon : matériaux portés par heure */; sites?: { name: string; have: number; need: number }[] /* maçon : chantiers du dehors ; needs est alors ce qui leur manque */; asks?: { item: string; qty: number; who: string; job: string; state: string }[] /* maçon : ce qu'il demande aux autres */; asked?: { item: string; qty: number; by: string } /* ce que le maçon lui demande */; blocks: string[] /* ce qui l'arrête ou le ralentit */;
+  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; haul?: number /* maçon : matériaux portés par heure */; sites?: { name: string; have: number; need: number }[] /* maçon : chantiers du dehors ; needs est alors ce qui leur manque */; asks?: { item: string; qty: number; who: string; job: string; state: string }[] /* maçon : ce qu'il demande aux autres */; asked?: { item: string; qty: number; by: string } /* ce que le maçon lui demande */; heal?: HealAura /* prêtre */; blocks: string[] /* ce qui l'arrête ou le ralentit */;
 }
 
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
@@ -356,7 +358,7 @@ export interface IGame {
   // bannières
   banners(): StructState[] /* du dehors, puis du Logis */; setBanner(sid: number, look: Partial<BannerLook>): Result; copyBanner(sid: number): Result /* même aspect pour toutes */;
   // artisanat (matériaux pris dans le sac et les coffres à moins de 10 tuiles de l'atelier ; à la main ou au chantier, à moins de 12 du joueur)
-  available(id: string, station?: StationId): number; workArea(sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null /* surbrillance d'un atelier */;
+  available(id: string, station?: StationId): number; workArea(sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null /* surbrillance d'un atelier, d'un champ ou d'une chapelle */;
   nearbyStations(): StationId[]; canCraft(recipeId: string, qty?: number, grade?: number): { ok: boolean; reasons: string[] }; craft(recipeId: string, qty: number, grade?: number): Result; gradePreview(recipeId: string, grade: number): ItemStack; gradeLevel(recipeId: string, grade: number): number | null /* pratique requise ; null = sans objet */; cancelCraft(index: number): void;
   // commandes aux villageois : de n'importe où, coffres à 50 cases au plus de leur atelier
   orderInfo(recipeId: string, qty?: number, grade?: number): OrderInfo | null /* aucun villageois à cet atelier */; orderHint(recipeId: string): string; orderable(): Record<string, string> /* recettes faisables tout de suite, et par qui */; order(recipeId: string, qty: number, grade?: number): Result; orders(): OrderRow[]; cancelOrder(sid: number, i: number): Result;

@@ -1,11 +1,10 @@
 /** Le puits de mine : un chevalement de bois au-dessus d'un trou noir, un wagonnet de minerai, un tas de houille. La molette et le cuffat bougent. */
+import { LANTERNE } from '../core/light';
 import { Ctx, DYE, INK, TAU, blob, box, clipped, ell, flame, hash, limb, ln, poly, shade } from './util';
 
 const BOIS = '#8a6040', SOMBRE = '#5f3f2a', TERRE = '#7b6250', HOUILLE = '#3d3840', ROUILLE = '#a85f3c', CORDE = '#d8c79c', NEIGE = '#eaeff0';
 /** Repères en tuiles : axe du câble, bords de la gueule du puits, hauteur de la molette. */
 const AXE = 1.14, X0 = 0.66, X1 = 1.62, HAUT = 1.5, BAS = 2.12, MOLETTE = -0.52, RAYON = 0.36;
-/** Lanterne accrochée au chevalement, en coordonnées locales. */
-export const LANTERNE: [number, number] = [2.0, 0.86];
 
 const tas = (c: Ctx, x: number, y: number, l: number, h: number, col: string, n: number, seed: number) => {
   blob(c, [x - l, y, x - l * 0.62, y - h * 0.62, x - l * 0.1, y - h * 1.12, x + l * 0.5, y - h * 0.74, x + l, y, x + l * 0.4, y + 0.1, x - l * 0.5, y + 0.1], shade(col, -0.22));

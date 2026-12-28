@@ -79,7 +79,7 @@ function raider(g: Sim, c: C, d: EnemyDef, dp: number, dt: number) {
   if (dp < 9) { if (dp <= d.range + 0.2 && !d.projectileSpeed) { rest(c); if (c.atkCd <= 0) begin(c, p.x, p.y, null, d); return; } seek(g, c, d, p.x, p.y, d.speed, dt, true); return; }
   // au contact d'une construction : il la démolit ; sinon il marche vers le cœur du domaine
   const cx = Math.floor(c.x), cy = Math.floor(c.y); for (const [i, j] of [[0, -1], [1, 0], [0, 1], [-1, 0], [0, 0]]) { const s = g.ix.structAt(cx + i, cy + j), b = s && g.content.builds[s.def]; if (s && b && !b.floor && !b.spikes) { rest(c); c.dir = Math.atan2(j, i); if (c.atkCd <= 0) { c.atkCd = d.interval; c.anim = 'attack'; c.animT = 0; damageStruct(g, s, g.rng.range(d.dmg[0], d.dmg[1]) * (c.raid ? 1 : scaleOf(c, d))); g.sfx('hit'); } return; } }
-  const n = g.flowBase()?.next(cx, cy); if (n) { if (!breakAt(g, c, d, n.x, n.y, dt)) step(g, c, d, Math.atan2(n.y + 0.5 - c.y, n.x + 0.5 - c.x), d.speed, dt); }
+  const n = g.flowBase()?.next(cx, cy) ?? g.flowFar()?.next(cx, cy); if (n) { if (!breakAt(g, c, d, n.x, n.y, dt)) step(g, c, d, Math.atan2(n.y + 0.5 - c.y, n.x + 0.5 - c.x), d.speed, dt); }
   else { let b: { x: number; y: number } = p, bd = dp; for (const s of g.state.world.structs) { const e = Math.hypot(s.x - c.x, s.y - c.y); if (e < bd) { bd = e; b = { x: s.x + 0.5, y: s.y + 0.5 }; } } step(g, c, d, Math.atan2(b.y - c.y, b.x - c.x), d.speed, dt); }
 }
 function hostile(g: Sim, c: C, d: EnemyDef, dp: number, list: C[], dt: number, inTown: boolean) {

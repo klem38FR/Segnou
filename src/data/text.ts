@@ -12,6 +12,7 @@ export const tips = [
   "Le chou pousse même en hiver. Le lin, sûrement pas.",
   "Tu progresses dans ce que tu fais : abattre, forger, tirer, marchander.",
   "Un maître peut t'entraîner contre de l'argent, jusqu'à la limite de son propre savoir.",
+  "Un assaut ne surgit que du noir. Des torches plantées et des braseros l'obligent à venir de plus loin.",
   "Une palissade ralentit les pillards. Des pieux devant la palissade les découragent.",
   "La fourrure tient chaud. Au Haut-Transi, ce n'est pas une question de mode.",
   "Un philtre des frimas permet de monter plus haut sans perdre ses orteils.",

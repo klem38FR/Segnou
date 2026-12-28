@@ -166,14 +166,15 @@ export class MapIndex {
 
 /** Champ de distances local autour d'un but, partagé par tous les poursuivants. */
 export class Flow {
-  static R = 22; size = Flow.R * 2 + 1; d = new Float32Array(this.size * this.size); ox = 0; oy = 0; age = 99; tx = -1; ty = -1;
+  size: number; d: Float32Array; ox = 0; oy = 0; age = 99; tx = -1; ty = -1;
   private q: number[][] = [];
-  constructor(public breaking: boolean) {}
+  /** R : demi-côté du champ, en tuiles. */
+  constructor(public breaking: boolean, public R = 22) { this.size = R * 2 + 1; this.d = new Float32Array(this.size * this.size); }
   compute(ix: MapIndex, gx: number, gy: number) {
-    const N = this.size, d = this.d; this.ox = gx - Flow.R; this.oy = gy - Flow.R; this.tx = gx; this.ty = gy; this.age = 0;
-    d.fill(1e9); d[Flow.R * N + Flow.R] = 0;
+    const N = this.size, d = this.d, R = this.R; this.ox = gx - R; this.oy = gy - R; this.tx = gx; this.ty = gy; this.age = 0;
+    d.fill(1e9); d[R * N + R] = 0;
     // file à seaux : coûts entiers (1 pas, +10 pour démolir une construction)
-    const q = this.q; q.length = 0; q[0] = [Flow.R * N + Flow.R];
+    const q = this.q; q.length = 0; q[0] = [R * N + R];
     for (let c = 0; c < q.length; c++) {
       const b = q[c]; if (!b) continue;
       for (let k = 0; k < b.length; k++) {

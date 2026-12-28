@@ -122,6 +122,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-21 | Garde vaincu, sauvegarde, puis 6 h | Hors de combat, équipement au poste, rétabli au matin | A | P1 |
 | VIL-22 | Démolir un bâtiment garni | Tout l'équipement rendu, garde au repos | A | P1 |
 | VIL-23 | Ouvrir la liste d'un poste ou d'une garnison quand des villageois travaillent ou montent la garde | « quitte : » suivi du métier ou de « garde » ; rien pour ceux qui sont sans tâche | A | P2 |
+| VIL-24 | Affecter un prêtre à la chapelle, blesser joueur, garde et créature alliée, dedans puis hors de portée | 1 % de vie par seconde en plus à 10 cases ou moins, rien au-delà ni sans solde | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |
@@ -230,6 +231,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | RAI-03 | Base close, base vide, joueur en grotte ou endormi | Le raid se résout, pas de raid éternel | A | P1 |
 | RAI-04 | Tours, pointes, murs et portes attaqués | Dégâts conformes à `tower` et `spikes`, structures destructibles | A | P1 |
 | RAI-05 | Mourir ou sauvegarder pendant un raid | État cohérent après retour ou rechargement | A | P1 |
+| RAI-07 | Éclairer un côté du domaine, l'anneau proche, puis tout le tour | Apparition dans le noir seulement ; plus loin si l'anneau ou tout le domaine est éclairé ; les assaillants rejoignent quand même le domaine | A | P1 |
 | RAI-06 | Monter de rang sans puis avec les conditions | Refus motivé puis titre, bonus et plafond de villageois mis à jour | A | P1 |
 
 ### Sauvegarde
