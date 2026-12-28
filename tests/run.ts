@@ -1081,6 +1081,7 @@ test('musique : partitions justes, mesures pleines, temps forts sur l\'accord', 
       }
     }
   }
+  const z = MORCEAUX.arene, entree = z.sections[z.entree!].ch.split(' ').length * z.temps * 60 / z.bpm; ok(z.annonce && entree > 2.5 && entree <= 3, `arène : l'entrée dure ${entree} s pour 3 s d'annonce`); ok(z.bpm > MORCEAUX.combat.bpm, 'arène : plus lente que le combat ordinaire');
   ok(degre(accord('F'), 0, 36, true) === 41 && degre(accord('Dm'), 3, 50) === 62, 'notes d\'accord');
 });
 console.log(fails ? `\n${fails} test(s) en échec` : `\nTout est vert : ${checks} vérifications`); process.exit(fails ? 1 : 0);

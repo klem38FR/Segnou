@@ -5,11 +5,11 @@
  * Motif (`pat`) : une mesure découpée en parts égales. Chiffre = note de l'accord (0 = la plus basse), `+` = ensemble, `.` = silence, `-` = tenue.
  * Pour une percussion, le chiffre est la force, de 1 à 9.
  */
-export type Instr = 'flute' | 'hautbois' | 'vielle' | 'cordes' | 'choeur' | 'orgue' | 'cor' | 'archet' | 'luth' | 'harpe' | 'basse' | 'cloche' | 'pierre' | 'grave' | 'tambourin' | 'grelot' | 'cymbale';
-export type Piste = 'jour' | 'nuit' | 'ville' | 'villeNuit' | 'grotte' | 'donjon' | 'combat' | 'combatSombre';
+export type Instr = 'flute' | 'hautbois' | 'vielle' | 'cordes' | 'choeur' | 'orgue' | 'cor' | 'archet' | 'luth' | 'harpe' | 'basse' | 'cloche' | 'pierre' | 'grave' | 'tambourin' | 'grelot' | 'cymbale' | 'cuivres' | 'taiko' | 'caisse';
+export type Piste = 'jour' | 'nuit' | 'ville' | 'villeNuit' | 'grotte' | 'donjon' | 'combat' | 'combatSombre' | 'arene';
 export interface Partie { i: Instr; v: number /* force */; pat?: string; base?: number /* note MIDI la plus basse du motif */; fond?: boolean /* part de la fondamentale */; mel?: string; oct?: number /* transposition de la mélodie, en octaves */; echo?: number /* reprise affaiblie, en croches */ }
 export interface Section { ch: string; p: Partie[] }
-export interface Morceau { bpm: number; temps: number /* par mesure */; vol: number; sections: Record<string, Section>; ordre: string[] /* joué en boucle */; entree?: string /* une seule fois, au début */; fin?: string /* accord de conclusion d'un combat */ }
+export interface Morceau { bpm: number; temps: number /* par mesure */; vol: number; sections: Record<string, Section>; ordre: string[] /* joué en boucle */; entree?: string /* une seule fois, au début */; fin?: string /* accord de conclusion d'un combat */; annonce?: boolean /* l'entrée se rejoue à chaque retour, même si le morceau reprend sa phrase */ }
 
 const P = (i: Instr, v: number, base: number, pat: string, fond = false): Partie => ({ i, v, base, pat, fond }), M = (i: Instr, v: number, mel: string, oct = 0, echo = 0): Partie => ({ i, v, mel, oct, echo }), D = (i: Instr, v: number, pat: string): Partie => ({ i, v, pat });
 
@@ -162,7 +162,30 @@ const combatSombre: Morceau = {
     B2: { ch: X.cb, p: [M('vielle', 0.46, X.b), M('choeur', 0.4, X.b, -1), xArchet, xBasse, xGrave, xTamb, cElan] },
   },
 };
-export const MORCEAUX: Record<Piste, Morceau> = { jour, nuit, ville, villeNuit, grotte, donjon, combat, combatSombre };
+
+// ---- Arène : ré mineur, galop de cordes graves, gros tambours et cuivres. L'entrée dure les trois secondes de l'annonce : le thème tombe avec les premiers adversaires
+const Z = {
+  a: 'D5:3 A4:1 D5:2 F5:2 | E5:1 F5:1 E5:1 D5:1 A4:4 | Bb4:3 D5:1 F5:2 D5:2 | E5:3 D5:1 C5:4 | D5:3 A4:1 D5:2 F5:2 | A5:3 G5:1 F5:2 C5:2 | Bb5:2 A5:1 G5:1 D5:2 G5:2 | A5:2 G5:1 E5:1 C#5:4',
+  b: 'F5:6 D5:2 | G5:6 E5:2 | A5:3 F5:1 D5:2 A5:2 | A5:6 F5:2 | Bb5:3 A5:1 G5:2 D5:2 | F5:3 G5:1 F5:2 D5:2 | G5:3 F5:1 Eb5:2 G5:2 | E5:4 C#5:4',
+  ca: 'Dm Dm Bb C Dm F Gm A', cb: 'Bb C Dm Dm Gm Bb Eb A',
+};
+const zGalop = P('archet', 0.72, 38, '0 . 0 0 0 . 0 0 0 . 0 0 2 . 1 .', true), zBasse = P('basse', 0.8, 26, '0 . 0 0 . 0 0 .', true), zArchet = P('archet', 0.4, 62, '0 2 1 2 0 2 1 2 0 2 1 2 0 2 1 2'), zCordes = P('cordes', 0.26, 53, '0+1+2 - - -');
+const zTaiko = D('taiko', 0.85, '9 . . 6 . . 8 . . 6 8 . . . 5 6'), zCaisse = D('caisse', 0.6, '. . . . 8 . . 2 . . . . 9 . . 3'), zGrelot = D('grelot', 0.26, '5 3 5 3 5 3 5 3'), zFrappe = P('cuivres', 0.5, 50, '0+1+2 . . 0+1+2 . . 0+1+2 .');
+const zRoule = D('taiko', 0.8, '9 . 5 5 8 . 5 5 9 5 6 6 8 7 8 9'), zAppel = D('cymbale', 0.6, '8 . . . . . . .');
+const arene: Morceau = {
+  bpm: 168, temps: 4, vol: 0.72, ordre: ['A', 'A2', 'B', 'P', 'A3', 'B2', 'P2'], entree: 'I', fin: 'Dm', annonce: true,
+  sections: {
+    I: { ch: 'Dm A', p: [zRoule, zGalop, D('caisse', 0.4, '. . . . 5 . . . 6 . 6 . 7 7 8 9')] },
+    A: { ch: Z.ca, p: [M('cuivres', 0.72, Z.a, -1), zGalop, zBasse, zTaiko, zCaisse, zGrelot] },
+    A2: { ch: Z.ca, p: [M('cuivres', 0.66, Z.a, -1), M('vielle', 0.5, Z.a), zArchet, zGalop, zBasse, zTaiko, zCaisse, zGrelot] },
+    B: { ch: Z.cb, p: [M('vielle', 0.56, Z.b), M('choeur', 0.42, Z.b, -1), zFrappe, zGalop, zBasse, zTaiko, zCaisse, zGrelot] },
+    P: { ch: 'Dm Dm Eb A', p: [zFrappe, zRoule, zCaisse, zBasse, zAppel] },
+    A3: { ch: Z.ca, p: [M('cor', 0.6, Z.a, -1), M('cuivres', 0.5, Z.a, -1), M('hautbois', 0.34, Z.a), zCordes, zArchet, zGalop, zBasse, zTaiko, zCaisse, zGrelot] },
+    B2: { ch: Z.cb, p: [M('cuivres', 0.66, Z.b, -1), M('vielle', 0.44, Z.b), zCordes, zArchet, zGalop, zBasse, zTaiko, zCaisse, zGrelot] },
+    P2: { ch: 'Dm C Bb A', p: [zFrappe, zGalop, zTaiko, zCaisse, zBasse, zAppel] },
+  },
+};
+export const MORCEAUX: Record<Piste, Morceau> = { jour, nuit, ville, villeNuit, grotte, donjon, combat, combatSombre, arene };
 
 // ---- lecture
 const NOTES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, ALT: Record<string, number> = { '': 0, '#': 1, b: -1 };
