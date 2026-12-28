@@ -12,6 +12,11 @@ const quads: Partial<Record<CreatureSprite, Quad>> = {
   bear: { len: 0.98, h: 0.62, leg: 0.28, lw: 0.19, col: '#6e4a31', belly: '#8d6543', head: 0.25, snout: 0.13, neck: 0.08, ear: 'rond', tail: 'courte', hump: 0.12, paws: '#4b3022' },
   fox: { len: 0.5, h: 0.23, leg: 0.2, lw: 0.065, col: '#c8692f', belly: '#efe0c2', head: 0.135, snout: 0.12, neck: 0.12, ear: 'point', tail: 'touffe', paws: '#3a2621' },
   rat: { len: 0.4, h: 0.23, leg: 0.07, lw: 0.06, col: '#75655a', belly: '#a08d7c', head: 0.12, snout: 0.1, neck: 0, ear: 'rond', tail: 'rat', eye: '#d8402c', hump: 0.05 },
+  lynx: { len: 0.62, h: 0.3, leg: 0.32, lw: 0.1, col: '#b98a54', belly: '#efe2c6', head: 0.17, snout: 0.05, neck: 0.16, ear: 'point', tail: 'courte', eye: '#d8c23a', paws: '#8a6238', extra(c, x, y) {
+    for (const d of [-0.07, 0.01]) ln(c, [x + d, y - 0.27, x + d - 0.03, y - 0.38], 0.03, '#2a1c19'); poly(c, [x - 0.1, y + 0.06, x - 0.13, y + 0.25, x + 0.03, y + 0.13], '#efe2c6', 0.7); // pinceaux aux oreilles, favoris
+    for (const [dx, dy] of [[-0.62, 0.2], [-0.5, 0.13], [-0.4, 0.23], [-0.28, 0.15], [-0.55, 0.3], [-0.2, 0.26]]) ell(c, x + dx, y + dy, 0.028, 0.022, 'rgba(60,36,24,.75)', 0); } },
+  bull: { len: 1.0, h: 0.58, leg: 0.32, lw: 0.14, col: '#7a4a2e', belly: '#94684a', head: 0.22, snout: 0.14, neck: 0.02, ear: 'rond', tail: 'rat', hump: 0.16, paws: '#241a18', extra(c, x, y) {
+    for (const [d, col] of [[0.1, '#b8ab8a'], [-0.04, '#efe6cc']] as const) limb(c, [x + d, y - 0.17, x + d + 0.12, y - 0.21, x + d + 0.19, y - 0.28, x + d + 0.2, y - 0.38], 0.055, col, 0.8); c.beginPath(); c.arc(x + 0.31, y + 0.12, 0.05, 0, TAU); c.lineWidth = 0.025; c.strokeStyle = '#d9ad4e'; c.stroke(); } }, // cornes, anneau
   spiritwolf: { len: 0.82, h: 0.36, leg: 0.36, lw: 0.095, col: '#8fd0d6', belly: '#e2fbf4', head: 0.18, snout: 0.18, neck: 0.22, ear: 'point', tail: 'touffe', mane: '#5aa6b8', eye: '#ffffff' },
 };
 function quad(c: Ctx, q: Quad, anim: string, f: number, t?: string) {
@@ -56,6 +61,8 @@ const HUM: Partial<Record<CreatureSprite, { look: SpriteLook; o: HumanOpts }>> =
   bandit: { look: LOOK('#d2a27a', '#3f2c22', '#6b5138', '#8a3a30', { hat: 'none' }), o: { weapon: { shape: 'waraxe', color: '#8f9498', color2: '#5f4029' }, mask: '#8a3a30' } },
   banditarcher: { look: LOOK('#c9976e', '#5a3a24', '#56613c', '#8a6b3c', { hat: 'hood' }), o: { weapon: { shape: 'bow', color: '#7a5232', color2: '#8a3a30' }, quiver: true } },
   banditchief: { look: LOOK('#c48e66', '#241a18', '#7d2f2a', '#d9ad4e', { beard: true }), o: { weapon: { shape: 'greatsword', color: '#a8b0b4', color2: '#5a3a2a' }, cape: '#3a2f45', bulk: 1.22, helmet: { shape: 'helmet', color: '#6a6f76', color2: '#d9ad4e' } } },
+  spearman: { look: LOOK('#cf9d74', '#4a3022', '#7a6a48', '#4a5a3c', { beard: true }), o: { weapon: { shape: 'spear', color: '#a8b0b4', color2: '#6b4a30' }, helmet: { shape: 'helmet', color: '#7d7f80', color2: '#5a4a3a' }, legs: { shape: 'legs', color: '#5a4a3a' } } },
+  mercenary: { look: LOOK('#c9976e', '#3a2a20', '#5a5f52', '#b08a3e'), o: { weapon: { shape: 'sword', color: '#c2cace', color2: '#4a3426' }, shield: { shape: 'shield', color: '#7a3a30', color2: '#c9a24a' }, helmet: { shape: 'helmet', color: '#8f979c', color2: '#6a4a30' }, torso: { shape: 'chest', color: '#6f7478', color2: '#7a3a30' }, bulk: 1.08 } },
   skeleton: { look: LOOK(DYE.os, DYE.os, '#5f5a4a', '#7d2f2a'), o: { kind: 'skeleton', weapon: { shape: 'sword', color: '#a39a86', color2: '#6b4a30' }, shield: { shape: 'shield', color: '#6d5a42', color2: '#54452f' }, eyes: '#7fe0e8' } },
   skeletonarcher: { look: LOOK(DYE.os, DYE.os, '#3f4c5a', '#8a6b3c', { hat: 'hood' }), o: { kind: 'skeleton', weapon: { shape: 'bow', color: '#8d8068', color2: '#54452f' }, eyes: '#f0a03a', quiver: true } },
   ghoul: { look: LOOK('#8b9a72', '#39352a', '#5a4a3a', '#3f362c'), o: { kind: 'ghoul', eyes: '#f2d24a' } },
@@ -66,7 +73,7 @@ const HUM: Partial<Record<CreatureSprite, { look: SpriteLook; o: HumanOpts }>> =
 export const isHumanoid = (s: CreatureSprite) => s in HUM;
 /** Lévitation de l'ombre / translucidité. */
 export const FLYERS: Partial<Record<CreatureSprite, number>> = { bat: 0.75, ghost: 0.15, wyvern: 0.35 };
-export const CREATURE_BOX: Partial<Record<CreatureSprite, [number, number]>> = { deer: [2, 2.2], bear: [2.4, 1.8], troll: [2.6, 2.6], golem: [2.6, 2.4], drac: [3.4, 2.6], wyvern: [3.8, 3], knight: [3.2, 2.6], banditchief: [3.2, 2.6] };
+export const CREATURE_BOX: Partial<Record<CreatureSprite, [number, number]>> = { deer: [2, 2.2], bear: [2.4, 1.8], bull: [2.6, 2], spearman: [3.2, 2.6], troll: [2.6, 2.6], golem: [2.6, 2.4], drac: [3.4, 2.6], wyvern: [3.8, 3], knight: [3.2, 2.6], banditchief: [3.2, 2.6] };
 
 export function drawCreature(c: Ctx, s: CreatureSprite, view: View, anim: string, f: number, tint?: string) {
   const q = quads[s]; if (q) { if (s === 'spiritwolf') c.globalAlpha = 0.86; quad(c, q, anim, f, tint); c.globalAlpha = 1; return; }
@@ -132,4 +139,4 @@ function dracoHead(c: Ctx, x: number, y: number, col: string, be: string, att: n
   blob(c, [-0.1, 0.1, 0.3, 0.08 + o, 0.42, 0.16 + o, 0.2, 0.24 + o, -0.12, 0.22], shade(col, -0.12)); if (o > 0.1) blob(c, [0, 0.08, 0.36, 0.06, 0.34, 0.12 + o * 0.8, 0.02, 0.17], '#8a2430', 0);
   blob(c, [-0.24, -0.02, -0.1, -0.2, 0.12, -0.17, 0.4, -0.08, 0.5, 0.02, 0.42, 0.12, 0.1, 0.12, -0.18, 0.16], col); for (const q of [0.2, 0.31, 0.41]) poly(c, [q - 0.025, 0.1, q + 0.025, 0.09, q, 0.17], '#fff6dc', 0.4); ell(c, 0.43, -0.015, 0.02, 0.016, INK, 0); ell(c, 0.08, -0.07, 0.05, 0.045, '#f6d04a', 0.7); ln(c, [0.085, -0.1, 0.085, -0.04], 0.022, INK); ln(c, [0, -0.15, 0.16, -0.12], 0.04, shade(col, -0.4)); poly(c, [-0.16, 0.1, -0.34, 0.22, -0.2, 0.0], be, 0.8); c.restore();
 }
-export const ALL_CREATURES: CreatureSprite[] = ['rabbit', 'deer', 'boar', 'wolf', 'bear', 'fox', 'chicken', 'rat', 'bat', 'spider', 'snake', 'bandit', 'banditarcher', 'banditchief', 'skeleton', 'skeletonarcher', 'ghost', 'ghoul', 'troll', 'golem', 'cultist', 'drac', 'wyvern', 'spiritwolf', 'knight'];
+export const ALL_CREATURES: CreatureSprite[] = ['rabbit', 'deer', 'boar', 'wolf', 'bear', 'fox', 'chicken', 'rat', 'bat', 'spider', 'snake', 'bandit', 'banditarcher', 'banditchief', 'skeleton', 'skeletonarcher', 'ghost', 'ghoul', 'troll', 'golem', 'cultist', 'drac', 'wyvern', 'spiritwolf', 'knight', 'lynx', 'bull', 'spearman', 'mercenary'];

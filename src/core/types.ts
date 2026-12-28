@@ -187,7 +187,7 @@ export interface SkillDef {
 }
 
 // ---------- Créatures ----------
-export type CreatureSprite = 'rabbit' | 'deer' | 'boar' | 'wolf' | 'bear' | 'fox' | 'chicken' | 'rat' | 'bat' | 'spider' | 'snake' | 'bandit' | 'banditarcher' | 'banditchief' | 'skeleton' | 'skeletonarcher' | 'ghost' | 'ghoul' | 'troll' | 'golem' | 'cultist' | 'drac' | 'wyvern' | 'spiritwolf' | 'knight';
+export type CreatureSprite = 'rabbit' | 'deer' | 'boar' | 'wolf' | 'bear' | 'fox' | 'chicken' | 'rat' | 'bat' | 'spider' | 'snake' | 'bandit' | 'banditarcher' | 'banditchief' | 'skeleton' | 'skeletonarcher' | 'ghost' | 'ghoul' | 'troll' | 'golem' | 'cultist' | 'drac' | 'wyvern' | 'spiritwolf' | 'knight' | 'lynx' | 'bull' | 'spearman' | 'mercenary';
 export type AiKind = 'fuyard' | 'neutre' | 'agressif' | 'tireur' | 'boss';
 export interface EnemyDef {
   id: string; name: string; sprite: CreatureSprite; ai: AiKind; level: number; hp: number; dmg: [number, number]; armor: number; speed: number;
@@ -252,8 +252,8 @@ export interface Content {
   raids: { minDay: number; enemies: { id: string; qty: number }[]; name: string }[]; villagerNames: string[]; tips: string[]; intro: string[];
   arena: { packs: ArenaPack[]; loot: { id: string; min: number; max: number; from: number /* niveau du joueur */ }[] };
 }
-/** Troupe de l'arène, à partir d'un niveau d'adversaire. */
-export interface ArenaPack { min: number; name: string; foes: string[]; chief: string }
+/** Troupe de l'arène, à partir d'un niveau d'adversaire. `kind` : deux vagues de suite n'ont pas le même genre. */
+export interface ArenaPack { min: number; kind: 'betes' | 'hommes' | 'morts'; name: string; foes: string[]; chief: string }
 
 // ==================== ÉTAT DE JEU ====================
 export interface Actor { eid: number; x: number; y: number; vx: number; vy: number; dir: number /* radians */; hp: number; hpMax: number; statuses: { id: StatusId; t: number; dps: number }[]; anim: 'idle' | 'walk' | 'attack' | 'hurt' | 'dead' | 'roll'; animT: number /* secondes depuis le début de l'anim */; flash: number }

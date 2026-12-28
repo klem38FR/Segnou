@@ -16,13 +16,13 @@ export const PISTE = { x: 15.5, y: 14.5, r: 7, bord: 7.75 }, ARENE_W = 31, ARENE
 export const HERSES = [{ x: PISTE.x - 7, y: PISTE.y }, { x: PISTE.x, y: PISTE.y - 7 }, { x: PISTE.x + 7, y: PISTE.y }], PORTE = { x: PISTE.x, y: PISTE.y + 7.4 };
 /** Une vague sur cinq est menée par un champion. */
 export const CHEF = 5;
-const ANNONCE = 3, SORTIE = 0.5 /* secondes entre deux arrivées */, FACE = 9 /* adversaires debout en même temps, au plus */, XP = 0.25;
+const ANNONCE = 3, SORTIE = 0.5 /* secondes entre deux arrivées */, FACE = 9 /* adversaires debout en même temps, au plus */, XP = 0.25, CHOIX = 8 /* troupes en lice */, REPOS = 4 /* vagues avant d'en revoir une */;
 const RECORD = 'areneRecord';
 
 interface Reward { gold: number; items: ItemStack[] }
 export interface Arena {
   /** Où l'on revient : la carte, et le pas de la porte. */ from: MapState; x: number; y: number;
-  wave: number; phase: 'annonce' | 'combat' | 'repit'; t: number; level: number; pack: ArenaPack; queue: { def: string; chief?: boolean }[]; total: number; reward: Reward | null; told: boolean;
+  wave: number; phase: 'annonce' | 'combat' | 'repit'; t: number; level: number; pack: ArenaPack; seen: ArenaPack[] /* troupes passées, la dernière en fin */; queue: { def: string; chief?: boolean }[]; total: number; reward: Reward | null; told: boolean;
 }
 
 export function makeArene(): MapState {
@@ -40,17 +40,24 @@ export const waveMight = (wave: number) => 0.45 + 0.055 * wave;
 const face = (g: Sim, wave: number) => Math.min(FACE, 3 + Math.floor(wave / 2)) + 2 * (g.party - 1);
 export const record = (g: Sim) => Number(g.state.flags[RECORD] ?? 0);
 
+/** Troupe d'une vague : parmi les huit plus rudes à ce niveau, aucune des quatre dernières, et un autre genre que la précédente. Chaque règle s'efface si elle ne laisse rien. */
+function troupe(g: Sim, a: Arena, level: number): ArenaPack {
+  const ok = g.content.arena.packs.filter(q => q.min <= level).slice(-CHOIX), last = a.seen[a.seen.length - 1], recent = a.seen.slice(-REPOS), other = (l: ArenaPack[]) => l.filter(q => q.kind !== last?.kind), fresh = ok.filter(q => !recent.includes(q));
+  return g.rng.pick([other(fresh), other(ok), fresh, ok].find(l => l.length)!);
+}
+/** Les `n` adversaires d'une troupe : chaque espèce à tour de rôle, en partant au hasard. */
+const deal = (g: Sim, pack: ArenaPack, n: number) => { const k = g.rng.int(0, pack.foes.length - 1); return Array.from({ length: n }, (_, i) => ({ def: pack.foes[(k + i) % pack.foes.length] })); };
 function announce(g: Sim, a: Arena, wave: number) {
-  const L = waveLevel(g, wave), ok = g.content.arena.packs.filter(q => q.min <= L).slice(-4), other = ok.filter(q => q !== a.pack), pack = g.rng.pick(other.length ? other : ok), chief = wave % CHEF === 0, n = waveSize(g, wave) - (chief ? 2 : 0);
-  a.wave = wave; a.phase = 'annonce'; a.t = ANNONCE; a.level = L; a.pack = pack; a.reward = null; a.told = false;
-  a.queue = Array.from({ length: Math.max(1, n) }, () => ({ def: g.rng.pick(pack.foes) })); if (chief) a.queue.splice(Math.min(2, a.queue.length), 0, { def: pack.chief, chief: true }); a.total = a.queue.length;
+  const L = waveLevel(g, wave), pack = troupe(g, a, L), chief = wave % CHEF === 0, n = waveSize(g, wave) - (chief ? 2 : 0);
+  a.wave = wave; a.phase = 'annonce'; a.t = ANNONCE; a.level = L; a.pack = pack; a.seen.push(pack); a.reward = null; a.told = false;
+  a.queue = deal(g, pack, Math.max(1, n)); if (chief) a.queue.splice(Math.min(2, a.queue.length), 0, { def: pack.chief, chief: true }); a.total = a.queue.length;
   g.sfx('horn'); g.changed();
 }
 
 export function enterArena(g: Sim, sid: number): Result {
   const s = g.state, p = s.player, st: StructState | undefined = g.ix.byId.get(sid); if (!g.atHome || !st || !g.content.builds[st.def]?.arena) return g.fail("Aucune arène ici."); if (g.distStruct(st) > 3) return g.fail("L'arène est trop loin."); if (s.over) return g.fail('Tu es à terre.');
   if (s.raidActive) return g.fail("Pas pendant l'assaut : défends ton domaine !");
-  const a: Arena = { from: s.map, x: p.x, y: p.y, wave: 0, phase: 'annonce', t: 0, level: 1, pack: g.content.arena.packs[0], queue: [], total: 0, reward: null, told: false };
+  const a: Arena = { from: s.map, x: p.x, y: p.y, wave: 0, phase: 'annonce', t: 0, level: 1, pack: g.content.arena.packs[0], seen: [], queue: [], total: 0, reward: null, told: false };
   g.keepAllies(() => { g.arena = a; g.enterMap(makeArene()); p.x = PISTE.x; p.y = PISTE.y + 5; p.dir = -Math.PI / 2; });
   announce(g, a, 1); g.moved(); return { ok: true };
 }
