@@ -59,8 +59,9 @@ Synthèse Web Audio, sans aucun fichier son. `index.ts` : bruitages, ambiances, 
 | Donjon | bâtiments à étages | ré mineur harmonique | orgue, choeur, vielle | 66 |
 | Combat | campagne, ville, raid | ré dorien, reprend l'appel de l'air de jour | cor, vielle, tambours | 144 |
 | Combat sombre | grottes et donjons | ré mineur harmonique, appui 3 + 3 + 2 | cor, choeur, orgue | 132 |
+| Arène | de l'annonce d'une vague au dernier adversaire ; le calme revient au répit | ré mineur harmonique, galop de cordes graves | cuivres, vielle, tambours de guerre, caisse claire | 168 |
 
-**Enchaînements.** Le combat entre sur le prochain temps du morceau calme, percussions et cordes graves d'abord, thème deux mesures plus tard. À la fin, la mesure se termine, un accord conclut et le calme revient. Un morceau quitté depuis moins de deux minutes reprend sa phrase au lieu de recommencer. Des passages sans mélodie laissent respirer entre les couplets.
+**Enchaînements.** Le combat entre sur le prochain temps du morceau calme, percussions et cordes graves d'abord, thème deux mesures plus tard. À la fin, la mesure se termine, un accord conclut et le calme revient. Un morceau quitté depuis moins de deux minutes reprend sa phrase au lieu de recommencer. Des passages sans mélodie laissent respirer entre les couplets. À l'arène, un roulement de deux mesures couvre l'annonce et se rejoue à chaque vague : le thème tombe avec les premiers adversaires.
 
 Nappes : vent, eau, pluie, feu, oiseaux, grillons, chouette, gouttes. Le volume « effets » règle aussi les ambiances ; la réverbération de la musique suit le volume « musique ».
 

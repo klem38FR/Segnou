@@ -76,7 +76,10 @@ export function createAudio(): IAudio {
     } p.bar++; p.next += n * half;
   }
   function wanted(dt: number): Mood {
-    if (forced === 'titre' || !game) return 'titre'; const s = game.state, p = s.player, m = s.map; combatT -= dt; if (s.raidActive && m === s.world) combatT = Math.max(combatT, 1); for (const c of m.creatures) if (c.hp > 0 && !c.ally && (c.target != null || c.boss) && Math.hypot(c.x - p.x, c.y - p.y) < (c.boss ? 12 : 9)) { const ai = game.content.enemies[c.def]?.ai; if (ai && ai !== 'fuyard') { combatT = 5; break; } }
+    if (forced === 'titre' || !game) return 'titre'; const s = game.state, p = s.player, m = s.map;
+    // Arène : le thème suit la vague, de l'annonce au dernier adversaire ; le calme revient au répit.
+    if (m.kind === 'arene') { combatT = 0; if (p.hp > 0 && game.arenaInfo().phase !== 'repit') return 'arene'; }
+    combatT -= dt; if (s.raidActive && m === s.world) combatT = Math.max(combatT, 1); for (const c of m.creatures) if (c.hp > 0 && !c.ally && (c.target != null || c.boss) && Math.hypot(c.x - p.x, c.y - p.y) < (c.boss ? 12 : 9)) { const ai = game.content.enemies[c.def]?.ai; if (ai && ai !== 'fuyard') { combatT = 5; break; } }
     const instance = m.kind === 'grotte'; if (combatT > 0 && p.hp > 0) return instance ? 'combatSombre' : 'combat';
     if (instance) return game.content.caves.find(c => c.id === m.portals[0]?.cave)?.donjon ? 'donjon' : 'grotte';
     // Marges : ni la lisière d'une ville ni le crépuscule ne font hésiter la musique.
