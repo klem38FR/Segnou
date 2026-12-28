@@ -88,7 +88,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     if (e.ally) { world(); ctx.beginPath(); ctx.ellipse(e.x, e.y, 0.45 * sc, 0.18 * sc, 0, 0, TAU); ctx.strokeStyle = 'rgba(150,220,110,.75)'; ctx.lineWidth = 0.05; ctx.stroke(); }
     if (anim === 'dead') ctx.globalAlpha = clamp(2.4 - e.animT, 0.1, 1); else if (e.life !== undefined && e.life < 2) ctx.globalAlpha = 0.5 + 0.4 * Math.sin(time * 12); blit(s, e.x, e.y, flip, sc); if (e.flash > 0 && anim !== 'dead') { ctx.globalAlpha = 0.65; blit(white(k, s), e.x, e.y, flip, sc); } ctx.globalAlpha = 1;
   }
-  const topOf = (d: EnemyDef) => (({ bat: 1.25, spider: 0.75, snake: 0.6, rabbit: 0.6, rat: 0.45, fox: 0.65, chicken: 0.75, wolf: 0.95, spiritwolf: 1, boar: 0.9, bear: 1.2, deer: 1.7, troll: 1.8, golem: 1.75, drac: 1.75, wyvern: 2.3, ghost: 1.55, knight: 1.75 } as Record<string, number>)[d.sprite] ?? 1.5) * (d.scale ?? 1);
+  const topOf = (d: EnemyDef) => (({ bat: 1.25, spider: 0.75, snake: 0.6, rabbit: 0.6, rat: 0.45, fox: 0.65, chicken: 0.75, wolf: 0.95, lynx: 0.95, bull: 1.25, spiritwolf: 1, boar: 0.9, bear: 1.2, deer: 1.7, troll: 1.8, golem: 1.75, drac: 1.75, wyvern: 2.3, ghost: 1.55, knight: 1.75 } as Record<string, number>)[d.sprite] ?? 1.5) * (d.scale ?? 1);
 
   // ---- ressources et constructions
   function node(n: NodeState) {

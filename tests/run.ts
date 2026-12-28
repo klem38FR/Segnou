@@ -13,6 +13,7 @@ import { GEAR_LEVEL, tierFor } from '../src/core/types';
 import { activityXp, foeXp, profXpFor, scaledFoeXp, shareXp, xpFor } from '../src/core/xp';
 import { RARITIES, RARITY, rank } from '../src/core/rarity';
 import { growth, reqLevel } from '../src/sim/itemlevel';
+import { PISTE } from '../src/sim/arene';
 import { MapIndex } from '../src/sim/grid';
 import { inZone } from '../src/sim/boss';
 import { roomSize } from '../src/sim/bossroom';
@@ -994,10 +995,28 @@ test('arène : vagues sans fin, plus fortes et plus nombreuses, relues sur le ni
   const { g, p, st } = arene(); entreArene(g, st); let n = 0; let ouvert = 0; g.on(e => { if (e.type === 'open' && e.panel === 'arene') ouvert++; }); const quetes = JSON.stringify(g.state.quests), flags = Object.keys(g.state.flags).filter(k => k.startsWith('boss')).length;
   for (let w = 1; w <= 12; w++) {
     const L = p.level, a = g.arena!; ok(a.wave === w && a.phase === 'annonce' && !g.nextWave().ok, `vague ${w} annoncée`); const or = p.gold, sac = p.inv.reduce((s, i) => s + (i?.qty ?? 0), 0), { l, debout } = vague(g), ch = l.filter(c => c.boss); ok(l.length >= n && debout <= 9, `vague ${w} : ${l.length} après ${n}, ${debout} debout`); n = l.length; ok(l.every(c => c.level === L - 2 + w + (c.boss ? 1 : 0)), `niveaux ${l.map(c => c.level)} pour un joueur ${L}`); ok(ch.length === (w % 5 ? 0 : 1), 'champion toutes les cinq vagues');
-    ok(p.gold - or === a.reward!.gold && a.reward!.gold > 0 && a.reward!.items.length > 0, 'deniers et matériaux'); ok(p.inv.reduce((s, i) => s + (i?.qty ?? 0), 0) - sac + g.state.map.drops.reduce((s, d) => s + (d.item?.qty ?? 0), 0) >= a.reward!.items.reduce((s, i) => s + i.qty, 0) - 1e-9, 'rendus au sac'); if (w % 5 === 0) ok(a.reward!.items.some(i => rank(i.rarity ?? 'commun') >= rank('rare') && reqLevel(C.items[i.id], i) <= p.level), "équipement rare à ta portée"); ok(p.hp === p.hpMax, 'vie rendue');
+    ok(p.gold - or === a.reward!.gold && a.reward!.gold > 0 && a.reward!.items.length > 0, 'deniers et matériaux'); ok(p.inv.reduce((s, i) => s + (i?.qty ?? 0), 0) - sac + g.state.map.drops.reduce((s, d) => s + (d.item?.qty ?? 0), 0) >= a.reward!.items.reduce((s, i) => s + i.qty, 0) - 1e-9, 'rendus au sac'); if (w % 5 === 0) ok(a.reward!.items.some(i => rank(i.rarity ?? 'commun') >= rank('rare') && reqLevel(g, i) <= p.level), "équipement rare à ta portée"); ok(p.hp === p.hpMax, 'vie rendue');
     for (let i = 0; i < p.inv.length; i++) p.inv[i] = null; g.state.map.drops = []; run(g, 1.5); ok(ouvert === w, `choix proposé ${ouvert} fois`); if (w === 3) p.level += 5; good(g.nextWave(), 'relancer');
   }
   ok(g.arenaInfo().record === 12, 'meilleure vague'); ok(JSON.stringify(g.state.quests) === quetes && Object.keys(g.state.flags).filter(k => k.startsWith('boss')).length === flags, 'aucune quête, aucun maître'); g.mates = [p.level + 10]; const seul = p.level; ok(g.arenaInfo().next.level > seul - 2 + g.arena!.wave + 1, 'niveau du groupe'); return `${n} adversaires à la vague 12`;
+});
+test('arène : des troupes variées, bêtes, hommes et morts, sans redite d\'une vague à l\'autre', () => {
+  const packs = C.arena.packs, noms = packs.map(q => q.name); ok(new Set(noms).size === noms.length && packs.every((q, i) => !i || q.min >= packs[i - 1].min), 'troupes distinctes, de la plus douce à la plus rude');
+  const all = new Set<string>(); for (const lvl of [2, 10, 25, 45, 60]) for (const seed of [21, 22, 23]) {
+    const { g, st } = arene(seed, lvl); entreArene(g, st); const a = g.arena!, vus: string[] = [], especes = new Set<string>();
+    for (let w = 1; w <= 10; w++) {
+      const q = a.pack, rec = vus.slice(-4), i = noms.indexOf(q.name), prev = packs[noms.indexOf(vus[vus.length - 1])]; ok(q.min <= a.level, `${q.name} au niveau ${a.level}`); ok(q.name !== prev?.name, `${q.name} deux fois de suite`); if (lvl >= 10) ok(!rec.includes(q.name) && prev?.kind !== q.kind, `niveau ${lvl}, vague ${w} : ${q.name} après ${rec}`); vus.push(noms[i]);
+      const l = a.queue.filter(e => !e.chief); ok(new Set(l.map(e => e.def)).size === Math.min(new Set(q.foes).size, l.length) || l.length < q.foes.length, `${q.name} : toutes ses espèces`); ok(l.every(e => q.foes.includes(e.def)) && a.queue.filter(e => e.chief).every(e => e.def === q.chief), 'composition'); for (const e of a.queue) { especes.add(e.def); all.add(e.def); }
+      a.queue = []; g.state.map.creatures = []; a.phase = 'repit'; good(g.nextWave(), 'suite');
+    }
+    ok(especes.size >= 9, `niveau ${lvl} : ${especes.size} espèces en dix vagues`); for (const f of ['loup', 'ours', 'hommes'] as const) if (lvl >= 25) ok(packs.filter(q => q.min <= lvl).slice(-8).some(q => f === 'hommes' ? q.kind === f : [...q.foes, q.chief].some(e => C.enemies[e].family === f)), `${f} au niveau ${lvl}`);
+  }
+  return `${all.size} espèces vues`;
+});
+test('arène : toute espèce traverse la piste pour venir au contact, même la plus myope', () => {
+  const ids = [...new Set(C.arena.packs.flatMap(q => [...q.foes, q.chief]))]; for (const id of ids) { const { g, p, st } = arene(21, 10); entreArene(g, st); const a = g.arena!; a.queue = [{ def: id }]; a.t = 0; run(g, 0.2); p.x = PISTE.x; p.y = PISTE.y + 6; let c = g.state.map.creatures.find(q => q.def === id); for (let k = 0; !c && k < 10; k++) { run(g, 0.1); c = g.state.map.creatures.find(q => q.def === id); }
+    ok(!!c, `${id} entre`); c!.x = PISTE.x; c!.y = PISTE.y - 6.5; run(g, 12, () => { p.hp = p.hpMax; return I(); }); const d = Math.hypot(c!.x - p.x, c!.y - p.y); ok(d <= C.enemies[id].range + 1, `${id} reste à ${d.toFixed(1)} cases`); }
+  return `${ids.length} espèces`;
 });
 test('arène : tomber ou partir ne coûte rien', () => {
   const { g, p, st } = arene(); has(g, 'pierre', 33); p.gold = 777; entreArene(g, st); vague(g); run(g, 1.5); good(g.nextWave(), 'suite'); run(g, 5); const avant = biens(g), or = p.gold, morts = p.deaths; ok(p.gold > 777, 'première vague payée'); p.hp = 1; g.die(); ok(g.state.over && g.state.map.drops.length === 0, 'rien au sol'); g.respawn(); ok(!g.arena && g.state.map === g.state.world && !g.state.over, 'dehors'); ok(biens(g) === avant && p.gold === or && p.deaths === morts && p.hp === p.hpMax, 'rien de perdu'); ok(Math.hypot(p.x - st.x - 2.5, p.y - st.y - 5.5) < 1.5, 'devant la porte'); sane(g);
