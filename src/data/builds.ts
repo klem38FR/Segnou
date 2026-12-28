@@ -78,7 +78,7 @@ export const builds = turnable(byId<BuildDef>([
   B('tour_baliste', 'Tour à baliste', 'defense', 'tower', 2, 2, 'pierre:50 bois_dur:6 lingot_acier:4 corde:6', 1400, 18, 110, "Pour les visiteurs qui n'ont pas compris la palissade. Deux gardes l'expliquent à ceux qui restent.", { guards: 2, tower: { range: 12, dmg: 32, interval: 2 }, light: 5, reqRank: 3, ic: ['crossbow', '#8f8d86'] }),
   // ----- Décor -----
   B('torche_plantee', 'Torche plantée', 'decor', 'torchpost', 1, 1, 'branche:2 fibre:2 resine:1', 40, 1, 2, "La nuit recule de quelques pas.", { light: 6, ic: ['torch', '#e8963a'] }),
-  B('brasero', 'Brasero', 'decor', 'torchpost', 1, 1, 'lingot_fer:2 charbon:4', 160, 3, 10, "Chaleur et lumière pour la cour et les factionnaires.", { light: 8, heat: 20, ic: ['fire', '#e07a35'] }),
+  B('brasero', 'Brasero', 'decor', 'brazier', 1, 1, 'lingot_fer:2 charbon:4', 160, 3, 10, "Chaleur et lumière pour la cour et les factionnaires.", { light: 8, heat: 20, ic: ['fire', '#e07a35'] }),
   B('table', 'Table', 'decor', 'table', 2, 1, 'planche:6', 80, 2, 5, "On y mange, on y signe, on y dort parfois.", { ic: ['plank', '#a57c44'] }),
   B('chaise', 'Chaise', 'decor', 'chair', 1, 1, 'planche:3', 40, 1, 3, "Trois pieds sur quatre touchent le sol.", { solid: false, ic: ['plank', '#c2a569'] }),
   B('banniere', 'Bannière', 'decor', 'banner', 1, 1, 'toile:3 branche:2', 60, 6, 15, "Tes couleurs. À toi de leur donner un sens.", { ic: ['cloth', '#b5343a'] }),
