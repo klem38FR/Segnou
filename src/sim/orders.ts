@@ -1,5 +1,5 @@
 /** Commandes d'artisanat : passées de n'importe où, faites par le villageois qui tient l'atelier, avec les coffres autour de lui. */
-import { ORDER_RADIUS } from '../core/types';
+import { ORDER_RADIUS, WORK_RADIUS } from '../core/types';
 import type { BuildDef, Content, OrderInfo, OrderRow, OrderState, RecipeDef, Result, StructState, VillagerState } from '../core/types';
 import { GRADES } from '../core/grades';
 import { STN, forge, gradeCost, knowHow, learn, workTime } from './craft';
@@ -10,7 +10,7 @@ import { profLevel } from './stats';
 import { SEC_PER_HOUR, START_HOUR } from './survival';
 import { workRate } from './villagers';
 
-const LEARN = 0.5;                  // part de l'expérience et de la pratique qui revient au joueur
+const LEARN = 0.5;                  // part de l'expérience et de la pratique qui revient au joueur absent ; toute, s'il est là
 const DAWN = 6, DUSK = 18;          // journée de travail, en heures
 export const SHIFT = DUSK - DAWN;
 const WALK = 1.7;                   // tuiles par seconde, le pas des villageois
@@ -96,11 +96,13 @@ export function runOrders(g: Sim) {
     st.busy = (st.busy ?? 0) + (all - left) / rate; if (!st.orders.length) delete st.orders;
   }
 }
+/** Le joueur est-il à dix cases ou moins de l'atelier ou du villageois ? Il apprend alors comme s'il fabriquait lui-même. */
+const watching = (g: Sim, st: StructState, v: VillagerState) => { const p = g.state.player; return g.state.map === g.state.world && (g.distStruct(st) <= WORK_RADIUS || Math.hypot(v.x - p.x, v.y - p.y) <= WORK_RADIUS); };
 function deliver(g: Sim, st: StructState, v: VillagerState, o: OrderState): boolean {
   const r = g.recipe(o.recipe); if (!r) { st.orders!.shift(); return true; } const chests = depots(g, st, r.out.id);
   if (!fits(g, chests, [makeStack(g, r.out.id, r.out.qty)])) { if (!o.full) { o.full = true; g.toast(`${v.name} a fini un ouvrage, mais tes coffres sont pleins : ${g.content.items[r.out.id].name}.`, 'mauvais'); g.changed(); } return false; }
   const s = forge(g, r, o.grade ?? 0, o.level, g.content.builds[st.def].stationTier ?? 1); let left = s.qty, at: StructState | null = null; for (const c of chests) if (left > 0) { const n = store(g, c, { ...s, qty: left }); if (n < left) at ??= c; left = n; }
-  learn(g, r, o.grade ?? 0, LEARN); delete o.full; o.t = 0; o.qty--; if (o.qty <= 0) { st.orders!.shift(); if (!o.by) /* le maçon passe prendre le reste */ g.toast(`${v.name} a terminé ta commande : ${itemName(g, s)}. À prendre dans : ${g.structName(at!)}.`, 'bon'); } g.invChanged(); return true;
+  learn(g, r, o.grade ?? 0, watching(g, st, v) ? 1 : LEARN); delete o.full; o.t = 0; o.qty--; if (o.qty <= 0) { st.orders!.shift(); if (!o.by) /* le maçon passe prendre le reste */ g.toast(`${v.name} a terminé ta commande : ${itemName(g, s)}. À prendre dans : ${g.structName(at!)}.`, 'bon'); } g.invChanged(); return true;
 }
 /** Part de la journée restée libre pour la production habituelle, de 0 à 1. */
 export const freeShare = (st: StructState) => Math.max(0, 1 - (st.busy ?? 0) / SHIFT);
