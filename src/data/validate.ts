@@ -152,6 +152,7 @@ export function validate(c: Content): string[] {
   for (const k of c.caves) if (k.donjon) { if (!c.enemies[k.donjon.guard]) E(`donjon ${k.id} : gardien`); for (const q of k.clues ?? []) if (c.nodes[q.node]?.sprite !== 'indice') E(`donjon ${k.id} : indice ${q.node}`); }
   for (const k of c.caves) { for (const e of k.enemies) if (!c.enemies[e.id]) E(`grotte ${k.id} : ${e.id}`); for (const n of k.nodes) if (!c.nodes[n.id]) E(`grotte ${k.id} : nœud ${n.id}`); if (!c.enemies[k.boss]?.boss) E(`grotte ${k.id} : boss`); if (k.reqItem) item(k.reqItem, `grotte ${k.id}`); }
   for (const r of c.raids) for (const e of r.enemies) if (!c.enemies[e.id]) E(`raid ${r.name} : ${e.id}`);
+  if (c.arena.packs[0]?.min !== 1) E('arène : aucune troupe au niveau 1'); for (const q of c.arena.packs) for (const id of [...q.foes, q.chief]) { const d = c.enemies[id]; if (!d || d.boss || d.ai === 'fuyard' || d.family === 'allie') E(`arène ${q.name} : ${id}`); } for (const l of c.arena.loot) { item(l.id, 'arène'); if (l.min < 1 || l.max < l.min) E(`arène : ${l.id}`); }
   if (err.length) return err; // les points fixes supposent des références saines
 
   // ----- Obtention : point fixe sur les sources de base (récolte, butin, cultures), sans boutique ni récompense -----

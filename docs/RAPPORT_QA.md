@@ -237,3 +237,19 @@ Compétence portée, 1 cible, sans page Armes : coups simples seuls, puis avec l
 | Baguette | 30 / 37 / 38 / 43 | 552 / 802 / 839 / 955 |
 
 Par rapport à la version précédente de la page, les spécialisations gagnent de 1 à 7 dégâts par seconde au niveau 6 et bougent de 6 au plus aux niveaux 12 et 18, sur une cible. Joué par le banc, pas par une personne ; Firefox, Safari et téléphone réel non testés.
+
+## Arène
+
+Banc `npm run equilibrage:arene` : un personnage équipé en qualité ordinaire au palier de son niveau avance et frappe, ou recule et tire, sans potion, garde ni esquive. Trois parties par ligne, arrêtées à la première chute. Ordre de grandeur.
+
+| Niveau du joueur | Vagues remportées | Part du niveau gagnée par partie | Deniers par partie |
+|---|---|---|---|
+| 3 | 5 à 9 | 58 à 144 % | 49 à 112 |
+| 8 | 5 à 9 | 38 à 48 % | 105 à 130 |
+| 14 | 7 à 10 | 37 à 46 % | 223 à 274 |
+| 22 | 4 à 7 | 8 à 14 % | 102 à 188 |
+| 35 | 2 à 6 | 4 à 5 % | 103 à 176 |
+| 50 | 2 à 6 | 3 à 5 % | 148 à 284 |
+| 60 | 0 à 5 | - | 90 à 292 |
+
+Non vérifié : partie jouée par un humain, calcul à plusieurs joueurs réels (le jeu est solo ; seul le niveau de groupe est testé).

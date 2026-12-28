@@ -2,6 +2,7 @@
 import type { Content, GameState, MapState } from '../core/types';
 import type { Sim } from './game';
 import type { MapIndex } from './grid';
+import { arenaDrops } from './arene';
 import { LOGIS_PLAN, type LogisData } from './logis';
 
 export const SAVE_VERSION = 7;
@@ -18,11 +19,13 @@ export function applyDeltas(m: MapState, ix: MapIndex, d: NodeDelta[]) { for (co
 
 const round = (k: string, v: unknown) => (typeof v === 'number' && !Number.isInteger(v) && k !== 'time' ? Math.round(v * 1000) / 1000 : v);
 export function serialize(g: Sim): string {
-  const s = g.state, w = s.world; if (s.map !== w) g.rememberCave(); const { map: _m, world: _w, logis: l, player, ...rest } = s; const { derived: _d, ...pl } = player;
+  const s = g.state, w = s.world, a = g.arena, m = a?.from ?? s.map; if (m !== w) g.rememberCave(); const { map: _m, world: _w, logis: l, player, ...rest } = s; const { derived: _d, ...pl } = player;
+  // l'arène ne se sauve pas : la partie reprend devant sa porte, objets de la piste et compagnons compris
+  const left = arenaDrops(g), pals = a ? s.map.creatures.filter(c => c.ally).map(c => ({ ...c, x: a.x, y: a.y })) : []; if (a) { pl.x = a.x; pl.y = a.y; if (rest.over) { rest.over = false; Object.assign(pl, { hp: pl.hpMax, anim: 'idle', animT: 0 }); } }
   return JSON.stringify({ jeu: 'segnou', version: SAVE_VERSION, ids: g.ids, nom: g.monde, player: pl, state: { ...rest, paused: false }, rng: g.rng.s, priv: g.priv,
-    world: { explored: packBits(w.explored), nodes: nodeDeltas(g.content, w), structs: w.structs, plans: w.plans ?? [], villagers: w.villagers, drops: w.drops, creatures: w.creatures.filter(c => c.hp > 0), known: w.places.filter(p => p.known).map(p => p.id) },
-    logis: { plan: LOGIS_PLAN, structs: l.structs, plans: l.plans ?? [], drops: l.drops }, sejours: g.sejours, ...(s.map === l ? { lieu: 'logis', out: g.out } : {}),
-    cave: g.priv.cave && s.map !== w && s.map !== l ? { creatures: s.map.creatures.filter(c => c.hp > 0) } : null }, round);
+    world: { explored: packBits(w.explored), nodes: nodeDeltas(g.content, w), structs: w.structs, plans: w.plans ?? [], villagers: w.villagers, drops: m === w ? [...w.drops, ...left] : w.drops, creatures: [...w.creatures, ...(m === w ? pals : [])].filter(c => c.hp > 0), known: w.places.filter(p => p.known).map(p => p.id) },
+    logis: { plan: LOGIS_PLAN, structs: l.structs, plans: l.plans ?? [], drops: m === l ? [...l.drops, ...left] : l.drops }, sejours: g.sejours, ...(m === l ? { lieu: 'logis', out: g.out } : {}),
+    cave: g.priv.cave && m !== w && m !== l ? { creatures: s.map.creatures.filter(c => c.hp > 0) } : null }, round);
 }
 /** Sauvegarde complète, telle qu'on l'exporte : un personnage et le monde où il se trouve. docs.ts la coupe en deux pour les emplacements. */
 export interface SaveData {
