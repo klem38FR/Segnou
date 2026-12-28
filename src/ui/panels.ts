@@ -9,6 +9,7 @@ import { CATS, MATTER, SORTS, matterOf, passes, type Matter, type SortKey } from
 import { ARMES, gripOf, natureCap, natureId, natureLevel, NATURE_MAX, opensAt, powersOf } from '../core/skills';
 import { TOOL_KINDS, CHEST_NAME, GUARD_SLOTS, HAND2, INV_SIZE, MASTERY_MAX, SKILL_POINTS, SPEC_LEVELS, ORDER_RADIUS, WORK_RADIUS } from '../core/types';
 import { drawMap, drawCharacter } from '../render';
+import { target } from '../sim/quests';
 import { npcMark } from '../render/marks';
 import { drawBoard } from '../render/props';
 import { Recycler } from './recycler';
@@ -289,7 +290,7 @@ export class Panels {
     <aside class="col def detail">${d ? `<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><ul class="faits">${F.map(x => `<li>${x}</li>`).join('')}</ul>${this.cost(d.cost)}${lock(d) ? `<p class="neg">${(d.reqRank ?? 0) > p.rank ? 'Rang requis : ' + esc(g.content.ranks[d.reqRank!]?.title ?? '') : 'Niveau ' + d.reqLevel + ' requis'}</p>` : ''}<div class="rang"><button class="fort" data-a="poser" data-id="${d.id}" ${lock(d) ? 'disabled' : ''}>${aff(d) ? "Choisir l'emplacement" : 'Poser le plan'}</button></div>${aff(d) || lock(d) ? '' : '<p class="sous">Il te manque des matériaux : pose le plan, puis apporte-les au fur et à mesure avec la touche ' + esc(keyName('interagir')) + ', ou confie-les à un maçon.</p>'}` : ''}</aside>`;
   }
   private rewards(D: QuestDef) { const g = this.app.game, r = D.rewards; return `<ul class="faits recomp"><li>${n0(g.questXp(D))} expérience</li>${r.gold ? `<li>${n0(r.gold)} deniers</li>` : ''}${(r.items ?? []).map(i => `<li>${img(g.content.items[i.id].icon)} ${esc(g.content.items[i.id].name)}${i.qty > 1 ? ' x' + i.qty : ''}</li>`).join('')}${(r.gear ?? []).map(q => `<li class="r-${q.rarity}">Équipement ${RARITY[q.rarity].label.toLowerCase()} de ton niveau</li>`).join('')}${r.unique ? `<li class="r-unique">${esc(g.content.uniques[r.unique].name)}</li>` : ''}${r.recipe ? `<li>Recette : ${esc(g.content.items[g.content.recipes.find(x => x.id === r.recipe)?.out.id ?? '']?.name ?? '')}</li>` : ''}</ul>`; }
-  private objs(D: QuestDef, counts?: number[]) { return `<ul class="objectifs">${D.objectives.map((o, i) => { const m = 'qty' in o ? o.qty : 1, c = Math.min(m, counts?.[i] ?? 0); return `<li class="${c >= m ? 'fait' : ''}">${esc(withKeys(o.text))}${m > 1 ? ` <b>${c}/${m}</b>` : ''}</li>`; }).join('')}</ul>`; }
+  private objs(D: QuestDef, counts?: number[]) { return `<ul class="objectifs">${D.objectives.map((o, i) => { const m = target(o), c = Math.min(m, counts?.[i] ?? 0); return `<li class="${c >= m ? 'fait' : ''}">${esc(withKeys(o.text))}${m > 1 ? ` <b>${c}/${m}</b>` : ''}</li>`; }).join('')}</ul>`; }
   /** Famille et rythme d'une quête, dans sa couleur. */
   private kind(D: QuestDef) { const g = this.app.game, k = g.questKind(D); return `<p class="famille k-${k}">${k === 'principale' ? `Histoire, acte ${esc(ACTS[D.act ?? 1])}` : k === 'unique' ? 'Quête unique' : D.citizen ? 'Doléance du jour' : D.period ? PERIOD[D.period] : 'Annonce'}</p>`; }
   private receiver(D: QuestDef) { const r = this.app.game.questReceiver(D); return r ? `<p class="remise">À rendre à : <b>${esc(r.name)}</b>${r.where ? `, ${esc(r.where)}` : ''}</p>` : ''; }

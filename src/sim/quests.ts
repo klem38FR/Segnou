@@ -12,7 +12,8 @@ import { boards, topicOf, type Kind, type Topic } from '../data/boards';
 export const lieu = (n: string, p: 'à' | 'de') => (n.startsWith('Le ') ? (p === 'à' ? 'au ' : 'du ') + n.slice(3) : `${p} ${n}`);
 const AUTO = new Set(['q01']); // se conclut sans donneur
 export function questDef(g: Sim, id: string): QuestDef { return g.state.quests[id]?.contract ?? g.content.quests[id] ?? g.findContract(id) ?? { id, name: id, kind: 'secondaire', giver: '', intro: '', progress: '', outro: '', objectives: [], rewards: { xp: 0, gold: 0 } }; }
-const target = (o: Objective) => ('qty' in o ? o.qty : o.type === 'level' ? o.level : o.type === 'rank' ? o.rank : 1);
+/** Quantité, niveau ou rang à atteindre : la même règle pour valider et pour afficher. */
+export const target = (o: Objective) => ('qty' in o ? o.qty : o.type === 'level' ? o.level : o.type === 'rank' ? o.rank : 1);
 const isAuto = (g: Sim, d: QuestDef) => AUTO.has(d.id) || (!d.citizen && !g.content.npcs[d.turnIn ?? d.giver]);
 /** Où vit un personnage : son village, ou le lieu près duquel il s'est retiré. */
 const npcPlace = (g: Sim, n?: string) => (n ? g.content.npcs[n]?.away?.place ?? g.content.settlements.find(s => Object.values(s.npcs).includes(n))?.id : undefined);
