@@ -214,6 +214,8 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Chaise | decor | 1x1 | 3 Planche | 40 | 1 | - |
 | Bannière | decor | 1x1 | 3 Toile de lin, 2 Branche | 60 | 6 | - |
 
+Personnaliser une bannière : interagir avec elle, ou la choisir dans Domaine. 12 couleurs de tissu et 12 logos, gratuits et modifiables à volonté ; le logo prend de lui-même une teinte lisible sur le tissu. Chaque bannière a son aspect, un bouton l'applique à toutes. Le fanion de la carte prend la couleur de la première bannière.
+
 ### Métiers de villageois
 
 | Métier | Bâtiment | Produit par jour | Consomme |
