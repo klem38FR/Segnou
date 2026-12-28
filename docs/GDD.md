@@ -835,6 +835,7 @@ Le personnage et le monde se sauvegardent à part. Trois personnages et cinq mon
 
 - Suivent le personnage : niveaux, sac, équipement, compétences, réputation, rang, quêtes accomplies, Logis.
 - Restent dans le monde : constructions et leurs coffres, villageois, heure, saison, carte découverte. Le prestige se recompte donc dans chaque monde.
+- Chaque carte affiche le temps de jeu réel, compté à part pour le personnage et pour le monde. Fenêtres et dialogues comptent ; la pause, le menu et un onglet caché ne comptent pas. Une partie commencée avant ce compteur part de zéro et dit depuis quel jour ou quel niveau. Revenir à une sauvegarde n'efface pas le temps joué.
 - Changer de monde perd les quêtes en cours. Elles se reprennent auprès de qui les donne ; les deux premières se relancent seules.
 - Un monde neuf redonne coffres, maîtres et ressources, jamais une récompense de quête.
 

@@ -2,7 +2,7 @@
  * Emplacements de sauvegarde du navigateur : trois personnages, cinq mondes, rangés à part.
  * `segnou.perso.<id>`, `segnou.monde.<id>` ; `segnou.point.<id du personnage>` : sauvegarde demandée au menu, personnage et monde d'un même instant.
  */
-import type { Content } from '../core/types';
+import type { Content, PlayTime } from '../core/types';
 import { loadGame } from '../sim';
 import { enCours, joinSave, splitSave, type MondeDoc, type PersoDoc } from '../sim/docs';
 import { START_HOUR, seasonOf } from '../sim/survival';
@@ -11,9 +11,12 @@ export const MAX_PERSOS = 3, MAX_MONDES = 5;
 const P = 'segnou.perso.', M = 'segnou.monde.', POINT = 'segnou.point.', COURANT = 'segnou.courant', MIGRE = 'segnou.migre';
 /** Emplacements d'avant la séparation : une partie entière chacun. Lus une fois, jamais effacés. */
 const ANCIENS = ['segnou.auto', 'segnou.precedente', 'segnou.manuel'] as const;
+/** Temps de jeu réel d'une carte ; `null` : jamais rejoué depuis que le jeu le compte. */
+export interface Duree { s: number; depuis: number /* jour ou niveau d'où part le compte ; 0 : le début */ }
+const duree = (o: PlayTime): Duree | null => (typeof o.played === 'number' ? { s: o.played, depuis: Number(o.playedFrom) || 0 } : null);
 type Date_<T> = T & { maj?: number };
-export interface PersoCard { id: string; nom: string; niveau: number; monde: string; lieu: string /* nom du monde où il se trouve */; quetes: number /* en cours */; point: number /* instant de la sauvegarde demandée ; 0 sans, 1 si la date est inconnue */; maj: number }
-export interface MondeCard { id: string; nom: string; graine: number; difficulte: string; jour: number; saison: string; batis: number; maj: number }
+export interface PersoCard { id: string; nom: string; niveau: number; monde: string; lieu: string /* nom du monde où il se trouve */; quetes: number /* en cours */; point: number /* instant de la sauvegarde demandée ; 0 sans, 1 si la date est inconnue */; maj: number; duree: Duree | null }
+export interface MondeCard { id: string; nom: string; graine: number; difficulte: string; jour: number; saison: string; batis: number; maj: number; duree: Duree | null }
 export interface Store { get(k: string): string | null; set(k: string, v: string): boolean; del(k: string): void; keys(): string[] }
 
 /** « Monde de Berthe », « Monde d'Aubin ». */
@@ -25,9 +28,9 @@ export class Saves {
   private list<T>(pre: string): Date_<T>[] { return this.s.keys().filter(k => k.startsWith(pre)).map(k => this.read<T>(k)).filter((d): d is Date_<T> => !!d).sort((a, b) => (b.maj ?? 0) - (a.maj ?? 0)); }
   persos(): PersoCard[] {
     const noms = new Map(this.list<MondeDoc>(M).map(m => [m.id, m.nom]));
-    return this.list<PersoDoc>(P).filter(d => d.jeu === 'segnou-perso').map(d => ({ id: d.id, nom: d.player.name, niveau: d.player.level, monde: noms.has(d.monde) ? d.monde : '', lieu: noms.get(d.monde) ?? '', quetes: enCours(d).length, point: this.read<object>(POINT + d.id)?.maj ?? 0, maj: d.maj ?? 0 }));
+    return this.list<PersoDoc>(P).filter(d => d.jeu === 'segnou-perso').map(d => ({ id: d.id, nom: d.player.name, niveau: d.player.level, monde: noms.has(d.monde) ? d.monde : '', lieu: noms.get(d.monde) ?? '', quetes: enCours(d).length, point: this.read<object>(POINT + d.id)?.maj ?? 0, maj: d.maj ?? 0, duree: duree(d.player) }));
   }
-  mondes(): MondeCard[] { return this.list<MondeDoc>(M).filter(d => d.jeu === 'segnou-monde').map(d => { const jour = Math.floor((d.state.time + START_HOUR) / 24) + 1; return { id: d.id, nom: d.nom, graine: d.state.seed, difficulte: d.state.difficulty, jour, saison: seasonOf(jour), batis: d.world.structs.length, maj: d.maj ?? 0 }; }); }
+  mondes(): MondeCard[] { return this.list<MondeDoc>(M).filter(d => d.jeu === 'segnou-monde').map(d => { const jour = Math.floor((d.state.time + START_HOUR) / 24) + 1; return { id: d.id, nom: d.nom, graine: d.state.seed, difficulte: d.state.difficulty, jour, saison: seasonOf(jour), batis: d.world.structs.length, maj: d.maj ?? 0, duree: duree(d.state) }; }); }
   get courant() { const id = this.s.get(COURANT), l = this.persos(); return l.find(p => p.id === id) ?? l[0] ?? null; }
   /** Range une partie en cours. Le monde d'abord, puis le personnage ; si le second ne passe pas, le premier est remis comme avant. */
   write(json: string, point = false): boolean {
@@ -39,7 +42,12 @@ export class Saves {
   load(perso: string, monde?: string): string { const p = this.read<PersoDoc>(P + perso), m = this.read<MondeDoc>(M + (monde ?? p?.monde)); if (!p || !m) throw new Error('Emplacement introuvable.'); return joinSave(p, m); }
   /** Dépose un personnage neuf dans un monde existant. */
   drop(p: PersoDoc, monde: string): string { const m = this.read<MondeDoc>(M + monde); if (!m) throw new Error('Monde introuvable.'); return joinSave(p, m); }
-  point(perso: string): string | null { return this.s.get(POINT + perso); }
+  /** Sauvegarde demandée au menu. Le temps passé depuis reste du temps joué : revenir en arrière ne l'efface pas. */
+  point(perso: string): string | null {
+    const t = this.s.get(POINT + perso), d = this.read<{ ids?: { monde: string }; state?: PlayTime; player?: PlayTime }>(POINT + perso); if (!d?.state || !d.player) return t;
+    const garde = (a: PlayTime, b?: PlayTime) => { if (typeof b?.played === 'number' && b.played > (a.played ?? -1)) { a.played = b.played; a.playedFrom = b.playedFrom; } };
+    garde(d.state, this.read<MondeDoc>(M + d.ids?.monde)?.state); garde(d.player, this.read<PersoDoc>(P + perso)?.player); return JSON.stringify(d);
+  }
   addMonde(m: MondeDoc): boolean { return this.s.set(M + m.id, JSON.stringify({ ...m, maj: Date.now() })); }
   delPerso(id: string) { this.s.del(P + id); this.s.del(POINT + id); }
   /** Le monde disparaît avec ce qui y est bâti ; les personnages restent, sans le souvenir de leur passage. */

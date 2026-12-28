@@ -271,7 +271,9 @@ export interface ArenaPack { min: number; kind: 'betes' | 'hommes' | 'morts'; na
 // ==================== ÉTAT DE JEU ====================
 export interface Actor { eid: number; x: number; y: number; vx: number; vy: number; dir: number /* radians */; hp: number; hpMax: number; statuses: { id: StatusId; t: number; dps: number }[]; anim: 'idle' | 'walk' | 'attack' | 'hurt' | 'dead' | 'roll'; animT: number /* secondes depuis le début de l'anim */; flash: number }
 export interface Buff { name: string; t: number; duration: number; mods: StatMods }
-export interface PlayerState extends Actor {
+/** Temps de jeu réel, en secondes, fenêtres comprises, pauses et menu exclus. Facultatif : la version de sauvegarde ne change pas. */
+export interface PlayTime { played?: number; playedFrom?: number /* partie commencée avant ce compteur : jour (monde) ou niveau (personnage) d'où il part */ }
+export interface PlayerState extends Actor, PlayTime {
   name: string; look: SpriteLook; weapon: WeaponFam | null /* arme de prédilection */; arms: WeaponFam[] /* toutes les armes apprises, prédilection comprise */; specs: SpecId[] /* 0 à 2 */; mastery: Partial<Record<SpecId, number>>; auras: string[]; level: number; xp: number; xpNext: number; attrPoints: number; skillPoints: number; attrs: Record<AttrKey, number>;
   stamina: number; mana: number; hunger: number; thirst: number; energy: number; warmth: number; // besoins : 0..100, 100 = comblé
   gold: number; inv: (ItemStack | null)[]; equip: Partial<Record<EquipSlot, ItemStack>>; tools: Partial<Record<ToolKind, ItemStack>> /* outils portés, hors du sac */; bar: (BarSlot | null)[] /* BAR cases */; held: string | null /* outil porté ou torche du sac en main ; null : l'arme */;
@@ -310,7 +312,7 @@ export interface MapState {
 /** Autel dressé pour une quête « tenir les abords » : coin haut-gauche, deux tuiles de côté. `bas` : tombé, relevé quand le joueur s'éloigne. */
 export interface AutelState { x: number; y: number; hp: number; hpMax: number; bas?: boolean }
 export interface QuestState { id: string; status: 'active' | 'prete' | 'finie'; counts: number[]; contract?: QuestDef /* contrats générés */; choice?: string /* décision prise */; autel?: AutelState; perdue?: boolean /* annonce échouée : close sans paie */ }
-export interface GameState {
+export interface GameState extends PlayTime /* du monde, tous personnages confondus */ {
   version: number; seed: number; gen: number /* version du placement des lieux, voir sim/worldgen.ts */; time: number /* heures de jeu écoulées depuis le début, départ 8h jour 1 */; paused: boolean; player: PlayerState; map: MapState; world: MapState /* carte extérieure toujours conservée ; === map quand dehors */; logis: MapState /* intérieur du personnage, le même dans tous ses mondes */;
   quests: Record<string, QuestState>; flags: Record<string, boolean | number>; nextRaidDay: number; raidActive: boolean; weather: 'clair' | 'pluie' | 'neige' | 'brume'; over: boolean /* mort en cours */; shops: Record<string, { stock: ItemStack[]; day: number }>; handCraft: CraftJob[]; difficulty: Difficulty;
 }

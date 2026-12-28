@@ -242,7 +242,7 @@ function bindHud() {
 function resize() { renderer.resize(innerWidth, innerHeight, Math.min(1.5, devicePixelRatio || 1)); } addEventListener('resize', resize);
 let prev = performance.now();
 function frame(now: number) {
-  requestAnimationFrame(frame); const dt = Math.min(.1, (now - prev) / 1000); prev = now; audio.update(dt); manette(now, dt); aide(dt); if (!game) return; if (black === 2) { black = 1; return; }
+  requestAnimationFrame(frame); const vrai = Math.min(1, (now - prev) / 1000) /* au-delà, l'onglet dormait */, dt = Math.min(.1, vrai); prev = now; audio.update(dt); manette(now, dt); aide(dt); if (!game) return; if (!pause && panels!.cur !== 'menu') { const s = game.state; s.played = (s.played ?? 0) + vrai; s.player.played = (s.player.played ?? 0) + vrai; } if (black === 2) { black = 1; return; }
   const g = game; acc = Math.min(.1, acc + dt); const S = 1 / 60; while (acc >= S) { g.update(S, input()); dodge = false; acc -= S; if (game !== g) return; }
   targT -= dt; if (targT <= 0) { targT = .1; target = panels!.cur || dead ? null : g.interactTarget(); renderer.setHighlight(target); }
   if (placing) { const t = ghostTile(); renderer.setGhost({ def: placing, ...t, ok: g.canPlace(placing, t.x, t.y).ok }); }
