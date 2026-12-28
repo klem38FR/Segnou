@@ -284,9 +284,18 @@ test('factures : débloquées par la pratique, plus chères, plus fortes, statis
   const g = make('guerrier', 14), p = g.state.player; p.level = 20; has(g, 'bois', 30); has(g, 'fibre', 30); ok(!g.craft('gourdin', 1, 1).ok, 'verrouillée'); p.profs.menuiserie.level = 18; ok(g.gradeLevel('gourdin', 1) === 3 && g.gradeLevel('planche', 1) === null, 'niveaux'); const n = g.count('bois'); good(g.craft('gourdin', 1, 4), 'maître'); ok(n - g.count('bois') === 6, `coût triple : ${n - g.count('bois')}`); run(g, 14); const s = p.inv.find(s => s?.id === 'gourdin' && s.grade === 4)!; ok(s && /de maître$/.test(g.itemName(s)) && (s.mods?.str ?? 0) >= 3 && (s.mods?.vit ?? 0) > 0, JSON.stringify(s)); const a = g.weaponDamage(s)!, b = g.weaponDamage(makeStack(g, 'gourdin'))!; ok(a[1] > b[1], `${a} contre ${b}`); has(g, 'bois', 30); has(g, 'fibre', 9); good(g.craft('gourdin', 1, 2), 'belle'); const m = g.count('bois'); g.cancelCraft(0); ok(g.count('bois') === m + 4, 'annulation rend tout'); return g.itemName(s);
 });
 test('repères : chaque quête principale guide vers un but, unité sous la souris avec son niveau', () => {
-  const g = neuf(5), p = g.state.player; const t = g.questTargets(); ok(t.length === 1 && t[0].quest === 'q01' && t[0].main && Math.hypot(t[0].x - p.x, t[0].y - p.y) < 30, `q01 : ${JSON.stringify(t)}`); has(g, 'branche', 40); has(g, 'pierre', 40); has(g, 'fibre', 40); ok(g.questTargets().length === 1, 'q01 avec matériaux');
+  const g = neuf(5), p = g.state.player; ok(!g.questTargets().length, `q01 : rien à pointer, tout se fabrique : ${JSON.stringify(g.questTargets())}`); has(g, 'branche', 40); has(g, 'pierre', 40); has(g, 'fibre', 40); ok(!g.questTargets().length, 'q01 avec matériaux');
   for (const q of Object.values(C.quests).filter(q => q.kind === 'principale' && q.id !== 'q01')) for (const st of ['active', 'prete'] as const) { g.state.quests = { [q.id]: { id: q.id, status: st, counts: q.objectives.map(() => 0) } }; const r = g.questTargets(); const libre = st === 'active' && q.objectives.every(o => ['rank', 'level', 'kill', 'craft', 'build', 'collect'].includes(o.type)); ok(r.length === 1 || libre, `${q.id} ${st} sans repère`); }
   const w = g.spawn('loup', p.x + 2, p.y, 3)!, u = g.unitAt(w.x, w.y - 0.4); ok(u && u.level === 3 && u.name === 'Loup' && u.tone === 'ennemi', JSON.stringify(u)); const n = g.state.map.npcs[0], v = g.unitAt(n.x, n.y - 0.5); ok(v && v.level >= 2 && v.tone === 'ami', JSON.stringify(v)); ok(g.unitAt(p.x - 8, p.y - 8) === null || true, '');
+});
+test('repères : un personnage ou un lieu, jamais une ressource ni une bête', () => {
+  const g = neuf(5), W = g.state.world;
+  for (const q of Object.values(C.quests)) q.objectives.forEach((o, i) => {
+    const counts = q.objectives.map((x, k) => k === i ? 0 : 'qty' in x ? x.qty : 1); g.state.quests = { [q.id]: { id: q.id, status: 'active', counts } }; const r = g.questTargets().filter(t => t.quest === q.id);
+    if (o.type === 'craft' || o.type === 'build' || o.type === 'collect') ok(!r.length, `${q.id} ${o.type} : ${JSON.stringify(r)}`);
+    for (const t of r) ok(W.places.some(l => l.x === t.x && l.y === t.y) || W.npcs.some(n => n.x === t.x && n.y === t.y), `${q.id} : ${t.label}`);
+    if (o.type === 'livrer') { const n = W.npcs.find(n => n.def === o.npc)!; ok(r.length === 1 && r[0].x === n.x && r[0].y === n.y, `${q.id} : remise sans destinataire`); }
+  });
 });
 test('grotte de bout en bout : descente, boss, sortie, boss absent', () => {
   const g = make('guerrier', 31), s = g.state, p = s.player; boost(g, 14); p.attrs.str += 30; p.attrs.vit += 40; g.recalc(); let vict = 0; g.on(e => { if (e.type === 'toast' && /vaincu/.test(e.msg)) vict++; });

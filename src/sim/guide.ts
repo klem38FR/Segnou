@@ -1,31 +1,19 @@
 /** Aides au joueur : où mènent les quêtes, et qui se trouve sous la souris. */
-import type { Objective, QuestTarget, UnitInfo } from '../core/types';
+import type { QuestTarget, UnitInfo } from '../core/types';
 import type { Sim } from './game';
 import { bossPlace, cluePlace, isOpen, nextStory, questDef, questKind } from './quests';
-import { availCount } from './inventory';
 
-/** Matériau encore à trouver pour un objectif de fabrication ou de construction. */
-function missing(g: Sim, o: Objective): string | null {
-  const need = o.type === 'craft' ? g.content.recipes.find(r => r.out.id === o.id)?.in : o.type === 'build' ? g.content.builds[o.id]?.cost : o.type === 'collect' ? [{ id: o.id, qty: o.qty }] : null;
-  return need?.find(c => availCount(g, c.id) < c.qty)?.id ?? null;
-}
-/** Nœud vivant le plus proche qui donne ce matériau et que l'on sait récolter. */
-function source(g: Sim, id: string): { x: number; y: number; name: string } | null {
-  const p = g.state.player, m = g.state.world, tools = [...p.inv, ...Object.values(p.tools)].map(s => s && g.content.items[s.id]?.tool).filter(t => !!t); let b: { x: number; y: number; name: string } | null = null, bd = 60;
-  for (const n of m.nodes.values()) { if (n.respawnAt !== null) continue; const dx = n.x + 0.5 - p.x, dy = n.y + 0.5 - p.y; if (Math.abs(dx) > bd || Math.abs(dy) > bd) continue; const e = Math.hypot(dx, dy); if (e >= bd) continue; const d = g.content.nodes[n.def]; if (!d?.drops.some(o => o.id === id && o.chance >= 0.4) || (d.tool && !d.handAllowed && !tools.some(t => t!.kind === d.tool && t!.power >= d.minPower))) continue; bd = e; b = { x: n.x + 0.5, y: n.y + 0.5, name: d.name }; }
-  return b;
-}
+/** Où aller, jamais quoi ramasser : un personnage, un lieu ou l'antre des bêtes à chasser. Récolte, fabrication et construction n'ont pas de repère, le journal suffit. */
 export function questTargets(g: Sim): QuestTarget[] {
-  const out: QuestTarget[] = [], s = g.state, W = s.world, home = W.places.find(q => q.kind === 'depart')!; const npc = (id: string) => W.npcs.find(n => n.def === id), place = (id: string) => W.places.find(q => q.id === id);
+  const out: QuestTarget[] = [], s = g.state, W = s.world; const npc = (id: string) => W.npcs.find(n => n.def === id), place = (id: string) => W.places.find(q => q.id === id);
   for (const q of Object.values(s.quests)) {
     if (q.status === 'finie') continue; const d = questDef(g, q.id); if (!d) continue; const main = d.kind === 'principale', add = (label: string, at: { x: number; y: number } | undefined | null) => { if (at) out.push({ quest: q.id, name: d.name, label, x: at.x, y: at.y, main, kind: questKind(g, d) }); };
     if (q.status === 'prete' && d.citizen) { add(`Voir ${d.citizen.name}`, W.villagers.find(v => v.id === d.citizen!.id)); continue; }
     if (q.status === 'prete') { const id = d.turnIn ?? d.giver; add(`Voir ${g.content.npcs[id]?.name ?? ''}`, npc(id)); continue; }
     for (let i = 0; i < d.objectives.length; i++) {
-      const o = d.objectives[i], need = 'qty' in o ? o.qty : 1; if ((q.counts[i] ?? 0) >= need || !isOpen(d, q.counts, i)) continue; let hit = out.length;
-      if (o.type === 'visit') add(o.text, place(o.place)); else if (o.type === 'talk') add(o.text, npc(o.npc)); else if (o.type === 'boss') add(o.text, place(bossPlace(g, o.id) ?? '')); else if (o.type === 'veille' || o.type === 'assaut' || o.type === 'purge') add(o.text, place(o.place)); else if (o.type === 'fouille') add(o.text, place(cluePlace(g, o.node) ?? '')); else if (o.type === 'livrer') { const src = availCount(g, o.id) < o.qty ? source(g, o.id) : null; add(src ? `${g.content.items[o.id].name} : ${src.name.toLowerCase()}` : o.text, src ?? npc(o.npc)); }
-      else if (o.type === 'kill') { let b: { x: number; y: number } | null = null, bd = 60; for (const c of W.creatures) if (c.hp > 0 && !c.ally && g.content.enemies[c.def]?.family === o.family) { const e = Math.hypot(c.x - s.player.x, c.y - s.player.y); if (e < bd) { bd = e; b = c; } } const lairs = g.content.caves.filter(k => k.enemies.some(e => g.content.enemies[e.id]?.family === o.family)); add(o.text, b ?? place((lairs.find(k => place(k.id)?.known) ?? (main ? lairs[0] : undefined))?.id ?? '')); }
-      else if (o.type === 'craft' || o.type === 'build' || o.type === 'collect') { const id = missing(g, o), src = id ? source(g, id) : null; if (src) add(`${g.content.items[id!].name} : ${src.name.toLowerCase()}`, src); else if (!id && o.type !== 'collect') { const plan = W.plans?.find(k => o.type === 'build' && k.def === o.id); add(plan ? `Finir : ${o.text}` : o.text, plan ?? home); } }
+      const o = d.objectives[i], need = 'qty' in o ? o.qty : 1; if ((q.counts[i] ?? 0) >= need || !isOpen(d, q.counts, i)) continue; const hit = out.length;
+      if (o.type === 'visit') add(o.text, place(o.place)); else if (o.type === 'talk') add(o.text, npc(o.npc)); else if (o.type === 'boss') add(o.text, place(bossPlace(g, o.id) ?? '')); else if (o.type === 'veille' || o.type === 'assaut' || o.type === 'purge') add(o.text, place(o.place)); else if (o.type === 'fouille') add(o.text, place(cluePlace(g, o.node) ?? '')); else if (o.type === 'livrer') add(o.text, npc(o.npc));
+      else if (o.type === 'kill') { const lairs = g.content.caves.filter(k => k.enemies.some(e => g.content.enemies[e.id]?.family === o.family)); add(o.text, place((lairs.find(k => place(k.id)?.known) ?? (main ? lairs[0] : undefined))?.id ?? '')); }
       if (out.length > hit) break; // un seul repère par quête : la prochaine étape
     }
   }
