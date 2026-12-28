@@ -1,6 +1,7 @@
 /** Aides au joueur : où mènent les quêtes, et qui se trouve sous la souris. */
 import type { QuestTarget, UnitInfo } from '../core/types';
 import type { Sim } from './game';
+import { altarMid } from './autel';
 import { bossPlace, cluePlace, isOpen, nextStory, questDef, questKind } from './quests';
 
 /** Où aller, jamais quoi ramasser : un personnage, un lieu ou l'antre des bêtes à chasser. Récolte, fabrication et construction n'ont pas de repère, le journal suffit. */
@@ -12,7 +13,7 @@ export function questTargets(g: Sim): QuestTarget[] {
     if (q.status === 'prete') { const id = d.turnIn ?? d.giver; add(`Voir ${g.content.npcs[id]?.name ?? ''}`, npc(id)); continue; }
     for (let i = 0; i < d.objectives.length; i++) {
       const o = d.objectives[i], need = 'qty' in o ? o.qty : 1; if ((q.counts[i] ?? 0) >= need || !isOpen(d, q.counts, i)) continue; const hit = out.length;
-      if (o.type === 'visit') add(o.text, place(o.place)); else if (o.type === 'talk') add(o.text, npc(o.npc)); else if (o.type === 'boss') add(o.text, place(bossPlace(g, o.id) ?? '')); else if (o.type === 'veille' || o.type === 'assaut' || o.type === 'purge') add(o.text, place(o.place)); else if (o.type === 'fouille') add(o.text, place(cluePlace(g, o.node) ?? '')); else if (o.type === 'livrer') add(o.text, npc(o.npc));
+      if (o.type === 'visit') add(o.text, place(o.place)); else if (o.type === 'talk') add(o.text, npc(o.npc)); else if (o.type === 'boss') add(o.text, place(bossPlace(g, o.id) ?? '')); else if (o.type === 'assaut' && q.autel) add(o.text, altarMid(q.autel)); else if (o.type === 'veille' || o.type === 'assaut' || o.type === 'purge') add(o.text, place(o.place)); else if (o.type === 'fouille') add(o.text, place(cluePlace(g, o.node) ?? '')); else if (o.type === 'livrer') add(o.text, npc(o.npc));
       else if (o.type === 'kill') { const lairs = g.content.caves.filter(k => k.enemies.some(e => g.content.enemies[e.id]?.family === o.family)); add(o.text, place((lairs.find(k => place(k.id)?.known) ?? (main ? lairs[0] : undefined))?.id ?? '')); }
       if (out.length > hit) break; // un seul repère par quête : la prochaine étape
     }

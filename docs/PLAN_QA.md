@@ -179,6 +179,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | HIS-00b | Lire les annonces de tous les panneaux, à tous les niveaux ; reprendre une partie avec une chasse à l'Abbé sans visage affichée, acceptée, puis accomplie | Aucun adversaire de l'histoire proposé ; chasse remplacée si elle n'est pas faite, payée si elle l'est | A | P1 |
 | HIS-00c | Relever les cinq panneaux le même jour, avec des annonces déjà acceptées | Aucune cible, aucun objet demandé deux fois | A | P1 |
 | HIS-01 | Dérouler toute l'histoire, chaque décision | Aucun blocage, victoire à la dernière quête | A | P1 |
+| HIS-02b | Laisser tomber l'autel d'une annonce, puis celui d'une quête de l'histoire | Annonce échouée sans paie ; la quête de l'histoire se retente après s'être éloigné | A | P1 |
 | HIS-02 | Vaincre un maître avant l'heure, fuir un assaut, sauvegarder au milieu | L'étape compte quand elle s'ouvre, la vague repart de zéro ou se retrouve | A | P1 |
 | HIS-03 | Arriver à chaque palier sous le niveau, puis au niveau | Pause annoncée une fois, reprise signalée, donneur indiqué | A | P1 |
 | ANN-02 | Rendre une annonce au panneau, puis au destinataire affiché | Refus, puis paiement ; jamais un personnage de l'histoire | A | P1 |
@@ -236,6 +237,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | RAI-02 | Vaincre tous les assaillants | Fin annoncée une fois, prochain raid planifié | A | P1 |
 | RAI-03 | Base close, base vide, joueur en grotte ou endormi | Le raid se résout, pas de raid éternel | A | P1 |
 | RAI-04 | Tours, pointes, murs et portes attaqués | Dégâts conformes à `tower` et `spikes`, structures destructibles | A | P1 |
+| RAI-08 | Laisser l'autel du domaine s'éteindre, puis le réparer | Raid perdu, Village et Production fermés au neuf, rouverts après réparation, bâtiments gardés | A | P1 |
 | RAI-05 | Mourir ou sauvegarder pendant un raid | État cohérent après retour ou rechargement | A | P1 |
 | RAI-07 | Éclairer un côté du domaine, l'anneau proche, puis tout le tour | Apparition dans le noir seulement ; plus loin si l'anneau ou tout le domaine est éclairé ; les assaillants rejoignent quand même le domaine | A | P1 |
 | RAI-06 | Monter de rang sans puis avec les conditions | Refus motivé puis titre, bonus et plafond de villageois mis à jour | A | P1 |

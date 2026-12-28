@@ -1,6 +1,7 @@
 /** Constructions. Origine = coin haut-gauche de l'emprise, y vers le bas, l'élévation monte vers -y. */
 import type { SeasonId, StructSprite } from '../core/types';
 import type { BannerLook } from '../core/banner';
+import { drawAltarAnim, drawAltarStruct } from './altar';
 import { drawArenaAnim, drawArenaStruct } from './arene';
 import { drawBannerCloth } from './banner';
 import { drawFisherAnim, drawFisherHut, drawHunterLodge } from './cabanes';
@@ -12,7 +13,7 @@ import { drawBoard, wellSprite } from './props';
 import { Ctx, DYE, INK, TAU, blob, box, clipped, ell, flame, hash, ink, limb, ln, mix, poly, shade } from './util';
 
 /** Hauteur au-dessus de l'emprise (tuiles) à réserver au cache. */
-export const STRUCT_UP: Partial<Record<StructSprite, number>> = { arena: 1.2, chapel: 1.5, warehouse: 1.7, mineshaft: 1.4, house: 1.6, longhouse: 1.7, logis: 2.1, manor: 2.6, tower: 3, guardpost: 1.7, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, mason: 1.3, hunterlodge: 1.3, fisherhut: 0.9, market: 1.3, doleances: 1.5, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 1.4, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
+export const STRUCT_UP: Partial<Record<StructSprite, number>> = { altar: 1.1, arena: 1.2, chapel: 1.5, warehouse: 1.7, mineshaft: 1.4, house: 1.6, longhouse: 1.7, logis: 2.1, manor: 2.6, tower: 3, guardpost: 1.7, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, mason: 1.3, hunterlodge: 1.3, fisherhut: 0.9, market: 1.3, doleances: 1.5, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 1.4, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
 /** Pièce tournée : son bout nord dépasse de toute sa hauteur au-dessus de l'emprise. */
 export const structUp = (s: StructSprite, vert?: boolean) => (vert ? (s === 'gate' ? 1.8 : 1.45) : STRUCT_UP[s] ?? 0.9);
 export const FLAT = new Set<StructSprite>(['floor_wood', 'floor_stone', 'farmplot', 'spikes', 'bedroll']);
@@ -93,6 +94,7 @@ export function drawStruct(c: Ctx, s: StructSprite, w: number, h: number, o: Str
       for (const s of [-1, 1]) limb(c, [x + s * 0.5, h - 0.04, x + s * 0.5, y + 0.02], 0.08, OAK); box(c, x + 0.68, h - 0.86, 0.17, 0.24, '#ffd98a', 0.9, 0.04); box(c, x + 0.66, h - 0.92, 0.21, 0.07, '#4a4a50', 0.7, 0.02);
       box(c, x - 1.02, h - 0.92, 0.32, 0.4, '#355f73', 0.9, 0.04); ell(c, x - 0.86, h - 0.8, 0.06, 0.06, DYE.laiton, 0.6); ln(c, [x - 0.86, h - 0.75, x - 0.86, h - 0.58], 0.035, DYE.laiton); return; }
     case 'mineshaft': drawMineStruct(c, w, h, snow, sd); return;
+    case 'altar': drawAltarStruct(c, w, h, snow, sd); return;
     case 'chapel': drawChapelStruct(c, w, h, snow, sd); return;
     case 'warehouse': drawWarehouseStruct(c, w, h, snow, sd); return;
     case 'arena': drawArenaStruct(c, w, h, snow); return;
@@ -173,6 +175,7 @@ export function drawStructAnim(c: Ctx, s: StructSprite, w: number, h: number, t:
     case 'quarry': drawQuarryAnim(c, w, h, t); break;
     case 'mineshaft': drawMineAnim(c, w, h, t, !!snow); break;
     case 'fisherhut': drawFisherAnim(c, w, h, t); break;
+    case 'altar': drawAltarAnim(c, w, h, t); break;
     case 'chapel': drawChapelAnim(c, w, h, t, bell); break;
     case 'arena': drawArenaAnim(c, w, h, t); break;
     case 'torchpost': flame(c, w / 2, h - 1.18, 0.46, t); break;

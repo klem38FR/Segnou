@@ -1,4 +1,5 @@
 /** Combat du joueur, récolte par coups, projectiles, compétences, statuts, dégâts et butin. */
+import { altarAt, damageAltar } from './autel';
 import { arenaXp } from './arene';
 import type { PowerDef, ActiveEffect, Actor, DamageType, EnemyDef, ItemStack, NodeState, Result, SkillDef, StatusApply, Statuses, StatusId, ToolKind } from '../core/types';
 import type { Sim } from './game';
@@ -197,7 +198,7 @@ export function updateProjectiles(g: Sim, dt: number) {
     const n = Math.max(1, Math.ceil((Math.hypot(q.vx, q.vy) * dt) / 0.3));
     for (let k = 0; k < n && q.life > 0; k++) {
       q.x += (q.vx * dt) / n; q.y += (q.vy * dt) / n; q.life -= dt / n; const tx = Math.floor(q.x), ty = Math.floor(q.y);
-      if (!g.ix.inside(tx, ty) || (g.ix.box(tx, ty, 'creature') && m.tiles[ty * m.w + tx] !== 1 && m.tiles[ty * m.w + tx] !== 18)) { boom(q); q.life = 0; const s = g.ix.inside(tx, ty) && q.from === 'ennemi' ? g.ix.structAt(tx, ty) : null; if (s) g.damageStruct(s, q.dmg * 0.4); break; }
+      if (!g.ix.inside(tx, ty) || (g.ix.box(tx, ty, 'creature') && m.tiles[ty * m.w + tx] !== 1 && m.tiles[ty * m.w + tx] !== 18)) { boom(q); q.life = 0; const s = g.ix.inside(tx, ty) && q.from === 'ennemi' ? g.ix.structAt(tx, ty) : null; if (s) g.damageStruct(s, q.dmg * 0.4); else if (q.from === 'ennemi') { const a = altarAt(g, tx, ty); if (a) damageAltar(g, a, q.dmg); } break; }
       if (q.from === 'joueur') { for (const c of list) { if (c.hp <= 0 || q.hit?.includes(c.eid)) continue; const e = g.content.enemies[c.def]; if (q.ally && e.ai === 'fuyard') continue; /* la flèche d'un garde passe à côté du gibier */ if (Math.hypot(c.x - q.x, c.y - q.y) > hitR(e) + q.r + 0.08) continue; if (q.aoe) { boom(q); if (q.basic && !q.ally) onWeaponHit(g, c, q.dmg); } else { const v = hurtCreature(g, c, { dmg: q.dmg, crit: q.crit, type: q.type, status: q.status, knock: 0.1, from: q, player: !q.ally, domain: q.ally }); if (!q.ally) { steal(g, v); if (q.basic) onWeaponHit(g, c, q.dmg); } g.sfx('hit'); } if (!q.ally) gainProf(g, q.type === 'physique' || q.kind === 'arrow' ? 'tir' : 'magie', 3 * rival(g, c)); if (q.pierce) (q.hit ??= []).push(c.eid); else { q.life = 0; break; } } }
       else { if (Math.hypot(p.x - q.x, p.y - q.y) < 0.36 + q.r) { if (p.dodgeT <= 0) { hurtPlayer(g, q.dmg, q.type, { x: q.x - q.vx * 0.1, y: q.y - q.vy * 0.1 }, statusList(q.status)[0]); q.life = 0; } } else { for (const c of allies) if (Math.hypot(c.x - q.x, c.y - q.y) < 0.6) { hurtCreature(g, c, { dmg: q.dmg, type: q.type, from: q }); q.life = 0; break; } if (q.life > 0) for (const v of guards) if (Math.hypot(v.x - q.x, v.y - q.y) < 0.36 + q.r) { hurtGuard(g, v, q.dmg, q.type, null, statusList(q.status)[0]); q.life = 0; break; } } }
     }

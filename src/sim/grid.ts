@@ -50,7 +50,7 @@ export class MapIndex {
       const cx = s.x + d.w / 2, cy = s.y + d.h / 2;
       if (d.tower) this.towers.push(s);
       if (d.spikes) this.spikes = true;
-      if (d.light) this.lights.push({ x: cx, y: cy, r: d.light });
+      if (d.light && !s.out) this.lights.push({ x: cx, y: cy, r: d.light });
       if (d.heat) this.heats.push({ x: cx, y: cy, r: 4 });
       for (let y = s.y; y < s.y + d.h; y++) for (let x = s.x; x < s.x + d.w; x++) {
         const i = y * this.map.w + x;
