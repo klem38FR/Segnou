@@ -32,6 +32,7 @@ import type { DangerZone, GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, Inp
 import { BAR_GONE, T, TOOL_KINDS } from '../src/core/types';
 import { effective, multiplier } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
+import { Saves } from '../src/ui/saves';
 import { parse } from '../src/sim/save';
 import { wind } from '../src/sim/words';
 import { MORCEAUX, accord, degre, melodie } from '../src/audio/partitions';
@@ -1083,6 +1084,13 @@ test('changer de monde : le personnage suit, le monde reste, retour sans perte',
   ok(['q01', 'q02', 'q03', 'q04'].every(id => h.state.quests[id]?.status === 'finie') && !Object.values(h.state.quests).some(x => x.status !== 'finie'), 'accomplies gardées, en cours perdues'); const mi = h.state.world.npcs.findIndex(n => n.def === 'mahaut'), n = h.state.world.npcs[mi]; q.x = n.x + 1; q.y = n.y; const o = h.questsAt(mi).offer.map(x => x.id), pi = h.state.world.npcs.findIndex(n => n.def === 'panneau_gue'); ok(o.includes('m01') && h.questsAt(pi).offer.some(x => x.id.startsWith('contrat:')), `à reprendre : ${o.join()}`);
   has(h, 'planche', 7); q.gold += 100; run(h, 3); sane(h); const b = splitSave(h.save()), r = va(b.perso, a.monde), z = r.state.player; ok(z.gold === q.gold && r.count('planche') === h.count('planche'), 'gains rapportés'); ok(Math.hypot(z.x - p.x, z.y - p.y) < 0.6 && z.respawn.x === p.respawn.x, 'position et couche retrouvées'); ok(r.state.world.structs.length === g.state.world.structs.length && r.state.time === g.state.time && r.state.flags['boss:vieille_griffe'] === true && r.state.flags['visite:gue'] === g.state.flags['visite:gue'], 'ancien monde intact');
   const b2 = va(splitSave(r.save()).perso, b.monde); ok(b2.state.time === h.state.time, 'horloge du second monde arrêtée en son absence'); ok(new Set([...b2.state.world.structs, ...b2.state.logis.structs].map(x => x.sid)).size === b2.state.world.structs.length, 'numéros');
+});
+test('temps de jeu réel : au monde et au personnage, ancienne partie comptée depuis aujourd\'hui', () => {
+  const v = loadGame(C, vieux('v7-villageois.json')) as Sim, s = v.state; ok(s.played === 0 && s.playedFrom === v.day() && s.player.played === 0 && s.player.playedFrom === s.player.level, 'ancienne partie');
+  const g = neuf(5); ok(g.state.played === 0 && g.state.playedFrom === undefined && g.state.player.playedFrom === undefined, 'partie neuve'); g.state.played = 100; g.state.player.played = 60; skip(g, 8, 'sommeil'); ok(g.state.played === 100, 'dormir ne compte pas');
+  const a = splitSave(g.save()), h = va(a.perso, autre()); ok(h.state.played === 0 && h.state.player.played === 60, 'le personnage emporte le sien'); const b = splitSave(h.save()), r = va(b.perso, a.monde); ok(r.state.played === 100, 'le monde garde le sien');
+  const m = new Map<string, string>(), S = new Saves({ get: k => m.get(k) ?? null, set: (k, x) => { m.set(k, x); return true; }, del: k => { m.delete(k); }, keys: () => [...m.keys()] }, C); S.write(g.save(), true); g.state.played = 500; g.state.player.played = 460; S.write(g.save());
+  ok(S.mondes()[0].duree?.s === 500 && S.persos()[0].duree?.s === 460, 'cartes'); const q = loadGame(C, S.point(g.ids.perso)!) as Sim; ok(q.state.played === 500 && q.state.player.played === 460, 'revenir en arrière garde le temps joué');
 });
 test('histoire : aucune étape ne se bloque en changeant de monde', () => {
   const main: string[] = [], left = Object.values(C.quests).filter(q => q.kind === 'principale' && !q.when); while (left.length) { const i = left.findIndex(q => (q.requires ?? []).every(r => main.includes(r) || !left.some(o => o.id === r))); ok(i >= 0, 'ordre'); main.push(left.splice(i, 1)[0].id); } for (let k = 0; k <= main.length; k++) {
