@@ -120,6 +120,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-20 | Garde en combat, joueur au loin | Assaillants vaincus, gibier épargné, durabilité intacte | A | P1 |
 | VIL-21 | Garde vaincu, sauvegarde, puis 6 h | Hors de combat, équipement au poste, rétabli au matin | A | P1 |
 | VIL-22 | Démolir un bâtiment garni | Tout l'équipement rendu, garde au repos | A | P1 |
+| VIL-23 | Ouvrir la liste d'un poste ou d'une garnison quand des villageois travaillent ou montent la garde | « quitte : » suivi du métier ou de « garde » ; rien pour ceux qui sont sans tâche | A | P2 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |
