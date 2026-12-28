@@ -3,7 +3,7 @@ import { FENETRE, Saisie, comboHtml, comboName, padBindOf, padOn, rebindPad, reg
 import { RARITY } from '../core/rarity';
 import { ACTS } from '../data/story';
 import type { GuardPost, GuardSlot, PostInfo, AttrKey, BarSlot, BuildCat, BuildDef, EquipSlot, ItemStack, ModKey, PanelId, ProfId, QuestDef, QuestKind, SkillDef, SpecId, StationId, StructState, ToolKind, TreeId, WeaponFam, WornSlot } from '../core/types';
-import { App, TOOL_SLOT, slotLook, $, avail, download, esc, img, itemHtml, slotHtml, skillHtml, typeArms, modsHtml, effectText, reduction, modText, bar, n0, n1, STATION, MOD, isPct, SLOT, CAT } from './dom';
+import { App, TOOL_SLOT, slotLook, $, avail, download, esc, img, itemHtml, slotHtml, skillHtml, typeArms, modsHtml, effectText, reduction, modText, bar, n0, n1, STATION, MOD, isPct, SLOT, CAT, volumeHtml, lireVolume } from './dom';
 import { GRADES } from '../core/grades';
 import { CATS, MATTER, SORTS, matterOf, passes, type Matter, type SortKey } from '../core/tri';
 import { ARMES, gripOf, natureCap, natureId, natureLevel, NATURE_MAX, opensAt, powersOf } from '../core/skills';
@@ -39,7 +39,7 @@ export class Panels {
     this.rec = new Recycler(app);
     const r = this.root; this.renaming();
     for (const t of ['wheel', 'touchmove']) r.addEventListener(t, () => { this.hold = performance.now() + 300; }, { passive: true });
-    let from: EventTarget | null = null; r.addEventListener('pointerdown', e => { this.pressed = true; from = e.target; }); addEventListener('pointerup', () => setTimeout(() => { this.pressed = false; if (this.dirty) this.render(); }, 0)); addEventListener('pointercancel', () => { this.pressed = false; });
+    let from: EventTarget | null = null, fin = 0; r.addEventListener('pointerdown', e => { clearTimeout(fin); /* sinon le relâché d'avant peut redessiner sous le nouvel appui et lâcher une jauge en route */ this.pressed = true; from = e.target; }); addEventListener('pointerup', () => { clearTimeout(fin); fin = window.setTimeout(() => { this.pressed = false; if (this.dirty) this.render(); }, 0); }); addEventListener('pointercancel', () => { this.pressed = false; });
     r.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && !(b as HTMLButtonElement).disabled && b.dataset.a !== 'panel') { this.action(b.dataset.a!, b.dataset); } else if (e.target === r && from === r) app.open(null); });
     r.addEventListener('change', e => { const t = e.target as HTMLInputElement | HTMLSelectElement; if (t.dataset.c) this.change(t.dataset.c, t); });
     r.addEventListener('input', e => { const t = e.target as HTMLInputElement; if (t.id === 'filtre') { if (this.cur === 'construction') { this.bq = t.value; this.bsel = ''; } else if (this.cur === 'coffre') this.cq = t.value; else this.rq = t.value; this.render(); } if (t.dataset.c === 'vol-musique' || t.dataset.c === 'vol-effets') this.change(t.dataset.c, t); });
@@ -111,14 +111,14 @@ export class Panels {
 
   render(fresh = false) {
     this.dirty = false; if (!this.cur) return;
-    const sc = fresh ? [] : [...this.root.querySelectorAll<HTMLElement>('.def')].map(e => e.scrollTop), foc = (document.activeElement as HTMLElement | null)?.dataset?.a ? document.activeElement as HTMLElement : null, onWin = !!(document.activeElement as HTMLElement | null)?.classList.contains('fenetre'), typed = (document.activeElement as HTMLInputElement | null)?.id === 'filtre' ? (document.activeElement as HTMLInputElement).selectionStart ?? 0 : -1, fk = foc && this.root.contains(foc) ? JSON.stringify(foc.dataset) : '';
+    const sc = fresh ? [] : [...this.root.querySelectorAll<HTMLElement>('.def')].map(e => e.scrollTop), foc = document.activeElement?.matches('[data-a],input[data-c]') ? document.activeElement as HTMLElement : null /* un réglage aussi garde le focus, sinon les flèches s'arrêtent au premier redessin */, onWin = !!(document.activeElement as HTMLElement | null)?.classList.contains('fenetre'), typed = (document.activeElement as HTMLInputElement | null)?.id === 'filtre' ? (document.activeElement as HTMLInputElement).selectionStart ?? 0 : -1, fk = foc && this.root.contains(foc) ? JSON.stringify(foc.dataset) : '';
     const g = this.app.game, npc = this.cur === 'pnj' ? g.state.map.npcs[this.id] : null, body = this[this.cur]();
     const box = this.cur === 'coffre' ? g.state.map.structs.find(s => s.sid === this.id) : undefined;
     const title = npc ? esc(g.content.npcs[npc.def].name) : this.cur === 'coffre' ? esc(box ? g.structName(box) : 'Coffre') : this.cur === 'choix' ? (g.pendingChoice() === 'arme' ? 'Le coffre de Mahaut' : g.state.player.specs.length ? 'Seconde spécialisation' : 'Première spécialisation') : TITRE[this.cur];
     this.root.innerHTML = `<div class="fenetre p-${this.cur} ${this.raz ? 'demande' : ''}" role="dialog" tabindex="-1" aria-label="${title}"><header><h2>${box ? this.chestName(box, 'titre') : title}</h2>${this.cur === 'competences' ? this.remise() : ''}${this.cur === 'inventaire' || this.cur === 'coffre' ? this.gauge() : ''}${npc ? `<p>${esc(g.content.npcs[npc.def].title)}</p>` : ''}<span class="or">${n0(g.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
     const ul = $('#recettes', this.root); if (ul) { if (this.recipes.el) ul.replaceWith(this.recipes.el); else this.recipes.el = ul; }
     this.root.querySelectorAll<HTMLElement>('.def').forEach((e, i) => { e.scrollTop = sc[i] ?? 0; });
-    if (fk) for (const b of this.root.querySelectorAll<HTMLElement>('[data-a]')) if (JSON.stringify(b.dataset) === fk) { b.focus({ preventScroll: true }); break; }
+    if (fk) for (const b of this.root.querySelectorAll<HTMLElement>('[data-a],input[data-c]')) if (JSON.stringify(b.dataset) === fk) { b.focus({ preventScroll: true }); break; }
     if (onWin) $('.fenetre', this.root).focus({ preventScroll: true });
     if (typed >= 0) { const f = $<HTMLInputElement>('#filtre', this.root); f?.focus({ preventScroll: true }); f?.setSelectionRange(typed, typed); }
     if (this.cur === 'carte') this.drawBig(); this.sift();
@@ -385,7 +385,7 @@ export class Panels {
   private versPoste(): string { const g = this.app.game, q = this.id >= 0 && g.state.map === g.state.world ? g.postInfo(this.id) : null; return q ? `<button data-a="poste" data-id="${q.sid}">${q.worker ? `${esc(q.job)} : ${esc(q.worker.name)}` : 'Affecter un villageois'}</button>` : ''; }
   private menu(): string {
     const o = this.app.options, T = [['partie', 'Partie'], ['parametres', 'Paramètres'], ['touches', 'Clavier-souris'], ['manette', 'Manette']] as const, tabs = `<div class="onglets">${T.map(([t, l]) => `<button class="puce ${this.mtab === t ? 'sel' : ''}" data-a="mtab" data-id="${t}">${l}</button>`).join('')}</div>`;
-    if (this.mtab === 'parametres') return `${tabs}<div class="col def"><h3>Son</h3><label class="regle">Musique<input type="range" min="0" max="100" value="${o.musique * 100}" data-c="vol-musique"></label><label class="regle">Effets<input type="range" min="0" max="100" value="${o.effets * 100}" data-c="vol-effets"></label><h3>Jeu</h3><label class="regle">Mettre en pause dans les fenêtres<input type="checkbox" data-c="pause" ${o.pauseAuto ? 'checked' : ''}></label></div>
+    if (this.mtab === 'parametres') return `${tabs}<div class="col def"><h3>Son</h3>${volumeHtml('Musique', o.musique, 'data-c="vol-musique"')}${volumeHtml('Effets', o.effets, 'data-c="vol-effets"')}<h3>Jeu</h3><label class="regle">Mettre en pause dans les fenêtres<input type="checkbox" data-c="pause" ${o.pauseAuto ? 'checked' : ''}></label></div>
     <div class="col def"><h3>Écran</h3><div class="rang"><button data-a="plein-ecran">${document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'}</button></div><p>Dans une fenêtre, Ctrl et W pressés ensemble ferment l'onglet : c'est le navigateur qui décide, pas le jeu. Il te demandera confirmation, et la partie est sauvegardée avant de fermer.</p><p>En plein écran, les navigateurs qui le permettent, comme Chrome, laissent toutes les touches au jeu. Garde alors Échap enfoncé deux secondes pour en sortir.</p></div>`;
     if (this.mtab === 'touches') {
       const key = (id: string, i: number) => { const w = this.bind?.id === id && this.bind.i === i, k = codeName(bindOf(id)[i]); return `<button class="touche ${w ? 'attente' : ''} ${k ? '' : 'sans'}" data-a="lier" data-id="${id}" data-i="${i}" aria-label="${esc(this.actLabel(id))}, touche ${i + 1} : ${esc(k || 'aucune')}">${w ? 'Appuie...' : esc(k || (i ? '+' : 'Aucune'))}</button>`; };
@@ -421,7 +421,7 @@ export class Panels {
     if (c === 'poste') { const q = a.game.postInfo(+t.dataset.id!), old = q?.worker; if (q && old) a.game.assignVillager(old.id, null); if (q) { this.id = q.sid; if (t.value) a.act(a.game.assignVillager(+t.value, q.sid)); else if (old) a.toast(`${old.name} est au repos.`, 'bon'); } t.blur(); this.render(); }
     if (c === 'garde') { a.act(a.game.setGuard(+t.dataset.id!, +t.dataset.i!, t.value ? +t.value : null)); t.blur(); this.render(); }
     if (c === 'tache') { a.act(a.game.setTask(+t.dataset.id!, t.value)); t.blur(); this.render(); }
-    if (c === 'vol-musique') { o.musique = +t.value / 100; a.audio.setVolume('musique', o.musique); a.saveOptions(); } if (c === 'vol-effets') { o.effets = +t.value / 100; a.audio.setVolume('effets', o.effets); a.saveOptions(); }
+    if (c === 'vol-musique') { o.musique = lireVolume(t as HTMLInputElement); a.audio.setVolume('musique', o.musique); a.saveOptions(); } if (c === 'vol-effets') { o.effets = lireVolume(t as HTMLInputElement); a.audio.setVolume('effets', o.effets); a.saveOptions(); }
     if (c.startsWith('m-')) { const x = t as HTMLInputElement; if (c === 'm-inverse') reglages.inverse = !!t.value; else if (c === 'm-marque') reglages.marque = t.value as Marque; else if (c === 'm-attaque') reglages.viseSeule = !x.checked; else if (c === 'm-aide') reglages.aide = x.checked; else reglages.morte = +t.value / 100; touchPad(); a.saveOptions(); if (t.tagName === 'SELECT') { t.blur(); this.render(); } }
     if (c === 'pause') { o.pauseAuto = (t as HTMLInputElement).checked; a.saveOptions(); }
   }
