@@ -311,4 +311,4 @@ Banc `npm run equilibrage:boss` : combat complet dans la vraie salle, cinq potio
 | citadelle_creuse | 60 | givre | 0/4, 52 s, 61 % | 0/4, 17 s, 83 % |
 | citadelle_creuse | 60 | Boutefeu relevé | 3/4, 246 s, 2 % | 1/4, 180 s, 22 % |
 
-Les personnages en équipement commun perdent dans la plupart des grands donjons ; au Bastion, au Manoir et à la Citadelle, seuls lieux mesurés ainsi, c'était déjà presque toujours le cas sans le renfort de vie et de coups.
+Les personnages en équipement commun perdent dans la plupart des grands donjons ; une mesure plus rapide, sans potion et sans le renfort de vie et de coups, donnait déjà le même résultat au Bastion, au Manoir et à la Citadelle (une victoire sur 36).
