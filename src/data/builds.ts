@@ -16,6 +16,8 @@ const PLOTS = 6;
 const CURE = { range: 10, pct: 1 };
 /** Matériaux qu'un maçon porte aux chantiers en une heure de jour, humeur bonne. */
 const HAUL = 20;
+/** Étal du domaine : l'ordinaire seulement, ni équipement ni potions. Les villes gardent leurs marchands. */
+const STALL: BuildDef['stall'] = { buys: ['ressource', 'composant', 'nourriture', 'graine', 'munition', 'outil'], stock: costs('sel:12 corde:8 clous:40 toile:4 charbon:10 torche:8 outre:2 bandage:4 graine_ble:10 graine_orge:10 graine_navet:12 graine_lin:8') };
 
 export const builds = byId<BuildDef>([
   // ----- Survie -----
@@ -60,7 +62,7 @@ export const builds = byId<BuildDef>([
   B('grange', 'Grange', 'production', 'barn', 4, 3, 'bois:30 planche:20 clous:12', 800, 10, 60, "Un paysan y engrange blé, orge et lin. Trente cases de réserve.", { storage: 30, reqRank: 2, ic: ['wheat', '#bf9d4e'], ...job('paysan', 'Paysan', 'agriculture', 'ble:8 orge:4 lin:4') }),
   B('poulailler', 'Poulailler', 'production', 'henhouse', 2, 2, 'planche:12 fibre:12 plume:4', 200, 4, 25, "Des œufs, des plumes, et un réveil dont personne ne voulait.", { ic: ['egg', '#eee2c9'], ...job('fermier', 'Volailler', 'agriculture', 'oeuf:5 plume:3', 'orge:1') }),
   B('maconnerie', 'Loge du maçon', 'production', 'mason', 3, 2, 'bois:16 planche:8 pierre:20', 450, 7, 40, "Pose tes plans, garnis tes coffres : son maçon porte les matériaux aux chantiers et les achève. Ce qui manque, il le demande aux autres villageois.", { reqRank: 1, ic: ['hammer', '#b7ab94'], job: { id: 'macon', name: 'Maçon', prof: 'construction', perDay: [], haul: HAUL, tasks: [{ id: 'entraide', perDay: [] }, { id: 'coffres', perDay: [] }] } }),
-  B('marche', 'Étal de marché', 'production', 'market', 3, 2, 'planche:20 toile:4 clous:12', 350, 12, 60, "Un colporteur y troque tes surplus contre du sel et de l'outillage.", { reqRank: 2, ic: ['coin', '#f0c544'], ...job('colporteur', 'Colporteur', 'commerce', 'sel:4 corde:3 clous:6', 'planche:4') }),
+  B('marche', 'Étal de marché', 'production', 'market', 3, 2, 'planche:20 toile:4 clous:12', 350, 12, 60, "Un villageois s'y fait colporteur : il t'achète tes surplus et te vend l'ordinaire, sans quitter ton domaine.", { reqRank: 2, stall: STALL, ic: ['coin', '#f0c544'], ...job('colporteur', 'Colporteur', 'commerce', 'sel:4 corde:3 clous:6', 'planche:4') }),
   B('doleances', 'Maison des doléances', 'production', 'doleances', 3, 2, 'bois:20 planche:24 clous:20 toile:4', 450, 12, 60, "Tes villageois y clouent leurs demandes du jour, trois au plus. Chacune se rend à celui ou celle qui l'a signée.", { board: true, reqRank: 2, light: 3, ic: ['scroll', '#efe0b8'] }),
   // ----- Défense -----
   B('palissade', 'Palissade', 'defense', 'palisade', 1, 1, 'bois:2 branche:1', 260, 0, 2, "Des pieux serrés et une idée claire de chez-soi.", { ic: ['wall', '#6b4a2b'] }),

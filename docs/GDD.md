@@ -243,6 +243,13 @@ Personnaliser une bannière : interagir avec elle, ou la choisir dans Domaine. 1
 
 Quand un poste a plusieurs productions, le joueur choisit ; la première est celle par défaut. Les productions au choix ne rendent jamais plus que la recette du joueur avec les mêmes matières. Celles par défaut des métiers déjà en place n'ont pas changé.
 
+**Sur place, touche E.** Un bâtiment de production sert au joueur, pas seulement à ses villageois. Règles : `src/sim/ouvrage.ts`.
+
+- **Étal de marché.** On y achète et vend avec le villageois qui tient l'étal, par le bâtiment ou en lui parlant. Il vend l'ordinaire (sel, corde, clous, toile, houille, torches, outres, bandages, graines) et achète ressources, composants, nourriture, graines, munitions et outils ; ni équipement ni potions, qui restent aux villes. Prix des autres marchands, sans remise ni gain de réputation. Étalage renouvelé tous les deux jours. Sans colporteur, ou s'il n'a pas reçu sa solde, l'étal est fermé.
+- **Coup de main.** Cabane de bûcheron, carrière, puits de mine, loge de chasse, hutte de pêcheur, poulailler : le joueur fait lui-même une journée de production, avec ou sans villageois au poste. Deux heures de jeu, 10 d'énergie, une fois par jour et par bâtiment. Mêmes matières que le villageois, prises dans le sac et les coffres proches ; +2 % par niveau de la pratique ; tout va dans le sac. Interrompu, il reprend ses matières.
+- **Loge du maçon.** Mêmes conditions : il porte jusqu'à 40 matériaux de ses coffres vers ses chantiers.
+- La grange ouvre sa réserve, la parcelle se cultive, la Maison des doléances se lit. Le poste du villageois reste à un bouton, ou à la touche G.
+
 **Embauche.** Le premier villageois coûte 200 deniers, chaque suivant 150 de plus que le précédent : 550 pour les deux premiers, 8 750 pour dix, 46 200 pour vingt-quatre. Le but est un gros village actif. La remise marchande ne s'applique pas.
 
 **Solde.** Chaque matin à 6 h, chaque villageois, avec ou sans tâche, coûte 5 deniers par niveau du personnage, pris dans sa bourse où qu'il soit. À la valeur moyenne du butin revendu, un domaine plein coûte environ six à onze adversaires ordinaires par jour jusqu'au niveau 20, trois au niveau 30, deux au niveau 50. Si la bourse ne suffit pas, ceux qui tiennent un poste sont payés d'abord. Les autres cessent le travail jusqu'au matin suivant : ils restent, mangent, gardent leur poste et leur humeur, et ne réclament pas d'arriérés.

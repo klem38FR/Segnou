@@ -1,35 +1,44 @@
 /** Commerce, entraînement, auberge, voyage, réputation. */
 import { GEAR_LEVEL } from '../core/types';
 import { gateOpen } from './gates';
-import type { ItemStack, ProfId, Result } from '../core/types';
+import type { ItemStack, ProfId, Result, Shop } from '../core/types';
 import type { Sim } from './game';
 import { resetPoints } from './progress';
 import { addTo, genGear, itemName, makeStack, slotOf, stackValue } from './inventory';
+import { stallAt } from './ouvrage';
 import { gainProf, profXpFor, recalc } from './stats';
 import { skip, threat } from './survival';
 
 const RESTOCK = 2; // jours
+type Vendor = { key: string /* son stock dans GameState.shops */; shop: Shop; place: string /* où sa réputation joue ; vide : nulle part */ };
+/** Un marchand par son rang parmi les PNJ, ou un étal du domaine par -sid. */
+function vendor(g: Sim, npc: number): Vendor | null {
+  if (npc < 0) { const st = g.wix.byId.get(-npc), shop = st && g.content.builds[st.def]?.stall; return shop ? { key: `etal:${-npc}`, shop, place: '' } : null; }
+  const n = g.state.map.npcs[npc], shop = n && g.content.npcs[n.def]?.shop; return shop ? { key: n.def, shop, place: n.settlement } : null;
+}
+/** Le marchand est-il là, à portée de voix ? */
+const vendorAt = (g: Sim, npc: number): { ok: true; settlement: string } | { ok: false; msg: string } => { if (npc >= 0) return g.npcAt(npc); const r = stallAt(g, -npc); return r.ok ? { ok: true, settlement: '' } : r; };
 export function shopStock(g: Sim, npc: number): ItemStack[] {
-  const n = g.state.map.npcs[npc], shop = n && g.content.npcs[n.def]?.shop; if (!shop) return [];
-  const cur = g.state.shops[n.def]; if (cur && g.day() - cur.day < RESTOCK) return cur.stock;
+  const n = vendor(g, npc), shop = n?.shop; if (!shop) return [];
+  const cur = g.state.shops[n.key]; if (cur && g.day() - cur.day < RESTOCK) return cur.stock;
   const stock = shop.stock.filter(s => g.content.items[s.id]).map(s => makeStack(g, s.id, s.qty));
   if (shop.gearTier !== undefined) for (let k = 0; k < 4; k++) { const s = genGear(g, shop.gearTier < 3 ? GEAR_LEVEL[shop.gearTier] : Math.max(GEAR_LEVEL[shop.gearTier], g.state.player.level - 2) /* les bons marchands suivent leurs clients */, g.rng, k === 0 ? 'magique' : 'commun', 0.12); if (s && s.rarity !== 'unique' && s.rarity !== 'epique') stock.push(s); }
-  g.state.shops[n.def] = { stock, day: g.day() }; return stock;
+  g.state.shops[n.key] = { stock, day: g.day() }; return stock;
 }
-const discount = (g: Sim, npc: number) => { const p = g.state.player, n = g.state.map.npcs[npc]; return Math.min(35, p.derived.pricePct + Math.min(12, (p.rep[n?.settlement ?? ''] ?? 0) * 0.12)) / 100; };
+const discount = (g: Sim, npc: number) => { const p = g.state.player; return Math.min(35, p.derived.pricePct + Math.min(12, (p.rep[g.state.map.npcs[npc]?.settlement ?? ''] ?? 0) * 0.12)) / 100; };
 export function buyPrice(g: Sim, npc: number, s: ItemStack): number { return Math.max(1, Math.ceil(stackValue(g, s) * 1.35 * (1 - discount(g, npc)))); }
 /** Prix unitaire offert, 0 si le marchand n'achète pas ce genre d'objet. Toujours inférieur au prix d'achat. */
 export function sellPrice(g: Sim, npc: number, s: ItemStack): number {
-  const n = g.state.map.npcs[npc], shop = n && g.content.npcs[n.def]?.shop, d = g.content.items[s.id]; if (!shop || !d || d.cat === 'quete' || !shop.buys.includes(d.cat) || d.value <= 0) return 0;
+  const shop = vendor(g, npc)?.shop, d = g.content.items[s.id]; if (!shop || !d || d.cat === 'quete' || !shop.buys.includes(d.cat) || d.value <= 0) return 0;
   return Math.max(0, Math.min(buyPrice(g, npc, s) - 1, Math.max(1, Math.floor(stackValue(g, s) * 0.45 * (1 + discount(g, npc))))));
 }
 export function buy(g: Sim, npc: number, i: number, qty: number): Result {
-  const a = g.npcAt(npc); if (!a.ok) return a; const st = shopStock(g, npc), s = st[i], p = g.state.player; if (!s) return g.fail('Article épuisé.'); const d = g.content.items[s.id], n = Math.max(1, Math.min(s.qty, Math.floor(qty) || 1)), price = buyPrice(g, npc, s) * n;
+  const a = vendorAt(g, npc); if (!a.ok) return a; const st = shopStock(g, npc), s = st[i], p = g.state.player; if (!s) return g.fail('Article épuisé.'); const d = g.content.items[s.id], n = Math.max(1, Math.min(s.qty, Math.floor(qty) || 1)), price = buyPrice(g, npc, s) * n;
   if (p.gold < price) return g.fail('Tu n\'as pas assez de deniers.'); const copy = p.inv.map(x => (x ? { ...x } : null)), left = addTo(g, copy, { ...s, qty: n, ...(slotOf(d) || d.tool ? { bought: true as const } : {}) }); if (left > 0) return g.fail('Ton sac est plein.');
   p.inv = copy; p.gold -= price; s.qty -= n; if (s.qty <= 0) st.splice(i, 1); trade(g, a.settlement, price); return { ok: true, msg: `Acheté : ${itemName(g, s)}${n > 1 ? ` x${n}` : ''}.` };
 }
 export function sell(g: Sim, npc: number, inv: number, qty: number): Result {
-  const a = g.npcAt(npc); if (!a.ok) return a; const p = g.state.player, s = p.inv[inv]; if (!s) return g.fail('Emplacement vide.'); if (s.lock) return g.fail(LOCKED(g, s)); const u = sellPrice(g, npc, s); if (u <= 0) return g.fail('Ce marchand n\'en veut pas.');
+  const a = vendorAt(g, npc); if (!a.ok) return a; const p = g.state.player, s = p.inv[inv]; if (!s) return g.fail('Emplacement vide.'); if (s.lock) return g.fail(LOCKED(g, s)); const u = sellPrice(g, npc, s); if (u <= 0) return g.fail('Ce marchand n\'en veut pas.');
   const n = Math.max(1, Math.min(s.qty, Math.floor(qty) || 1)), name = itemName(g, s); handOver(g, npc, inv, n, u); trade(g, a.settlement, u * n); return { ok: true, msg: `Vendu : ${name}${n > 1 ? ` x${n}` : ''} pour ${u * n} deniers.` };
 }
 const LOCKED = (g: Sim, s: ItemStack) => `${itemName(g, s)} : objet protégé. Retire d'abord la protection.`;
@@ -40,12 +49,12 @@ function handOver(g: Sim, npc: number, inv: number, n: number, u: number) {
 }
 /** Vend plusieurs piles d'un coup, au prix affiché avant la vente. Tout passe ou rien ne passe. */
 export function sellMany(g: Sim, npc: number, list: number[]): Result {
-  const a = g.npcAt(npc); if (!a.ok) return a; const inv = g.state.player.inv; if (!list.length) return g.fail('Choisis au moins un objet.'); if (new Set(list).size !== list.length || list.some(i => !inv[i])) return g.fail('Emplacement vide.');
+  const a = vendorAt(g, npc); if (!a.ok) return a; const inv = g.state.player.inv; if (!list.length) return g.fail('Choisis au moins un objet.'); if (new Set(list).size !== list.length || list.some(i => !inv[i])) return g.fail('Emplacement vide.');
   const L = list.map(i => ({ i, s: inv[i]!, u: sellPrice(g, npc, inv[i]!) })); for (const x of L) { if (x.s.lock) return g.fail(LOCKED(g, x.s)); if (x.u <= 0) return g.fail(`${itemName(g, x.s)} : ce marchand n'en veut pas.`); }
-  let sum = 0, n = 0; for (const x of L) { const v = x.u * x.s.qty; n += x.s.qty; sum += v; handOver(g, npc, x.i, x.s.qty, x.u); gainProf(g, 'commerce', 1 + v * 0.12); g.addRep(a.settlement, v / 250, true); }
+  let sum = 0, n = 0; for (const x of L) { const v = x.u * x.s.qty; n += x.s.qty; sum += v; handOver(g, npc, x.i, x.s.qty, x.u); gainProf(g, 'commerce', 1 + v * 0.12); if (a.settlement) g.addRep(a.settlement, v / 250, true); }
   g.sfx('coin'); g.invChanged(); return { ok: true, msg: `Vendu : ${n} objet${n > 1 ? 's' : ''} pour ${sum} deniers.` };
 }
-function trade(g: Sim, place: string, v: number) { gainProf(g, 'commerce', 1 + v * 0.12); g.addRep(place, v / 250, true); g.sfx('coin'); g.invChanged(); }
+function trade(g: Sim, place: string, v: number) { gainProf(g, 'commerce', 1 + v * 0.12); if (place) g.addRep(place, v / 250, true); g.sfx('coin'); g.invChanged(); }
 export function trainPrice(g: Sim, npc: number, prof: ProfId): number | null {
   const n = g.state.map.npcs[npc], t = n && g.content.npcs[n.def]?.trains?.find(t => t.prof === prof), s = g.state.player.profs[prof]; if (!t || !s || s.level >= t.max) return null; return Math.max(1, Math.round(t.pricePerLevel * s.level * (1 - discount(g, npc))));
 }
