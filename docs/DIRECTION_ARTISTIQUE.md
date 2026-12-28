@@ -44,19 +44,24 @@ Raretés : magique `#6fa3e8`, rare `#f0cc4a`, unique `#f0823a`. Saisons : l'auto
 - `prefers-reduced-motion` coupe la secousse, le balancement des arbres, la fumée et les feuilles volantes.
 - Lumière : calque multiplicatif réduit six fois. Nuit bleue, feux chauds, grottes sombres avec halo autour du joueur.
 
-## 5. Son (src/audio/index.ts)
-Synthèse Web Audio, compositions originales générées par motifs (forme A A' B A'').
+## 5. Son (src/audio)
+Synthèse Web Audio, sans aucun fichier son. `index.ts` : bruitages, ambiances, musique du titre, choix du morceau. `partitions.ts` : les compositions, originales, écrites note à note. `musique.ts` : l'orchestre et les enchaînements.
 
-| Ambiance | Mode | Timbre meneur | Tempo |
-|---|---|---|---|
-| Titre | dorien | flûte, puis vielle | 76, ternaire |
-| Jour | mixolydien | luth, puis flûte | 92, ternaire |
-| Nuit | éolien | flûte, puis luth | 58 |
-| Ville | mixolydien | vielle, tambourin | 118 |
-| Grotte | phrygien | cloche, bourdon grave | 50 |
-| Combat et raid | dorien | vielle, tambour | 138 |
+| Morceau | Quand | Ton | Meneurs | Tempo |
+|---|---|---|---|---|
+| Titre | écran d'accueil | ré dorien, motifs tirés au hasard | flûte, vielle | 76, ternaire |
+| Jour | campagne calme | sol mixolydien | flûte, vielle, hautbois, luth | 96, ternaire |
+| Nuit | campagne calme | la éolien | flûte, hautbois, harpe | 60 |
+| Ville | villes et comptoirs | fa majeur | hautbois, vielle, flûte, luth, tambourin | 104 |
+| Ville, nuit | même air au ralenti, sans percussion | fa majeur | flûte, luth, vielle | 66 |
+| Grotte | grottes, mines, cryptes | mi phrygien | notes de pierre en écho, flûte | 54 |
+| Donjon | bâtiments à étages | ré mineur harmonique | orgue, choeur, vielle | 66 |
+| Combat | campagne, ville, raid | ré dorien, reprend l'appel de l'air de jour | cor, vielle, tambours | 144 |
+| Combat sombre | grottes et donjons | ré mineur harmonique, appui 3 + 3 + 2 | cor, choeur, orgue | 132 |
 
-Fondus de 2 à 3 s, plus courts à l'entrée en combat. Des silences séparent les morceaux hors combat. Nappes : vent, eau, pluie, feu, oiseaux, grillons, chouette, gouttes. Le volume « effets » règle aussi les ambiances.
+**Enchaînements.** Le combat entre sur le prochain temps du morceau calme, percussions et cordes graves d'abord, thème deux mesures plus tard. À la fin, la mesure se termine, un accord conclut et le calme revient. Un morceau quitté depuis moins de deux minutes reprend sa phrase au lieu de recommencer. Des passages sans mélodie laissent respirer entre les couplets.
+
+Nappes : vent, eau, pluie, feu, oiseaux, grillons, chouette, gouttes. Le volume « effets » règle aussi les ambiances ; la réverbération de la musique suit le volume « musique ».
 
 ## 6. Préparation Blender
 **Conventions**
