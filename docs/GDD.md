@@ -753,7 +753,7 @@ Chaque pièce d'équipement a un score (`src/sim/score.ts`) : somme pondérée d
 
 Une capacité passive compte par ses bonus ; une active ou déclenchée par son effet moyen dans la durée. Un outil vaut 10 points par niveau d'efficacité, plus son rendement.
 
-Dans l'angle d'une case du Sac, d'un coffre ou d'un étal, le score est comparé à celui de l'objet porté : égal jaune à moins de 5 % d'écart, un chevron vert ou rouge au-delà, deux quand l'un vaut une fois et demie l'autre. Emplacement vide : deux chevrons verts. Deux armes en main : la plus faible sert de repère. Arme à deux mains : la somme des deux mains, une arme en main 2 ne comptant qu'à sa part de dégâts. L'icône est estompée tant que le personnage n'a pas le niveau ou les attributs.
+Dans l'angle d'une case du Sac, d'un coffre ou d'un étal, le score est comparé à celui de l'objet porté : égal jaune à moins de 5 % d'écart, un chevron vert ou rouge au-delà, deux quand l'un vaut une fois et demie l'autre. Emplacement vide : deux chevrons verts. Deux armes en main : la plus faible sert de repère. Arme à deux mains : la somme des deux mains, une arme en main 2 ne comptant qu'à sa part de dégâts. L'icône est estompée tant que le personnage n'a pas le niveau ou les attributs. Le message « Obtenu », en bas à gauche, porte le même signe après le nom de la pièce ramassée ou reçue.
 
 ### Rareté
 

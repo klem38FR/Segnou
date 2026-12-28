@@ -250,6 +250,19 @@ await test('compétences : fiche lisible sans défiler, bouton Raccourcis qui re
   }
   await fermer(); await p.keyboard.press('KeyI'); ok(!await p.isVisible('.clavier') && await p.isVisible('.p-inventaire [data-a=raccourcis]'), 'le Sac suit le même réglage'); await p.reload(); await neuf(); await p.keyboard.press('KeyI'); ok(!await p.isVisible('.clavier'), 'choix retenu après rechargement'); await clic('[data-a=raccourcis]'); ok(await p.isVisible('.clavier'), 'rouvert'); await clic('[data-a=raccourcis]'); await glisse(inv(await idx('baies')), '#barres [data-slot=bar][data-i="5"]'); await clic('#barres [data-i="5"]'); ok(await p.isVisible('.clavier'), 'saisir une case rouvre le clavier');
 });
+await test('butin : le message « Obtenu » porte les chevrons de la pièce', async () => {
+  for (const [width, height] of [[1280, 720], [390, 844]]) {
+    await open({ viewport: { width, height }, deviceScaleFactor: 2 }); await neuf(); await E(() => { plaine(); const g = SEGNOU.game, P = g.state.player; g.state.quests = {}; g.state.world.npcs = []; P.level = 60; P.attrs.str = 80; P.attrs.vit = 80; P.equip = { arme: P.equip.arme, torse: { id: 'plaque_torse_5', qty: 1, rarity: 'magique' } }; g.recalc(); document.querySelector('#messages').innerHTML = ''; });
+    // ramassage réel : la pièce est posée aux pieds du héros
+    const butin = async (id, x = {}) => { await E(([id, x]) => { const g = SEGNOU.game, P = g.state.player; g.state.world.drops.push({ did: g.nextId(), x: P.x, y: P.y, item: { id, qty: 1, rarity: 'magique', ...x }, t: 1 }); }, [id, x]); await until(id => SEGNOU.game.state.player.inv.some(s => s?.id === id), id, id + ' non ramassé'); };
+    for (const id of ['plaque_torse_9', 'plaque_torse_6', 'plaque_torse_4', 'plaque_torse_1']) await butin(id);
+    const lire = () => p.$$eval('#messages p', l => l.filter(e => /^Obtenu/.test(e.textContent)).map(e => { const v = e.querySelector('.verdict'), r = v?.getBoundingClientRect(); return { pas: v?.dataset.pas, vu: !!r && r.width > 10 && r.height > 10 && r.right <= innerWidth }; }));
+    const l = await lire(); ok(l.map(x => x.pas).join() === '2,1,-1,-2' && l.every(x => x.vu), 'chevrons : ' + JSON.stringify(l)); await w(250); await p.screenshot({ path: `${OUT}/butin-${width}.png` });
+    // même nom, autre puissance : deux messages, chacun son signe
+    await E(() => { document.querySelector('#messages').innerHTML = ''; const P = SEGNOU.game.state.player; P.inv.fill(null); }); await butin('plaque_torse_5'); await E(() => SEGNOU.game.state.player.inv.fill(null)); await butin('plaque_torse_5', { quality: 1.6 });
+    const m = await lire(); ok(m.length === 2 && m[0].pas === '0' && +m[1].pas > 0, 'même nom : ' + JSON.stringify(m));
+  }
+});
 await test('comparatif : ciblé et équipé côte à côte, écarts verts et rouges, infobulle à l\'écran', async () => {
   for (const [width, height] of [[1560, 876], [1280, 720], [1024, 700], [390, 844]]) {
     await open({ viewport: { width, height }, deviceScaleFactor: 2 }); await neuf(); await E(() => { plaine(); const g = SEGNOU.game, P = g.state.player; P.level = 30; for (let i = 0; i < 3; i++) g.state.flags['choix:' + i] = true; P.attrs.str = 60; const o = (id, x) => ({ id, qty: 1, dur: g.content.items[id].durability, ...x });

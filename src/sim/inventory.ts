@@ -56,7 +56,7 @@ export function give(g: Sim, s: ItemStack, quiet = false, keep = false): void {
   const p = g.state.player, left = addTo(g, p.inv, s, keep), got = s.qty - left;
   if (got > 0 && !quiet) g.emit({ type: 'gain', n: got, label: itemName(g, s), color: '#f3e2b3' });
   if (left > 0) { dropAt(g, p.x, p.y, { ...s, qty: left }, true); g.toast('Ton sac est plein : le surplus est posé au sol.', 'mauvais'); }
-  if (got > 0 && s.rarity && s.rarity !== 'commun' && !quiet) g.toast(`Obtenu : ${itemName(g, s)}.`, 'bon');
+  if (got > 0 && s.rarity && s.rarity !== 'commun' && !quiet) g.toast(`Obtenu : ${itemName(g, s)}.`, 'bon', s);
   g.invChanged();
 }
 export function dropAt(g: Sim, x: number, y: number, item: ItemStack | null, noAuto = false, gold?: number, bag?: ItemStack[]) {
