@@ -194,6 +194,7 @@ La palissade, le portail et les deux portes se tournent d'un quart de tour : R (
 | Logis | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1000 | 12 | niveau 3, un par monde |
 | Arène | village | 5x5 | 60 Pierre, 24 Brique, 30 Bûche, 30 Planche, 30 Clous | 1500 | 15 | rang 1 |
 | Chapelle | village | 3x5 | 70 Pierre, 16 Bûche, 24 Planche, 20 Clous, 3 Toile de lin | 1200 | 18 | rang 2 |
+| Entrepôt | village | 5x3 | 40 Bûche, 30 Planche, 40 Pierre, 4 Corde | 900 | 10 | rang 1 |
 | Manoir | village | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | rang 4 |
 | Parcelle | production | 2x2 | 4 Branche, 2 Pierre | 60 | 1 | - |
 | Cabane de bûcheron | production | 3x2 | 20 Bûche, 8 Planche | 400 | 6 | rang 1 |
@@ -202,7 +203,6 @@ La palissade, le portail et les deux portes se tournent d'un quart de tour : R (
 | Loge de chasse | production | 3x2 | 18 Bûche, 4 Peau brute, 2 Corde | 400 | 7 | rang 1 |
 | Hutte de pêcheur | production | 3x2 | 14 Bûche, 16 Roseau, 3 Corde | 350 | 6 | rang 1 |
 | Grange | production | 4x3 | 30 Bûche, 20 Planche, 12 Clous | 800 | 10 | rang 2 |
-| Entrepôt | production | 5x3 | 40 Bûche, 30 Planche, 40 Pierre, 4 Corde | 900 | 10 | rang 1 |
 | Poulailler | production | 2x2 | 12 Planche, 12 Fibres végétales, 4 Plume | 200 | 4 | - |
 | Loge du maçon | production | 3x2 | 16 Bûche, 8 Planche, 20 Pierre | 450 | 7 | rang 1 |
 | Étal de marché | production | 3x2 | 20 Planche, 4 Toile de lin, 12 Clous | 350 | 12 | rang 2 |
@@ -985,7 +985,7 @@ Chaque donjon s'ouvre dans l'histoire dix niveaux sous son niveau minimum (30, 4
 
 Repère « Ton domaine » : sur la carte et la minicarte, il marque la dernière couche (paillasse, lit, maison) où le joueur a dormi. Absent tant qu'il n'a dormi dans aucune ; une chambre d'auberge ne le déplace pas, et il reste en place si la couche est détruite. Quand il sort du champ de la minicarte, il passe sur son bord, avec une pointe qui donne la direction ; si une flèche de quête occupe la même place, il recule un peu vers le centre, sur le même axe.
 
-Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers le personnage à voir ou le lieu à rejoindre (balme, donjon, comptoir). Une chasse montre un antre de ces bêtes, pas la bête la plus proche ; hors histoire, seulement s'il est déjà découvert. Récolte, fabrication et construction n'ont aucun repère, première quête comprise : le journal dit quoi faire. Une remise montre toujours son destinataire, même si le sac est vide. Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie. La fiche s'affiche en haut à gauche, à droite des PV du joueur, pour laisser le centre libre ; si la barre d'un chef ou un écran étroit n'y laissent pas la place, elle passe juste sous l'état du joueur.
+Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers le personnage à voir ou le lieu à rejoindre (balme, donjon, comptoir). Une chasse montre un antre de ces bêtes, pas la bête la plus proche ; hors histoire, seulement s'il est déjà découvert. Récolte, fabrication et construction n'ont aucun repère : le journal dit quoi faire. Seule exception, la toute première quête montre Mahaut, jamais les matériaux. Une remise montre toujours son destinataire, même si le sac est vide. Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie. La fiche s'affiche en haut à gauche, à droite des PV du joueur, pour laisser le centre libre ; si la barre d'un chef ou un écran étroit n'y laissent pas la place, elle passe juste sous l'état du joueur.
 
 
 Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis seize cases. Les deux clics montrent les armes équipées ; l'outil pris en main remplace l'arme dans la première. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Le panneau latéral du Sac et celui des Compétences montrent toujours ces cases sur un clavier dessiné, même sans rien de choisi : cliquer une case occupée saisit son contenu, cliquer une autre case l'y pose, deux cases occupées échangent leur contenu, et on peut glisser un objet sur une touche. Le clavier suit les réglages de Menu, Clavier-souris : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
