@@ -230,7 +230,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | RAI-03 | Base close, base vide, joueur en grotte ou endormi | Le raid se résout, pas de raid éternel | A | P1 |
 | RAI-04 | Tours, pointes, murs et portes attaqués | Dégâts conformes à `tower` et `spikes`, structures destructibles | A | P1 |
 | RAI-05 | Mourir ou sauvegarder pendant un raid | État cohérent après retour ou rechargement | A | P1 |
-| RAI-07 | Éclairer un côté du domaine, l'anneau proche, puis tout le tour | Apparition dans le noir seulement ; plus loin si l'anneau est éclairé ; assaut abandonné et reporté si tout l'est | A | P1 |
+| RAI-07 | Éclairer un côté du domaine, l'anneau proche, puis tout le tour | Apparition dans le noir seulement ; plus loin si l'anneau ou tout le domaine est éclairé ; les assaillants rejoignent quand même le domaine | A | P1 |
 | RAI-06 | Monter de rang sans puis avec les conditions | Refus motivé puis titre, bonus et plafond de villageois mis à jour | A | P1 |
 
 ### Sauvegarde

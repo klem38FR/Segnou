@@ -301,7 +301,7 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 | 42 | La levée de Malebalme | 4 Garde creux, 4 Spectre, 3 Loup spectral |
 
 **Éclairer pour défendre.** À 22 h, les assaillants ne surgissent que dans le noir, jamais dans un halo : torches plantées, braseros, feux, bâtiments éclairés, lumière du joueur. Le halo dessiné et la règle partagent les mêmes rayons (`src/core/light.ts`), soit 1,35 fois la valeur `light`.
-- Ils cherchent d'abord une ombre à 16 à 22 tuiles du coeur du domaine, sinon plus loin. Sans la moindre ombre à portée, ils renoncent et l'assaut suivant est remis de 4 à 6 jours.
+- Ils cherchent d'abord une ombre à 16 à 22 tuiles du coeur du domaine. Si tout y est éclairé, le raid a lieu quand même : ils partent de la première ombre au-delà des lumières, jusqu'à 64 tuiles, hors des lieux habités, et marchent jusqu'au domaine.
 - La lumière règle le lieu d'apparition, pas la marche : une fois là, ils traversent les zones éclairées.
 
 ## 7. Personnage

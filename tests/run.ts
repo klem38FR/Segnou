@@ -546,9 +546,14 @@ test('raid : les assaillants ne surgissent que dans le noir', () => {
     if (startRaid(h)) for (const c of h.state.world.creatures) if (c.raid) { loin++; ok(!halo(h, c) && Math.hypot(c.x - U, c.y - V) > 21, `graine ${seed} : trop près`); }
   }
   ok(vus > 40 && loin > 20, `échantillon trop maigre : ${vus}, ${loin}`);
-  // plus une ombre : ils renoncent, sans raid fantôme
-  const g = camp(3), s = g.state, X = Math.floor(s.player.x), Y = Math.floor(s.player.y), dit: string[] = []; g.on(e => { if (e.type === 'toast') dit.push(e.msg); }); for (let y = -30; y <= 30; y += 5) for (let x = -30; x <= 30; x += 5) if (x || y) pose(g, 'torche_plantee', X + x, Y + y); g.wix.syncStructs();
-  ok(!startRaid(g) && !s.raidActive && !s.world.creatures.some(c => c.raid), 'tout est éclairé'); ok(s.nextRaidDay >= g.day() + 4 && dit.some(m => /renoncent/.test(m)), 'report annoncé'); return `${vus} hors des halos, ${loin} au-delà de l'anneau`;
+  // plus une ombre à 30 tuiles : ils viennent de plus loin encore, et rejoignent le domaine malgré la distance
+  let tard = 0, venus = 0, rang = 0;
+  for (const seed of [1, 3, 5, 8]) {
+    const g = camp(seed), s = g.state, p = s.player, X = Math.floor(p.x), Y = Math.floor(p.y); for (let y = -30; y <= 30; y += 5) for (let x = -30; x <= 30; x += 5) if (x || y) pose(g, 'torche_plantee', X + x, Y + y); g.wix.syncStructs();
+    ok(startRaid(g) && s.raidActive, `graine ${seed} : raid malgré les lumières`); const l = s.world.creatures.filter(c => c.raid); for (const c of l) { tard++; ok(!halo(g, c), `graine ${seed} : assaillant dans un halo`); rang = Math.max(rang, Math.hypot(c.x - X, c.y - Y)); }
+    p.attrs.vit = 900; g.recalc(); const pres = new Set<number>(); run(g, 60, () => { p.hp = p.hpMax; for (const c of l) { c.hp = c.hpMax; if (halo(g, c)) pres.add(c.eid); } return I(); }); ok(pres.size >= l.length * 0.8, `graine ${seed} : ${pres.size}/${l.length} arrivés`); venus += pres.size;
+  }
+  return `${vus} hors des halos, ${loin} au-delà de l'anneau, ${tard} au-delà des lumières (jusqu'à ${Math.round(rang)} tuiles), ${venus} arrivés`;
 });
 test('agriculture : semer, arroser, récolter', () => { const g = make('clerc', 21), s = g.state; for (const [id, q] of [['branche', 10], ['pierre', 5], ['graine_navet', 4]] as const) has(g, id, q); const sid = buildNear(g, 'champ'), st = s.world.structs.find(x => x.sid === sid)!; good(g.useItem(s.player.inv.findIndex(x => x?.id === 'graine_navet')), 'semer'); ok(st.crop, 'semé'); for (let d = 0; d < 5 && st.crop!.growth < 1; d++) { st.crop!.watered = true; skip(g, 12, 'attente'); st.crop!.watered = true; skip(g, 12, 'attente'); fill(g); } ok(st.crop!.growth >= 1, `croissance ${st.crop!.growth}`); calm(g); tp(g, st.x + 1, st.y + 1); s.map.nodes.forEach(n => { if (Math.hypot(n.x - s.player.x, n.y - s.player.y) < 4) n.respawnAt = 999; }); good(g.interact(), 'récolter'); ok(g.count('navet') >= 5, 'navets'); });
 test('repère « Ton domaine » : dernière couche où l\'on a dormi, anciennes sauvegardes comprises', () => {

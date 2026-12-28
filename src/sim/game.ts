@@ -50,7 +50,7 @@ export class Sim implements IGame {
   /** Identités : le personnage et le monde se sauvent à part, voir docs.ts. */ ids = { perso: newId(), monde: newId() }; monde = ''; /** Ce que le personnage a laissé dans ses autres mondes. */ sejours: Record<string, Sejour> = {}; /** Où il se tenait en entrant dans son logis. */ out: { x: number; y: number } | null = null; /** Combat en cours dans l'arène, jamais sauvegardé. */ arena: Ar.Arena | null = null;
   aim = { x: 0, y: 0 }; clock = 0; /** Main qui agit en ce moment. */ hand: 1 | 2 = 1; /** Compétences des armes portées au dernier calcul, voir syncGrip. */ grip?: string; dirtyStats = false; flowDirty = true; zones: Cb.Zone[] = []; towerCd = new Map<number, number>(); warned: Partial<Record<string, number>> = {}; hitNodes = new Set<NodeState>();
   private subs = new Set<(e: GameEvent) => void>(); private inside = false; private pending = false; private lastToast = new Map<string, number>(); private rec = new Map<string, RecipeDef>();
-  private fPlayer = new Flow(false); private fRaid = new Flow(true); private fBase = new Flow(true); private slow = 0; private sec = 0; private spawnT = 0; private tileKey = -1; private dodgeA = 99; private real = 0; private caveSpawns = 0;
+  private fPlayer = new Flow(false); private fRaid = new Flow(true); private fBase = new Flow(true); private fLoin = new Flow(true, 64); private slow = 0; private sec = 0; private spawnT = 0; private tileKey = -1; private dodgeA = 99; private real = 0; private caveSpawns = 0;
   constructor(public content: Content, seed: number) { this.rng = new Rng(seed ^ 0x5e9e0); for (const r of content.recipes) this.rec.set(r.id, r); }
 
   // ---------- Événements ----------
@@ -79,7 +79,10 @@ export class Sim implements IGame {
   private flow(f: Flow) { const x = Math.floor(this.state.player.x), y = Math.floor(this.state.player.y); if (f.tx !== x || f.ty !== y ? f.age > 0.12 : f.age > 1) f.compute(this.ix, x, y); return f; }
   flowPlayer() { return this.flow(this.fPlayer); }
   flowRaid() { return this.flow(this.fRaid); }
-  flowBase(force = false): Flow | null { const f = this.fBase; if (!force && f.age <= 2 && f.tx >= 0) return f; const b = Rd.baseCenter(this); if (!b) return null; const q = this.wix.nearestFree(b.x, b.y, 'creature', 8); f.compute(this.wix, Math.floor(q.x), Math.floor(q.y)); return f; }
+  flowBase(force = false): Flow | null { return this.toBase(this.fBase, 2, force); }
+  /** Même but, trois fois plus loin : pour les assaillants partis d'au-delà des lumières. */
+  flowFar(force = false): Flow | null { return this.toBase(this.fLoin, 5, force); }
+  private toBase(f: Flow, max: number, force: boolean): Flow | null { if (!force && f.age <= max && f.tx >= 0) return f; const b = Rd.baseCenter(this); if (!b) return null; const q = this.wix.nearestFree(b.x, b.y, 'creature', 8); f.compute(this.wix, Math.floor(q.x), Math.floor(q.y)); return f; }
 
   // ---------- Aides ----------
   recipe(id: string) { return this.rec.get(id); }
@@ -115,7 +118,7 @@ export class Sim implements IGame {
     try {
       if (s.over) { p.animT += dt; return; }
       this.aim.x = fin(input.aimX, p.x + Math.cos(p.dir)); this.aim.y = fin(input.aimY, p.y + Math.sin(p.dir));
-      this.fPlayer.age += dt; this.fRaid.age += dt; this.fBase.age += dt; if (this.flowDirty) { this.flowDirty = false; this.fPlayer.age = this.fRaid.age = this.fBase.age = 99; }
+      this.fPlayer.age += dt; this.fRaid.age += dt; this.fBase.age += dt; this.fLoin.age += dt; if (this.flowDirty) { this.flowDirty = false; this.fPlayer.age = this.fRaid.age = this.fBase.age = this.fLoin.age = 99; }
       this.sec += dt; const second = this.sec >= 1; if (second) this.sec -= 1;
       const off = !!St.offWeapon(this); if (input.attack2 && !off /* une arme à deux mains dont la case 0 est garnie lance sa compétence : l'interface n'envoie alors pas attack2 */) input = { ...input, block: true };
       this.movePlayer(dt, input); if (input.attack) Cb.playerAttack(this, this.aim.x, this.aim.y); if (input.attack2 && off) Cb.playerAttack(this, this.aim.x, this.aim.y, 2);
@@ -181,7 +184,7 @@ export class Sim implements IGame {
   }
   private visit(id: string, name: string, tell: boolean) { const s = this.state; if (s.flags['visite:' + id]) return; s.flags['visite:' + id] = true; const q = s.world.places.find(q => q.id === id); if (q) q.known = true; if (tell) { this.toast(`Lieu découvert : ${name}.`, 'bon'); this.sfx('quest'); St.gainActivity(this, 12); this.emit({ type: 'map' }); } Qu.questEvent(this, 'visit', id); }
   /** Message à dire à la première image, une fois l'interface branchée. */ note = '';
-  arrive() { this.tileKey = -1; this.zones = []; this.hitNodes.clear(); this.state.map.projectiles = []; this.flowDirty = true; this.fPlayer.tx = this.fRaid.tx = this.fBase.tx = -1; this.explore(true); Gt.updateGates(this); }
+  arrive() { this.tileKey = -1; this.zones = []; this.hitNodes.clear(); this.state.map.projectiles = []; this.flowDirty = true; this.fPlayer.tx = this.fRaid.tx = this.fBase.tx = this.fLoin.tx = -1; this.explore(true); Gt.updateGates(this); }
 
   // ---------- Grottes ----------
   rememberCave() {
