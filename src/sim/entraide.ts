@@ -3,10 +3,10 @@ import { ORDER_RADIUS } from '../core/types';
 import type { BuildDef, Cost, RecipeDef, StructState, VillagerState } from '../core/types';
 import { knowHow } from './craft';
 import type { Sim } from './game';
-import { addTo, makeStack, takeFrom } from './inventory';
+import { makeStack, store, takeFrom } from './inventory';
 import { sites } from './mason';
 import { SHIFT, crafters, order, reachable, suitsDef } from './orders';
-import { fits, stock, stores, taskOf } from './posts';
+import { depots, fits, stock, stores, taskOf } from './posts';
 import { workRate } from './villagers';
 
 /** Réglage de la loge : il se contente alors des coffres. */
@@ -83,6 +83,6 @@ function gather(g: Sim, c: Gather, max: number): number | null {
   if (needs.some(n => stock(near, n.id) < Math.ceil(n.qty / SHIFT))) return null;
   const n = Math.min(max, some(t.perDay.reduce((a, o) => a + o.qty, 0) / SHIFT * workRate(c.v))); if (n > 0 && !fits(g, near, [makeStack(g, c.id, n)])) return null;
   for (const o of needs) { let l = some(o.qty / SHIFT); for (const s of near) if (l > 0) l -= takeFrom(s.items!, o.id, l); }
-  let l = n; for (const s of near) if (l > 0) l = addTo(g, s.items!, makeStack(g, c.id, l));
+  let l = n; for (const s of depots(g, c.st)) if (l > 0) l = store(g, s, makeStack(g, c.id, l));
   c.st.busy = (c.st.busy ?? 0) + 1; g.invChanged(); return n;
 }

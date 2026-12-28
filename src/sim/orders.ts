@@ -4,7 +4,7 @@ import type { BuildDef, Content, OrderInfo, OrderRow, OrderState, RecipeDef, Res
 import { GRADES } from '../core/grades';
 import { STN, forge, gradeCost, knowHow, learn, workTime } from './craft';
 import type { Sim } from './game';
-import { addTo, countIn, itemName, makeStack, rectGap, takeFrom } from './inventory';
+import { accepts, countIn, itemName, makeStack, rectGap, store, takeFrom } from './inventory';
 import { fits } from './posts';
 import { profLevel } from './stats';
 import { SEC_PER_HOUR, START_HOUR } from './survival';
@@ -25,8 +25,8 @@ const suits = (g: Sim, st: StructState, r: RecipeDef) => suitsDef(g.content.buil
 const gap = (g: Sim, a: StructState, b: StructState) => { const A = g.content.builds[a.def], B = g.content.builds[b.def]; return rectGap(a.x, a.y, A.w, A.h, b.x, b.y, B.w, B.h); };
 /** Rangements du monde à 50 cases au plus de son atelier, le plus proche d'abord. */
 const reach = (g: Sim, st: StructState) => g.state.world.structs.filter(s => s.items).map(s => ({ s, d: gap(g, st, s) })).filter(q => q.d <= ORDER_RADIUS).sort((a, b) => a.d - b.d);
-/** Où ranger : le coffre le plus proche, puis les suivants ; les cases des ateliers, son établi compris, en dernier recours. */
-const depots = (g: Sim, st: StructState) => { const l = reach(g, st).map(q => q.s), atelier = (s: StructState) => !!g.content.builds[s.def].station; return [...l.filter(s => !atelier(s)), ...l.filter(atelier)]; };
+/** Où ranger cet objet : l'entrepôt le plus proche s'il le prend, puis les coffres, du plus proche au plus loin ; les cases des ateliers, son établi compris, en dernier recours. */
+const depots = (g: Sim, st: StructState, id: string) => { const l = reach(g, st).map(q => q.s).filter(s => accepts(g, s, id)), rang = (s: StructState) => { const d = g.content.builds[s.def]; return d.pile ? 0 : d.station ? 2 : 1; }; return l.sort((a, b) => rang(a) - rang(b)); };
 const have = (l: { s: StructState }[], id: string) => l.reduce((n, q) => n + countIn(q.s.items!, id), 0);
 /** Pour le maçon : les artisans en état de prendre cette recette, et ce que leurs coffres ont d'un matériau. */
 export const crafters = (g: Sim, r: RecipeDef) => g.state.world.structs.flatMap(st => { const v = suits(g, st, r) ? workerOf(g, st) : null; return v && !v.unpaid && !v.down ? [{ st, v }] : []; });
@@ -47,7 +47,7 @@ function pick(g: Sim, r: RecipeDef, qty: number, grade: number, ready = false /*
 const unitHours = (g: Sim, st: StructState, r: RecipeDef, grade: number) => workTime(g, r, st, grade) / SEC_PER_HOUR;
 export function orderInfo(g: Sim, id: string, qty = 1, grade = 0): OrderInfo | null {
   const r = g.recipe(id), q = r && GRADES[grade] && pick(g, r, qty, grade); if (!r || !q) return null; const d = g.content.builds[q.st.def];
-  return { sid: q.st.sid, worker: q.v.name, job: d.job!.name, ok: !q.reasons.length, reasons: q.reasons, needs: q.needs, hours: unitHours(g, q.st, r, grade) / workRate(q.v), chest: g.structName(depots(g, q.st)[0] ?? q.st) };
+  return { sid: q.st.sid, worker: q.v.name, job: d.job!.name, ok: !q.reasons.length, reasons: q.reasons, needs: q.needs, hours: unitHours(g, q.st, r, grade) / workRate(q.v), chest: g.structName(depots(g, q.st, r.out.id)[0] ?? q.st) };
 }
 /** Pourquoi personne ne peut prendre cette recette. */
 export function orderHint(g: Sim, id: string): string {
@@ -77,8 +77,8 @@ export function order(g: Sim, id: string, qty: number, grade = 0, by?: string): 
 /** Annule : tout ce qui n'a pas servi retourne dans les coffres, le reste au pied de l'atelier s'ils sont pleins. */
 export function cancelOrder(g: Sim, sid: number, i: number): Result {
   const st = g.wix.byId.get(sid), o = st?.orders?.[i]; if (!st || !o) return g.fail('Commande introuvable.'); st.orders!.splice(i, 1); if (!st.orders!.length) delete st.orders;
-  const d = g.content.builds[st.def], near = depots(g, st); let spilt = false;
-  for (const c of refund(g, o)) { let left = c.qty; for (const s of near) if (left > 0) left = addTo(g, s.items!, makeStack(g, c.id, left)); if (left > 0) { spilt = true; g.state.world.drops.push({ did: g.nextId(), x: st.x + d.w / 2, y: st.y + d.h + 0.5, item: makeStack(g, c.id, left), t: -99999 }); } }
+  const d = g.content.builds[st.def]; let spilt = false;
+  for (const c of refund(g, o)) { let left = c.qty; for (const s of depots(g, st, c.id)) if (left > 0) left = store(g, s, makeStack(g, c.id, left)); if (left > 0) { spilt = true; g.state.world.drops.push({ did: g.nextId(), x: st.x + d.w / 2, y: st.y + d.h + 0.5, item: makeStack(g, c.id, left), t: -99999 }); } }
   g.invChanged(); return { ok: true, msg: spilt ? "Commande annulée. Les coffres sont pleins : une partie des matériaux t'attend devant l'atelier." : 'Commande annulée, les matériaux retournent dans tes coffres.' };
 }
 export function refund(g: Sim, o: OrderState) { const r = g.recipe(o.recipe); return r ? gradeCost(r, o.grade ?? 0).map(c => ({ id: c.id, qty: c.qty * o.qty })) : []; }
@@ -97,9 +97,9 @@ export function runOrders(g: Sim) {
   }
 }
 function deliver(g: Sim, st: StructState, v: VillagerState, o: OrderState): boolean {
-  const r = g.recipe(o.recipe); if (!r) { st.orders!.shift(); return true; } const chests = depots(g, st);
+  const r = g.recipe(o.recipe); if (!r) { st.orders!.shift(); return true; } const chests = depots(g, st, r.out.id);
   if (!fits(g, chests, [makeStack(g, r.out.id, r.out.qty)])) { if (!o.full) { o.full = true; g.toast(`${v.name} a fini un ouvrage, mais tes coffres sont pleins : ${g.content.items[r.out.id].name}.`, 'mauvais'); g.changed(); } return false; }
-  const s = forge(g, r, o.grade ?? 0, o.level, g.content.builds[st.def].stationTier ?? 1); let left = s.qty, at: StructState | null = null; for (const c of chests) if (left > 0) { const n = addTo(g, c.items!, { ...s, qty: left }); if (n < left) at ??= c; left = n; }
+  const s = forge(g, r, o.grade ?? 0, o.level, g.content.builds[st.def].stationTier ?? 1); let left = s.qty, at: StructState | null = null; for (const c of chests) if (left > 0) { const n = store(g, c, { ...s, qty: left }); if (n < left) at ??= c; left = n; }
   learn(g, r, o.grade ?? 0, LEARN); delete o.full; o.t = 0; o.qty--; if (o.qty <= 0) { st.orders!.shift(); if (!o.by) /* le maçon passe prendre le reste */ g.toast(`${v.name} a terminé ta commande : ${itemName(g, s)}. À prendre dans : ${g.structName(at!)}.`, 'bon'); } g.invChanged(); return true;
 }
 /** Part de la journée restée libre pour la production habituelle, de 0 à 1. */
