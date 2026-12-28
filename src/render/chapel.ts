@@ -42,10 +42,13 @@ export function drawChapelStruct(c: Ctx, w: number, h: number, snow: boolean, se
   c.restore();
 }
 
+/** Teintes d'une cloche suspendue : le métal et son liseré ; celle d'origine est en laiton. */
+export interface BellLook { color: string; color2?: string }
 /** La cloche oscille par volées, la rosace respire à la lueur des cierges, deux flammes veillent au seuil. */
-export function drawChapelAnim(c: Ctx, w: number, h: number, t: number) {
-  c.save(); c.scale(w / 3, h / 5); const p = t % 14, a = p < 5 ? Math.sin(p * 4.2) * 0.42 * (1 - p / 5) : 0, [x, y] = CLOCHE;
-  ln(c, [x - 0.22, y - 0.12, x + 0.22, y - 0.12], 0.05, BOIS); c.save(); c.translate(x, y - 0.12); c.rotate(a); ell(c, -a * 0.12, 0.38, 0.045, 0.045, DYE.charbon, 0.5); poly(c, [-0.06, 0.02, 0.06, 0.02, 0.11, 0.2, 0.18, 0.34, -0.18, 0.34, -0.11, 0.2], DYE.laiton, 0.8); ln(c, [-0.05, 0.1, -0.1, 0.28], 0.03, shade(DYE.laiton, 0.5)); c.restore();
+export function drawChapelAnim(c: Ctx, w: number, h: number, t: number, bell?: BellLook) {
+  c.save(); c.scale(w / 3, h / 5); const p = t % 14, a = p < 5 ? Math.sin(p * 4.2) * 0.42 * (1 - p / 5) : 0, [x, y] = CLOCHE, metal = bell?.color ?? DYE.laiton;
+  ln(c, [x - 0.22, y - 0.12, x + 0.22, y - 0.12], 0.05, BOIS); c.save(); c.translate(x, y - 0.12); c.rotate(a); ell(c, -a * 0.12, 0.38, 0.045, 0.045, DYE.charbon, 0.5); poly(c, [-0.06, 0.02, 0.06, 0.02, 0.11, 0.2, 0.18, 0.34, -0.18, 0.34, -0.11, 0.2], metal, 0.8); ln(c, [-0.05, 0.1, -0.1, 0.28], 0.03, shade(metal, 0.5)); if (bell) ln(c, [-0.14, 0.28, 0.14, 0.28], 0.045, bell.color2 ?? shade(metal, 0.3)); c.restore();
+  if (bell) { c.fillStyle = rgba(bell.color2 ?? metal, 0.12 + 0.07 * Math.sin(t * 1.7)); c.beginPath(); c.arc(x, y + 0.08, 0.44, 0, TAU); c.fill(); }
   c.fillStyle = rgba('#ffdf94', 0.13 + 0.06 * Math.sin(t * 2.1)); c.beginPath(); c.arc(ROSACE[0], ROSACE[1], 0.27, 0, TAU); c.fill();
   for (const s of [-1, 1]) { const q = AXE + s * 0.6; box(c, q - 0.045, 4.72, 0.09, 0.2, '#f1e6c8', 0.6, 0.02); flame(c, q, 4.74, 0.17, t + s); } c.restore();
 }

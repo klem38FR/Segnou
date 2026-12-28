@@ -279,6 +279,17 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 
 **Prêtre.** Jour et nuit, même en plein combat, il rend 1 % de leur vie maximale par seconde au joueur, aux villageois (donc aux gardes) et aux créatures alliées à 10 cases ou moins des murs de sa chapelle. Cela s'ajoute à leur guérison naturelle. Humeur basse : 70 % puis 40 % de cet effet ; solde impayée : aucun. Deux chapelles ne s'additionnent pas, la meilleure compte. Il ne relève pas un garde hors de combat avant le matin, et ne soigne pas un joueur à bout de faim ou de soif. Il n'a pas besoin de coffre. Règles : `src/sim/priest.ts`.
 
+**Cloches.** Une chapelle a une case de cloche (touche E devant elle). Trois alliages d'or se fondent à la forge, et chacun donne une cloche. Recettes connues d'office ; la difficulté vient du niveau de forge et des lingots.
+
+| Cloche | Alliage (pièce) | Forge : alliage, cloche | Soins du prêtre | Portée | Récoltes et productions sans matières | Humeur, chaque matin | Prestige |
+|---|---|---|---|---|---|---|---|
+| Aucune | - | - | 1 % par seconde | 10 | - | - | - |
+| Or-argent | 1 or, 2 argent, 2 houille | 13, 14 | 1,5 % | 12 | +5 % | +2 | +10 |
+| Or-runique | 1 or, 2 runique, 3 houille | 19, 20 | 2 % | 14 | +10 % | +4 | +20 |
+| Or-solaire | 1 or, 1 solaire, 4 houille | 28, 29 | 3 % | 18 | +20 % | +6 | +40 |
+
+Une cloche demande quatre alliages, du cœur de chêne et deux cordes. Les ateliers qui transforment des matières ne gagnent rien, pour ne jamais rendre plus que la recette du joueur. Les bonus du village valent sans prêtre ; les soins demandent un prêtre payé. Deux cloches ne s'additionnent pas : la meilleure compte pour le village, et chaque chapelle soigne avec la sienne. Le prestige d'une cloche ouvre rangs et portes, et attire les raids comme celui d'un bâtiment. Chapelle démolie ou détruite : la cloche tombe au sol. Règles : `src/sim/bells.ts`.
+
 **Entraide.** Quand les coffres n'ont pas ce que ses chantiers attendent, le maçon le demande aux autres villageois, chaque heure de jour, en remontant la chaîne : la planche au menuisier, puis la bûche au bûcheron s'il n'y a plus de bois. Règles, dans `src/sim/entraide.ts` :
 
 - **Ateliers.** Il passe une commande ordinaire, aux mêmes conditions que celles du joueur (recette connue, niveau de pratique, coffres à 50 cases, expérience). Il ne demande que ce qui manque, chantier par chantier, dans l'ordre où il les sert ; un artisan n'entame pas ce qu'un chantier attend tel quel.

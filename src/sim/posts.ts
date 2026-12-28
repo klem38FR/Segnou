@@ -2,6 +2,7 @@
 import type { BuildDef, Cost, CropDef, ItemStack, JobTask, PostInfo, Result, StructState, VillagerState } from '../core/types';
 import { WORK_RADIUS } from '../core/types';
 import type { Sim } from './game';
+import { bellYield, healOf } from './bells';
 import { ALONE, help, type Help } from './entraide';
 import { sites } from './mason';
 import { orders } from './orders';
@@ -70,7 +71,7 @@ export function fits(g: Sim, chests: StructState[], l: ItemStack[]) { const bags
 /** Un passage : récolter ce qui est mûr, semer ce qui est vide, arroser ce qui est sec. Le grain vient des coffres et y retourne. */
 export function tend(g: Sim, v: VillagerState, st: StructState, dawn: boolean): { made: number; why: string } {
   const f = fieldOf(g, st); let made = 0, why = ''; if (!f || f.worker !== v) return { made, why }; const near = stores(g, st); if (!near.length) return { made, why: 'il lui faut un coffre ou un entrepôt pour les graines et la récolte.' }; const into = depots(g, st);
-  const seen = g.state.map === g.state.world, rate = workRate(v);
+  const seen = g.state.map === g.state.world, rate = workRate(v) * bellYield(g);
   for (const s of f.plots) {
     const c = s.crop && g.content.crops[s.crop.id];
     if (s.crop && c && s.crop.growth >= 1) {
@@ -88,17 +89,17 @@ export function tend(g: Sim, v: VillagerState, st: StructState, dawn: boolean): 
 // ---------- Lecture par l'interface ----------
 const label = (g: Sim, t: JobTask) => `${t.perDay.map(c => g.content.items[c.id].name).join(' et ')}${t.needs ? ` (${t.needs.map(c => g.content.items[c.id].name.toLowerCase()).join(', ')})` : ''}`;
 function info(g: Sim, st: StructState, d: BuildDef, f: Field | null, h: Help | null): PostInfo {
-  const w = g.state.world, j = d.job!, chests = stores(g, st), worker = f ? f.worker : w.villagers.find(v => v.job === st.sid) ?? null, t = taskOf(g, st)!, blocks: string[] = []; let perDay: Cost[] = t.perDay; const crops: PostInfo['crops'] = [];
+  const w = g.state.world, j = d.job!, chests = stores(g, st), worker = f ? f.worker : w.villagers.find(v => v.job === st.sid) ?? null, t = taskOf(g, st)!, blocks: string[] = [], plus = t.needs ? 1 : bellYield(g); let perDay: Cost[] = t.perDay.map(o => ({ id: o.id, qty: Math.round(o.qty * plus * 10) / 10 })); const crops: PostInfo['crops'] = [];
   if (worker?.unpaid) blocks.push(`Solde impayée : ${worker.name} ne travaille pas. Il faut ${wage(g)} deniers dans ta bourse demain matin.`);
   if (j.heal) { // rien à ranger : ni coffre ni production
     const rate = worker ? workRate(worker) : 1; if (worker && !meals(g, chests)) blocks.push('Aucune nourriture dans tes coffres : son humeur va baisser.'); if (rate < 1) blocks.push(`Humeur basse : ses soins ne valent que ${Math.round(rate * 100)} % de leur force.`);
-    return { sid: st.sid, job: j.name, place: d.name, worker, rate, task: '', tasks: [], perDay: [], needs: [], crops: [], blocks, heal: j.heal };
+    return { sid: st.sid, job: j.name, place: d.name, worker, rate, task: '', tasks: [], perDay: [], needs: [], crops: [], blocks, heal: healOf(g, st) };
   }
   if (!chests.length) blocks.push(j.haul ? 'Il faut un coffre où prendre les matériaux.' : 'Il faut un coffre ou un entrepôt pour déposer la production.');
   if (j.haul) return hauler(g, st, d, worker, chests, blocks, h);
   if (f) {
     const q = toSow(g, st.task, chests), c = st.task ? g.content.crops[st.task] : typeof q === 'string' ? undefined : q.crop, idle = f.plots.some(p => !p.crop);
-    perDay = c ? c.yields.filter(y => !g.content.items[y.id]?.seed).map(y => ({ id: y.id, qty: Math.round(y.qty * f.plots.length / c.days * 10) / 10 })) : [];
+    perDay = c ? c.yields.filter(y => !g.content.items[y.id]?.seed).map(y => ({ id: y.id, qty: Math.round(y.qty * plus * f.plots.length / c.days * 10) / 10 })) : [];
     if (typeof q === 'string' && chests.length && (idle || !worker)) blocks.push(q[0].toUpperCase() + q.slice(1));
     for (const p of f.plots) if (p.crop) { const n = g.content.crops[p.crop.id]?.name; if (!n) continue; const o = crops.find(x => x.name === n); if (o) { o.n++; o.ripe = Math.max(o.ripe, p.crop.growth); } else crops.push({ name: n, n: 1, ripe: p.crop.growth }); }
     const off = f.plots.filter(p => p.crop && p.crop.growth < 1 && !g.content.crops[p.crop.id]?.seasons.includes(g.season())).length; if (off) blocks.push(`${off} parcelle${off > 1 ? 's attendent' : ' attend'} la bonne saison pour pousser.`);

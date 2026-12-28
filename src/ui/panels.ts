@@ -3,7 +3,7 @@ import { FENETRE, Saisie, comboHtml, comboName, padBindOf, padOn, rebindPad, reg
 import { RARITY } from '../core/rarity';
 import { ACTS } from '../data/story';
 import type { Cost, Shop, GuardPost, GuardSlot, PostInfo, AttrKey, BarSlot, BuildCat, BuildDef, EquipSlot, ItemStack, ModKey, PanelId, ProfId, QuestDef, QuestKind, SkillDef, SpecId, StationId, StructState, ToolKind, TreeId, VillagerState, WeaponFam, WornSlot } from '../core/types';
-import { App, TOOL_SLOT, slotLook, $, avail, download, esc, img, itemHtml, slotHtml, skillHtml, typeArms, modsHtml, effectText, reduction, modText, bar, n0, n1, STATION, MOD, isPct, SLOT, CAT, volumeHtml, lireVolume } from './dom';
+import { App, TOOL_SLOT, slotLook, $, avail, download, esc, img, itemHtml, slotHtml, skillHtml, typeArms, modsHtml, effectText, bellFacts, reduction, modText, bar, n0, n1, STATION, MOD, isPct, SLOT, CAT, volumeHtml, lireVolume } from './dom';
 import { GRADES } from '../core/grades';
 import { CATS, MATTER, SORTS, matterOf, passes, type Matter, type SortKey } from '../core/tri';
 import { ARMES, gripOf, natureCap, natureId, natureLevel, NATURE_MAX, opensAt, powersOf } from '../core/skills';
@@ -16,7 +16,7 @@ import { npcMark } from '../render/marks';
 import { drawBoard } from '../render/props';
 import { Recycler } from './recycler';
 
-const TITRE: Record<PanelId, string> = { inventaire: 'Sac', perso: 'Personnage', competences: 'Compétences', artisanat: 'Artisanat', construction: 'Construction', quetes: 'Quêtes', carte: 'Carte', coffre: 'Coffre', pnj: '', domaine: 'Domaine', doleances: 'Maison des doléances', marche: 'Étal de marché', ouvrage: '', menu: 'Menu', choix: '', arene: 'Arène' };
+const TITRE: Record<PanelId, string> = { inventaire: 'Sac', perso: 'Personnage', competences: 'Compétences', artisanat: 'Artisanat', construction: 'Construction', quetes: 'Quêtes', carte: 'Carte', coffre: 'Coffre', pnj: '', domaine: 'Domaine', doleances: 'Maison des doléances', marche: 'Étal de marché', ouvrage: '', menu: 'Menu', choix: '', arene: 'Arène', chapelle: 'Chapelle' };
 const BCAT: Record<BuildCat, string> = { survie: 'Survie', atelier: 'Ateliers', village: 'Village', production: 'Production', defense: 'Défense', decor: 'Décor' };
 /** Fiche Personnage, onglet Statistiques : trois colonnes de blocs. « Vie courante » recueille toute caractéristique non classée ailleurs. */
 const STATS: [string, ModKey[]][][] = [
@@ -136,6 +136,7 @@ export class Panels {
   stackAt(k: string, i: number | string): ItemStack | null {
     const g = this.app.game, p = g.state.player;
     if (k === 'inv') return p.inv[+i] ?? null; if (k === 'eq') return p.equip[i as EquipSlot] ?? p.tools[i as ToolKind] ?? null; if (k === 'shop') return g.shopStock(this.vendeur)[+i] ?? null;
+    if (k === 'cloche') return g.chapelInfo(+i)?.bell ?? null;
     if (k === 'garde') { const [sid, place, slot] = String(i).split(':'); return g.guardPost(+sid)?.guards[+place]?.kit[slot as GuardSlot] ?? null; }
     if (k === 'box') return g.state.map.structs.find(s => s.sid === this.id)?.items?.[+i] ?? null; if (k === 'bar') { const b = p.bar[+i]; return b?.k === 'objet' ? p.inv.find(s => s?.id === b.id) ?? [...Object.values(p.equip), ...Object.values(p.tools)].find(s => s?.id === b.id) ?? { id: b.id, qty: 0 } : null; } return null;
   }
@@ -307,6 +308,14 @@ export class Panels {
     if (v && who) return `<div class="col def large"><h3>${esc(v.name)}</h3>${[...who.ready.map(q => this.card(q, 'ready', ['', 'rendre-doleance'])), ...who.active.map(q => this.card(q, 'active'))].join('') || '<p class="sous">Tout est réglé. On te remercie, à sa façon.</p>'}<div class="rang"><button data-a="panel-domaine" data-id="${v.id}">Voir le domaine</button></div></div>`;
     const l = g.doleances(), st = (d: QuestDef) => g.state.quests[d.id]?.status, cards = l.filter(d => st(d) !== 'finie').map(d => this.card(d, st(d) ? 'active' : 'offer', ['accepter-doleance', ''])), done = l.length - cards.length, late = Object.values(g.state.quests).filter(q => q.contract?.citizen && q.status !== 'finie' && !l.some(d => d.id === q.id)).map(q => this.card(q.contract!, 'active'));
     return `<div class="col def large"><p>Trois demandes par jour au plus, renouvelées au matin. Chacune se rend à celui ou celle qui l'a signée.</p>${cards.join('')}${done ? `<p class="sous">${done} doléance${done > 1 ? 's' : ''} réglée${done > 1 ? 's' : ''} aujourd'hui.</p>` : ''}${late.length ? `<h3>Encore en cours</h3>${late.join('')}` : ''}${l.length ? '' : '<p class="sous">Le mur est nu : personne n\'habite encore ton domaine. Recrute des villageois, ils trouveront bien quelque chose à redire.</p>'}</div>`;
+  }
+  /** La chapelle : la cloche suspendue, celles que l'on peut y mettre, et son prêtre. */
+  private chapelle(): string {
+    const g = this.app.game, C = g.chapelInfo(this.id), q = g.postInfo(this.id); if (!C) return ''; const I = g.content.items, inv = g.state.player.inv, now = C.bell && I[C.bell.id], L = Object.values(I).filter(d => d.bell);
+    return `<div class="col def cloches"><div class="cloche-en-place">${slotHtml(g, C.bell, 'cloche', this.id, { ghost: 'Cloche' })}<div><h3>${now ? esc(g.itemName(C.bell!)) : 'Aucune cloche suspendue'}</h3>${now ? `<ul class="faits">${bellFacts(now.bell!).map(x => `<li>${x}</li>`).join('')}</ul><div class="rang"><button data-a="cloche-reprendre" ${C.near ? '' : 'disabled'}>Décrocher</button></div>` : `<p>La petite cloche d'origine ne donne que l'heure. Fonds-en une vraie à la forge.</p>`}</div></div>
+    ${C.eclipsed ? '<p class="neg">Une meilleure cloche sonne dans une autre chapelle : le village ne profite que de celle-là.</p>' : ''}${C.near ? '' : '<p class="neg">Approche-toi pour toucher à la cloche.</p>'}
+    <h3>Les trois alliages</h3><ul class="alliages">${L.map(d => { const i = inv.findIndex(s => s?.id === d.id), here = d === now; return `<li class="${here ? 'sel' : ''}">${img(d.icon)}<div><b>${esc(d.name)}</b>${here ? '' : `<p>Soins +${n1(d.bell!.pct)} % par seconde, portée +${d.bell!.range}. Récoltes +${d.bell!.prod} %, humeur +${d.bell!.mood}, prestige +${d.bell!.prestige}.</p>`}</div>${here ? '<small>En place</small>' : i >= 0 ? `<button class="fort" data-a="cloche-suspendre" data-i="${i}" ${C.near ? '' : 'disabled'}>Suspendre</button>` : `<button data-a="cloche-recette" data-id="${d.id}">Voir la recette</button>`}</li>`; }).join('')}</ul></div>
+    <div class="col def">${q ? this.poste(q) : ''}<p class="sous">Les bonus du village valent sans prêtre. Les soins, eux, demandent un prêtre payé. Deux cloches ne s'ajoutent pas : la meilleure compte.</p></div>`;
   }
   /** L'arène : choix du mode à la porte ; entre deux vagues, ce qu'elle a rapporté et la suite ; en plein combat, la sortie. */
   private arene(): string {
@@ -512,6 +521,7 @@ export class Panels {
       case 'auberge': if (A.act(g.sleepInn(this.id))) { A.save(false); A.open(null); return; } break; case 'recruter': A.act(g.recruit(this.id)); break; case 'oublier': A.act(g.respec(this.id)); break;
       case 'arene-entrer': if (A.act(g.enterArena(this.id))) { A.open(null); return; } break; case 'arene-suite': if (A.act(g.nextWave())) { A.open(null); return; } break; case 'arene-sortir': if (A.act(g.leaveArena())) { A.save(false); A.open(null); return; } break;
       case 'ouvrage': if (A.act(g.work(this.id))) { if (g.state.over) return; A.save(false); } break;
+      case 'cloche-suspendre': A.act(g.hangBell(this.id, +d.i!)); break; case 'cloche-reprendre': A.act(g.takeBell(this.id)); break; case 'cloche-recette': A.open('artisanat', -1, 'forge'); this.rsel = id; this.render(); return;
       case 'accepter-doleance': A.act(g.acceptDoleance(this.id, id)); break; case 'rendre-doleance': A.act(g.turnInCitizen(this.id, id)); break; case 'panel-domaine': A.open('domaine', +id); return;
       case 'accepter': A.act(g.acceptQuest(this.id, id)); break; case 'rendre': { const r = g.turnIn(this.id, id, d.choix); if (A.act(r) && g.pendingChoice() === 'arme') { A.open('choix'); return; } break; } case 'former': A.act(g.train(this.id, id as ProfId)); break; case 'partir': if (A.act(g.travel(this.id, id))) { A.open(null); return; } break;
       case 'acheter': A.act(g.buy(this.vendeur, i, +d.q!)); if (!this.stackAt('shop', i)) this.sel = null; break; case 'vendre': A.act(g.sell(this.vendeur, i, +d.q!)); if (!this.stackAt('inv', i)) this.sel = null; break;

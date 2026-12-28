@@ -1,6 +1,7 @@
 /** Construction sur grille, cultures, dégâts aux bâtiments, prestige. */
 import type { BuildDef, MapState, PlanState, Result, StructState } from '../core/types';
 import { T } from '../core/types';
+import { villageBell } from './bells';
 import type { Sim } from './game';
 import type { MapIndex } from './grid';
 import { isNatural } from './worldgen';
@@ -88,7 +89,7 @@ function removeStruct(g: Sim, st: StructState) {
   const w = g.state.map; w.structs = w.structs.filter(s => s !== st); delete g.state.shops[`etal:${st.sid}`]; g.ix.syncStructs(); g.flowDirty = true;
   for (const v of w.villagers) if (v.job === st.sid) { standDown(v); v.job = next; }
   const cx = st.x + 0.5, cy = st.y + 0.5;
-  for (const it of [...(st.items ?? []), ...kitItems(st)]) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
+  for (const it of [...(st.items ?? []), ...kitItems(st), st.bell]) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
   for (const j of st.queue ?? []) for (const c of g.recipe(j.recipe)?.in ?? []) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty * j.qty), t: -99999 });
   for (const o of st.orders ?? []) for (const c of refund(g, o)) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty), t: -99999 });
   const crop = st.crop && g.content.crops[st.crop.id]; if (crop) { const seed = Object.values(g.content.items).find(i => i.seed?.crop === crop.id); if (seed) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, seed.id), t: 0 }); }
@@ -124,7 +125,7 @@ export function damageStruct(g: Sim, st: StructState, dmg: number) {
   const d = g.content.builds[st.def]; if (!d || st.hp <= 0) return; const n = Math.max(1, Math.round(dmg)); st.hp -= n; st.hitT = 0; g.emit({ type: 'damage', x: st.x + d.w / 2, y: st.y + d.h / 2, amount: n, crit: false, on: 'struct' });
   if (st.hp <= 0) { removeStruct(g, st); g.sfx('break'); g.emit({ type: 'fx', kind: 'explosion', x: st.x + d.w / 2, y: st.y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.toast(`${d.name} : détruit !${d.home ? " L'intérieur est intact, rebâtis-le pour y revenir." : ''}`, 'mauvais'); g.changed(); }
 }
-export const prestige = (g: Sim) => { let n = 0; for (const s of g.state.world.structs) n += g.content.builds[s.def]?.prestige ?? 0; return n; };
+export const prestige = (g: Sim) => { let n = 0; for (const s of g.state.world.structs) n += g.content.builds[s.def]?.prestige ?? 0; return n + (villageBell(g)?.prestige ?? 0); };
 
 // ---------- Cultures ----------
 function plotNear(g: Sim): StructState | null {

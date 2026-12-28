@@ -6,6 +6,7 @@ import { addAffixes, availCount, chestsOf, give, makeStack, rectGap, slotOf, sto
 import { setItemLevel } from './itemlevel';
 import { gainProf, gainActivity, profLevel } from './stats';
 import { questEvent } from './quests';
+import { healOf } from './bells';
 import { depots, fieldOf } from './posts';
 import { GRADES, gradeMods } from '../core/grades';
 import { familyOf, plus } from '../core/skills';
@@ -94,7 +95,7 @@ export function updateCraft(g: Sim, dt: number) { tickQueue(g, g.state.handCraft
 /** Zone d'un atelier : les tuiles à portée et les rangements qui comptent comme le sac. Pour une chapelle, les tuiles où son prêtre soigne. Pour une parcelle, celles qu'un même villageois tient, et l'entrepôt ou le coffre où il dépose. */
 export function workArea(g: Sim, sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null {
   const s = g.state.map.structs.find(s => s.sid === sid), d = s && g.content.builds[s.def]; if (s && d?.farm && g.state.map === g.state.world) { const f = fieldOf(g, s)!; return { tiles: f.plots.flatMap(q => [0, 1, 2, 3].map(k => ({ x: q.x + k % 2, y: q.y + (k >> 1) }))), chests: depots(g, s).slice(0, 1).map(c => c.sid) }; }
-  const heal = g.state.map === g.state.world ? d?.job?.heal : undefined; if (!s || !d || !d.station && !heal) return null; const R = heal?.range ?? WORK_RADIUS, tiles: { x: number; y: number }[] = [];
+  const heal = s && g.state.map === g.state.world ? healOf(g, s) : undefined; if (!s || !d || !d.station && !heal) return null; const R = heal?.range ?? WORK_RADIUS, tiles: { x: number; y: number }[] = [];
   for (let y = s.y - R - 1; y <= s.y + d.h + R; y++) for (let x = s.x - R - 1; x <= s.x + d.w + R; x++) if (rectGap(s.x, s.y, d.w, d.h, x, y, 1, 1) <= R) tiles.push({ x, y });
   return { tiles, chests: heal ? [] : chestsOf(g, s).map(c => c.sid) };
 }

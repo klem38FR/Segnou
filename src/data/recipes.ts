@@ -107,6 +107,13 @@ export const baseRecipes: RecipeDef[] = [
     ['espadon_acier', 'lingot_acier:7 cuir_bouilli:2', 26, 14, 75],
     ['pavois_acier', 'lingot_acier:4 bois_dur:2', 20, 12, 55],
     ['heaume_acier', 'lingot_acier:3 cuir_bouilli:1', 20, 12, 50],
+    // alliages d'or, puis les cloches de chapelle : simple, intermédiaire, difficile
+    ['alliage_or_argent', 'lingot_or:1 lingot_argent:2 charbon:2', 14, 13, 34],
+    ['alliage_or_runique', 'lingot_or:1 lingot_runique:2 charbon:3', 20, 19, 75],
+    ['alliage_or_solaire', 'lingot_or:1 lingot_solaire:1 charbon:4', 28, 28, 280],
+    ['cloche_or_argent', 'alliage_or_argent:4 bois_dur:1 corde:2', 30, 14, 90],
+    ['cloche_or_runique', 'alliage_or_runique:4 bois_dur:2 corde:2', 40, 20, 180],
+    ['cloche_or_solaire', 'alliage_or_solaire:4 bois_dur:3 corde:2', 60, 29, 480],
     ['plastron_acier', 'lingot_acier:8 cuir_bouilli:3', 30, 14, 90, undefined, true],
     ['greves_acier', 'lingot_acier:5 cuir_bouilli:2', 24, 13, 65],
     ['solerets_acier', 'lingot_acier:3 cuir_bouilli:1', 20, 12, 50],

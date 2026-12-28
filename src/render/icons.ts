@@ -66,7 +66,8 @@ export function drawShieldShape(c: Ctx, a: string, b: string, k = 1, side = fals
   c.beginPath(); p(); ink(c, 1.3); ell(c, 0, 0, 0.07, 0.07, DYE.laiton, 0.8); c.restore();
 }
 
-type Fn = (c: Ctx, a: string, b: string) => void;
+/** two : la seconde couleur vient de la donnée, ce n'est pas celle par défaut. */
+type Fn = (c: Ctx, a: string, b: string, two?: boolean) => void;
 const hi = (c: Ctx, p: number[], w = 1.4, col = 'rgba(255,248,220,.6)') => ln(c, p, w, col);
 const leaf = (c: Ctx, x: number, y: number, r: number, rot: number, f: string) => { c.save(); c.translate(x, y); c.rotate(rot); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(r * 0.55, -r * 0.5, 0, -r); c.quadraticCurveTo(-r * 0.55, -r * 0.5, 0, 0); c.fillStyle = f; c.fill(); ink(c, 0.85); ln(c, [0, -1, 0, -r * 0.7], 0.6, shade(f, -0.35)); c.restore(); };
 const star = (c: Ctx, x: number, y: number, r: number, k: number, n: number, f: string, o = 1, rot = 0) => { const p: number[] = []; for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n - Math.PI / 2, q = i % 2 ? r * k : r; p.push(x + Math.cos(a) * q, y + Math.sin(a) * q); } poly(c, p, f, o); };
@@ -79,7 +80,8 @@ const ICONS: Record<IconShape, Fn> = {
   stick(c, a) { limb(c, [6, 27, 15, 17, 27, 5], 3.2, a); limb(c, [15, 17, 14, 11, 11, 8], 2.4, a); limb(c, [10, 28, 19, 22, 27, 18], 3, shade(a, -0.15)); hi(c, [8, 24, 15, 16, 24, 7], 0.8, shade(a, 0.4)); },
   stone(c, a) { nugget(c, a); hi(c, [12, 9, 17, 7.6], 1.2); },
   ore(c, a, b) { nugget(c, a); for (const [x, y, r] of [[12, 12, 2.8], [20, 10, 2.2], [21, 19, 3.1], [12, 21, 2.3], [16, 16, 1.6]]) { poly(c, [x - r, y, x, y - r, x + r, y - r * 0.3, x + r * 0.5, y + r, x - r * 0.6, y + r * 0.8], b, 0.6); ln(c, [x - r * 0.4, y - r * 0.3, x + r * 0.2, y - r * 0.5], 0.9, shade(b, 0.65)); } },
-  ingot(c, a) { const one = (x: number, y: number) => { poly(c, [x, y, x + 4, y - 6, x + 15, y - 6, x + 19, y], shade(a, 0.28)); poly(c, [x, y, x + 19, y, x + 17, y + 5.5, x + 2, y + 5.5], shade(a, -0.1)); hi(c, [x + 5, y - 4, x + 12, y - 4], 1.1); }; one(2, 22); one(11, 22); one(6.5, 12.5); },
+  ingot(c, a, b, two = false) { const one = (x: number, y: number, a: string) => { poly(c, [x, y, x + 4, y - 6, x + 15, y - 6, x + 19, y], shade(a, 0.28)); poly(c, [x, y, x + 19, y, x + 17, y + 5.5, x + 2, y + 5.5], shade(a, -0.1)); hi(c, [x + 5, y - 4, x + 12, y - 4], 1.1); }; one(2, 22, a); one(11, 22, two ? b : a); one(6.5, 12.5, a); },
+  bell(c, a, b) { limb(c, [16, 2.5, 16, 7], 3, '#7a5230', 0.8); ell(c, 16, 26.5, 3, 3, '#4a4748', 0.9); blob(c, [16, 5, 21, 7.5, 22.5, 15, 24, 20, 27.5, 24.5, 16, 26, 4.5, 24.5, 8, 20, 9.5, 15, 11, 7.5], a); ln(c, [7.6, 21, 16, 22.4, 24.4, 21], 2.2, b); ln(c, [10.6, 12.5, 16, 13.4, 21.4, 12.5], 1.5, b); hi(c, [12.6, 9, 11.8, 17], 1.5); },
   coal(c, a) { blob(c, [3, 24, 5, 15, 12, 13, 17, 19, 15, 27, 7, 28], shade(a, 0.05)); blob(c, [15, 25, 16, 15, 24, 13, 29, 20, 27, 28, 19, 28], shade(a, -0.15)); blob(c, [9, 14, 11, 5, 19, 4, 24, 10, 20, 17, 12, 18], a); poly(c, [12, 8, 17, 6, 17, 10, 13, 12], shade(a, 0.35), 0); hi(c, [6, 18, 10, 16], 1.2, shade(a, 0.45)); hi(c, [20, 17, 24, 16], 1.2, shade(a, 0.45)); },
   fiber(c, a, b) { for (let i = 0; i < 7; i++) limb(c, [10 + i * 2, 28, 15 + i * 0.4, 16, 5 + i * 3.7, 4 + Math.abs(i - 3) * 1.4], 1.8, shade(a, (i % 3 - 1) * 0.18), 0.8); limb(c, [11, 18, 21, 18], 3.4, b); },
   cloth(c, a, b) { blob(c, [3, 14, 6, 6, 16, 9, 26, 5, 29, 13, 27, 26, 17, 24, 6, 28], a); ln(c, [6, 23, 16, 20, 27, 22], 2, b); ln(c, [9, 11, 11, 16, 9, 20], 1.1, shade(a, -0.28)); ln(c, [21, 10, 20, 15, 22, 18], 1.1, shade(a, -0.28)); hi(c, [7, 9, 13, 10], 1.2, shade(a, 0.45)); },
@@ -175,7 +177,7 @@ function drawPlain(ctx: Ctx, icon: IconSpec, size: number): void {
     ctx.translate(16, 16); ctx.rotate(Math.PI / 4); ctx.scale(k, k); ctx.translate(bow ? -0.04 : 0, -mid); setLine(1.5 / k);
     drawForm(ctx, h, icon, icon.color, icon.color2 ?? DEF2[icon.shape] ?? wood);
   } else if (icon.shape === 'shield') { ctx.translate(16, 15.4); setLine(1.5 / 44); ctx.scale(42, 42); drawShieldShape(ctx, icon.color, icon.color2 ?? DYE.lin, 1.02, false, icon.form); }
-  else { setLine(1.5); (ICONS[icon.shape] ?? ICONS.star)(ctx, icon.color, icon.color2 ?? SECOND[icon.shape] ?? mix(icon.color, '#fff0c8', 0.4)); }
+  else { setLine(1.5); (ICONS[icon.shape] ?? ICONS.star)(ctx, icon.color, icon.color2 ?? SECOND[icon.shape] ?? mix(icon.color, '#fff0c8', 0.4), !!icon.color2); }
   // pièces ouvragées : liseré, puis plumet, épaulières ou clous selon la pièce
   const a = icon.color, b = icon.color2 ?? DYE.laiton, f = icon.form ?? 0;
   if (f && !h) switch (icon.shape) {
