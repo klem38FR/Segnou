@@ -60,7 +60,7 @@ export class Sim implements IGame {
   on(fn: (e: GameEvent) => void) { this.subs.add(fn); return () => { this.subs.delete(fn); }; }
   emit(e: GameEvent) { for (const f of this.subs) f(e); }
   sfx(id: SfxId) { this.emit({ type: 'sfx', id }); }
-  toast(msg: string, tone: 'info' | 'bon' | 'mauvais' | 'quete') { const t = this.lastToast.get(msg); if (t !== undefined && this.real - t < 2.5) return; if (this.lastToast.size > 60) this.lastToast.clear(); this.lastToast.set(msg, this.real); this.emit({ type: 'toast', msg, tone }); }
+  toast(msg: string, tone: 'info' | 'bon' | 'mauvais' | 'quete', item?: ItemStack) { const key = msg + (item ? this.upgrade(item)?.step ?? '' : ''), t = this.lastToast.get(key); if (t !== undefined && this.real - t < 2.5) return; if (this.lastToast.size > 60) this.lastToast.clear(); this.lastToast.set(key, this.real); this.emit({ type: 'toast', msg, tone, ...(item ? { item } : {}) }); }
   changed() { if (this.inside) this.pending = true; else this.emit({ type: 'changed' }); }
   invChanged() { const p = this.state.player; if (p.held && !(this.content.items[p.held]?.tool ? Object.values(p.tools) : p.inv).some(s => s?.id === p.held)) p.held = null; this.recalc(); Qu.refreshQuests(this); this.changed(); }
   /** Échec d'une action : le message est renvoyé à l'UI ; pendant la boucle il devient un toast. */

@@ -4,7 +4,7 @@ import { CONTENT } from './data';
 import { newGame, loadGame } from './sim';
 import { createRenderer } from './render';
 import { createAudio } from './audio';
-import { App, Options, $, esc, itemHtml, powerHtml, skillHtml } from './ui/dom';
+import { App, Options, $, esc, itemHtml, powerHtml, skillHtml, verdict } from './ui/dom';
 import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
 import { showTitle, hideTitle } from './ui/title';
@@ -39,11 +39,12 @@ const app: App = {
 Object.assign(window, { SEGNOU: app }); // accès pour les tests automatisés
 
 const nearMahaut = () => { const s = game!.state; return s.map.npcs.some(n => n.def === 'mahaut' && Math.hypot(n.x - s.player.x, n.y - s.player.y) < 6); };
-function toast(msg: string, tone = 'info') {
-  msg = withKeys(msg);
+/** `mark` : pictogramme ajouté au bout du message (SVG de confiance, jamais du texte du jeu). */
+function toast(msg: string, tone = 'info', mark = '') {
+  msg = withKeys(msg); const key = msg + mark, put = (e: HTMLElement, t: string) => { e.textContent = t; if (mark) e.insertAdjacentHTML('beforeend', ' ' + mark); };
   const box = $('#messages'), last = box.lastElementChild as HTMLElement | null;
-  if (last && last.dataset.m === msg) { const n = +(last.dataset.n ?? 1) + 1; last.dataset.n = '' + n; last.textContent = `${msg} (x${n})`; return; }
-  const d = document.createElement('p'); d.className = tone; d.dataset.m = msg; d.textContent = msg; box.append(d); while (box.children.length > 5) box.firstElementChild!.remove(); setTimeout(() => d.classList.add('part'), tone === 'quete' ? 6500 : 3800); setTimeout(() => d.remove(), tone === 'quete' ? 7000 : 4300);
+  if (last && last.dataset.m === key) { const n = +(last.dataset.n ?? 1) + 1; last.dataset.n = '' + n; put(last, `${msg} (x${n})`); return; }
+  const d = document.createElement('p'); d.className = tone; d.dataset.m = key; put(d, msg); box.append(d); while (box.children.length > 5) box.firstElementChild!.remove(); setTimeout(() => d.classList.add('part'), tone === 'quete' ? 6500 : 3800); setTimeout(() => d.remove(), tone === 'quete' ? 7000 : 4300);
 }
 function syncPause() { game?.setPaused(pause || dead || story || (!!panels?.cur && (options.pauseAuto && !LIVE.includes(panels.cur) || panels.cur === 'menu'))); }
 function stopMode() { placing = null; tool = null; renderer.setGhost(null); }
@@ -81,7 +82,7 @@ function veil() { const s = game!.state, p = s.player, jump = seenMap !== s.map.
 function unveil() { const f = $('#fondu'); if (still.matches) { f.hidden = true; return; } const a = f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease-out' }); a.onfinish = () => { f.hidden = true; }; }
 function overlay(cls: string, h: string, btn: string, fn: () => void) { const r = $('#ecran'); r.hidden = false; r.innerHTML = `<div class="recit ${cls}">${h}<div class="rang"><button class="fort" id="suite">${btn}</button></div></div>`; $('#suite').focus(); $('#suite').onclick = () => { r.hidden = true; r.innerHTML = ''; fn(); cv.focus(); }; }
 function onEvent(e: GameEvent) {
-  if (e.type === 'toast') toast(e.msg, e.tone); else if (e.type === 'changed') panels?.invalidate(); else if (e.type === 'open') app.open(e.panel, e.id, e.station);
+  if (e.type === 'toast') toast(e.msg, e.tone, e.item && game ? verdict(game, e.item) : ''); else if (e.type === 'changed') panels?.invalidate(); else if (e.type === 'open') app.open(e.panel, e.id, e.station);
   else if (e.type === 'choice' && e.kind === 'arme') { /* Mahaut le propose elle-même, à la remise de sa quête */ }
   else if (e.type === 'choice') { const g = game!; setTimeout(() => { if (g === game && g.pendingChoice() && !panels?.cur && !g.state.map.creatures.some(c => !c.ally && c.hp > 0 && c.aiState === 'chase')) app.open('choix'); }, 900); }
   else if (e.type === 'map') veil();
