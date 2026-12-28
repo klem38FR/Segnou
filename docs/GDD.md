@@ -247,6 +247,8 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 
 **Solde.** Chaque matin à 6 h, chaque villageois, avec ou sans tâche, coûte 5 deniers par niveau du personnage, pris dans sa bourse où qu'il soit. À la valeur moyenne du butin revendu, un domaine plein coûte environ six à onze adversaires ordinaires par jour jusqu'au niveau 20, trois au niveau 30, deux au niveau 50. Si la bourse ne suffit pas, ceux qui tiennent un poste sont payés d'abord. Les autres cessent le travail jusqu'au matin suivant : ils restent, mangent, gardent leur poste et leur humeur, et ne réclament pas d'arriérés.
 
+**Couchage.** Chaque villageois a son lit, dans une chaumière (2), une maison longue (5) ou un manoir (4), à défaut dans un lit ou une paillasse ; une de ces couches simples reste au joueur. Il reçoit une place dans la maison la moins remplie à moins de 40 cases de son poste, la garde ensuite, et y rentre la nuit : les habitants se placent le long de la façade. Maison démolie : il est relogé aussitôt s'il reste une place, sinon il perd 15 d'humeur chaque matin. Le panneau Domaine dit où dort chacun, et avec qui.
+
 **Affecter.** Depuis le panneau Domaine, ou sur place : près d'un poste, la touche G (ou le bouton au-dessus de la barre) ouvre sa fiche, avec le villageois, la production, les matières et ce qui bloque. Les fenêtres des ateliers et de la grange y mènent aussi.
 
 **Commandes à distance.** Dans la fenêtre Artisanat, de n'importe où (forêt, donjon, Logis), une recette peut être confiée au villageois qui tient l'atelier voulu. Le joueur choisit « Toi » ou le villageois ; loin de l'atelier, c'est le villageois d'office. Règles, dans `src/sim/orders.ts` :

@@ -421,6 +421,7 @@ export class Sim implements IGame {
   guardRefusal(s: ItemStack) { return Gu.guardRefusal(this, s); }
   equipGuard(sid: number, place: number, i: number, slot?: GuardSlot) { return Gu.equipGuard(this, sid, place, i, slot); }
   unequipGuard(sid: number, place: number, slot: GuardSlot) { return Gu.unequipGuard(this, sid, place, slot); }
+  villagerBed(id: number) { return Vi.bedOf(this, id); }
   dismissVillager(id: number) { return Vi.dismiss(this, id); }
   nextRank() { return Qu.nextRank(this); }
   canRankUp() { return Qu.canRankUp(this); }

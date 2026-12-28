@@ -909,6 +909,16 @@ test('villageois : ils contournent les bâtiments et ne tournent plus sur place'
   for (let seed = 1; seed <= 4; seed++) { const { g, V } = hameau(seed, 8); marche(observe(g, 35 * 5), `matin, graine ${seed}`); ok(V[0].y < 136 && V[1].x < 133, 'chacun à son poste'); marche(observe(g, 35 * 48), `deux jours et deux nuits, graine ${seed}`); }
   for (const dt of [1 / 144, 1 / 60, 1 / 10]) marche(observe(hameau(2, 5).g, 35 * 20, dt), `pas de temps ${dt.toFixed(3)}`);
 });
+test('villageois : un lit chacun, réparti entre les maisons', () => {
+  const { g, put, V } = hameau(5, 22), w = g.state.world, longue = put('maison_longue', 150, 140), manoir = put('manoir', 120, 128), cha = w.structs[0].sid; g.wix.syncStructs();
+  for (let i = 3; i < 7; i++) w.villagers.push({ ...V[2], id: 900 + i, eid: 900 + i, name: 'V' + i }); const L = w.villagers, n = (sid: number) => L.filter(v => v.bed === sid).length, chez = (v: typeof L[0]) => w.structs.find(s => s.sid === v.bed)!;
+  marche(observe(g, 40), 'la nuit'); ok(n(cha) >= 1 && n(cha) <= 2 && n(longue) >= 2 && n(manoir) >= 2 && n(cha) + n(longue) + n(manoir) === 7, `répartis : ${n(cha)}, ${n(longue)}, ${n(manoir)}`);
+  for (const v of L) { const s = chez(v), d = C.builds[s.def]; ok(v.x > s.x - 3.5 && v.x < s.x + d.w + 3.5 && v.y > s.y - 1 && v.y < s.y + d.h + 4.6, `${v.name} devant chez lui (${d.name})`); }
+  const lits = L.map(v => v.bed).join(), h = loadGame(C, g.save()) as Sim; observe(h, 1); ok(h.state.world.villagers.map(v => v.bed).join() === lits, 'lits gardés au rechargement');
+  w.structs = w.structs.filter(s => s.sid !== manoir); g.wix.syncStructs(); observe(g, 1); ok(n(cha) === 2 && n(longue) === 5 && !n(manoir), `relogés : ${n(cha)}, ${n(longue)}`);
+  w.structs = w.structs.filter(s => s.sid !== longue); g.wix.syncStructs(); observe(g, 1); ok(n(cha) === 2 && L.filter(v => v.bed === undefined).length === 5 && g.villagerBed(L.find(v => v.bed === undefined)!.id) === null, 'sans lit');
+  const a = put('paillasse', 144, 141), b = put('lit', 146, 141); g.wix.syncStructs(); g.state.player.bed = { x: 144.5, y: 142 }; observe(g, 1); ok(!n(a) && n(b) === 1, 'la couche du joueur reste à lui'); put('maison_longue', 150, 140); g.wix.syncStructs(); observe(g, 1); ok(!n(b) && L.every(v => v.bed !== undefined), 'de la couche simple à la maison'); sane(g);
+});
 test('villageois : bloqué dans une sauvegarde, il repart', () => {
   const { g, V } = hameau(1, 10); V[0].job = V[1].job = null; Object.assign(V[0], { x: 138.93, y: 140.03, wx: 138.83, wy: 139.68, wt: 5.97 }); Object.assign(V[1], { x: 143.8, y: 143.3, wx: 143.8, wy: 141, wt: 6 }); Object.assign(V[2], { x: 142, y: 141.5 });
   const h = loadGame(C, g.save()) as Sim, L = h.state.world.villagers; h.state.player.x = 150; observe(h, 1); ok(!h.wix.blocked(Math.floor(L[2].x), Math.floor(L[2].y), 'villageois'), 'enfermé dans un mur : ressorti'); marche(observe(h, 120), 'rechargé', 1);
