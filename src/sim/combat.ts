@@ -6,7 +6,7 @@ import type { Cr, Pr } from './grid';
 import { whoOf } from './grid';
 import { itemPowers, activeWeapon, offWeapon, shieldOf, gainActivity, gainProf, gainXp, profLevel, typePct, weaponDamage } from './stats';
 import { countIn, dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
-import { assaultKill, questEvent } from './quests';
+import { assaultKill, questEvent, surplus } from './quests';
 import { RARES, groupLevel, tensHp, tensTaken, wildGap } from '../core/scaling';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
 import { familyOf, isWeaponTree, statusList } from '../core/skills';
@@ -106,7 +106,7 @@ function killCreature(g: Sim, c: Cr, byPlayer: boolean) {
   const wild = d.family === 'gibier' || d.family === 'sanglier' || d.family === 'loup' || d.family === 'ours'; if (wild) gainProf(g, 'chasse', 3 + d.level * 2);
   const gold = Math.round(g.rng.range(d.gold[0], d.gold[1]) * (c.k?.gold ?? 1) * (1 + p.derived.goldPct / 100)); if (gold > 0) dropAt(g, c.x, c.y, null, false, gold);
   const luck = 1 + (wild ? 0.02 * (profLevel(g, 'chasse') - 1) : 0);
-  for (const l of d.loot) if (g.content.items[l.id] && g.rng.chance(l.chance * luck)) dropAt(g, c.x, c.y, makeStack(g, l.id, g.rng.int(l.min, l.max)));
+  for (const l of d.loot) if (g.content.items[l.id] && !surplus(g, l.id, 1) && g.rng.chance(l.chance * luck)) dropAt(g, c.x, c.y, makeStack(g, l.id, g.rng.int(l.min, l.max)));
   // matière rare : elle dépend du niveau de l'adversaire, pas de son espèce ; elle reste donc trouvable partout
   const rare = [...RARES].reverse().find(q => c.level >= q.from); if (rare && d.ai !== 'fuyard' && (c.boss || c.elite || g.rng.chance(wild ? 0.07 : 0.14))) dropAt(g, c.x, c.y, makeStack(g, rare.id, c.boss ? g.rng.int(4, 6) : c.elite ? g.rng.int(2, 3) : 1));
   if (d.gearChance > 0) for (let k = 0; k < (c.boss ? 2 : 1); k++) if (g.rng.chance(d.gearChance)) { const it = genGear(g, c.level, g.rng, c.boss ? (k ? 'rare' : c.level >= 20 ? 'epique' : 'rare') : c.elite ? 'rare' : 'commun', c.boss ? 0.05 : c.level >= 20 ? 0.03 : 0); if (it) dropAt(g, c.x, c.y, it); }
