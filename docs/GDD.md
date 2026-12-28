@@ -190,7 +190,7 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Chaumière | village | 4x3 | 24 Bûche, 16 Planche, 20 Roseau, 12 Pierre | 700 | 10 | rang 1 |
 | Maison longue | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1300 | 22 | rang 2 |
 | Logis | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1000 | 12 | niveau 3, un par monde |
-| Arène | village | 3x3 | 60 Pierre, 24 Brique, 30 Bûche, 30 Planche, 30 Clous | 1500 | 15 | rang 1 |
+| Arène | village | 5x5 | 60 Pierre, 24 Brique, 30 Bûche, 30 Planche, 30 Clous | 1500 | 15 | rang 1 |
 | Manoir | village | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | rang 4 |
 | Parcelle | production | 2x2 | 4 Branche, 2 Pierre | 60 | 1 | - |
 | Cabane de bûcheron | production | 3x2 | 20 Bûche, 8 Planche | 400 | 6 | rang 1 |
@@ -796,7 +796,7 @@ Bâtiment de 6x4, sans couchage de villageois, dont la porte ouvre sur l'intéri
 | Malebalme (Clé de Malebalme requise) | 16 | 3 | 0.94 | 345 | Sire Guigard le Creux |
 
 ### Arène
-Bâtiment de 3x3 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 cases de rayon, sous des gradins. Règles : `src/sim/arene.ts`, troupes et matériaux : `src/data/arena.ts`.
+Bâtiment de 5x5 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 cases de rayon, sous des gradins. Règles : `src/sim/arene.ts`, troupes et matériaux : `src/data/arena.ts`.
 
 - **Deux modes à la porte.** Contre les vagues : ouvert. Contre d'autres joueurs : affiché, fermé tant que le jeu est solo.
 - **Vagues sans fin.** Trois secondes d'annonce, puis les adversaires entrent par les trois herses. La première vague en compte 3, la neuvième 9, et ainsi de suite sans plafond ; neuf au plus sont debout à la fois, les autres attendent derrière les herses. Paisible : un quart de moins.

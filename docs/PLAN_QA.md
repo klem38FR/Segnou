@@ -241,7 +241,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | LOG-01 | Bâtir, ranger, cultiver, dormir dans le Logis, puis changer de monde | Même contenu partout, cultures sans recul ni bond | A | P1 |
 | LOG-03 | Reprendre un Logis aménagé dans le premier intérieur, plus grand | Meubles, contenu et cultures replacés, le reste rendu à l'entrée, personnage à l'entrée | A | P1 |
 | LOG-02 | Perdre le Logis, le rebâtir | Contenu gardé, inaccessible entre-temps | A | P1 |
-| ARE-01 | Bâtir l'arène, enchaîner douze vagues, changer de niveau entre deux | 3x3, dès Tenancier ; nombre et niveau montent, niveau relu à chaque vague, champion toutes les cinq | A | P1 |
+| ARE-01 | Bâtir l'arène, enchaîner douze vagues, changer de niveau entre deux | 5x5, dès Tenancier ; nombre et niveau montent, niveau relu à chaque vague, champion toutes les cinq | A | P1 |
 | ARE-02 | Tomber, puis sortir en plein combat avec un objet posé sur la piste | Rien de perdu, retour devant la porte, objet retrouvé dehors | A | P1 |
 | ARE-03 | Sauvegarder sur la piste, debout puis à terre, depuis le domaine et le Logis | Reprise devant la porte, sans perte ni doublon | A | P1 |
 | SAV-06 | Partie longue, stockage plein ou interdit | Message, la partie continue | M | P2 |
