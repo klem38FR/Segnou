@@ -4,6 +4,7 @@ import type { BannerLook } from '../core/banner';
 import { drawArenaAnim, drawArenaStruct } from './arene';
 import { drawBannerCloth } from './banner';
 import { drawFisherAnim, drawFisherHut, drawHunterLodge } from './cabanes';
+import { drawQuarryAnim, drawQuarryStruct } from './carriere';
 import { drawChapelAnim, drawChapelStruct, type BellLook } from './chapel';
 import { drawMineAnim, drawMineStruct } from './mine';
 import { drawWarehouseStruct } from './warehouse';
@@ -11,7 +12,7 @@ import { drawBoard, wellSprite } from './props';
 import { Ctx, DYE, INK, TAU, blob, box, clipped, ell, flame, hash, ink, limb, ln, mix, poly, shade } from './util';
 
 /** Hauteur au-dessus de l'emprise (tuiles) à réserver au cache. */
-export const STRUCT_UP: Partial<Record<StructSprite, number>> = { arena: 1.2, chapel: 1.5, warehouse: 1.7, mineshaft: 1.4, house: 1.6, longhouse: 1.7, logis: 2.1, manor: 2.6, tower: 3, guardpost: 1.7, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, mason: 1.3, hunterlodge: 1.3, fisherhut: 0.9, market: 1.3, doleances: 1.5, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 0.9, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
+export const STRUCT_UP: Partial<Record<StructSprite, number>> = { arena: 1.2, chapel: 1.5, warehouse: 1.7, mineshaft: 1.4, house: 1.6, longhouse: 1.7, logis: 2.1, manor: 2.6, tower: 3, guardpost: 1.7, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, mason: 1.3, hunterlodge: 1.3, fisherhut: 0.9, market: 1.3, doleances: 1.5, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 1.4, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
 /** Pièce tournée : son bout nord dépasse de toute sa hauteur au-dessus de l'emprise. */
 export const structUp = (s: StructSprite, vert?: boolean) => (vert ? (s === 'gate' ? 1.8 : 1.45) : STRUCT_UP[s] ?? 0.9);
 export const FLAT = new Set<StructSprite>(['floor_wood', 'floor_stone', 'farmplot', 'spikes', 'bedroll']);
@@ -105,7 +106,7 @@ export function drawStruct(c: Ctx, s: StructSprite, w: number, h: number, o: Str
       const m = (x + r) / 2 + 0.05; for (const a of [x + 0.02, r]) limb(c, [a, h - 0.1, m, h - 1.75], 0.08, WOOD); limb(c, [m - 0.25, h - 1.0, m + 0.25, h - 1.0], 0.06, WOOD, 0.7); ln(c, [m, h - 1.7, m, h - 1.05], 0.03, '#cdb588'); ell(c, m, h - 1.7, 0.08, 0.08, OAK, 0.8); box(c, m - 0.15, h - 1.05, 0.3, 0.22, '#c4b89f', 0.9); return; }
     case 'hunterlodge': drawHunterLodge(c, w, h, snow, sd); return;
     case 'fisherhut': drawFisherHut(c, w, h, snow, sd); return;
-    case 'quarry': { blob(c, [0.03, h * 0.5, 0.2, 0.1, w * 0.5, -0.05, w - 0.15, 0.12, w, h * 0.55, w - 0.15, h - 0.08, w * 0.5, h, 0.12, h - 0.12], '#9d927d'); blob(c, [0.3, h * 0.55, 0.45, 0.4, w * 0.5, 0.25, w - 0.4, 0.4, w - 0.25, h * 0.55, w * 0.5, h - 0.3], '#5f574c', 0.9); for (let i = 0; i < 3; i++) { const x = w * 0.22 + i * (w * 0.56 - 0.4) / 2, y = h * 0.56 + (i % 2) * 0.24; box(c, x, y - 0.32, 0.36, 0.3, shade('#b7ab94', -0.05 * i)); poly(c, [x, y - 0.32, x + 0.1, y - 0.42, x + 0.46, y - 0.42, x + 0.36, y - 0.32], '#d2c7ae'); poly(c, [x + 0.36, y - 0.32, x + 0.46, y - 0.42, x + 0.46, y - 0.12, x + 0.36, y - 0.02], '#857a67'); } limb(c, [w * 0.72, h - 0.2, w * 0.6, -0.75], 0.1, WOOD); limb(c, [w * 0.45, h - 0.2, w * 0.6, -0.75], 0.1, WOOD); limb(c, [w * 0.6, -0.7, w * 0.25, -0.5], 0.08, WOOD); ln(c, [w * 0.26, -0.5, w * 0.26, h * 0.35], 0.03, '#d8c79c'); box(c, w * 0.26 - 0.14, h * 0.35, 0.28, 0.22, '#c2b69e'); return; }
+    case 'quarry': drawQuarryStruct(c, w, h, snow, sd); return;
     case 'tower': { shadowBox(c, w, h, 0.2); const H = 2.35; masonry(c, 0.12, h - H, w - 0.24, H - 0.03, STONE, sd, 0.22, 1.2); c.fillStyle = 'rgba(43,27,46,.2)'; c.fillRect(w * 0.66, h - H, w * 0.34 - 0.14, H - 0.05); box(c, w / 2 - 0.05, h - 1.6, 0.1, 0.36, '#2a1c19', 0.7); doorAt(c, w / 2, h - 0.03, 0.42, 0.68); box(c, 0, h - H - 0.18, w, 0.24, shade(STONE, -0.1)); const n = Math.max(3, Math.round(w * 2) + 1); box(c, 0.04, h - H - 0.62, w - 0.08, 0.46, '#6b5a48', 0.8); for (let i = 0; i < n; i++) box(c, i * (w - 0.2) / (n - 1) - 0.02, h - H - 0.46, 0.24, 0.32, shade(STONE, 0.12)); return; }
     case 'guardpost': { // guérite ouverte : quatre poteaux, un toit de planches, un râtelier garni et un écu peint
       shadowBox(c, w, h, 0.1); planks(c, 0.1, h - 1.2, w - 0.2, 1.14, FLOOR, false, sd, 0.2); legs(c, [0.2, w - 0.2], h - 1.95, h - 1.05, 0.1); planks(c, 0.2, h - 1.85, w - 0.4, 0.95, '#7f5a3c', true, sd, 0.2);
@@ -169,6 +170,7 @@ function building(c: Ctx, w: number, h: number, b: B) {
 export function drawStructAnim(c: Ctx, s: StructSprite, w: number, h: number, t: number, busy: boolean, night: number, flag?: BannerLook, snow?: boolean, bell?: BellLook) {
   switch (s) {
     case 'campfire': flame(c, w / 2, h - 0.33, 0.62, t); flame(c, w / 2 - 0.14, h - 0.31, 0.34, t + 1.3); flame(c, w / 2 + 0.15, h - 0.3, 0.3, t + 2.1); break;
+    case 'quarry': drawQuarryAnim(c, w, h, t); break;
     case 'mineshaft': drawMineAnim(c, w, h, t, !!snow); break;
     case 'fisherhut': drawFisherAnim(c, w, h, t); break;
     case 'chapel': drawChapelAnim(c, w, h, t, bell); break;
