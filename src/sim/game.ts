@@ -386,6 +386,9 @@ export class Sim implements IGame {
   salvageInfo(s: ItemStack) { return Rc.salvageInfo(this, s); }
   salvageYield(l: number[]) { return Rc.salvageYield(this, l); }
   salvage(l: number[]) { return Rc.salvage(this, l); }
+  meltInfo(s: ItemStack) { return Rc.meltInfo(this, s); }
+  meltYield(l: number[]) { return Rc.meltYield(this, l); }
+  melt(l: number[]) { return Rc.melt(this, l); }
   fuseRefusal(n: number, s: ItemStack) { return Rc.fuseRefusal(this, n, s); }
   fuseKind(s: ItemStack) { return Rc.kindOf(this, this.content.items[s.id]); }
   fusePlan(n: number, l: number[], k?: FuseKeep) { return Rc.fusePlan(this, n, l, k); }

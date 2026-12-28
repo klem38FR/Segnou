@@ -1,4 +1,4 @@
-/** Écrans des pièces trop faibles : vente groupée (Commerce), démantèlement (Artisanat), fusion (artisan). Seuls appels au jeu : les méthodes d'IGame. */
+/** Écrans des pièces trop faibles : vente groupée (Commerce), démantèlement et fonte (Artisanat), fusion (artisan). Seuls appels au jeu : les méthodes d'IGame. */
 import { RARITY } from '../core/rarity';
 import { powersOf } from '../core/skills';
 import type { FuseKeep, ItemStack, ModKey } from '../core/types';
@@ -7,11 +7,13 @@ import { App, SLOT, STATION, esc, img, itemHtml, modText, n0 } from './dom';
 const N = 3 /* pièces par fusion */, LINE: Record<string, string> = { str: 'plaque', dex: 'cuir', int: 'tissu' }, PLUR: Record<string, string> = { tete: 'Têtes', torse: 'Torses', jambes: 'Jambes', pieds: 'Pieds', bouclier: 'Boucliers', anneau: 'Anneaux', amulette: 'Amulettes', dos: 'Sacs' };
 type Row = { s: ItemStack; i: number; note?: string; off?: string | null /* pourquoi on ne peut pas la choisir */; end?: string };
 export class Recycler {
-  bulk = false /* vente groupée ouverte */; private pick: Set<ItemStack> | null = null /* null : choix d'office */; private keep: FuseKeep = {}; private made: ItemStack | null = null;
+  bulk = false /* vente groupée ouverte */; private pick: Set<ItemStack> | null = null /* null : choix d'office */; private keep: FuseKeep = {}; private made: ItemStack | null = null; private metal = '' /* lingot choisi à la fonte */;
   constructor(private app: App) {}
-  reset() { this.bulk = false; this.pick = null; this.keep = {}; this.made = null; }
+  reset() { this.bulk = false; this.pick = null; this.keep = {}; this.made = null; this.metal = ''; }
   /** Ouvre le démantèlement sur une seule pièce. */
   only(s: ItemStack) { this.reset(); this.pick = new Set([s]); }
+  /** Ouvre la fonte sur un métal. */
+  onlyMetal(id: string) { this.reset(); this.metal = id; }
   /** Indices du sac encore choisis : une pièce partie entre-temps disparaît du lot. */
   private chosen(): number[] { const inv = this.app.game.state.player.inv; return [...this.pick ?? []].map(s => inv.indexOf(s)).filter(i => i >= 0); }
   private about(s: ItemStack): string {
@@ -40,6 +42,19 @@ export class Recycler {
     const ok = (x: typeof L[number]) => Number(!x.f.why) * 2 + Number(W.has(x.i)); L.sort((a, b) => ok(b) - ok(a) || g.itemScore(a.s) - g.itemScore(b.s)); const l = this.chosen().filter(i => L.some(x => x.i === i && !x.f.why)), y = g.salvageYield(l);
     return `<div class="col def"><h3>Pièces de ton sac</h3>${L.length ? this.rows(L.map(x => ({ s: x.s, i: x.i, off: x.f.why, note: W.get(x.i) ? `Non cochée : ${W.get(x.i)}` : W.has(x.i) ? '' : 'Pas plus faible que ce que tu portes', end: `${STATION[x.f.station]}${x.f.why ? '' : `<br>${Math.round(x.f.rate * 100)} %`}` }))) : '<p class="sous">Aucune pièce à démanteler dans ton sac.</p>'}</div>
     <aside class="col def detail"><h3>${l.length} pièce${l.length > 1 ? 's' : ''} à démanteler</h3>${y.length ? `<ul class="cout">${y.map(c => `<li>${img(g.content.items[c.id].icon)}${esc(g.content.items[c.id].name)}<b>${c.min === c.max ? c.min : `${c.min} à ${c.max}`}</b></li>`).join('')}</ul>` : '<p class="sous">Coche les pièces à démonter pour voir ce que tu récupères.</p>'}<div class="rang agir"><button class="fort" data-a="lot-demanteler" ${l.length ? '' : 'disabled'}>Démanteler</button><button data-a="lot-vider" ${l.length ? '' : 'disabled'}>Tout décocher</button></div><p class="sous">Les pièces sont détruites. Tu récupères de 20 à 50 % de leurs matériaux, selon ta pratique du métier et leur rareté, et toujours au moins un. Chaque pièce se démonte à l'atelier où elle se fabrique.</p></aside>`;
+  }
+
+  /** Pièces du sac en métal, sans les protégées. */
+  private metalGear() { const g = this.app.game; return g.state.player.inv.flatMap((s, i) => { const f = s && !s.lock ? g.meltInfo(s) : null; return s && f?.metal ? [{ s, i, f }] : []; }); }
+  metalCount(id: string) { return this.metalGear().filter(x => x.f.metal === id).length; }
+  /** Fonte : un métal à la fois, pièces faibles cochées si le fourneau est là. */
+  melting(): string {
+    const g = this.app.game, C = g.content.items, all = this.metalGear(), W = new Map(g.weakItems().map(w => [w.i, w.why])), metals = [...new Set(all.map(x => x.f.metal!))].sort((a, b) => C[a].tier - C[b].tier || C[a].value - C[b].value);
+    if (!metals.includes(this.metal)) this.metal = metals[0] ?? ''; const L = all.filter(x => x.f.metal === this.metal);
+    this.pick ??= new Set(L.filter(x => W.get(x.i) === null && !x.f.why).map(x => x.s));
+    const ok = (x: typeof L[number]) => Number(!x.f.why) * 2 + Number(W.has(x.i)); L.sort((a, b) => ok(b) - ok(a) || g.itemScore(a.s) - g.itemScore(b.s)); const l = this.chosen().filter(i => L.some(x => x.i === i && !x.f.why)), y = g.meltYield(l);
+    return `<div class="col def">${metals.length ? `<div class="rang" role="group" aria-label="Métal à fondre">${metals.map(m => `<button class="puce ${m === this.metal ? 'sel' : ''}" data-a="metal" data-id="${m}" aria-pressed="${m === this.metal}">${esc(C[m].name)} (${all.filter(x => x.f.metal === m).length})</button>`).join('')}</div>${this.rows(L.map(x => ({ s: x.s, i: x.i, off: x.f.why, note: W.get(x.i) ? `Non cochée : ${W.get(x.i)}` : W.has(x.i) ? '' : 'Pas plus faible que ce que tu portes', end: x.f.why ? '' : `${Math.round(x.f.rate * 100)} %` })))}` : '<p class="sous">Aucune pièce en métal à fondre dans ton sac.</p>'}</div>
+    <aside class="col def detail"><h3>${l.length} pièce${l.length > 1 ? 's' : ''} à fondre</h3>${y.length ? `<ul class="cout">${y.map(c => `<li>${img(C[c.id].icon)}${esc(C[c.id].name)}<b>${c.min === c.max ? c.min : `${c.min} à ${c.max}`}</b></li>`).join('')}</ul>` : '<p class="sous">Coche les pièces à fondre pour voir les lingots que tu récupères.</p>'}<div class="rang agir"><button class="fort" data-a="lot-fondre" ${l.length ? '' : 'disabled'}>Fondre</button><button data-a="lot-vider" ${l.length ? '' : 'disabled'}>Tout décocher</button></div><p class="sous">Les pièces sont détruites. Tu récupères de 40 à 70 % de leurs lingots, selon ta pratique de la forge et leur rareté. Bois, cuir et gemmes brûlent : pour en garder une part, démantèle.</p></aside>`;
   }
 
   private kind(k: string): string { const [a, b] = k.split(':'), f = a === 'arme' ? Object.values(this.app.game.content.weapons).find(f => f.shapes.includes(b as never)) : null; return f ? f.name : (PLUR[a] ?? SLOT[a as 'tete']) + (b ? `, ${LINE[b]}` : ''); }
@@ -71,6 +86,8 @@ export class Recycler {
       case 'lot': { const s = g.state.player.inv[+d.i!]; if (!s) break; const P = this.pick ??= new Set(); if (!P.delete(s)) P.add(s); this.keep = {}; this.made = null; break; }
       case 'lot-vendre': { const ok = g.weakItems().map(w => w.i); if (A.act(g.sellMany(npc, this.chosen().filter(i => ok.includes(i) && g.sellPrice(npc, g.state.player.inv[i]!) > 0)))) this.reset(); break; }
       case 'lot-demanteler': if (A.act(g.salvage(this.chosen().filter(i => !g.salvageInfo(g.state.player.inv[i]!).why)))) this.pick = new Set(); break;
+      case 'metal': this.onlyMetal(d.id!); break;
+      case 'lot-fondre': { const ok = this.metalGear().filter(x => x.f.metal === this.metal && !x.f.why).map(x => x.i); if (A.act(g.melt(this.chosen().filter(i => ok.includes(i))))) this.pick = new Set(); break; }
       case 'garder': this.keep = d.k ? { mod: d.k as ModKey } : d.id ? { power: d.id } : {}; break;
       case 'fondre': { const r = g.fuse(npc, this.chosen(), this.keep); if (A.act(r)) { this.reset(); this.made = (r as { item?: ItemStack }).item ?? null; } break; }
       case 'fondre-autre': this.reset(); break; default: return false;

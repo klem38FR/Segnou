@@ -99,7 +99,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 /* Pièces faibles : protection, vente groupée, démantèlement, fusion */
 .garde{width:13px;height:13px;fill:var(--ocre);stroke:#14110e;stroke-width:1}.garde path{fill:none;stroke:var(--ocre);stroke-width:1.6}.slot>.garde{position:absolute;right:1px;top:1px;pointer-events:none}
 .lot{gap:4px}.lot button{align-items:center;min-height:48px;padding:5px 10px}.lot .ic{flex:none}.lot button>span{flex:1;min-width:0;display:grid}.lot b{font-weight:700}.lot em{font-style:normal;font-size:14px;line-height:1.25;color:var(--gris)}.lot em.note{color:var(--ocre)}.lot small{flex:none}.coche{flex:none;width:18px;height:18px;border:2px solid var(--cadre);border-radius:3px;background:#0003}.sel>.coche{border-color:var(--pre);background:var(--pre) linear-gradient(#fff,#fff) center/8px 8px no-repeat}
-.lot .r-magique,.issues .r-magique{color:var(--magique)}.lot .r-rare,.issues .r-rare{color:var(--rare)}.lot .r-epique,.issues .r-epique{color:var(--epique)}.lot .r-unique{color:var(--unique)}.issues li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.issues .puissance{margin-left:auto}.demonte{margin-left:auto}
+.lot .r-magique,.issues .r-magique{color:var(--magique)}.lot .r-rare,.issues .r-rare{color:var(--rare)}.lot .r-epique,.issues .r-epique{color:var(--epique)}.lot .r-unique{color:var(--unique)}.issues li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.issues .puissance{margin-left:auto}.demonte{margin-left:auto}.demonte+.demonte{margin-left:0}
 .lot button:disabled{opacity:.62}.lot .non span,.lot .non .ic{opacity:1}
 @media(max-width:640px){.issues~.agir{position:static}}
 /* Personnage : Statistiques et Pratiques, chacune sur une page */

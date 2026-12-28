@@ -1,9 +1,9 @@
 /**
  * Que faire des pièces trop faibles : les protéger, les vendre en lot, les démanteler en matériaux,
- * ou en fondre trois en une seule chez un artisan.
+ * les fondre en lingots au fourneau, ou en fusionner trois en une seule chez un artisan.
  */
 import { GEAR_LEVEL } from '../core/types';
-import type { FuseKeep, FusePlan, ItemDef, ItemStack, ModKey, Rarity, RecipeDef, Result, SalvageInfo, WeakItem, WornSlot } from '../core/types';
+import type { FuseKeep, FusePlan, ItemDef, ItemStack, MeltInfo, ModKey, Rarity, RecipeDef, Result, SalvageInfo, WeakItem, WornSlot } from '../core/types';
 import { RARITIES, RARITY, affinity, lineOf, rank } from '../core/rarity';
 import { familyOf } from '../core/skills';
 import type { Sim } from './game';
@@ -62,24 +62,51 @@ export function salvageInfo(g: Sim, s: ItemStack): SalvageInfo {
   if (s.lock) return no('Objet protégé.', r.station); if (s.bought) return no('Acheté à un marchand : il se revend, mais ne se démantèle pas.', r.station);
   return { station: r.station, rate: rate(g, s, r), prof: r.prof, why: nearbyStations(g).includes(r.station) ? null : `Atelier requis : ${STN[r.station]}.` };
 }
-/** Quantités moyennes rendues par un lot, cumulées avant tout arrondi. */
-function yields(g: Sim, l: ItemStack[]): Map<string, number> {
-  const m = new Map<string, number>(); for (const s of l) { const r = recipeOf(g, g.content.items[s.id]); if (r) for (const c of gradeCost(r, s.grade ?? 0)) m.set(c.id, (m.get(c.id) ?? 0) + c.qty * s.qty * rate(g, s, r)); } return m;
+/** Quantités moyennes rendues par un lot, cumulées avant tout arrondi. `melting` : à la fonte, seuls les lingots reviennent. */
+function yields(g: Sim, l: ItemStack[], melting = false): Map<string, number> {
+  const m = new Map<string, number>(); for (const s of l) { const r = recipeOf(g, g.content.items[s.id]); if (r) for (const c of gradeCost(r, s.grade ?? 0)) if (!melting || isIngot(g, c.id)) m.set(c.id, (m.get(c.id) ?? 0) + c.qty * s.qty * (melting ? meltRate(g, s) : rate(g, s, r))); } return m;
 }
+const isIngot = (g: Sim, id: string) => g.content.items[id]?.icon.shape === 'ingot';
 const EPS = 1e-9;
-export function salvageYield(g: Sim, list: number[]): { id: string; min: number; max: number }[] {
-  const l = list.map(i => g.state.player.inv[i]).filter((s): s is ItemStack => !!s && isGear(g.content.items[s.id])); return [...yields(g, l)].map(([id, n]) => ({ id, min: Math.floor(n + EPS), max: Math.ceil(n - EPS) }));
+export function salvageYield(g: Sim, list: number[], melting = false): { id: string; min: number; max: number }[] {
+  const l = list.map(i => g.state.player.inv[i]).filter((s): s is ItemStack => !!s && isGear(g.content.items[s.id])); return [...yields(g, l, melting)].map(([id, n]) => ({ id, min: Math.floor(n + EPS), max: Math.ceil(n - EPS) }));
 }
 /** Lot d'indices du sac, sans doublon ; null si l'un d'eux est vide. */
 function pick(g: Sim, list: number[]): ItemStack[] | null { const l = list.map(i => g.state.player.inv[i]); return new Set(list).size === list.length && l.every(s => !!s) ? l as ItemStack[] : null; }
 export function salvage(g: Sim, list: number[]): Result {
   const p = g.state.player, l = pick(g, list); if (!list.length) return g.fail('Choisis au moins un objet.'); if (!l) return g.fail('Emplacement vide.');
   for (const s of l) { const w = salvageInfo(g, s).why; if (w) return g.fail(`${itemName(g, s)} : ${w}`); }
-  const m = yields(g, l), got: string[] = []; for (const i of list) p.inv[i] = null;
+  const m = yields(g, l); for (const i of list) p.inv[i] = null;
   for (const s of l) { const r = recipeOf(g, g.content.items[s.id])!; if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * 0.2); }
-  for (const [id, n] of m) { const q = Math.floor(n + EPS) + (n % 1 > EPS && n % 1 < 1 - EPS && g.rng.next() < n % 1 ? 1 : 0); if (!q) continue; give(g, makeStack(g, id, q), true); got.push(`${q} ${g.content.items[id].name.toLowerCase()}`); }
+  const got = recover(g, m);
   if (!got.length) { const id = [...m.keys()].sort((a, b) => g.content.items[a].value - g.content.items[b].value)[0]; give(g, makeStack(g, id, 1), true); got.push(`1 ${g.content.items[id].name.toLowerCase()}`); } // jamais rien : au moins le matériau le plus modeste
   g.sfx('break'); g.invChanged(); return { ok: true, msg: `Récupéré : ${got.join(', ')}.` };
+}
+/** Met au sac les quantités moyennes, la part entière à coup sûr et le reste au hasard ; dit ce qui est venu. */
+function recover(g: Sim, m: Map<string, number>): string[] {
+  const got: string[] = [];
+  for (const [id, n] of m) { const q = Math.floor(n + EPS) + (n % 1 > EPS && n % 1 < 1 - EPS && g.rng.next() < n % 1 ? 1 : 0); if (!q) continue; give(g, makeStack(g, id, q), true); got.push(`${q} ${g.content.items[id].name.toLowerCase()}`); }
+  return got;
+}
+
+// ---------- Fonte ----------
+/** Part des lingots rendue : 20 points de plus qu'au démantèlement à même pratique, soit 70 % au plus. Le reste de la pièce brûle. */
+const meltRate = (g: Sim, s: ItemStack) => Math.min(0.7, 0.4 + 0.2 * (profLevel(g, 'forge') - 1) / 29 + RARE_RATE[rank(s.rarity)]);
+/** Ce que vaut une pièce au fourneau. Tissu et cuir, même cousus de métal, se démantèlent mais ne se fondent pas. */
+export function meltInfo(g: Sim, s: ItemStack): MeltInfo {
+  const d = g.content.items[s.id], r = isGear(d) ? recipeOf(g, d) : null, bars = r && r.prof !== 'couture' ? r.in.filter(c => isIngot(g, c.id)) : [];
+  if (!bars.length) return { metal: null, rate: 0, why: "Cette pièce n'est pas en métal." };
+  const metal = bars.reduce((a, b) => (b.qty > a.qty ? b : a)).id, why = s.lock ? 'Objet protégé.' : s.bought ? 'Acheté à un marchand : il se revend, mais ne se fond pas.' : nearbyStations(g).includes('fourneau') ? null : `Atelier requis : ${STN.fourneau}.`;
+  return { metal, rate: meltRate(g, s), why };
+}
+export const meltYield = (g: Sim, list: number[]) => salvageYield(g, list, true);
+/** Fond un lot de pièces en métal. Rien n'est garanti : une bague d'un seul lingot peut ne rien rendre, sinon fabriquer et fondre en boucle serait gratuit. */
+export function melt(g: Sim, list: number[]): Result {
+  const p = g.state.player, l = pick(g, list); if (!list.length) return g.fail('Choisis au moins un objet.'); if (!l) return g.fail('Emplacement vide.');
+  for (const s of l) { const w = meltInfo(g, s).why; if (w) return g.fail(`${itemName(g, s)} : ${w}`); }
+  const m = yields(g, l, true); for (const i of list) p.inv[i] = null;
+  for (const s of l) { const r = recipeOf(g, g.content.items[s.id])!; gainProf(g, 'forge', (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * 0.2); }
+  const got = recover(g, m); g.sfx('craft'); g.invChanged(); return { ok: true, msg: got.length ? `Fondu : ${got.join(', ')}.` : 'Trop peu de métal : il est resté au fond du creuset.' };
 }
 
 // ---------- Fusion ----------
