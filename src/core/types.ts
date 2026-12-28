@@ -5,6 +5,7 @@
  * La simulation (src/sim) ne touche jamais au DOM. Le rendu et l'UI ne modifient jamais l'état directement.
  */
 import type { SortKey } from './tri';
+import type { BannerLook } from './banner';
 
 // ---------- Icônes et sprites ----------
 /** Symboles réservés aux compétences, voir render/glyphs.ts. */
@@ -261,7 +262,7 @@ export interface CreatureState extends Actor { def: string; level: number; home:
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */; place?: number /* garde : sa place dans la tour ou le poste */; down?: boolean /* garde hors de combat jusqu'au matin */; swing?: 1 | 2 /* main du dernier coup */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
-export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; kits?: GuardKit[] /* équipement confié aux gardes, un par place */; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; orders?: OrderState[] /* commandes confiées au villageois du poste */; ordersAt?: number /* heure de jeu jusqu'où elles ont avancé */; busy?: number /* heures qu'elles lui ont prises depuis l'aube */; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; hitT: number }
+export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; banner?: BannerLook /* bannière personnalisée ; absent : aspect d'origine */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; kits?: GuardKit[] /* équipement confié aux gardes, un par place */; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; orders?: OrderState[] /* commandes confiées au villageois du poste */; ordersAt?: number /* heure de jeu jusqu'où elles ont avancé */; busy?: number /* heures qu'elles lui ont prises depuis l'aube */; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; hitT: number }
 /** Ce qu'un garde peut porter. Rien ne s'y use. */
 export const GUARD_SLOTS = ['arme', 'bouclier', 'tete', 'torse', 'jambes', 'pieds'] as const;
 export type GuardSlot = typeof GUARD_SLOTS[number];
@@ -344,6 +345,8 @@ export interface IGame {
   itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
   // conteneurs
   transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result; transferAll(sid: number, dir: 'versCoffre' | 'versSac'): Result; canRename(st: StructState): boolean /* coffre ou grand coffre */; structName(st: StructState): string; renameChest(sid: number, name: string): Result /* vide : nom d'origine */;
+  // bannières
+  banners(): StructState[] /* du dehors, puis du Logis */; setBanner(sid: number, look: Partial<BannerLook>): Result; copyBanner(sid: number): Result /* même aspect pour toutes */;
   // artisanat (matériaux pris dans le sac et les coffres à moins de 10 tuiles de l'atelier ; à la main ou au chantier, à moins de 12 du joueur)
   available(id: string, station?: StationId): number; workArea(sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null /* surbrillance d'un atelier */;
   nearbyStations(): StationId[]; canCraft(recipeId: string, qty?: number, grade?: number): { ok: boolean; reasons: string[] }; craft(recipeId: string, qty: number, grade?: number): Result; gradePreview(recipeId: string, grade: number): ItemStack; gradeLevel(recipeId: string, grade: number): number | null /* pratique requise ; null = sans objet */; cancelCraft(index: number): void;
