@@ -115,11 +115,13 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-15 | Commander une fabrication de loin et depuis un donjon, coffres à 50 puis 51 cases | Faite par le titulaire, matériaux pris jusqu'à 50 cases, objet dans le coffre le plus proche | A | P1 |
 | VIL-16 | Commande sans niveau, sans matériaux, coffres pleins, poste vide, solde impayée, atelier démoli, sauvegarde | Motif affiché, rien de perdu ni de gratuit | A | P1 |
 | VIL-17 | Poser des plans, garnir les coffres, affecter un maçon ; puis dormir, entrer au Logis, occuper la place | Matériaux portés de jour seulement, rien de perdu ni créé, chantier achevé, blocage annoncé | A | P1 |
+| VIL-17b | Plan posé sans planches, avec puis sans bois, menuisier et bûcheron en poste ; puis réglage « Se contenter des coffres », solde impayée, coffre à plus de 50 cases | Quantité juste commandée, bûches coupées si besoin, pas plus que la production habituelle, blocage annoncé | A | P1 |
 | VIL-18 | Affecter des gardes au poste, à la tour de guet, à la tour à baliste | Un, deux et deux gardes ; au-delà, refus | A | P1 |
 | VIL-19 | Confier un inventaire complet, puis une pièce trop haute, une arme à deux mains, un objet hors d'usage | Six cases ; refus motivés ; la pièce remplacée revient dans le sac | A | P1 |
 | VIL-20 | Garde en combat, joueur au loin | Assaillants vaincus, gibier épargné, durabilité intacte | A | P1 |
 | VIL-21 | Garde vaincu, sauvegarde, puis 6 h | Hors de combat, équipement au poste, rétabli au matin | A | P1 |
 | VIL-22 | Démolir un bâtiment garni | Tout l'équipement rendu, garde au repos | A | P1 |
+| VIL-23 | Ouvrir la liste d'un poste ou d'une garnison quand des villageois travaillent ou montent la garde | « quitte : » suivi du métier ou de « garde » ; rien pour ceux qui sont sans tâche | A | P2 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |
@@ -152,6 +154,8 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | GRO-02 | Générer chaque grotte sur au moins 50 graines | Départ, descente et boss toujours reliés | A | P1 |
 | GRO-03 | Entrer sans l'objet `reqItem` | Refus motivé | A | P1 |
 | GRO-04 | Boss : télégraphe, invocations, victoire | Dégâts limités à la zone annoncée, récompense et objectif validés une fois | A+M | P1 |
+| GRO-04b | Maître : passer la moitié de la vie, sauvegarder en plein combat, reprendre une partie d'avant | Seconde phase annoncée une fois, attaques différentes, vie et phase retrouvées | A+M | P1 |
+| GRO-04c | Générer la salle du maître de chaque lieu | Salle dégagée, coffres, indices et occupants atteignables | A | P1 |
 | GRO-05 | Avec et sans torche dans une carte `dark` | Visibilité différente, commandes lisibles | M | P2 |
 | GRO-06 | Mourir ou recharger dans une grotte | Aucun blocage, monde extérieur conservé | A | P1 |
 

@@ -3,6 +3,7 @@ import type { CaveDef, Content, MapState } from '../core/types';
 import { T } from '../core/types';
 import { Rng, strSeed } from './rng';
 import { caveMapId, cluesOn, type CaveGen } from './cavegen';
+import { openBossRoom } from './bossroom';
 
 interface R { x: number; y: number; w: number; h: number; use?: string }
 type Decor = MapState['decor'][number]['kind'];
@@ -63,5 +64,5 @@ export function generateDungeon(c: Content, seed: number, def: CaveDef, floor: n
   const free = (r: R) => { const l: number[] = []; for (let y = r.y + 1; y < r.y + r.h - 1; y++) for (let x = r.x + 1; x < r.x + r.w - 1; x++) { const i = id(x, y); if (!busy.has(i) && d[i] >= 9 && Math.hypot(x + 0.5 - entry.x, y + 0.5 - entry.y) > 8) l.push(i); } return l; };
   for (const r of others) { const n = rng.chance(0.22) ? 0 : Math.min(3, 1 + Math.round(((r.w * r.h) / 90) * rng.next())); for (let k = 0; k < n; k++) { const l = free(r); if (!l.length) break; const i = rng.pick(l), e = rng.weighted(def.enemies.filter(z => c.enemies[z.id])); if (!e) break; busy.add(i); spawns.push({ def: e.id, ...at(i), level: lvl }); } }
   if (last) spawns.push({ def: def.boss, ...end, level: Math.max(c.enemies[def.boss].level, lvl + 1), boss: true }); else spawns.push({ def: def.donjon!.guard, x: end.x, y: end.y + 1.6, level: lvl + 1, elite: true });
-  void cells; return { map, entry, spawns, chests };
+  void cells; return last ? openBossRoom(c, { map, entry, spawns, chests }, def, seed) : { map, entry, spawns, chests };
 }

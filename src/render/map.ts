@@ -1,5 +1,6 @@
 /** Carte et minicarte : bitmap 3 px par tuile, repeint tuile par tuile, zones inconnues en parchemin. */
 import { QUEST_COLOR, T, type IGame, type MapState } from '../core/types';
+import { bannerColor } from '../core/banner';
 import { TIER_COLOR, tierLabel } from '../core/scaling';
 import { FONT } from './fx';
 import { mapMark, type QuestMark } from './marks';
@@ -58,7 +59,7 @@ export function drawMap(canvas: HTMLCanvasElement, game: IGame, opts: { cx: numb
     for (const p of m.portals) if (known(p.x, p.y) && vis(p.x, p.y)) { const x = X(Math.floor(p.x) + 0.5), y = Y(Math.floor(p.y) + 0.5), r = 5 * d; c.beginPath(); c.moveTo(x - r, y + r * 0.7); c.lineTo(x - r, y); c.arc(x, y, r, Math.PI, 0); c.lineTo(x + r, y + r * 0.7); c.closePath(); c.fillStyle = p.kind === 'sortie' ? '#f4e2a0' : '#33262a'; c.fill(); c.strokeStyle = p.kind === 'sortie' ? INK : '#f0e2bc'; c.lineWidth = 1.4 * d; c.stroke(); if (big && p.kind !== 'cave') label(p.label, x, y + 13 * d, 11); }
     for (const p of m.places) { const at = p.kind === 'depart' ? st.player.bed : p; /* « Ton domaine » suit la dernière couche où l'on a dormi */ if (!p.known || !at || !vis(at.x, at.y, 80) || (p.kind === 'depart' && home?.out)) continue; const x = X(at.x), y = Y(at.y), k = (big ? 1 : 0.75) * d; if (p.kind === 'ville') { for (const [a, w2, h2] of [[-6, 6, 9], [0, 7, 13], [6, 6, 8]]) { box(c, x + (a - w2 / 2) * k, y - h2 * k + 4 * k, w2 * k, h2 * k, '#e6d3a8'); poly(c, [x + (a - w2 / 2 - 1) * k, y - h2 * k + 4 * k, x + a * k, y - (h2 + 4) * k, x + (a + w2 / 2 + 1) * k, y - h2 * k + 4 * k], DYE.garance); } } else if (p.kind === 'comptoir') { poly(c, [x - 8 * k, y + 4 * k, x, y - 8 * k, x + 8 * k, y + 4 * k], DYE.ocre); poly(c, [x - 2.4 * k, y + 4 * k, x, y - 2 * k, x + 2.4 * k, y + 4 * k], '#4a2f22', 0); } else if (p.kind === 'depart') { ell(c, x, y, 5 * k, 5 * k, DYE.guede); ell(c, x, y, 2 * k, 2 * k, '#f0e2bc', 0); } else ell(c, x, y, 3.4 * k, 3.4 * k, '#33262a'); if (big) { label(p.name, x, y + 15 * d, p.kind === 'ville' ? 14 : 12); const min = p.kind === 'cave' && game.content.caves.find(q => q.id === p.id)?.min; if (min) label(tierLabel(min), x, y - 15 * d, 13, TIER_COLOR[min]); } }
     // Domaine du joueur : bannière si des bâtiments existent
-    const f = m.structs.find(e => game.content.builds[e.def]?.sprite === 'banner'); if (f && vis(f.x, f.y)) { const x = X(f.x + 0.5), y = Y(f.y + 0.5); c.fillStyle = INK; c.fillRect(x - 0.7 * d, y - 14 * d, 1.6 * d, 14 * d); poly(c, [x + d, y - 14 * d, x + 9 * d, y - 11 * d, x + d, y - 7 * d], DYE.garance); }
+    const f = m.structs.find(e => game.content.builds[e.def]?.sprite === 'banner'); if (f && vis(f.x, f.y)) { const x = X(f.x + 0.5), y = Y(f.y + 0.5); c.fillStyle = INK; c.fillRect(x - 0.7 * d, y - 14 * d, 1.6 * d, 14 * d); poly(c, [x + d, y - 14 * d, x + 9 * d, y - 11 * d, x + d, y - 7 * d], bannerColor(f.banner?.color).cloth); }
   }
   const goals = opts.markers && m === st.world ? game.questTargets().map(t => ({ t, ...edge(t.x, t.y, 13 * d) })) : [];
   if (opts.markers && home?.out) { // même direction qu'une quête : le repère recule vers le centre, sur le même axe, pour rester lisible

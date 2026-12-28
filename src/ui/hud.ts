@@ -5,7 +5,7 @@ import type { PowerDef } from '../core/types';
 import { TIER_COLOR, tierLabel } from '../core/scaling';
 import { resolveSkill } from '../core/skills';
 import { drawMap, drawCharacter } from '../render';
-import { target } from '../sim/quests';
+import { carried, target } from '../sim/quests';
 import { BAR_SLOTS, keyName, keyTag, rev, slotAction, withKeys } from './touches';
 
 /** Affichage permanent en jeu. Construit une fois, puis seules les valeurs changent. */
@@ -60,7 +60,7 @@ export class Hud {
     this.set('#h-lieu', 't', s.map.kind === 'grotte' || s.map.kind === 'arene' ? s.map.name : s.map.kind === 'logis' ? `${s.map.name}, ${SEASON[g.season()].toLowerCase()}${W}` : pl ? pl.name : `${SEASON[g.season()]}${W}, ${g.content.biomes[g.biomeAt(p.x, p.y)].name}`);
     // quêtes suivies
     const qs = Object.values(s.quests).filter(q => q.status !== 'finie').sort((a, b) => (b.status === 'prete' ? 1 : 0) - (a.status === 'prete' ? 1 : 0)).slice(0, 3);
-    this.set('#suivi', 'h', qs.map(q => { const D = g.questDef(q.id); return D ? `<article class="${q.status} k-${g.questKind(D)}"><h4>${esc(D.name)}</h4>${q.status === 'prete' ? `<p>Va voir ${esc(g.questReceiver(D)?.name ?? 'le commanditaire')}</p>` : D.objectives.map((o, i) => { if (D.ordered && D.objectives.slice(0, i).some((x, k) => (q.counts[k] ?? 0) < target(x))) return ''; const m = target(o), c = Math.min(m, q.counts[i] ?? 0); return c >= m ? '' : `<p>${esc(withKeys(o.text))}${m > 1 ? ` <b>${c}/${m}</b>` : ''}</p>`; }).join('')}${q.id === 'q01' && q.status === 'active' ? `<p class="sous">${document.body.classList.contains('tactile') ? 'Agir' : `${esc(keyName('main1'))} ou ${esc(keyName('interagir'))}`} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ''}</article>` : ''; }).join(''));
+    this.set('#suivi', 'h', qs.map(q => { const D = g.questDef(q.id); return D ? `<article class="${q.status} k-${g.questKind(D)}"><h4>${esc(D.name)}</h4>${q.status === 'prete' ? `<p>Va voir ${esc(g.questReceiver(D)?.name ?? 'le commanditaire')}</p>` : D.objectives.map((o, i) => { if (D.ordered && D.objectives.slice(0, i).some((x, k) => (q.counts[k] ?? 0) < target(x))) return ''; const m = target(o), c = Math.min(m, q.counts[i] ?? 0), r = carried(g, D, q.counts, i); return c >= m ? '' : `<p>${esc(withKeys(o.text))}${m > 1 ? ` <b>${r?.have ?? c}/${m}</b>` : ''}</p>${r?.see ? `<p><b>Tu as tout : va voir ${esc(r.see)}.</b></p>` : ''}`; }).join('')}${q.id === 'q01' && q.status === 'active' ? `<p class="sous">${document.body.classList.contains('tactile') ? 'Agir' : `${esc(keyName('main1'))} ou ${esc(keyName('interagir'))}`} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ''}</article>` : ''; }).join(''));
     // barres
     const pts = p.attrPoints || p.skillPoints;
     const own = (id: string) => [...Object.values(p.equip), ...Object.values(p.tools)].find(e => e?.id === id) ?? p.inv.find(e => e?.id === id), usure = (id: string) => { const m = g.content.items[id]?.durability, q = m ? own(id) : null; if (!m || !q) return ''; const v = Math.max(0, Math.min(100, Math.ceil(100 * (q.dur ?? m) / m))); return `<i class="dur ${v <= 20 ? 'bas-d' : ''}" title="Solidité ${v} %"><i style="width:${v}%"></i></i>`; };
@@ -80,7 +80,7 @@ export class Hud {
     const at = this.app.busy() ? null : g.postNear(), q = at !== null && s.world.villagers.length ? g.postInfo(at) ?? g.guardPost(at) : null, pb = $<HTMLButtonElement>('#poste-b', this.root); pb.hidden = !q; if (q) { pb.dataset.id = '' + q.sid; this.set('#poste-b', 'h', `${'guards' in q ? `Garnison : ${q.guards.filter(x => x.worker).length}/${q.guards.length}` : q.worker ? `${esc(q.job)} : ${esc(q.worker.name)}` : `Affecter un villageois`} ${keyTag('gerer')}`); }
     // boss
     const b = s.map.creatures.find(c => c.boss && c.hp > 0 && (c.aiState === 'chase' || !!c.telegraph) && Math.hypot(c.x - p.x, c.y - p.y) < 18), be = $('#boss', this.root);
-    be.hidden = !b; if (b) { this.set('#boss p', 't', g.content.enemies[b.def].name); this.set('#boss .barre i', 'w', pc(b.hp, b.hpMax)); }
+    be.hidden = !b; if (b) { this.set('#boss p', 't', g.content.enemies[b.def].name); this.set('#boss .barre i', 'w', pc(b.hp, b.hpMax)); be.classList.toggle('phases', !!g.content.enemies[b.def].boss); be.classList.toggle('furie', !!b.fury); }
     // arène : où en est la vague
     const V = s.map.kind === 'arene' && !s.over ? g.arenaInfo() : null, ve = $('#vague', this.root); ve.hidden = !V; if (V) this.set('#vague', 'h', `<b>Vague ${V.wave}</b>${V.phase === 'annonce' ? `<span>${esc(V.name)}, niveau ${V.level}. Les herses se lèvent dans ${V.count}</span>` : V.phase === 'combat' ? `<span>${esc(V.name)}, niveau ${V.level}. Encore ${V.left} sur ${V.total}</span>` : '<span>remportée</span><button data-a="panel" data-p="arene">Continuer ou sortir</button>'}`);
     const ban = $('#banniere', this.root); ban.hidden = !mode; if (mode) this.set('#banniere', 'h', mode);

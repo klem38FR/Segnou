@@ -1,6 +1,8 @@
 /** Constructions. Origine = coin haut-gauche de l'emprise, y vers le bas, l'élévation monte vers -y. */
 import type { SeasonId, StructSprite } from '../core/types';
+import type { BannerLook } from '../core/banner';
 import { drawArenaAnim, drawArenaStruct } from './arene';
+import { drawBannerCloth } from './banner';
 import { drawBoard, wellSprite } from './props';
 import { Ctx, DYE, INK, TAU, blob, box, clipped, ell, flame, hash, ink, limb, ln, mix, poly, shade } from './util';
 
@@ -127,7 +129,7 @@ function building(c: Ctx, w: number, h: number, b: B) {
 }
 
 /** Points lumineux et parties mobiles : dessinés à chaque image par-dessus le sprite en cache. */
-export function drawStructAnim(c: Ctx, s: StructSprite, w: number, h: number, t: number, busy: boolean, night: number) {
+export function drawStructAnim(c: Ctx, s: StructSprite, w: number, h: number, t: number, busy: boolean, night: number, flag?: BannerLook) {
   switch (s) {
     case 'campfire': flame(c, w / 2, h - 0.33, 0.62, t); flame(c, w / 2 - 0.14, h - 0.31, 0.34, t + 1.3); flame(c, w / 2 + 0.15, h - 0.3, 0.3, t + 2.1); break;
     case 'arena': drawArenaAnim(c, w, h, t); break;
@@ -136,10 +138,12 @@ export function drawStructAnim(c: Ctx, s: StructSprite, w: number, h: number, t:
     case 'forge': glow(c, w * 0.36, h - 0.08, t, 0.2); flame(c, w * 0.36, h - 0.8, busy ? 0.42 : 0.24, t); break;
     case 'kitchen': glow(c, 0.45, h - 0.07, t, 0.26); break;
     case 'mill': { c.save(); c.translate(w / 2, h - 2.0); c.rotate(t * 0.5); for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); limb(c, [0, 0, 0, -1.35], 0.06, WOOD); poly(c, [0.03, -0.3, 0.32, -0.34, 0.32, -1.3, 0.03, -1.3], '#eadfc2', 0.8); for (let k = 1; k < 4; k++) ln(c, [0.03, -0.3 - k * 0.25, 0.32, -0.32 - k * 0.25], 0.022, '#a08a62'); } ell(c, 0, 0, 0.1, 0.1, DYE.laiton); c.restore(); break; }
-    case 'banner': { const p = (k: number) => Math.sin(t * 2.2 - k * 2.5) * 0.05 * k, x = w / 2, y = h - 1.87; c.beginPath(); c.moveTo(x - 0.32, y); c.lineTo(x + 0.32, y); c.quadraticCurveTo(x + 0.32 + p(1), y + 0.5, x + 0.3 + p(2), y + 1.02); c.lineTo(x + p(1.8), y + 0.82); c.lineTo(x - 0.3 + p(2), y + 1.02); c.quadraticCurveTo(x - 0.32 + p(1), y + 0.5, x - 0.32, y); c.closePath(); c.fillStyle = DYE.garance; c.fill(); ink(c); c.save(); c.translate(x + p(1), y + 0.4); poly(c, [0, -0.24, 0.06, -0.06, 0.22, 0, 0.06, 0.06, 0, 0.24, -0.06, 0.06, -0.22, 0, -0.06, -0.06], DYE.laiton, 0.7); c.restore(); ln(c, [x - 0.29, y + 0.08, x + 0.29, y + 0.08], 0.04, DYE.laiton); break; }
+    case 'banner': drawBannerCloth(c, w / 2, h - 1.87, t, flag); break;
   }
   void night;
 }
+/** Bannière entière pour l'interface, mât compris ; origine au pied du mât, une tuile = une unité. */
+export function drawBanner(c: Ctx, t: number, look?: BannerLook) { c.save(); c.translate(-0.5, -0.92); drawStruct(c, 'banner', 1, 1); drawStructAnim(c, 'banner', 1, 1, t, false, 0, look); c.restore(); }
 function glow(c: Ctx, x: number, y: number, t: number, h: number) { flame(c, x, y, h, t, ['#d9532b', '#f0a03a', '#ffe9a0']); flame(c, x - 0.1, y, h * 0.7, t + 2); flame(c, x + 0.11, y, h * 0.65, t + 4); }
 /** Source de fumée (sommet de cheminée), en coordonnées locales. */
 export function smokeAt(s: StructSprite, w: number, h: number): [number, number] | null {

@@ -50,6 +50,11 @@ export const bossPlace = (g: Sim, id: string) => g.content.caves.find(c => c.bos
 export const cluePlace = (g: Sim, node: string) => g.content.caves.find(c => c.clues?.some(q => q.node === node))?.id;
 /** Une étape est ouverte si la quête n'est pas ordonnée, ou si tout ce qui précède est fait. */
 export const isOpen = (d: QuestDef, counts: number[], i: number) => !d.ordered || d.objectives.slice(0, i).every((o, k) => (counts[k] ?? 0) >= target(o));
+/** Remise en cours : ce que le sac contient déjà, et à qui le porter quand le compte y est. null : rien à remettre à cette étape. */
+export function carried(g: Pick<Sim, 'count' | 'content'>, d: QuestDef, counts: number[], i: number): { have: number; see: string } | null {
+  const o = d.objectives[i]; if (o.type !== 'livrer' || (counts[i] ?? 0) >= o.qty || !isOpen(d, counts, i)) return null;
+  const have = Math.min(o.qty, g.count(o.id)); return { have, see: have >= o.qty ? g.content.npcs[o.npc]?.name ?? '' : '' };
+}
 export const questXp = (g: Sim, d: QuestDef) => Math.round(d.rewards.xp + (d.rewards.part ?? 0) * shareXp(g.state.player.level));
 /** Remise en main propre : l'objet quitte le sac quand on parle à la bonne personne. */
 export function deliver(g: Sim, npc: string) {
