@@ -17,7 +17,11 @@ const CURE = { range: 10, pct: 1 };
 /** Matériaux qu'un maçon porte aux chantiers en une heure de jour, humeur bonne. */
 const HAUL = 20;
 
-export const builds = byId<BuildDef>([
+/** Pièces d'enceinte que le joueur peut tourner. Chacune reçoit une variante nord-sud, `<id>_v`, d'emprise échangée. */
+const TURNS = ['palissade', 'portail', 'porte_bois', 'porte_pierre'];
+const turnable = (all: Record<string, BuildDef>) => { for (const id of TURNS) { const b = all[id], v = id + '_v'; b.turn = v; all[v] = { ...b, id: v, w: b.h, h: b.w, turn: id, base: id, vert: true }; } return all; };
+
+export const builds = turnable(byId<BuildDef>([
   // ----- Survie -----
   B('feu_camp', 'Feu de camp', 'survie', 'campfire', 1, 1, 'branche:4 pierre:5', 60, 1, 8, "Cuit, chauffe, éclaire. Le début de tout.", { solid: false, station: 'feu', stationTier: 1, light: 6, heat: 25, ic: ['fire', '#e8963a'] }),
   B('foyer_pierre', 'Foyer de pierre', 'survie', 'campfire', 1, 1, 'pierre:20 argile:6', 200, 3, 16, "Un feu qui a trouvé une maison.", { station: 'feu', stationTier: 2, light: 7, heat: 32, ic: ['fire', '#c75b2a'] }),
@@ -75,4 +79,4 @@ export const builds = byId<BuildDef>([
   B('table', 'Table', 'decor', 'table', 2, 1, 'planche:6', 80, 2, 5, "On y mange, on y signe, on y dort parfois.", { ic: ['plank', '#a57c44'] }),
   B('chaise', 'Chaise', 'decor', 'chair', 1, 1, 'planche:3', 40, 1, 3, "Trois pieds sur quatre touchent le sol.", { solid: false, ic: ['plank', '#c2a569'] }),
   B('banniere', 'Bannière', 'decor', 'banner', 1, 1, 'toile:3 branche:2', 60, 6, 15, "Tes couleurs. À toi de leur donner un sens.", { ic: ['cloth', '#b5343a'] }),
-]);
+]));

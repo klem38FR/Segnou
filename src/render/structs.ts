@@ -10,9 +10,11 @@ import { Ctx, DYE, INK, TAU, blob, box, clipped, ell, flame, hash, ink, limb, ln
 
 /** Hauteur au-dessus de l'emprise (tuiles) à réserver au cache. */
 export const STRUCT_UP: Partial<Record<StructSprite, number>> = { arena: 1.2, chapel: 1.5, mineshaft: 1.4, house: 1.6, longhouse: 1.7, logis: 2.1, manor: 2.6, tower: 3, guardpost: 1.7, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, mason: 1.3, hunterlodge: 1.3, market: 1.3, doleances: 1.5, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 0.9, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
+/** Pièce tournée : son bout nord dépasse de toute sa hauteur au-dessus de l'emprise. */
+export const structUp = (s: StructSprite, vert?: boolean) => (vert ? (s === 'gate' ? 1.8 : 1.45) : STRUCT_UP[s] ?? 0.9);
 export const FLAT = new Set<StructSprite>(['floor_wood', 'floor_stone', 'farmplot', 'spikes', 'bedroll']);
 export const WALLISH = new Set<StructSprite>(['wall_wood', 'wall_stone', 'door_wood', 'door_stone', 'palisade', 'gate']);
-export interface StructOpts { open?: boolean; mask?: number /* voisins N1 E2 S4 W8 */; season?: SeasonId; seed?: number; watered?: boolean }
+export interface StructOpts { open?: boolean; mask?: number /* voisins N1 E2 S4 W8 */; season?: SeasonId; seed?: number; watered?: boolean; vert?: boolean /* pièce d'enceinte tournée, file nord-sud */; part?: 'fond' | 'devant' /* porte nord-sud ouverte : on passe entre les deux */ }
 
 const WOOD = '#8a6040', OAK = '#6b4730', STONE = '#a89d88', PLASTER = '#e0cda2', FLOOR = '#a37a50';
 const shadowBox = (c: Ctx, w: number, h: number, k = 0.12) => { c.fillStyle = 'rgba(32,20,30,.28)'; c.beginPath(); c.roundRect(0.05, h - 0.35, w - 0.02 + k, 0.4, 0.18); c.fill(); };
@@ -49,7 +51,7 @@ const table3 = (c: Ctx, x: number, y: number, w: number, d: number, ht: number, 
 const logPile = (c: Ctx, x: number, y: number, n = 3) => { for (let r = 0; r < n; r++) for (let i = 0; i < n - r; i++) { const cx = x + i * 0.24 + r * 0.12, cy = y - r * 0.2; ell(c, cx, cy, 0.125, 0.115, '#dcb884'); ell(c, cx, cy, 0.06, 0.055, null, 0.4); } };
 
 export function drawStruct(c: Ctx, s: StructSprite, w: number, h: number, o: StructOpts = {}) {
-  const m = o.mask ?? 0, snow = o.season === 'hiver', sd = o.seed ?? 1, U = 0.6;
+  const m = o.mask ?? 0, snow = o.season === 'hiver', sd = o.seed ?? 1, U = 0.6; if (o.vert) { if (s === 'palisade') palisadeV(c, h, m, sd); else doorV(c, s, h, o); return; }
   switch (s) {
     case 'campfire': c.fillStyle = 'rgba(40,26,24,.35)'; c.beginPath(); c.ellipse(w / 2, h - 0.35, 0.46, 0.26, 0, 0, TAU); c.fill(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; if (Math.sin(a) < 0.2) stoneBit(c, w / 2 + Math.cos(a) * 0.37, h - 0.35 + Math.sin(a) * 0.2, i); } limb(c, [w / 2 - 0.25, h - 0.24, w / 2 + 0.2, h - 0.45], 0.1, '#5b3c2a'); limb(c, [w / 2 + 0.25, h - 0.24, w / 2 - 0.2, h - 0.45], 0.1, '#6d4a33'); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; if (Math.sin(a) >= 0.2) stoneBit(c, w / 2 + Math.cos(a) * 0.37, h - 0.35 + Math.sin(a) * 0.2, i); } return;
     case 'workbench': shadowBox(c, w, h); table3(c, 0.05, h - 0.62, w - 0.1, 0.56, 0.5, '#b0834f'); { const y = h - 0.9; box(c, 0.2, y - 0.02, 0.32, 0.07, DYE.fer, 0.8); limb(c, [0.14, y + 0.01, 0.2, y + 0.01], 0.07, OAK, 0.7); limb(c, [w - 0.62, y + 0.12, w - 0.3, y - 0.06], 0.05, WOOD, 0.8); box(c, w - 0.38, y - 0.14, 0.17, 0.13, DYE.fer, 0.8, 0.02); poly(c, [w * 0.42, y + 0.12, w * 0.42 + 0.3, y + 0.05, w * 0.42 + 0.33, y + 0.13, w * 0.42 + 0.05, y + 0.2], '#dcb884', 0.8); } return;
@@ -110,6 +112,28 @@ export function drawStruct(c: Ctx, s: StructSprite, w: number, h: number, o: Str
     case 'chair': legs(c, [0.28, w - 0.28], h - 0.4, h - 0.08, 0.08); planks(c, 0.24, h - 1.05, w - 0.48, 0.5, WOOD, true, 2, 0.18); box(c, 0.22, h - 0.58, w - 0.44, 0.26, '#a87a4a', 1, 0.03); return;
     case 'raincollector': shadowBox(c, w, h); legs(c, [0.12, w - 0.12], h - 1.15, h - 0.05, 0.07); poly(c, [0.02, h - 1.22, w - 0.02, h - 1.22, w / 2 + 0.1, h - 0.82, w / 2 - 0.1, h - 0.82], '#d8c79c'); ln(c, [w / 2, h - 0.86, w * 0.3, h - 1.18], 0.02, '#a8946a'); box(c, w / 2 - 0.27, h - 0.62, 0.54, 0.56, WOOD, 1, 0.07); for (const y of [0.5, 0.2]) ln(c, [w / 2 - 0.26, h - y, w / 2 + 0.26, h - y], 0.05, '#7a7f84'); ell(c, w / 2, h - 0.61, 0.25, 0.085, '#4f86a0'); ln(c, [w / 2 - 0.1, h - 0.62, w / 2 + 0.05, h - 0.61], 0.025, '#cfe6ea'); return;
   }
+}
+/** Un pieu taillé, pied en (x, y). */
+const stake = (c: Ctx, x: number, y: number, i: number, sd: number) => { const q = hash(i, sd, 7) * 0.13, r = 0.135, col = shade(WOOD, (hash(i, sd) - 0.5) * 0.3); poly(c, [x - r, y, x - r, y - 1.08 - q, x, y - 1.34 - q, x + r, y - 1.08 - q, x + r, y], col); poly(c, [x - r + 0.025, y - 1.08 - q, x, y - 1.28 - q, x + r - 0.025, y - 1.08 - q], '#d9b580', 0); ln(c, [x - 0.06, y - 0.98, x - 0.06, y - 0.18], 0.025, shade(col, 0.25)); };
+/** Palissade nord-sud, vue par la tranche : les pieux se suivent en profondeur. Une file est-ouest voisine la rejoint en coin. */
+function palisadeV(c: Ctx, h: number, m: number, sd: number) {
+  const arm = m & 10, y0 = m & 1 || !arm ? 0.24 : h - 0.02, end = h - 0.02; c.fillStyle = 'rgba(32,20,30,.28)'; c.fillRect(0.6, m & 1 ? 0 : y0 - 0.1, 0.22, h - (m & 1 ? 0 : y0 - 0.1)); if (arm) c.fillRect(m & 8 ? 0 : 0.4, h - 0.2, m & 2 ? (m & 8 ? 1 : 0.6) : 0.6, 0.26);
+  for (let y = y0, i = 0; y < end - 0.1; y += 0.25, i++) stake(c, 0.5, y, i, sd);
+  if (m & 8) for (const x of [0.125, 0.3]) stake(c, x, end, x * 9 | 0, sd); if (m & 2) for (const x of [0.875, 0.7]) stake(c, x, end, x * 9 | 0, sd); stake(c, 0.5, end, 8, sd);
+  for (const y of [0.32, 0.82]) limb(c, [m & 8 ? -0.02 : 0.38, h - y, m & 2 ? 1.02 : 0.62, h - y], 0.07, '#cdb588', 0.7);
+}
+/** Porte ou portail nord-sud : fermé, les vantaux se voient par la tranche ; ouvert, ils se rabattent vers l'est. */
+function doorV(c: Ctx, s: StructSprite, h: number, o: StructOpts) {
+  const g = s === 'gate', st = s === 'door_stone', H = g ? 1.1 : 0.78, top = g ? 1.4 : 0.98, n = 0.16, z = h - 0.02, wood = g ? '#83593a' : '#8a5533';
+  const post = (y: number) => { if (st) { masonry(c, 0.36, y - top, 0.28, top, STONE, 2, 0.2); box(c, 0.32, y - top - 0.1, 0.36, 0.14, shade(STONE, 0.12)); } else { box(c, 0.4, y - top, 0.2, top, OAK, 1, 0.03); poly(c, [0.38, y - top, 0.5, y - top - (g ? 0.28 : 0.14), 0.62, y - top], shade(WOOD, 0.1)); } };
+  const leaf = (y: number) => { const w = g ? 0.66 : 0.6; planks(c, 0.58, y - H, w, H, '#7a4a2e', true, 3, 0.16); for (const k of [0.2, 0.62]) limb(c, [0.62, y - H * k, 0.5 + w, y - H * k], 0.05, DYE.charbon, 0.4); ell(c, 0.5 + w - 0.02, y - H * 0.42, 0.045, 0.045, DYE.laiton, 0.6); };
+  if (o.part !== 'devant') {
+    c.fillStyle = 'rgba(32,20,30,.28)'; c.fillRect(0.58, 0.02, 0.2, o.open ? 0.18 : h - 0.02); post(n); if (o.open) leaf(n + 0.02);
+    else { // dessus des vantaux, puis la tranche au sud ; le poteau de devant la couvre
+      box(c, 0.43, n - H, 0.14, z - n + H, wood, 1); for (let y = n - H + 0.2; y < z - H; y += 0.2) ln(c, [0.44, y, 0.56, y], 0.022, shade(wood, -0.42)); for (const k of g ? [0.3, 0.7] : [0.5]) limb(c, [0.42, n - H + (z - n) * k, 0.58, n - H + (z - n) * k], 0.05, DYE.charbon, 0.4); if (g) ln(c, [0.43, n - H + (z - n) / 2, 0.57, n - H + (z - n) / 2], 0.045, INK); ell(c, 0.6, n - H + (z - n) / 2 + 0.3, 0.05, 0.05, DYE.laiton, 0.6);
+    }
+  }
+  if (o.part !== 'fond') { if (o.open && g) leaf(z - 0.02); post(z); }
 }
 const stoneBit = (c: Ctx, x: number, y: number, i: number) => ell(c, x, y, 0.1, 0.085, shade('#a59b88', (hash(i, 3) - 0.5) * 0.3), 0.9);
 function arch(c: Ctx, x: number, yb: number, w: number, h: number, col: string) { c.beginPath(); c.moveTo(x - w / 2, yb); c.lineTo(x - w / 2, yb - h * 0.45); c.quadraticCurveTo(x - w / 2, yb - h, x, yb - h); c.quadraticCurveTo(x + w / 2, yb - h, x + w / 2, yb - h * 0.45); c.lineTo(x + w / 2, yb); c.closePath(); c.fillStyle = col; c.fill(); ink(c, 1.1); }

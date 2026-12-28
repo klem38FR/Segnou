@@ -15,7 +15,7 @@ export interface App {
   toast(msg: string, tone?: 'info' | 'bon' | 'mauvais' | 'quete'): void;
   act(r: Result): boolean;
   busy(): boolean /* fenêtre ouverte, pose ou outil en cours */; refresh(): void;
-  startPlacing(def: string): void; startTool(t: 'demolir' | 'reparer'): void;
+  startPlacing(def: string): void; startTool(t: 'demolir' | 'reparer' | 'tourner'): void;
   save(manual: boolean): boolean; quit(): void; loadText(t: string): boolean;
   options: Options; saveOptions(): void;
 }

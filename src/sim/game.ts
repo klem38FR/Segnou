@@ -345,6 +345,7 @@ export class Sim implements IGame {
   place(d: string, x: number, y: number) { return Bd.place(this, d, x, y); }
   demolish(sid: number) { return Bd.demolish(this, sid); }
   repairStruct(sid: number) { return Bd.repairStruct(this, sid); }
+  turnStruct(id: number) { return Bd.turnStruct(this, id); }
   prestige() { return Bd.prestige(this); }
   spendAttr(a: AttrKey) { return St.spendAttr(this, a); }
   learnSkill(id: string) { return Pg.learnSkill(this, id); }

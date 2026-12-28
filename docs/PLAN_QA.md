@@ -93,6 +93,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | CON-04 | `reqLevel` ou `reqRank` non atteint | Refus motivé | A | P1 |
 | CON-05 | Planter, arroser, attendre, récolter | `growth` entre 0 et 1, récolte conforme à `yields` | A | P1 |
 | CON-06 | Endommager, réparer, démolir en boucle | Aucun gain net de matériaux, prestige recalculé | A | P1 |
+| CON-08 | Tourner palissade, portail et portes : à la pose, posés, en chantier, cernés | Emprise et collisions suivent le sens, rien n'est payé, refus motivé sans place | A | P1 |
 | CON-07 | S'enfermer entre des murs | Le joueur garde un moyen d'en sortir | A+M | P2 |
 
 ### Villageois

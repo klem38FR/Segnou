@@ -162,6 +162,8 @@ Recettes à apprendre :
 
 Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont apportées au fur et à mesure (E, ou bouton « Apporter »), et il s'élève quand tout est là. Un maçon peut s'en charger, voir plus bas. Retirer un plan rend tout. Avec tous les matériaux en main, il se bâtit d'un coup. Les ateliers, hors feux, offrent 12 cases de rangement où l'artisanat vient puiser. Les objets fabriqués, eux, demandent toutes leurs ressources d'emblée.
 
+La palissade, le portail et les deux portes se tournent d'un quart de tour : R (Y à la manette) ou le bouton Pivoter pendant la pose, puis l'outil Pivoter du menu Construction sur une pièce posée ou son chantier. C'est gratuit, sans effet sur les PV. Un portail tourné occupe 1x2 : il pivote autour de la case qui laisse la place à l'autre, et refuse s'il n'y en a pas.
+
 
 | Construction | Catégorie | Taille | Coût | PV | Prestige | Condition |
 |---|---|---|---|---|---|---|
