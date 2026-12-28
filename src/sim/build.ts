@@ -1,6 +1,7 @@
 /** Construction sur grille, cultures, dégâts aux bâtiments, prestige. */
 import type { BuildDef, MapState, PlanState, Result, StructState } from '../core/types';
 import { T } from '../core/types';
+import { villageBell } from './bells';
 import type { Sim } from './game';
 import type { MapIndex } from './grid';
 import { isNatural } from './worldgen';
@@ -19,7 +20,8 @@ export const structHpMax = (g: Sim, d: BuildDef) => Math.round(d.hp * (1 + 0.015
 export function neutralZone(g: Sim, x: number, y: number, pad = 3): boolean {
   return g.state.world.places.some(p => p.kind !== 'depart' && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) < (p.kind === 'cave' ? 4 : p.r + pad));
 }
-export function canPlace(g: Sim, id: string, x: number, y: number): Result {
+/** `self` : construction ou chantier que l'on tourne, qui ne se gêne pas lui-même. */
+export function canPlace(g: Sim, id: string, x: number, y: number, self = 0): Result {
   const d = g.content.builds[id], s = g.state, p = s.player; const no = (msg: string): Result => ({ ok: false, msg });
   if (!d) return no('Construction inconnue.'); x = Math.floor(x); y = Math.floor(y);
   if (!g.atHome) return no('On ne bâtit pas sous terre.'); if (s.over) return no('Tu es à terre.');
@@ -33,7 +35,7 @@ export function canPlace(g: Sim, id: string, x: number, y: number): Result {
     if (!ix.inside(i, j)) return no('Hors de la carte.'); const k = j * m.w + i, t = m.tiles[k];
     if (!isNatural(t) && t !== T.PATH && t !== T.FIELD && !(m === s.logis && t === T.WOODFLOOR && !isDoorstep(i, j))) return no(t === T.WATER || t === T.DEEP ? "Impossible de bâtir sur l'eau." : m === s.logis && isDoorstep(i, j) ? 'Laisse le seuil dégagé.' : 'Terrain impraticable.');
     if (d.farm && t !== T.GRASS && t !== T.FOREST && t !== T.MARSH && t !== T.FIELD) return no('La terre est trop pauvre pour une culture.');
-    if (d.floor ? ix.floor[k] : ix.sid[k]) return no('Emplacement déjà occupé.');
+    const on = d.floor ? ix.floor[k] : ix.sid[k]; if (on && on !== self) return no('Emplacement déjà occupé.');
     const nd = m.nodes.get(k); if (nd && nd.respawnAt === null) return no(`Dégage d'abord : ${g.content.nodes[nd.def]?.name ?? 'obstacle'}.`);
   }
   if (solid) {
@@ -41,7 +43,7 @@ export function canPlace(g: Sim, id: string, x: number, y: number): Result {
     if (over(p)) return no('Tu es sur le chantier : recule.');
     if (m.creatures.some(c => c.hp > 0 && over(c)) || m.villagers.some(over)) return no("Quelqu'un gêne le chantier.");
   }
-  const box = (q: PlanState) => { const e = g.content.builds[q.def]; return e && !!e.floor === !!d.floor && x < q.x + e.w && q.x < x + d.w && y < q.y + e.h && q.y < y + d.h; }; if (m.plans?.some(box)) return no('Un chantier occupe déjà la place.');
+  const box = (q: PlanState) => { const e = g.content.builds[q.def]; return q.pid !== self && e && !!e.floor === !!d.floor && x < q.x + e.w && q.x < x + d.w && y < q.y + e.h && q.y < y + d.h; }; if (m.plans?.some(box)) return no('Un chantier occupe déjà la place.');
   return { ok: true };
 }
 export const plansOf = (g: Sim): PlanState[] => (g.state.map.plans ??= []);
@@ -69,22 +71,25 @@ export function finish(g: Sim, q: PlanState, m: MapState, ix: MapIndex): Result 
 export function removePlan(g: Sim, pid: number): Result {
   const l = plansOf(g), q = l.find(q => q.pid === pid); if (!q) return g.fail('Chantier introuvable.'); g.state.map.plans = l.filter(o => o !== q); for (const id in q.given) give(g, makeStack(g, id, q.given[id]), true); g.sfx('break'); g.invChanged(); return { ok: true, msg: 'Plan retiré, tous les matériaux sont rendus.' };
 }
+function clearNodes(g: Sim, d: BuildDef, x: number, y: number, w: MapState, ix: MapIndex) {
+  for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) { const k = j * w.w + i; if (w.nodes.has(k)) { ix.removeNode(k); g.priv.removed.push(k); } }
+}
 function raise(g: Sim, id: string, x: number, y: number, w = g.state.map, ix = g.ix): Result {
   const d = g.content.builds[id];
   const st: StructState = { sid: g.nextId(), def: id, x, y, hp: structHpMax(g, d), hitT: 9 };
   if (d.door) st.open = false; if (d.storage) st.items = new Array(d.storage).fill(null); if (d.station) st.queue = []; if (d.home) st.owner = { id: g.ids.perso, name: g.state.player.name };
-  for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) { const k = j * w.w + i; if (w.nodes.has(k)) { ix.removeNode(k); g.priv.removed.push(k); } }
+  clearNodes(g, d, x, y, w, ix);
   w.structs.push(st); ix.syncStructs(); g.flowDirty = true;
   gainActivity(g, d.xp, d.reqLevel ?? 1); gainProf(g, 'construction', 2 + d.xp * 0.5);
   if (w === g.state.map) { g.emit({ type: 'fx', kind: 'build', x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.sfx('build'); }
-  questEvent(g, 'build', id, 1); g.invChanged(); return { ok: true, msg: `${d.name} : construit.` };
+  questEvent(g, 'build', d.base ?? id, 1); g.invChanged(); return { ok: true, msg: `${d.name} : construit.` };
 }
 function removeStruct(g: Sim, st: StructState) {
   const next = heir(g, st); // un champ perd une parcelle : son cultivateur garde les autres
-  const w = g.state.map; w.structs = w.structs.filter(s => s !== st); g.ix.syncStructs(); g.flowDirty = true;
+  const w = g.state.map; w.structs = w.structs.filter(s => s !== st); delete g.state.shops[`etal:${st.sid}`]; g.ix.syncStructs(); g.flowDirty = true;
   for (const v of w.villagers) if (v.job === st.sid) { standDown(v); v.job = next; }
   const cx = st.x + 0.5, cy = st.y + 0.5;
-  for (const it of [...(st.items ?? []), ...kitItems(st)]) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
+  for (const it of [...(st.items ?? []), ...kitItems(st), st.bell]) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
   for (const j of st.queue ?? []) for (const c of g.recipe(j.recipe)?.in ?? []) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty * j.qty), t: -99999 });
   for (const o of st.orders ?? []) for (const c of refund(g, o)) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty), t: -99999 });
   const crop = st.crop && g.content.crops[st.crop.id]; if (crop) { const seed = Object.values(g.content.items).find(i => i.seed?.crop === crop.id); if (seed) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, seed.id), t: 0 }); }
@@ -94,6 +99,20 @@ export function demolish(g: Sim, sid: number): Result {
   const d = g.content.builds[st.def]; removeStruct(g, st);
   for (const c of d.cost) { const n = Math.floor(c.qty * 0.5); if (n > 0) give(g, makeStack(g, c.id, n), true); }
   g.sfx('break'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: `${d.name} : démoli, la moitié des matériaux est récupérée.${d.home && st.owner?.id === g.ids.perso ? " L'intérieur et son contenu t'attendent : rebâtis-le pour y revenir." : ''}` };
+}
+/** Tourne d'un quart de tour, sans frais, une pièce posée ou son chantier. Un portail pivote autour de la case qui laisse la place à l'autre. */
+export function turnStruct(g: Sim, id: number): Result {
+  const st = g.ix.byId.get(id), q = st ?? plansOf(g).find(q => q.pid === id), d = q && g.content.builds[q.def]; if (!q || !d) return g.fail('Construction introuvable.');
+  if (Math.hypot(q.x + d.w / 2 - g.state.player.x, q.y + d.h / 2 - g.state.player.y) > BUILD_RANGE) return g.fail('Trop loin.');
+  const e = d.turn && g.content.builds[d.turn]; if (!e) return g.fail(`${d.name} : ne se tourne pas.`);
+  let x = q.x, y = q.y;
+  if (e.w !== d.w) { // l'emprise change : on essaie chaque case de la pièce comme pivot
+    let no: { msg?: string } | null = null, ok = false;
+    for (let j = 0; j < Math.max(d.h, e.h) && !ok; j++) for (let i = 0; i < Math.max(d.w, e.w) && !ok; i++) { const a = q.x + (d.w > 1 ? i : -i), b = q.y + (d.h > 1 ? j : -j), r = canPlace(g, e.id, a, b, id); if (r.ok) { ok = true; x = a; y = b; } else no ??= r; }
+    if (!ok) return g.fail(no?.msg ?? 'Pas la place de tourner.');
+  }
+  q.def = e.id; q.x = x; q.y = y; if (st) { clearNodes(g, e, x, y, g.state.map, g.ix); g.ix.syncStructs(); g.flowDirty = true; }
+  g.sfx(st ? 'build' : 'click'); g.emit({ type: 'fx', kind: 'build', x: x + e.w / 2, y: y + e.h / 2, r: Math.max(e.w, e.h) / 2 }); g.changed(); return { ok: true };
 }
 export function repairStruct(g: Sim, sid: number): Result {
   const st = g.ix.byId.get(sid); if (!st) return g.fail('Construction introuvable.'); if (g.distStruct(st) > BUILD_RANGE) return g.fail('Trop loin.');
@@ -106,7 +125,7 @@ export function damageStruct(g: Sim, st: StructState, dmg: number) {
   const d = g.content.builds[st.def]; if (!d || st.hp <= 0) return; const n = Math.max(1, Math.round(dmg)); st.hp -= n; st.hitT = 0; g.emit({ type: 'damage', x: st.x + d.w / 2, y: st.y + d.h / 2, amount: n, crit: false, on: 'struct' });
   if (st.hp <= 0) { removeStruct(g, st); g.sfx('break'); g.emit({ type: 'fx', kind: 'explosion', x: st.x + d.w / 2, y: st.y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.toast(`${d.name} : détruit !${d.home ? " L'intérieur est intact, rebâtis-le pour y revenir." : ''}`, 'mauvais'); g.changed(); }
 }
-export const prestige = (g: Sim) => { let n = 0; for (const s of g.state.world.structs) n += g.content.builds[s.def]?.prestige ?? 0; return n; };
+export const prestige = (g: Sim) => { let n = 0; for (const s of g.state.world.structs) n += g.content.builds[s.def]?.prestige ?? 0; return n + (villageBell(g)?.prestige ?? 0); };
 
 // ---------- Cultures ----------
 function plotNear(g: Sim): StructState | null {

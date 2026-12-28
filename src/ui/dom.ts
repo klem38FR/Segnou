@@ -1,6 +1,6 @@
 import { RARITY } from '../core/rarity';
 import type { PowerDef } from '../core/types';
-import type { IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
+import type { BellDef, IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
 import { drawIcon } from '../render';
 import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, times, plus, typeOf } from '../core/skills';
 import { reduction } from '../core/damage';
@@ -15,7 +15,7 @@ export interface App {
   toast(msg: string, tone?: 'info' | 'bon' | 'mauvais' | 'quete'): void;
   act(r: Result): boolean;
   busy(): boolean /* fenêtre ouverte, pose ou outil en cours */; refresh(): void;
-  startPlacing(def: string): void; startTool(t: 'demolir' | 'reparer'): void;
+  startPlacing(def: string): void; startTool(t: 'demolir' | 'reparer' | 'tourner'): void;
   save(manual: boolean): boolean; quit(): void; loadText(t: string): boolean;
   options: Options; saveOptions(): void;
 }
@@ -192,6 +192,8 @@ function duelHtml(g: IGame, s: ItemStack, d: ItemDef, vs: Rival[]): string {
   const pow = [s, ...vs.map(v => v.s)].map(x => powersHtml(g, x)), fam = (x: ItemStack) => { const t = g.content.items[x.id], f = t.weapon && Object.values(g.content.weapons).find(f => f.shapes.includes(t.icon.shape)); return f ? `<p class="special">Coup spécial : <b>${esc(f.special.name)}</b></p>${t.weapon!.twoHanded ? '<p class="sous">À deux mains</p>' : ''}${t.weapon!.status ? `<p>${statusText([t.weapon!.status]).trim()}</p>` : ''}` : ''; }, ex = [s, ...vs.map(v => v.s)].map((x, i) => fam(x) + pow[i]);
   return `<div class="duel" style="--n:${vs.length};--e:${groups.length}"><div class="tetes">${cell(s, `Ciblé ${verdict(g, s)}`)}<span></span>${vs.map(v => cell(v.s, `Équipé${v.slot ? `, ${v.slot.toLowerCase()}` : ''}`)).join('')}</div>${groups.length > 1 ? `<div class="contre"><span></span><span class="ecarts">${vs.map(v => `<b>${v.slot}</b>`).join('')}</span></div>` : ''}<ul>${order.map(row).join('')}</ul>${ex.some(Boolean) ? `<div class="tetes textes"><div>${ex[0]}</div>${ex.slice(1).map(x => `<div>${x}</div>`).join('')}</div>` : ''}<p class="sous">${two ? 'À deux mains : les deux objets portés sont retirés. ' : ''}${esc(d.desc)} Valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}.</p></div>`;
 }
+/** Ce que donne une cloche de chapelle : soins du prêtre, puis village. */
+export const bellFacts = (b: BellDef) => [`Soins du prêtre : +${n1(b.pct)} % de vie par seconde, +${b.range} cases de portée`, `Village : +${b.prod} % de récolte et de production sans matières`, `Humeur : +${b.mood} de plus chaque matin`, `Prestige : +${b.prestige}`];
 export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): string {
   const d = g.content.items[s.id]; if (!d) return `<h3>${esc(s.id)}</h3>`;
   const vs = compare ? rivals(g, s) : []; if (vs.length) return duelHtml(g, s, d, vs) + extra;
@@ -211,6 +213,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
     if (u.buff) L.push(`${esc(u.buff.name)} (${dur(u.buff.duration)}) : ${(Object.entries(u.buff.mods) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ')}`);
     if (u.learnRecipe) { const r = g.content.recipes.find(r => r.id === u.learnRecipe); if (r) L.push('Enseigne : ' + esc(g.content.items[r.out.id]?.name ?? '')); }
   }
+  if (d.bell) L.push('Se suspend dans une chapelle', ...bellFacts(d.bell));
   if (d.seed) { const c = g.content.crops[d.seed.crop]; if (c) L.push(`Pousse en ${n1(c.days)} jours : ${c.seasons.map(x => SEASON[x].toLowerCase()).join(', ')}`); }
   if (L.length) h += `<ul class="faits">${L.map(x => `<li>${x}</li>`).join('')}</ul>`;
   h += reqHtml(g, s);

@@ -93,6 +93,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | CON-04 | `reqLevel` ou `reqRank` non atteint | Refus motivé | A | P1 |
 | CON-05 | Planter, arroser, attendre, récolter | `growth` entre 0 et 1, récolte conforme à `yields` | A | P1 |
 | CON-06 | Endommager, réparer, démolir en boucle | Aucun gain net de matériaux, prestige recalculé | A | P1 |
+| CON-08 | Tourner palissade, portail et portes : à la pose, posés, en chantier, cernés | Emprise et collisions suivent le sens, rien n'est payé, refus motivé sans place | A | P1 |
 | CON-07 | S'enfermer entre des murs | Le joueur garde un moyen d'en sortir | A+M | P2 |
 
 ### Villageois
@@ -123,6 +124,11 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-22 | Démolir un bâtiment garni | Tout l'équipement rendu, garde au repos | A | P1 |
 | VIL-23 | Ouvrir la liste d'un poste ou d'une garnison quand des villageois travaillent ou montent la garde | « quitte : » suivi du métier ou de « garde » ; rien pour ceux qui sont sans tâche | A | P2 |
 | VIL-24 | Affecter un prêtre à la chapelle, blesser joueur, garde et créature alliée, dedans puis hors de portée | 1 % de vie par seconde en plus à 10 cases ou moins, rien au-delà ni sans solde | A | P1 |
+| VIL-25 | Bâtir deux entrepôts, y verser ressources puis équipement, laisser travailler bûcheron et cultivateur, les remplir | Piles de 250, équipement et outils refusés ; dépôt au plus proche, puis au suivant, puis aux coffres | A | P1 |
+| VIL-26 | Chaumière, maison longue et manoir, six villageois ; attendre la nuit, démolir une maison, recharger, reprendre une partie d'avant | Un lit chacun, répartis entre les maisons, jamais plus que de couchages ; relogés après démolition ; lits gardés | A | P1 |
+| VIL-27 | Acheter et vendre à l'étal, puis sans colporteur, sans solde, de loin, après démolition | Échange au prix affiché ; sinon refus motivé, rien de perdu | A | P1 |
+| VIL-28 | Travailler dans chaque bâtiment de production, deux fois le même jour, sans matières, fatigué | Une journée de production dans le sac, une fois par jour ; refus motivés | A | P1 |
+| VIL-29 | Suspendre chaque cloche dans la chapelle, la remplacer, la décrocher, démolir la chapelle | Soins 1,5, 2 puis 3 % ; récoltes, humeur et prestige en hausse ; l'ancienne cloche revient au sac, ou tombe au sol à la démolition | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |

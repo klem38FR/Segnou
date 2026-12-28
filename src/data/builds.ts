@@ -16,8 +16,14 @@ const PLOTS = 6;
 const CURE = { range: 10, pct: 1 };
 /** Matériaux qu'un maçon porte aux chantiers en une heure de jour, humeur bonne. */
 const HAUL = 20;
+/** Étal du domaine : l'ordinaire seulement, ni équipement ni potions. Les villes gardent leurs marchands. */
+const STALL: BuildDef['stall'] = { buys: ['ressource', 'composant', 'nourriture', 'graine', 'munition', 'outil'], stock: costs('sel:12 corde:8 clous:40 toile:4 charbon:10 torche:8 outre:2 bandage:4 graine_ble:10 graine_orge:10 graine_navet:12 graine_lin:8') };
 
-export const builds = byId<BuildDef>([
+/** Pièces d'enceinte que le joueur peut tourner. Chacune reçoit une variante nord-sud, `<id>_v`, d'emprise échangée. */
+const TURNS = ['palissade', 'portail', 'porte_bois', 'porte_pierre'];
+const turnable = (all: Record<string, BuildDef>) => { for (const id of TURNS) { const b = all[id], v = id + '_v'; b.turn = v; all[v] = { ...b, id: v, w: b.h, h: b.w, turn: id, base: id, vert: true }; } return all; };
+
+export const builds = turnable(byId<BuildDef>([
   // ----- Survie -----
   B('feu_camp', 'Feu de camp', 'survie', 'campfire', 1, 1, 'branche:4 pierre:5', 60, 1, 8, "Cuit, chauffe, éclaire. Le début de tout.", { solid: false, station: 'feu', stationTier: 1, light: 6, heat: 25, ic: ['fire', '#e8963a'] }),
   B('foyer_pierre', 'Foyer de pierre', 'survie', 'campfire', 1, 1, 'pierre:20 argile:6', 200, 3, 16, "Un feu qui a trouvé une maison.", { station: 'feu', stationTier: 2, light: 7, heat: 32, ic: ['fire', '#c75b2a'] }),
@@ -48,7 +54,7 @@ export const builds = byId<BuildDef>([
   B('maison_longue', 'Maison longue', 'village', 'longhouse', 6, 4, 'bois:40 planche:40 pierre:40 clous:30 roseau:30', 1300, 22, 120, "Cinq couchages, une grande table, des disputes de famille.", { beds: 5, reqRank: 2, light: 4, ic: ['wall', '#8a6238'] }),
   B('logis', 'Logis', 'village', 'logis', 6, 4, 'bois:40 planche:40 pierre:40 clous:30 roseau:30', 1000, 12, 80, "Ta porte à toi. Derrière, une grande maison vide et son jardin clos, les mêmes dans tous tes mondes. Un seul par monde. S'il tombe, rien n'est perdu : rebâtis-le.", { home: true, reqLevel: 3, light: 4, ic: ['wall', '#b3563a'] }),
   B('arene', 'Arène', 'village', 'arena', 5, 5, 'pierre:60 brique:24 bois:30 planche:30 clous:30', 1500, 15, 100, "Du sable, des gradins, et des vagues d'adversaires sans fin. On y tombe sans rien perdre, sauf la face.", { arena: true, reqRank: 1, light: 4, ic: ['sword', '#c98f3a'] }),
-  B('chapelle', 'Chapelle', 'village', 'chapel', 3, 5, 'pierre:70 bois:16 planche:24 clous:20 toile:3', 1200, 18, 110, "Trois bancs, une cloche, un courant d'air. Un villageois s'y fait prêtre, et l'on guérit plus vite à portée de sa voix.", { reqRank: 2, light: 3, ic: ['star', '#f0d58a'], job: { id: 'pretre', name: 'Prêtre', prof: 'alchimie', perDay: [], heal: CURE } }),
+  B('chapelle', 'Chapelle', 'village', 'chapel', 3, 5, 'pierre:70 bois:16 planche:24 clous:20 toile:3', 1200, 18, 110, "Trois bancs, une cloche, un courant d'air. Un villageois s'y fait prêtre, et l'on guérit plus vite à portée de sa voix. Une meilleure cloche s'y suspend, et tout le village en profite.", { reqRank: 2, light: 3, ic: ['star', '#f0d58a'], job: { id: 'pretre', name: 'Prêtre', prof: 'alchimie', perDay: [], heal: CURE } }),
   B('manoir', 'Manoir', 'village', 'manor', 7, 5, 'pierre:160 bois_dur:20 brique:60 clous:60 etoffe:4 lingot_acier:8', 3500, 70, 400, "Des fenêtres. Des vraies. Quatre couchages et une place pour ton nom.", { beds: 4, reqRank: 4, light: 6, heat: 10, ic: ['wall', '#b3563a'] }),
   // ----- Production -----
   B('champ', 'Parcelle', 'production', 'farmplot', 2, 2, 'branche:4 pierre:2', 60, 1, 6, "Une graine, de l'eau chaque jour, et de la patience. Un villageois peut en tenir six voisines.", { solid: false, farm: true, ic: ['wheat', '#d9b44a'], job: { id: 'cultivateur', name: 'Cultivateur', prof: 'agriculture', perDay: [], plots: PLOTS } }),
@@ -58,9 +64,10 @@ export const builds = byId<BuildDef>([
   B('loge_chasse', 'Loge de chasse', 'production', 'hunterlodge', 3, 2, 'bois:18 peau:4 corde:2', 400, 7, 40, "Un villageois en rapporte viande, peaux et histoires exagérées.", { reqRank: 1, ic: ['bow', '#a57c44'], ...job('chasseur', 'Chasseur', 'chasse', 'viande_crue:4 peau:2 plume:3') }),
   B('hutte_pecheur', 'Hutte de pêcheur', 'production', 'hunterlodge', 3, 2, 'bois:14 roseau:16 corde:3', 350, 6, 35, "Pas besoin d'être au bord de l'eau, mais ça aide à y croire.", { reqRank: 1, ic: ['fish', '#7fa0b0'], ...job('pecheur', 'Pêcheur', 'peche', 'poisson:5') }),
   B('grange', 'Grange', 'production', 'barn', 4, 3, 'bois:30 planche:20 clous:12', 800, 10, 60, "Un paysan y engrange blé, orge et lin. Trente cases de réserve.", { storage: 30, reqRank: 2, ic: ['wheat', '#bf9d4e'], ...job('paysan', 'Paysan', 'agriculture', 'ble:8 orge:4 lin:4') }),
+  B('entrepot', 'Entrepôt', 'production', 'warehouse', 5, 3, 'bois:40 planche:30 pierre:40 corde:4', 900, 10, 60, "Des sacs, des caisses, et quelqu'un pour jurer que tout est compté. Tes villageois y déposent leurs récoltes, au plus proche.", { storage: 200, pile: 250, reqRank: 1, ic: ['plank', '#c08a4a'] }),
   B('poulailler', 'Poulailler', 'production', 'henhouse', 2, 2, 'planche:12 fibre:12 plume:4', 200, 4, 25, "Des œufs, des plumes, et un réveil dont personne ne voulait.", { ic: ['egg', '#eee2c9'], ...job('fermier', 'Volailler', 'agriculture', 'oeuf:5 plume:3', 'orge:1') }),
   B('maconnerie', 'Loge du maçon', 'production', 'mason', 3, 2, 'bois:16 planche:8 pierre:20', 450, 7, 40, "Pose tes plans, garnis tes coffres : son maçon porte les matériaux aux chantiers et les achève. Ce qui manque, il le demande aux autres villageois.", { reqRank: 1, ic: ['hammer', '#b7ab94'], job: { id: 'macon', name: 'Maçon', prof: 'construction', perDay: [], haul: HAUL, tasks: [{ id: 'entraide', perDay: [] }, { id: 'coffres', perDay: [] }] } }),
-  B('marche', 'Étal de marché', 'production', 'market', 3, 2, 'planche:20 toile:4 clous:12', 350, 12, 60, "Un colporteur y troque tes surplus contre du sel et de l'outillage.", { reqRank: 2, ic: ['coin', '#f0c544'], ...job('colporteur', 'Colporteur', 'commerce', 'sel:4 corde:3 clous:6', 'planche:4') }),
+  B('marche', 'Étal de marché', 'production', 'market', 3, 2, 'planche:20 toile:4 clous:12', 350, 12, 60, "Un villageois s'y fait colporteur : il t'achète tes surplus et te vend l'ordinaire, sans quitter ton domaine.", { reqRank: 2, stall: STALL, ic: ['coin', '#f0c544'], ...job('colporteur', 'Colporteur', 'commerce', 'sel:4 corde:3 clous:6', 'planche:4') }),
   B('doleances', 'Maison des doléances', 'production', 'doleances', 3, 2, 'bois:20 planche:24 clous:20 toile:4', 450, 12, 60, "Tes villageois y clouent leurs demandes du jour, trois au plus. Chacune se rend à celui ou celle qui l'a signée.", { board: true, reqRank: 2, light: 3, ic: ['scroll', '#efe0b8'] }),
   // ----- Défense -----
   B('palissade', 'Palissade', 'defense', 'palisade', 1, 1, 'bois:2 branche:1', 260, 0, 2, "Des pieux serrés et une idée claire de chez-soi.", { ic: ['wall', '#6b4a2b'] }),
@@ -71,8 +78,8 @@ export const builds = byId<BuildDef>([
   B('tour_baliste', 'Tour à baliste', 'defense', 'tower', 2, 2, 'pierre:50 bois_dur:6 lingot_acier:4 corde:6', 1400, 18, 110, "Pour les visiteurs qui n'ont pas compris la palissade. Deux gardes l'expliquent à ceux qui restent.", { guards: 2, tower: { range: 12, dmg: 32, interval: 2 }, light: 5, reqRank: 3, ic: ['crossbow', '#8f8d86'] }),
   // ----- Décor -----
   B('torche_plantee', 'Torche plantée', 'decor', 'torchpost', 1, 1, 'branche:2 fibre:2 resine:1', 40, 1, 2, "La nuit recule de quelques pas.", { light: 6, ic: ['torch', '#e8963a'] }),
-  B('brasero', 'Brasero', 'decor', 'torchpost', 1, 1, 'lingot_fer:2 charbon:4', 160, 3, 10, "Chaleur et lumière pour la cour et les factionnaires.", { light: 8, heat: 20, ic: ['fire', '#e07a35'] }),
+  B('brasero', 'Brasero', 'decor', 'brazier', 1, 1, 'lingot_fer:2 charbon:4', 160, 3, 10, "Chaleur et lumière pour la cour et les factionnaires.", { light: 8, heat: 20, ic: ['fire', '#e07a35'] }),
   B('table', 'Table', 'decor', 'table', 2, 1, 'planche:6', 80, 2, 5, "On y mange, on y signe, on y dort parfois.", { ic: ['plank', '#a57c44'] }),
   B('chaise', 'Chaise', 'decor', 'chair', 1, 1, 'planche:3', 40, 1, 3, "Trois pieds sur quatre touchent le sol.", { solid: false, ic: ['plank', '#c2a569'] }),
   B('banniere', 'Bannière', 'decor', 'banner', 1, 1, 'toile:3 branche:2', 60, 6, 15, "Tes couleurs. À toi de leur donner un sens.", { ic: ['cloth', '#b5343a'] }),
-]);
+]));

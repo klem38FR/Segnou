@@ -25,7 +25,7 @@ const touch = matchMedia('(pointer:coarse)').matches; document.body.classList.to
 
 const saves = new Saves(store, CONTENT);
 let game: IGame | null = null, hud: Hud | null = null, panels: Panels | null = null, off: (() => void) | null = null;
-let pause = false, dead = false, story = false, orders: { slot: number; x: number; y: number }[] = [], placing: string | null = null, tool: 'demolir' | 'reparer' | null = null, lastPlace = '', autosave = 0, acc = 0, hudT = 0;
+let pause = false, dead = false, story = false, orders: { slot: number; x: number; y: number }[] = [], placing: string | null = null, tool: 'demolir' | 'reparer' | 'tourner' | null = null, lastPlace = '', autosave = 0, acc = 0, hudT = 0;
 /** Touches tenues, avec l'action qu'elles avaient quand on les a pressées. */ const held = new Map<string, string>(), mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false /* pose d'une construction */ }, stick = { x: 0, y: 0 }, tbtn = { attack: false, block: false }; let dodge = false, target: InteractTarget | null = null, targT = 0;
 
 const app: App = {
@@ -98,7 +98,7 @@ addEventListener('keydown', e => {
   if (dead || story) return; const cur = panels!.cur, a = actionOf(tokensOf(e)), field = !!cur && !!(e.target as HTMLElement).matches?.('input'); if ((a && !field || e.ctrlKey) && !(cur && NAV.includes(e.code))) e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'Escape' && (cur || placing || tool || pause)) { if (cur) app.open(null); else if (placing || tool) stopMode(); else togglePause(); return; }
-  if (!a) return; if (cur) { if (NAV.includes(e.code)) return; if (PANELS.has(a)) run(a); else if (a === 'interagir' || a === 'gerer') app.open(null); return; }
+  if (!a) return; if (a === 'outil' && !cur && (placing || tool)) { pivote(); return; } if (cur) { if (NAV.includes(e.code)) return; if (PANELS.has(a)) run(a); else if (a === 'interagir' || a === 'gerer') app.open(null); return; }
   held.set(e.code, a); run(a);
 });
 addEventListener('keyup', e => { ctrl = e.ctrlKey; held.delete(e.code); }); addEventListener('blur', () => { ctrl = false; held.clear(); mouse.down = false; });
@@ -133,8 +133,10 @@ function input(): InputState {
   const busy = !!panels?.cur, free = !busy && !placing && !tool; return { mx: busy ? 0 : mx, my: busy ? 0 : my, aimX: a.x, aimY: a.y, attack: free && (!!k('main1') || tbtn.attack || etat.visee.m > .45 && !reglages.viseSeule), attack2: free && !combo() && (!!k('main2') || tbtn.block), sprint: !!k('courir') || course || m > .97 && touch, block: !!k('garde'), dodge };
 }
 function ghostTile() { const d = CONTENT.builds[placing!], w = renderer.screenToWorld(mouse.x, mouse.y); return { x: Math.floor(w.x - (d.w - 1) / 2), y: Math.floor(w.y - (d.h - 1) / 2) }; }
+/** Tourne d'un quart de tour la pièce à poser ; faux si elle n'a qu'un sens. */
+function pivote() { const t = placing && CONTENT.builds[placing].turn; if (!t) return false; placing = t; lastPlace = ''; audio.play('click'); return true; }
 function tryPlace(first: boolean) { const t = ghostTile(), k = t.x + ',' + t.y; if (k === lastPlace) return; lastPlace = k; const def = placing!, r = game!.place(def, t.x, t.y); if (r.ok) { if (r.msg && /^Plan/.test(r.msg)) toast(r.msg, 'info'); } else if (first) app.act(r); }
-function useTool() { const w = renderer.screenToWorld(mouse.x, mouse.y), x = Math.floor(w.x), y = Math.floor(w.y), S = game!.state.map.structs.filter(s => { const d = CONTENT.builds[s.def]; return x >= s.x && y >= s.y && x < s.x + d.w && y < s.y + d.h; }).sort((a, b) => Number(!!CONTENT.builds[a.def].floor) - Number(!!CONTENT.builds[b.def].floor)); const P = game!.state.map.plans?.find(q => { const d = CONTENT.builds[q.def]; return x >= q.x && y >= q.y && x < q.x + d.w && y < q.y + d.h; }); if (P && !S.length) app.act(tool === 'demolir' ? game!.removePlan(P.pid) : game!.contribute(P.pid)); else if (S[0]) app.act(tool === 'demolir' ? game!.demolish(S[0].sid) : game!.repairStruct(S[0].sid)); else toast('Rien à cet endroit.'); }
+function useTool() { const w = renderer.screenToWorld(mouse.x, mouse.y), x = Math.floor(w.x), y = Math.floor(w.y), S = game!.state.map.structs.filter(s => { const d = CONTENT.builds[s.def]; return x >= s.x && y >= s.y && x < s.x + d.w && y < s.y + d.h; }).sort((a, b) => Number(!!CONTENT.builds[a.def].floor) - Number(!!CONTENT.builds[b.def].floor)); const P = game!.state.map.plans?.find(q => { const d = CONTENT.builds[q.def]; return x >= q.x && y >= q.y && x < q.x + d.w && y < q.y + d.h; }); const V = tool === 'tourner' ? S.find(s => CONTENT.builds[s.def].turn)?.sid ?? P?.pid ?? S[0]?.sid : undefined; if (V !== undefined) app.act(game!.turnStruct(V)); else if (P && !S.length) app.act(tool === 'demolir' ? game!.removePlan(P.pid) : game!.contribute(P.pid)); else if (S[0]) app.act(tool === 'demolir' ? game!.demolish(S[0].sid) : game!.repairStruct(S[0].sid)); else toast('Rien à cet endroit.'); }
 // le premier bouton sert aux fenêtres, à la pose et au tactile ; `swallow` empêche alors le mousedown qui suit de déclencher une action
 let swallow = false;
 cv.addEventListener('pointerdown', e => {
@@ -194,7 +196,7 @@ function enJeu(id: string, on: boolean, now: number) {
 function enFenetre(id: string, on: boolean, ctx: string) {
   if (/^f-(haut|bas|gauche|droite)$/.test(id)) { const d = id.slice(2) as Dir; croix.delete(d); if (on) croix.add(d); return; }
   if (id === 'f-valider' && !on) pose = false; if (!on) return;
-  if (ctx === 'pose') { if (id === 'f-retour') stopMode(); else if (id === 'f-valider') { if (placing) { lastPlace = ''; pose = true; tryPlace(true); } else useTool(); } return; }
+  if (ctx === 'pose') { if (id === 'f-retour') stopMode(); else if (id === 'f-saisir') pivote(); else if (id === 'f-valider') { if (placing) { lastPlace = ''; pose = true; tryPlace(true); } else useTool(); } return; }
   if (id === 'f-valider') nav.valide(); else if (id === 'f-retour') { if (!nav.retour()) app.open(null); } else if (id === 'f-second') nav.second(); else if (id === 'f-saisir') nav.saisit(); else if (id === 'f-tabG') nav.onglet(-1); else if (id === 'f-tabD') nav.onglet(1); else nav.menu(id === 'f-menuD' ? 1 : -1);
 }
 /** Liste des combinaisons, à gauche en jeu et sous les fenêtres. */
@@ -266,10 +268,10 @@ function guide(dt: number) {
   uEl.style.left = (side ? x : e.left) + 'px'; uEl.style.top = (side ? e.top : e.bottom + 6) + 'px';
 }
 function mode() {
-  if (placing) return `<b>${esc(CONTENT.builds[placing].name)}</b> ${padOn() ? `${esc(keyName('f-valider'))} pose, tenu il répète. ${stickName('visee')} ou flèches : déplacer. ${esc(keyName('f-retour'))} arrête.` : touch ? 'Touche la carte pour poser' : 'Clic pour poser, glisser pour répéter, clic droit pour arrêter'} <button data-stop>Terminer</button>`; if (tool) return `<b>${tool === 'demolir' ? 'Démolir' : 'Réparer'}</b> ${padOn() ? `Vise au ${stickName('visee').toLowerCase()}, puis ${esc(keyName('f-valider'))}. ${esc(keyName('f-retour'))} arrête.` : 'Clique sur une construction'} <button data-stop>Terminer</button>`;
+  if (placing) return `<b>${esc(CONTENT.builds[placing].name)}</b> ${padOn() ? `${esc(keyName('f-valider'))} pose, tenu il répète. ${stickName('visee')} ou flèches : déplacer. ${esc(keyName('f-retour'))} arrête.` : touch ? 'Touche la carte pour poser' : 'Clic pour poser, glisser pour répéter, clic droit pour arrêter'} ${CONTENT.builds[placing].turn ? `<button data-pivot>Pivoter${touch ? '' : ` (${esc(keyName(padOn() ? 'f-saisir' : 'outil'))})`}</button> ` : ''}<button data-stop>Terminer</button>`; if (tool) return `<b>${tool === 'demolir' ? 'Démolir' : tool === 'tourner' ? 'Pivoter' : 'Réparer'}</b> ${padOn() ? `Vise au ${stickName('visee').toLowerCase()}, puis ${esc(keyName('f-valider'))}. ${esc(keyName('f-retour'))} arrête.` : tool === 'tourner' ? 'Clique sur une palissade, un portail ou une porte' : 'Clique sur une construction'} <button data-stop>Terminer</button>`;
   if (pause) return `<b>Pause</b> ${orders.length ? 'À la reprise : ' + orders.map(o => { const b = game!.state.player.bar[o.slot]; return esc((b?.k === 'objet' ? CONTENT.items[b.id] : b && CONTENT.skills[b.id])?.name ?? ''); }).join(', ') : `Vise, puis choisis une case de la barre : elle partira à la reprise (${esc(keyName('pause'))})`}`; if (game!.state.raidActive) return '<b>Raid en cours</b> Défends ton domaine'; return '';
 }
-document.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('[data-stop]')) stopMode(); });
+document.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('[data-stop]')) stopMode(); else if ((e.target as HTMLElement).closest('[data-pivot]')) pivote(); });
 addEventListener('visibilitychange', () => { if (document.hidden && game && !dead && !story) { app.save(false); if (!pause && !game.state.paused) togglePause(); } }); addEventListener('pagehide', () => { if (game) app.save(false); });
 const anciens = saves.migrate(); title(); requestAnimationFrame(frame);
 type Hot = { snapshot(f: () => unknown): void; ready?(f: (d: { save?: string }) => void): void }; const hotApi = (window as unknown as { claude?: { hot?: Hot } }).claude?.hot;

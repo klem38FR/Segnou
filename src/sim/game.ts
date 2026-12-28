@@ -15,6 +15,7 @@ import * as Inv from './inventory';
 import * as Cf from './craft';
 import * as Bd from './build';
 import * as Bn from './banner';
+import * as Bl from './bells';
 import * as Cb from './combat';
 import * as Ai from './ai';
 import * as Sv from './survival';
@@ -22,6 +23,7 @@ import * as Np from './npc';
 import * as Rc from './recycle';
 import * as Qu from './quests';
 import * as Dl from './doleances';
+import * as Ou from './ouvrage';
 import { updatePriests } from './priest';
 import * as Vi from './villagers';
 import * as Gu from './guards';
@@ -262,20 +264,20 @@ export class Sim implements IGame {
     for (const q of m.decor) if (q.kind === 'well') { const d = Math.max(0, Math.hypot(q.x - p.x, q.y - p.y) - 0.6); if (d < wd) { wd = d; wx = q.x; wy = q.y; } }
     for (const q of m.plans ?? []) { const D = this.content.builds[q.def], d = Math.max(0, Math.hypot(Math.max(q.x - p.x, 0, p.x - q.x - D.w), Math.max(q.y - p.y, 0, p.y - q.y - D.h))); if (d < 1.4) tryT('plan', q.pid, q.x + D.w / 2, q.y + D.h / 2, 1.4, 0.05, () => { const n = D.cost.reduce((a, c) => a + c.qty, 0), h = D.cost.reduce((a, c) => a + Math.min(c.qty, q.given[c.id] ?? 0), 0); return `Chantier : ${D.name} (${h}/${n})`; }, d); }
     if (wd < 1.4) tryT('water', 0, wx, wy, 1.4, 0.8, () => 'Boire', wd);
-    if (m === s.world) for (const v of m.villagers) if (Math.abs(v.x - p.x) < 2) tryT('villager', v.id, v.x, v.y, 1.7, -0.2, () => `${v.name}, villageois`);
+    if (m === s.world) for (const v of m.villagers) if (Math.abs(v.x - p.x) < 2) tryT('villager', v.id, v.x, v.y, 1.7, -0.2, () => (Ou.stallOf(this, v.id) ? `Commercer : ${v.name}` : `${v.name}, villageois`));
     return b;
   }
   private structLabel(s: StructState): string | null {
     const d = this.content.builds[s.def]; if (!d) return null; if (d.door) return s.open ? 'Fermer la porte' : 'Ouvrir la porte';
     if (d.farm) { const c = s.crop && this.content.crops[s.crop.id], who = this.state.map === this.state.world ? Po.fieldOf(this, s)?.worker : null; if (who && s.crop && c && s.crop.growth < 1) return `${c.name} : ${Math.floor(s.crop.growth * 100)} %, ${who.name} s'en occupe`; return !s.crop || !c ? 'Semer' : s.crop.growth >= 1 ? `Récolter : ${c.name}` : s.crop.watered ? `${c.name} : ${Math.floor(s.crop.growth * 100)} %` : `Arroser : ${c.name}`; }
     if (d.home) return !s.owner || s.owner.id === this.ids.perso ? `Entrer : ${d.name}` : `${d.name} de ${s.owner.name}`;
-    if (d.arena) return `Entrer : ${d.name}`; if (d.station) return `Utiliser : ${d.name}`; if (s.items) return `Ouvrir : ${this.structName(s)}`; if (d.beds) return `Dormir : ${d.name}`; if (d.water) return `Boire : ${d.name}`; if (d.board) return `Lire : ${d.name}`; if (d.guards) return `Garnison : ${d.name}`; if (d.sprite === 'banner') return `Personnaliser : ${d.name}`; if (d.job) return `Domaine : ${d.name}`; return null;
+    if (d.arena) return `Entrer : ${d.name}`; if (d.station) return `Utiliser : ${d.name}`; if (s.items) return `Ouvrir : ${this.structName(s)}`; if (d.beds) return `Dormir : ${d.name}`; if (d.water) return `Boire : ${d.name}`; if (d.board) return `Lire : ${d.name}`; if (d.guards) return `Garnison : ${d.name}`; if (d.sprite === 'banner') return `Personnaliser : ${d.name}`; if (d.stall) return `Commercer : ${d.name}`; if (Ou.workable(d)) return `Travailler : ${d.name}`; if (d.job?.heal) return `Ouvrir : ${d.name}`; if (d.job) return `Domaine : ${d.name}`; return null;
   }
   interact(): Result {
     const s = this.state, p = s.player; if (s.paused) return this.fail('Impossible en pause : reprends la partie.'); const t = this.interactTarget(); if (!t) return this.fail('Rien à faire ici.');
     switch (t.kind) {
       case 'npc': { const def = s.map.npcs[t.id].def, line = Gt.guardLine(this, def); this.said = line ? { npc: def, text: line } : null; } Qu.deliver(this, s.map.npcs[t.id].def); Qu.questEvent(this, 'talk', s.map.npcs[t.id].def); this.sfx('open'); this.emit({ type: 'open', panel: 'pnj', id: t.id }); return { ok: true };
-      case 'villager': this.emit({ type: 'open', panel: Dl.citizenQuests(this, t.id).ready.length ? 'doleances' : 'domaine', id: t.id }); return { ok: true };
+      case 'villager': { const rendre = Dl.citizenQuests(this, t.id).ready.length, etal = rendre ? null : Ou.stallOf(this, t.id); this.emit({ type: 'open', panel: rendre ? 'doleances' : etal ? 'marche' : 'domaine', id: etal?.sid ?? t.id }); return { ok: true }; }
       case 'portal': return this.usePortal(t.id);
       case 'drop': { const q = (s.map.drops as Dr[]).find(q => q.did === t.id); if (!q || !this.pickup(q, false)) return this.fail('Ton sac est plein.'); s.map.drops = s.map.drops.filter(o => o !== q); return { ok: true }; }
       case 'node': { if (p.atkCd > 0) return { ok: true }; const nd = s.map.nodes.get(t.id); return nd ? Cb.hitNode(this, nd) : this.fail('Rien à récolter.'); }
@@ -286,7 +288,7 @@ export class Sim implements IGame {
         if (d.door) { if (st.open && p.x > st.x - 0.3 && p.x < st.x + d.w + 0.3 && p.y > st.y - 0.3 && p.y < st.y + d.h + 0.3) return this.fail("Tu es dans l'embrasure."); st.open = !st.open; this.ix.syncStructs(); this.flowDirty = true; this.sfx('door'); this.changed(); return { ok: true }; }
         if (d.farm) return Bd.interactPlot(this, st); if (st.items && !d.station) { this.sfx('open'); this.emit({ type: 'open', panel: 'coffre', id: st.sid }); return { ok: true }; }
         if (d.station) { this.sfx('open'); this.emit({ type: 'open', panel: 'artisanat', id: st.sid, station: d.station }); return { ok: true }; }
-        if (d.beds) return Sv.sleep(this, p.x, p.y, { x: st.x + d.w / 2, y: st.y + d.h / 2 }); if (d.water) return this.drink(); if (d.board) this.sfx('open'); this.emit({ type: 'open', panel: d.board ? 'doleances' : 'domaine', id: st.sid }); return { ok: true };
+        if (d.beds) return Sv.sleep(this, p.x, p.y, { x: st.x + d.w / 2, y: st.y + d.h / 2 }); if (d.water) return this.drink(); const panel = d.board ? 'doleances' : d.stall ? 'marche' : d.job?.heal ? 'chapelle' : Ou.workable(d) ? 'ouvrage' : 'domaine'; if (panel !== 'domaine') this.sfx('open'); this.emit({ type: 'open', panel, id: st.sid }); return { ok: true };
       }
     }
   }
@@ -328,6 +330,10 @@ export class Sim implements IGame {
   canRename(st: StructState) { return Inv.canRename(this, st); }
   structName(st: StructState) { return st.name ?? this.content.builds[st.def]?.name ?? ''; }
   renameChest(sid: number, name: string) { return Inv.renameChest(this, sid, name); }
+  chapelInfo(sid: number) { return Bl.chapelInfo(this, sid); }
+  hangBell(sid: number, i: number) { return Bl.hangBell(this, sid, i); }
+  takeBell(sid: number) { return Bl.takeBell(this, sid); }
+  villageBell() { return Bl.villageBell(this); }
   banners() { return Bn.banners(this); }
   setBanner(sid: number, look: Partial<BannerLook>) { return Bn.setBanner(this, sid, look); }
   copyBanner(sid: number) { return Bn.copyBanner(this, sid); }
@@ -345,6 +351,7 @@ export class Sim implements IGame {
   place(d: string, x: number, y: number) { return Bd.place(this, d, x, y); }
   demolish(sid: number) { return Bd.demolish(this, sid); }
   repairStruct(sid: number) { return Bd.repairStruct(this, sid); }
+  turnStruct(id: number) { return Bd.turnStruct(this, id); }
   prestige() { return Bd.prestige(this); }
   spendAttr(a: AttrKey) { return St.spendAttr(this, a); }
   learnSkill(id: string) { return Pg.learnSkill(this, id); }
@@ -413,6 +420,9 @@ export class Sim implements IGame {
   posts() { return Po.posts(this); }
   postInfo(sid: number) { return Po.postInfo(this, sid); }
   postNear() { return Po.postNear(this); }
+  stallKeeper(sid: number) { return Ou.stallKeeper(this, this.wix.byId.get(sid)); }
+  handWork(sid: number) { return Ou.handWork(this, sid); }
+  work(sid: number) { return Ou.work(this, sid); }
   setTask(sid: number, task: string) { return Po.setTask(this, sid, task); }
   assignVillager(id: number, sid: number | null) { return Vi.assign(this, id, sid); }
   guardPosts() { return Gu.guardPosts(this); }
@@ -421,6 +431,7 @@ export class Sim implements IGame {
   guardRefusal(s: ItemStack) { return Gu.guardRefusal(this, s); }
   equipGuard(sid: number, place: number, i: number, slot?: GuardSlot) { return Gu.equipGuard(this, sid, place, i, slot); }
   unequipGuard(sid: number, place: number, slot: GuardSlot) { return Gu.unequipGuard(this, sid, place, slot); }
+  villagerBed(id: number) { return Vi.bedOf(this, id); }
   dismissVillager(id: number) { return Vi.dismiss(this, id); }
   nextRank() { return Qu.nextRank(this); }
   canRankUp() { return Qu.canRankUp(this); }
@@ -443,7 +454,7 @@ export function newGame(content: Content, o: NewGameOpts): IGame {
 function freeGround(content: Content, map: MapState, w: { structs: MapState['structs']; plans?: MapState['plans']; drops: MapState['drops'] }): number {
   const wall = (id: string, X: number, Y: number) => { const b = content.builds[id]; if (!b) return false; for (let y = Y; y < Y + b.h; y++) for (let x = X; x < X + b.w; x++) { const t = map.tiles[y * map.w + x]; if (t === T.HOUSEWALL || t === T.ROOF || t === T.MOUNTAIN) return true; } return false; };
   const structs = map.structs.filter(s => wall(s.def, s.x, s.y)), plans = (w.plans ?? []).filter(q => wall(q.def, q.x, q.y)); if (!structs.length && !plans.length) return 0;
-  const back: ItemStack[] = []; for (const s of structs) back.push(...(s.items ?? []).filter((i): i is ItemStack => !!i), ...Gu.kitItems(s), ...content.builds[s.def].cost.map(c => ({ ...c }))); for (const q of plans) for (const id in q.given) back.push({ id, qty: q.given[id] });
+  const back: ItemStack[] = []; for (const s of structs) back.push(...(s.items ?? []).filter((i): i is ItemStack => !!i), ...Gu.kitItems(s), ...(s.bell ? [s.bell] : []), ...content.builds[s.def].cost.map(c => ({ ...c }))); for (const q of plans) for (const id in q.given) back.push({ id, qty: q.given[id] });
   let did = 1 + Math.max(0, ...w.drops.map(q => q.did)); did += 1e7; back.forEach((item, i) => w.drops.push({ did: did++, x: map.w / 2 + 1.5 + (i % 5) * 0.4, y: map.h / 2 + 1.5 + Math.floor(i / 5) * 0.4, item, t: -99999 }));
   map.structs = map.structs.filter(s => !structs.includes(s)); if (w.plans) w.plans = w.plans.filter(q => !plans.includes(q)); return structs.length + plans.length;
 }
@@ -462,7 +473,7 @@ export function loadGame(content: Content, json: string): IGame {
     const logis = makeLogis(d.logis && { structs: d.logis.structs.filter(s => content.builds[s.def]), plans: (d.logis.plans ?? []).filter(q => content.builds[q.def]), drops: d.logis.drops.filter(q => !q.item || content.items[q.item.id]) });
     const serre = !!d.logis && d.logis.plan !== LOGIS_PLAN, repris = serre ? shrinkLogis(content, logis, () => g.nextId()) : 0; g.lix = new MapIndex(logis, content); // premier logis, trois fois plus grand
     const rendu = freeGround(content, map, d.world);
-    for (const s of [...map.structs, ...logis.structs]) { Or.cleanOrders(content, s); if (s.name !== undefined) Inv.setChestName(g, s, s.name); if (s.banner !== undefined) Bn.applyBanner(g, s, s.banner); const n = content.builds[s.def].storage; if (n && !s.items) s.items = new Array(n).fill(null); if (s.items) { s.items = s.items.map(okItem); if (n) Inv.fitInv(s.items, n); /* capacité changée depuis la sauvegarde */ } if (s.kits) s.kits = Array.from({ length: content.builds[s.def].guards ?? 0 }, (_, i) => { const k = s.kits![i] ?? {}; return Object.fromEntries(GUARD_SLOTS.flatMap(q => (okItem(k[q] ?? null) ? [[q, k[q]]] : []))); }); } map.plans = (d.world.plans ?? []).filter(q => content.builds[q.def]); map.villagers = d.world.villagers; map.drops = d.world.drops.filter(q => !q.item || content.items[q.item.id]); map.creatures = d.world.creatures.filter(c => content.enemies[c.def]);
+    for (const s of [...map.structs, ...logis.structs]) { Or.cleanOrders(content, s); if (s.name !== undefined) Inv.setChestName(g, s, s.name); if (s.banner !== undefined) Bn.applyBanner(g, s, s.banner); Bl.cleanBell(g, s); const n = content.builds[s.def].storage; if (n && !s.items) s.items = new Array(n).fill(null); if (s.items) { s.items = s.items.map(okItem); if (n) Inv.fitInv(s.items, n); /* capacité changée depuis la sauvegarde */ } if (s.kits) s.kits = Array.from({ length: content.builds[s.def].guards ?? 0 }, (_, i) => { const k = s.kits![i] ?? {}; return Object.fromEntries(GUARD_SLOTS.flatMap(q => (okItem(k[q] ?? null) ? [[q, k[q]]] : []))); }); } map.plans = (d.world.plans ?? []).filter(q => content.builds[q.def]); map.villagers = d.world.villagers; map.drops = d.world.drops.filter(q => !q.item || content.items[q.item.id]); map.creatures = d.world.creatures.filter(c => content.enemies[c.def]);
     const p = { ...d.player, derived: {} as Derived } as PlayerState; p.inv = p.inv.map(okItem); for (const k in p.equip) if (!okItem(p.equip[k as EquipSlot] ?? null)) delete p.equip[k as EquipSlot]; p.tools ??= {}; if (p.bed === undefined) p.bed = oldBed(content, map, p.respawn); for (const k in p.tools) if (!okItem(p.tools[k as ToolKind] ?? null)) delete p.tools[k as ToolKind]; for (const id in content.profs) p.profs[id as ProfId] ??= { level: 1, xp: 0, next: St.profXpFor(1) };
     g.state = { ...d.state, gen, player: p, map, world: map, logis } as GameState; g.ix = g.wix = new MapIndex(map, content); applyDeltas(map, g.wix, d.world.nodes); if (rendu) g.note = `Un donjon s'élève là où tu avais bâti : ${rendu} construction${rendu > 1 ? 's' : ''}, matériaux et contenu t'attendent au point de départ.`;
     if (d.lieu === 'logis') { g.out = d.out ?? null; if (g.myLogis()) { g.state.map = logis; g.ix = g.lix; const at = serre ? ENTRY : p, f = g.lix.nearestFree(at.x, at.y); p.x = f.x; p.y = f.y; } else g.stepOut(); }

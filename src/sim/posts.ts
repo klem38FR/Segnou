@@ -2,15 +2,18 @@
 import type { BuildDef, Cost, CropDef, ItemStack, JobTask, PostInfo, Result, StructState, VillagerState } from '../core/types';
 import { WORK_RADIUS } from '../core/types';
 import type { Sim } from './game';
+import { bellYield, healOf } from './bells';
 import { ALONE, help, type Help } from './entraide';
 import { sites } from './mason';
 import { orders } from './orders';
-import { addTo, countIn, makeStack, takeFrom } from './inventory';
+import { countIn, makeStack, rectGap, store, takeFrom } from './inventory';
 import { seasonOf } from './survival';
 import { wage, workRate } from './villagers';
 
 /** Rangements du monde, le plus proche d'abord. */
 export const stores = (g: Sim, near?: { x: number; y: number }) => { const l = g.state.world.structs.filter(s => s.items); return near ? l.sort((a, b) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b.x - near.x, b.y - near.y)) : l; };
+/** Où un villageois dépose ce qu'il produit : l'entrepôt le plus proche de son poste, bord à bord, puis les suivants, puis les coffres. */
+export const depots = (g: Sim, st: StructState) => { const B = g.content.builds, a = B[st.def], l = stores(g, st), far = (s: StructState) => rectGap(st.x, st.y, a.w, a.h, s.x, s.y, B[s.def].w, B[s.def].h), big = (s: StructState) => !!B[s.def].pile; return [...l.filter(big).sort((x, y) => far(x) - far(y)), ...l.filter(s => !big(s))]; };
 export const stock = (chests: StructState[], id: string) => chests.reduce((n, c) => n + countIn(c.items!, id), 0);
 const jobOf = (g: Sim, st: StructState | undefined) => (st ? g.content.builds[st.def]?.job : undefined);
 
@@ -64,18 +67,18 @@ export function setTask(g: Sim, sid: number, task: string): Result {
 
 // ---------- Travail des champs ----------
 /** Tout tiendrait-il dans ces rangements ? */
-export function fits(g: Sim, chests: StructState[], l: ItemStack[]) { const bags = chests.map(c => c.items!.map(i => (i ? { ...i } : null))); return l.every(q => bags.reduce((left, b) => (left > 0 ? addTo(g, b, { ...q, qty: left }, true) : 0), q.qty) <= 0); }
+export function fits(g: Sim, chests: StructState[], l: ItemStack[]) { const bags = chests.map(c => c.items!.map(i => (i ? { ...i } : null))); return l.every(q => chests.reduce((left, c, i) => (left > 0 ? store(g, c, { ...q, qty: left }, true, bags[i]) : 0), q.qty) <= 0); }
 /** Un passage : récolter ce qui est mûr, semer ce qui est vide, arroser ce qui est sec. Le grain vient des coffres et y retourne. */
 export function tend(g: Sim, v: VillagerState, st: StructState, dawn: boolean): { made: number; why: string } {
-  const f = fieldOf(g, st); let made = 0, why = ''; if (!f || f.worker !== v) return { made, why }; const near = stores(g, st); if (!near.length) return { made, why: 'il lui faut un coffre pour les graines et la récolte.' };
-  const seen = g.state.map === g.state.world, rate = workRate(v);
+  const f = fieldOf(g, st); let made = 0, why = ''; if (!f || f.worker !== v) return { made, why }; const near = stores(g, st); if (!near.length) return { made, why: 'il lui faut un coffre ou un entrepôt pour les graines et la récolte.' }; const into = depots(g, st);
+  const seen = g.state.map === g.state.world, rate = workRate(v) * bellYield(g);
   for (const s of f.plots) {
     const c = s.crop && g.content.crops[s.crop.id];
     if (s.crop && c && s.crop.growth >= 1) {
       const got = c.yields.map(y => { const k = y.qty * (g.content.items[y.id]?.seed ? 1 : rate); return makeStack(g, y.id, Math.floor(k) + (g.rng.chance(k % 1) ? 1 : 0)); }).filter(q => q.qty > 0);
-      if (!fits(g, near, got)) { // la récolte attend sur pied plutôt que de se perdre
+      if (!fits(g, into, got)) { // la récolte attend sur pied plutôt que de se perdre
         why = 'tes coffres sont pleins, la récolte attend.'; continue; }
-      for (const q of got) { let left = q.qty; for (const c of near) if (left > 0) left = addTo(g, c.items!, { ...q, qty: left }); made += q.qty; } s.crop = undefined; if (seen) g.emit({ type: 'fx', kind: 'pick', x: s.x + 1, y: s.y + 1 });
+      for (const q of got) { let left = q.qty; for (const c of into) if (left > 0) left = store(g, c, { ...q, qty: left }); made += q.qty; } s.crop = undefined; if (seen) g.emit({ type: 'fx', kind: 'pick', x: s.x + 1, y: s.y + 1 });
     }
     if (!s.crop) { const q = toSow(g, f.plots[0].task, near); if (typeof q === 'string') { why ||= q; continue; } for (const c of near) if (takeFrom(c.items!, q.seed, 1)) break; s.crop = { id: q.crop.id, plantedDay: g.dayf(), watered: true, growth: 0 }; }
     else if (!s.crop.watered && s.crop.growth < 1) { s.crop.watered = true; if (seen && !dawn) g.emit({ type: 'fx', kind: 'splash', x: s.x + 1, y: s.y + 1 }); }
@@ -86,17 +89,17 @@ export function tend(g: Sim, v: VillagerState, st: StructState, dawn: boolean): 
 // ---------- Lecture par l'interface ----------
 const label = (g: Sim, t: JobTask) => `${t.perDay.map(c => g.content.items[c.id].name).join(' et ')}${t.needs ? ` (${t.needs.map(c => g.content.items[c.id].name.toLowerCase()).join(', ')})` : ''}`;
 function info(g: Sim, st: StructState, d: BuildDef, f: Field | null, h: Help | null): PostInfo {
-  const w = g.state.world, j = d.job!, chests = stores(g, st), worker = f ? f.worker : w.villagers.find(v => v.job === st.sid) ?? null, t = taskOf(g, st)!, blocks: string[] = []; let perDay: Cost[] = t.perDay; const crops: PostInfo['crops'] = [];
+  const w = g.state.world, j = d.job!, chests = stores(g, st), worker = f ? f.worker : w.villagers.find(v => v.job === st.sid) ?? null, t = taskOf(g, st)!, blocks: string[] = [], plus = t.needs ? 1 : bellYield(g); let perDay: Cost[] = t.perDay.map(o => ({ id: o.id, qty: Math.round(o.qty * plus * 10) / 10 })); const crops: PostInfo['crops'] = [];
   if (worker?.unpaid) blocks.push(`Solde impayée : ${worker.name} ne travaille pas. Il faut ${wage(g)} deniers dans ta bourse demain matin.`);
   if (j.heal) { // rien à ranger : ni coffre ni production
     const rate = worker ? workRate(worker) : 1; if (worker && !meals(g, chests)) blocks.push('Aucune nourriture dans tes coffres : son humeur va baisser.'); if (rate < 1) blocks.push(`Humeur basse : ses soins ne valent que ${Math.round(rate * 100)} % de leur force.`);
-    return { sid: st.sid, job: j.name, place: d.name, worker, rate, task: '', tasks: [], perDay: [], needs: [], crops: [], blocks, heal: j.heal };
+    return { sid: st.sid, job: j.name, place: d.name, worker, rate, task: '', tasks: [], perDay: [], needs: [], crops: [], blocks, heal: healOf(g, st) };
   }
-  if (!chests.length) blocks.push(j.haul ? 'Il faut un coffre où prendre les matériaux.' : 'Il faut un coffre pour déposer la production.');
+  if (!chests.length) blocks.push(j.haul ? 'Il faut un coffre où prendre les matériaux.' : 'Il faut un coffre ou un entrepôt pour déposer la production.');
   if (j.haul) return hauler(g, st, d, worker, chests, blocks, h);
   if (f) {
     const q = toSow(g, st.task, chests), c = st.task ? g.content.crops[st.task] : typeof q === 'string' ? undefined : q.crop, idle = f.plots.some(p => !p.crop);
-    perDay = c ? c.yields.filter(y => !g.content.items[y.id]?.seed).map(y => ({ id: y.id, qty: Math.round(y.qty * f.plots.length / c.days * 10) / 10 })) : [];
+    perDay = c ? c.yields.filter(y => !g.content.items[y.id]?.seed).map(y => ({ id: y.id, qty: Math.round(y.qty * plus * f.plots.length / c.days * 10) / 10 })) : [];
     if (typeof q === 'string' && chests.length && (idle || !worker)) blocks.push(q[0].toUpperCase() + q.slice(1));
     for (const p of f.plots) if (p.crop) { const n = g.content.crops[p.crop.id]?.name; if (!n) continue; const o = crops.find(x => x.name === n); if (o) { o.n++; o.ripe = Math.max(o.ripe, p.crop.growth); } else crops.push({ name: n, n: 1, ripe: p.crop.growth }); }
     const off = f.plots.filter(p => p.crop && p.crop.growth < 1 && !g.content.crops[p.crop.id]?.seasons.includes(g.season())).length; if (off) blocks.push(`${off} parcelle${off > 1 ? 's attendent' : ' attend'} la bonne saison pour pousser.`);

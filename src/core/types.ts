@@ -14,7 +14,7 @@ export type IconShape = GlyphShape
   | 'log' | 'plank' | 'stick' | 'stone' | 'ore' | 'ingot' | 'coal' | 'fiber' | 'cloth' | 'hide' | 'leather' | 'bone' | 'feather'
   | 'clay' | 'brick' | 'rope' | 'nail' | 'gem' | 'coin' | 'herb' | 'flower' | 'mushroom' | 'berry' | 'apple' | 'wheat' | 'seed'
   | 'vegetable' | 'flour' | 'bread' | 'meat' | 'cookedmeat' | 'fish' | 'stew' | 'cheese' | 'egg' | 'waterskin' | 'mug'
-  | 'potion' | 'bandage' | 'scroll' | 'book' | 'key' | 'relic' | 'torch'
+  | 'potion' | 'bandage' | 'scroll' | 'book' | 'key' | 'relic' | 'torch' | 'bell'
   | 'axe' | 'pickaxe' | 'sickle' | 'hammer' | 'hoe' | 'fishingrod' | 'knife'
   | 'sword' | 'greatsword' | 'mace' | 'spear' | 'waraxe' | 'bow' | 'crossbow' | 'handbow' | 'staff' | 'arrow'
   | 'warhammer' | 'greataxe' | 'scythe' | 'tome' | 'wand' | 'claws'
@@ -75,8 +75,13 @@ export interface ItemDef {
   durability?: number;                                        // absent = indestructible
   use?: { hunger?: number; thirst?: number; energy?: number; warmth?: number; hp?: number; mana?: number; stamina?: number; cure?: StatusId[]; buff?: { name: string; duration: number; mods: StatMods }; learnRecipe?: string; xp?: number };
   seed?: { crop: string };                                    // id de CropDef
+  bell?: BellDef;                                             // se suspend dans une chapelle
   light?: number;                                             // rayon lumineux si équipé/en barre rapide (torche)
 }
+/** Cloche de chapelle. Soins, ajoutés à ceux du prêtre : pct (% de vie par seconde) et range (tuiles). Village : prod (% de récolte et de production sans matières), mood (humeur gagnée chaque matin), prestige. */
+export interface BellDef { pct: number; range: number; prod: number; mood: number; prestige: number }
+/** Une chapelle vue du joueur. `base` : soins sans cloche ; `eclipsed` : une meilleure cloche sonne déjà ailleurs pour le village. */
+export interface ChapelInfo { bell: ItemStack | null; near: boolean; base: HealAura; heal: HealAura; eclipsed: boolean }
 /** Niveau du personnage à partir duquel un palier d'équipement se porte et se trouve. */
 export const GEAR_LEVEL = [1, 2, 5, 10, 13, 20, 30, 40, 50, 60] as const;
 export const TIERS_N = GEAR_LEVEL.length;
@@ -116,16 +121,19 @@ export interface BiomeDef { id: BiomeId; name: string; danger: number; warmth: n
 
 // ---------- Constructions ----------
 export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone'
-  | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
-  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost' | 'arena' | 'mineshaft' | 'chapel';
+  | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'brazier' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
+  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost' | 'arena' | 'mineshaft' | 'chapel' | 'warehouse';
 export type BuildCat = 'survie' | 'atelier' | 'village' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec; w: number; h: number; cost: Cost[];
   hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
-  storage?: number; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */; arena?: boolean /* ouvre sur la piste, voir sim/arene.ts */;
+  storage?: number; pile?: number /* entrepôt : taille de toutes ses piles ; ni équipement ni outil, et les villageois y déposent d'abord */; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */; arena?: boolean /* ouvre sur la piste, voir sim/arene.ts */; stall?: Shop /* étal : son villageois y commerce avec le joueur */;
+  turn?: string /* la même pièce, tournée d'un quart de tour */; base?: string /* pièce d'origine : cette variante tournée n'est ni au menu ni dans les quêtes */; vert?: boolean /* file du nord au sud */;
   job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */; haul?: number /* maçon : matériaux portés aux chantiers par heure de jour */; heal?: HealAura /* prêtre : soins autour du bâtiment */ }; // production d'un villageois affecté
   guards?: number /* villageois qui y montent la garde */; tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
 }
+/** Ce qu'un marchand vend et achète. */
+export interface Shop { buys: ItemCat[]; stock: Cost[]; gearTier?: number /* + équipement magique aléatoire */ }
 /** Soins d'un prêtre : portée en tuiles depuis les murs, et part de la vie maximale rendue par seconde, humeur bonne. */
 export interface HealAura { range: number; pct: number }
 /** Une production possible d'un poste, par jour. */
@@ -215,7 +223,7 @@ export interface SettlementDef {
 export type SpriteLook = { skin: string; hair: string; cloth: string; cloth2: string; hat?: 'none' | 'hood' | 'helm' | 'straw' | 'crown' | 'mitre'; beard?: boolean; dress?: boolean };
 export interface NpcDef {
   id: string; name: string; title: string; look: SpriteLook; greeting: string[]; topics?: { label: string; text: string }[];
-  shop?: { buys: ItemCat[]; stock: { id: string; qty: number; }[]; gearTier?: number /* + équipement magique aléatoire */ };
+  shop?: Shop;
   trains?: { prof: ProfId; max: number; pricePerLevel: number }[]; quests?: string[]; board?: boolean /* panneau de quêtes : un objet, pas une personne */; role?: 'principal' | 'secondaire' /* calculé, voir data/index.ts */; away?: { from: string; place: string } /* a quitté son village ; vit devant ce lieu */; inn?: { price: number };
   recruits?: boolean; travel?: boolean; respec?: { price: number }; fuses?: 'forge' | 'couture' /* fond trois pièces en une, voir sim/recycle.ts */;
 }
@@ -270,9 +278,9 @@ export interface PlayerState extends Actor {
 }
 export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */ }
 export interface NpcState extends Actor { def: string; settlement: string }
-export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */; place?: number /* garde : sa place dans la tour ou le poste */; down?: boolean /* garde hors de combat jusqu'au matin */; swing?: 1 | 2 /* main du dernier coup */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
+export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; bed?: number /* sid du bâtiment où il dort ; absent : sans lit */; mood: number /* 0..100 */; place?: number /* garde : sa place dans la tour ou le poste */; down?: boolean /* garde hors de combat jusqu'au matin */; swing?: 1 | 2 /* main du dernier coup */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
-export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; banner?: BannerLook /* bannière personnalisée ; absent : aspect d'origine */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; kits?: GuardKit[] /* équipement confié aux gardes, un par place */; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; orders?: OrderState[] /* commandes confiées au villageois du poste */; ordersAt?: number /* heure de jeu jusqu'où elles ont avancé */; busy?: number /* heures qu'elles lui ont prises depuis l'aube */; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; hitT: number }
+export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; banner?: BannerLook /* bannière personnalisée ; absent : aspect d'origine */; x: number; y: number /* coin haut-gauche */; hp: number; open?: boolean; items?: (ItemStack | null)[]; kits?: GuardKit[] /* équipement confié aux gardes, un par place */; bell?: ItemStack /* cloche suspendue dans la chapelle */; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; orders?: OrderState[] /* commandes confiées au villageois du poste */; ordersAt?: number /* heure de jeu jusqu'où elles ont avancé */; busy?: number /* heures qu'elles lui ont prises depuis l'aube */; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; helped?: number /* dernier jour où le joueur y a mis la main */; hitT: number }
 /** Ce qu'un garde peut porter. Rien ne s'y use. */
 export const GUARD_SLOTS = ['arme', 'bouclier', 'tete', 'torse', 'jambes', 'pieds'] as const;
 export type GuardSlot = typeof GUARD_SLOTS[number];
@@ -311,7 +319,7 @@ export interface PostInfo {
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
 export interface InputState { mx: number; my: number /* -1..1 */; aimX: number; aimY: number /* tuiles */; attack: boolean /* main 1 */; attack2?: boolean /* main 2 : coup, ou garde avec un bouclier ou une main libre */; sprint: boolean; block: boolean; dodge: boolean /* impulsion */ }
 export type Result = { ok: true; msg?: string } | { ok: false; msg: string };
-export type PanelId = 'inventaire' | 'perso' | 'competences' | 'artisanat' | 'construction' | 'quetes' | 'carte' | 'coffre' | 'pnj' | 'domaine' | 'doleances' | 'menu' | 'choix' | 'arene';
+export type PanelId = 'inventaire' | 'perso' | 'competences' | 'artisanat' | 'construction' | 'quetes' | 'carte' | 'coffre' | 'pnj' | 'domaine' | 'doleances' | 'marche' | 'ouvrage' | 'menu' | 'choix' | 'arene' | 'chapelle';
 export type InteractTarget = { kind: 'npc' | 'struct' | 'plan' | 'node' | 'portal' | 'drop' | 'water' | 'villager'; id: number; x: number; y: number; label: string };
 export type GameEvent =
   | { type: 'toast'; msg: string; tone: 'info' | 'bon' | 'mauvais' | 'quete' }
@@ -331,6 +339,8 @@ export type QuestKind = 'principale' | 'unique' | 'annonce';
 export const QUEST_COLOR: Record<QuestKind, string> = { principale: '#ff6a13', unique: '#ffd34d', annonce: '#e9d8ae' };
 export interface UnitInfo { key: string; name: string; sub: string; level: number; hp?: number; hpMax?: number; tone: 'ennemi' | 'neutre' | 'ami'; x: number; y: number }
 
+/** Coup de main du joueur dans un bâtiment de production : une journée de production en `hours` heures, une fois par jour. */
+export interface HandWork { sid: number; hours: number; energy: number; prof: ProfId; gives: Cost[]; needs: (Cost & { have: number })[] /* sac et coffres proches */; haul?: number /* loge du maçon : matériaux portés */; sites?: { name: string; have: number; need: number }[]; reasons: string[] /* ce qui l'empêche */ }
 /** L'arène vue du joueur, dehors comme dedans. Pendant le répit, `reward` est ce que la vague vient de rapporter, déjà au sac. */
 export interface ArenaInfo {
   inside: boolean; record: number /* plus haute vague remportée */; next: { wave: number; level: number; count: number; chief: boolean /* menée par un champion */ };
@@ -355,6 +365,8 @@ export interface IGame {
   itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
   // conteneurs
   transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result; transferAll(sid: number, dir: 'versCoffre' | 'versSac'): Result; canRename(st: StructState): boolean /* coffre ou grand coffre */; structName(st: StructState): string; renameChest(sid: number, name: string): Result /* vide : nom d'origine */;
+  // chapelle
+  chapelInfo(sid: number): ChapelInfo | null; hangBell(sid: number, invIndex: number): Result; takeBell(sid: number): Result; villageBell(): BellDef | null /* celle qui profite au village */;
   // bannières
   banners(): StructState[] /* du dehors, puis du Logis */; setBanner(sid: number, look: Partial<BannerLook>): Result; copyBanner(sid: number): Result /* même aspect pour toutes */;
   // artisanat (matériaux pris dans le sac et les coffres à moins de 10 tuiles de l'atelier ; à la main ou au chantier, à moins de 12 du joueur)
@@ -363,12 +375,12 @@ export interface IGame {
   // commandes aux villageois : de n'importe où, coffres à 50 cases au plus de leur atelier
   orderInfo(recipeId: string, qty?: number, grade?: number): OrderInfo | null /* aucun villageois à cet atelier */; orderHint(recipeId: string): string; orderable(): Record<string, string> /* recettes faisables tout de suite, et par qui */; order(recipeId: string, qty: number, grade?: number): Result; orders(): OrderRow[]; cancelOrder(sid: number, i: number): Result;
   // construction
-  canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; prestige(): number;
+  canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; turnStruct(id: number): Result /* construction ou chantier, tourné sur place */; prestige(): number;
   // personnage
   spendAttr(a: AttrKey): Result; learnSkill(id: string): Result; canLearn(id: string): Result; castSkill(id: string): Result; itemPowers(): { def: PowerDef; rank: number; slot: EquipSlot }[] /* capacités de l'équipement porté */; usePower(id?: string): Result /* sans id : la première prête, d'abord parmi celles qui ne sont pas dans la barre */; wait(hours: number): Result;
   pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; respecSkills(tree?: TreeId): Result /* rend les points de compétence : tous, ou ceux de la page Armes ou d'une spécialisation */; skillsPlaced(tree?: TreeId): number; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
   questTargets(): QuestTarget[]; unitAt(x: number, y: number): UnitInfo | null; chooseSpec(s: SpecId): Result; raiseMastery(s: SpecId): Result; toggleAura(id: string): Result; className(): string; weaponFam(): WeaponFam | null /* famille de l'arme en main */;
-  // PNJ (npc = index dans state.map.npcs)
+  // PNJ (npc = index dans state.map.npcs ; pour acheter et vendre, un étal du domaine se désigne par -sid)
   shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result; sellMany(npc: number, list: number[]): Result /* piles entières */;
   lockItem(i: number | WornSlot): Result; weakItems(): WeakItem[]; salvageInfo(s: ItemStack): SalvageInfo; salvageYield(list: number[]): { id: string; min: number; max: number }[]; salvage(list: number[]): Result;
   fuseRefusal(npc: number, s: ItemStack): string | null; fuseKind(s: ItemStack): string; fusePlan(npc: number, list: number[], keep?: FuseKeep): FusePlan | null; fuse(npc: number, list: number[], keep?: FuseKeep): Result & { item?: ItemStack };
@@ -379,9 +391,9 @@ export interface IGame {
   questKind(d: QuestDef): QuestKind; questReceiver(d: QuestDef): { name: string; where: string } | null /* à qui la rendre */; whoWhere(npc: string): string /* « Eudes, à Fontforge » */; nextStory(): QuestDef | null /* prochaine quête de l'histoire à prendre, si aucune autre n'est en cours, sauf une quête de rang, qui prend son temps */; storyPause(): { def: QuestDef; need: string } | null /* l'histoire attend un palier */;
   questDef(id: string): QuestDef; questsAt(npc: number): { offer: QuestDef[]; active: QuestDef[]; ready: QuestDef[] }; acceptQuest(npc: number, id: string): Result; turnIn(npc: number, id: string, choice?: string): Result; questXp(d: QuestDef): number; npcLine(def: string): string | null /* réplique de quête du dernier échange */; abandonQuest(id: string): void;
   // domaine
-  posts(): PostInfo[]; postInfo(sid: number): PostInfo | null /* poste d'un bâtiment ou d'une parcelle */; postNear(): number | null /* poste à portée de main */; setTask(sid: number, task: string): Result /* '' : la production par défaut */;
+  posts(): PostInfo[]; postInfo(sid: number): PostInfo | null /* poste d'un bâtiment ou d'une parcelle */; postNear(): number | null /* poste à portée de main */; setTask(sid: number, task: string): Result /* '' : la production par défaut */; stallKeeper(sid: number): VillagerState | null /* colporteur d'un étal ouvert */; handWork(sid: number): HandWork | null; work(sid: number): Result;
   guardPosts(): GuardPost[]; guardPost(sid: number): GuardPost | null; setGuard(sid: number, place: number, villager: number | null): Result; guardRefusal(s: ItemStack): string | null /* pourquoi un garde ne peut pas porter cet objet */; equipGuard(sid: number, place: number, invIndex: number, slot?: GuardSlot): Result; unequipGuard(sid: number, place: number, slot: GuardSlot): Result;
-  assignVillager(id: number, sid: number | null): Result; dismissVillager(id: number): Result; nextRank(): RankDef | null; canRankUp(): Result; rankUp(): Result; respawn(): void;
+  assignVillager(id: number, sid: number | null): Result; villagerBed(id: number): { name: string; mates: string[] } | null /* où il dort, et avec qui ; null : sans lit */; dismissVillager(id: number): Result; nextRank(): RankDef | null; canRankUp(): Result; rankUp(): Result; respawn(): void;
 }
 /** src/sim/index.ts exporte : newGame(content: Content, opts: NewGameOpts): IGame ; loadGame(content: Content, json: string): IGame */
 

@@ -9,7 +9,7 @@ import { FONT, Fx } from './fx';
 import { drawHeld, drawIcon, HELD } from './icons';
 import { npcMark, villagerMark, type QuestMark } from './marks';
 import { NODE_BOX, SWAY, TREES, drawBoard, drawDecor, drawFishSpot, drawNode, drawPortal } from './props';
-import { FLAT, STRUCT_UP, WALLISH, drawCrop, drawStruct, drawStructAnim, smokeAt } from './structs';
+import { FLAT, WALLISH, drawCrop, drawStruct, drawStructAnim, smokeAt, structUp } from './structs';
 import { Terrain } from './tiles';
 import { GARDEN } from '../sim/logis';
 import { PISTE } from '../sim/arene';
@@ -26,7 +26,7 @@ interface Spr { cv: HTMLCanvasElement; ax: number; ay: number; px: number }
 const RAR: Record<string, string> = Object.fromEntries(RARITIES.slice(1).map(r => [r.id, r.color]));
 const STAT_ICON: Record<StatusId, IconSpec> = { brulure: { shape: 'fire', color: '#e0602a' }, gel: { shape: 'frost', color: '#9fdcf0' }, poison: { shape: 'poison', color: '#8ab83c' }, saignement: { shape: 'heart', color: '#b8303a' }, etourdi: { shape: 'star', color: '#f0cc4a' } };
 type Item = { y: number; k: number; o: any };
-const enum K { Node, Struct, Decor, Portal, Drop, Creature, Npc, Villager, Player, Gate, Ring }
+const enum K { Node, Struct, Decor, Portal, Drop, Creature, Npc, Villager, Player, Gate, Ring, Devant }
 const LINE = 0.045, TX = Math.floor;
 
 export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
@@ -53,8 +53,9 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   const CELL = 8; let buckets = new Map<number, NodeState[]>(), bSize = -1, bT = 0;
   const reindex = (m: MapState) => { if (m.nodes.size === bSize && time - bT < 3) return; bSize = m.nodes.size; bT = time; buckets = new Map(); for (const n of m.nodes.values()) { const k = (n.y / CELL | 0) * 1024 + (n.x / CELL | 0); const b = buckets.get(k); if (b) b.push(n); else buckets.set(k, [n]); } };
   let grid = new Map<number, string>(), gN = -1, gT = 0;
-  const regrid = (m: MapState) => { if (m.structs.length === gN && time - gT < 0.7) return; gN = m.structs.length; gT = time; grid = new Map(); for (const s of m.structs) { const d = game!.content.builds[s.def]; if (!d) continue; const c = WALLISH.has(d.sprite) ? 'w' : d.floor || d.sprite.startsWith('floor') ? 'f:' + d.sprite : ''; if (c) for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) grid.set(((s.y + j) * 1024 + s.x + i) * 2 + (c === 'w' ? 0 : 1), c); } };
-  const maskOf = (x: number, y: number, w: number, h: number, spr: string) => { const wl = WALLISH.has(spr as never), c = wl ? 'w' : 'f:' + spr, g = (a: number, b: number) => grid.get((b * 1024 + a) * 2 + (wl ? 0 : 1)) === c; return (g(x, y - 1) ? 1 : 0) | (g(x + w, y) ? 2 : 0) | (g(x, y + h) ? 4 : 0) | (g(x - 1, y) ? 8 : 0); };
+  const regrid = (m: MapState) => { if (m.structs.length === gN && time - gT < 0.7) return; gN = m.structs.length; gT = time; grid = new Map(); for (const s of m.structs) { const d = game!.content.builds[s.def]; if (!d) continue; const c = WALLISH.has(d.sprite) ? (d.vert ? 'v' : 'w') : d.floor || d.sprite.startsWith('floor') ? 'f:' + d.sprite : ''; if (c) for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) grid.set(((s.y + j) * 1024 + s.x + i) * 2 + (c === 'w' || c === 'v' ? 0 : 1), c); } };
+  /** Une pièce nord-sud ne fait pas coin avec une file parallèle. */
+  const maskOf = (x: number, y: number, w: number, h: number, spr: string, vert = false) => { const wl = WALLISH.has(spr as never), at = (a: number, b: number) => grid.get((b * 1024 + a) * 2 + (wl ? 0 : 1)), g = (a: number, b: number, cote = false) => { const v = at(a, b); return wl ? v === 'w' || v === 'v' && !(vert && cote) : v === 'f:' + spr; }; return (g(x, y - 1) ? 1 : 0) | (g(x + w, y, true) ? 2 : 0) | (g(x, y + h) ? 4 : 0) | (g(x - 1, y, true) ? 8 : 0); };
 
   // ---- acteurs
   function phase(a: Actor, attack: number): [string, number] {
@@ -100,14 +101,14 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     if (SWAY.has(sp) && !spent) { const w = calm ? 0 : (big ? 0.016 : 0.045) * (Math.sin(time * 1.3 + n.x * 0.7 + n.y * 0.4) + 0.4 * Math.sin(time * 2.9 + n.x)) * (game!.state.weather === 'pluie' ? 1.9 : 1), q = S / s.px; ctx.setTransform(q, 0, -w - jit * 1.2, q, X(fxX), Y(fy)); ctx.drawImage(s.cv, -s.ax * s.px, -s.ay * s.px); } else blit(s, fxX + jit, fy);
     ctx.globalAlpha = 1;
   }
-  function structSprite(def: string, x: number, y: number, st?: StructState): { s: Spr; w: number; h: number; spr: string } | null {
-    const d = game!.content.builds[def]; if (!d) return null; const up = STRUCT_UP[d.sprite] ?? 0.9, wl = WALLISH.has(d.sprite), m = wl || d.sprite.startsWith('floor') ? maskOf(x, y, d.w, d.h, d.sprite) : 0, sd = (hash(x, y, 5) * 3 | 0) + 1, dmg = st ? (st.hp < d.hp * 0.33 ? 2 : st.hp < d.hp * 0.66 ? 1 : 0) : 0, open = !!st?.open, wet = !!st?.crop?.watered;
-    const s = sprite(`s|${d.sprite}|${d.w}x${d.h}|${m}|${sd}|${season}|${dmg}|${open}|${wet}`, d.w + 1, d.h + up + 0.7, 0.5, up + 0.35, c => { drawStruct(c, d.sprite, d.w, d.h, { mask: m, seed: sd, open, season: game!.season(), watered: wet }); if (dmg) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(40,22,20,${dmg * 0.13})`; c.fillRect(-1, -4, d.w + 2, d.h + 6); for (let i = 0; i < dmg * 3 * d.w; i++) { let a = hash(i, sd, 8) * d.w, b = d.h - 0.1 - hash(i, sd, 9) * Math.min(1.6, d.h * 0.8); const p = [a, b]; for (let j = 0; j < 4; j++) { a += (hash(i, j, 3) - 0.5) * 0.36; b += 0.05 + hash(i, j, 4) * 0.13; p.push(a, b); } ln(c, p, 0.05, INK); ln(c, p.map((q, j) => j % 2 ? q + 0.03 : q + 0.03), 0.018, 'rgba(255,236,200,.5)'); } } });
+  function structSprite(def: string, x: number, y: number, st?: StructState, part?: 'fond' | 'devant'): { s: Spr; w: number; h: number; spr: string } | null {
+    const d = game!.content.builds[def]; if (!d) return null; const up = structUp(d.sprite, d.vert), wl = WALLISH.has(d.sprite), m = wl || d.sprite.startsWith('floor') ? maskOf(x, y, d.w, d.h, d.sprite, d.vert) : 0, sd = (hash(x, y, 5) * 3 | 0) + 1, dmg = st ? (st.hp < d.hp * 0.33 ? 2 : st.hp < d.hp * 0.66 ? 1 : 0) : 0, open = !!st?.open, wet = !!st?.crop?.watered;
+    const s = sprite(`s|${d.sprite}|${d.w}x${d.h}|${m}|${sd}|${season}|${dmg}|${open}|${wet}|${d.vert ? 'v' + (part ?? '') : ''}`, d.w + 1, d.h + up + 0.7, 0.5, up + 0.35, c => { drawStruct(c, d.sprite, d.w, d.h, { mask: m, seed: sd, open, season: game!.season(), watered: wet, vert: d.vert, part }); if (dmg) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(40,22,20,${dmg * 0.13})`; c.fillRect(-1, -4, d.w + 2, d.h + 6); for (let i = 0; i < dmg * 3 * d.w; i++) { let a = hash(i, sd, 8) * d.w, b = d.h - 0.1 - hash(i, sd, 9) * Math.min(1.6, d.h * 0.8); const p = [a, b]; for (let j = 0; j < 4; j++) { a += (hash(i, j, 3) - 0.5) * 0.36; b += 0.05 + hash(i, j, 4) * 0.13; p.push(a, b); } ln(c, p, 0.05, INK); ln(c, p.map((q, j) => j % 2 ? q + 0.03 : q + 0.03), 0.018, 'rgba(255,236,200,.5)'); } } });
     return { s, w: d.w, h: d.h, spr: d.sprite };
   }
-  function struct(e: StructState) {
-    const r = structSprite(e.def, e.x, e.y, e); if (!r) return; const d = game!.content.builds[e.def], hit = struck(e), jit = hit < 0.3 ? Math.sin(hit * 55) * 0.05 * (1 - hit / 0.3) : 0; const p = game!.state.player, up = STRUCT_UP[d.sprite] ?? 0; if (up > 1 && !FLAT.has(d.sprite) && p.y < e.y + 0.6 && p.y > e.y - up && p.x > e.x - 0.2 && p.x < e.x + r.w + 0.2) ctx.globalAlpha = 0.55;
-    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night, e.banner, game!.season() === 'hiver'); ctx.globalAlpha = 1;
+  function struct(e: StructState, part?: 'fond' | 'devant') {
+    const r = structSprite(e.def, e.x, e.y, e, part); if (!r) return; const d = game!.content.builds[e.def], hit = struck(e), jit = hit < 0.3 ? Math.sin(hit * 55) * 0.05 * (1 - hit / 0.3) : 0; const p = game!.state.player, up = d.vert ? 0 : structUp(d.sprite); if (up > 1 && !FLAT.has(d.sprite) && p.y < e.y + 0.6 && p.y > e.y - up && p.x > e.x - 0.2 && p.x < e.x + r.w + 0.2) ctx.globalAlpha = 0.55;
+    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night, e.banner, game!.season() === 'hiver', e.bell && game!.content.items[e.bell.id]?.icon); ctx.globalAlpha = 1;
     if (d.farm && e.crop) { const cd = game!.content.crops[e.crop.id], g = Math.floor(clamp(e.crop.growth, 0, 1) * 12) / 12, c = cd?.color ?? '#d9b84a', s = sprite(`k|${c}|${g}|${r.w}x${r.h}`, r.w + 0.6, r.h + 1, 0.3, 0.8, q => drawCrop(q, r.w, r.h, g, c, 0)); blit(s, e.x, e.y); if (g >= 1 && !calm && Math.random() < 0.02) fx.emit(e.x + Math.random() * r.w, e.y + Math.random() * r.h, 1, ['#ffe9a0'], 0.1, 0.6, 0.05, 0.9, 0, 0, 0.4); }
     const sm = !calm && smokeAt(d.sprite, r.w, r.h); if (sm && (d.sprite === 'campfire' || d.sprite === 'house' || d.sprite === 'longhouse' || d.sprite === 'logis' || d.sprite === 'manor' || e.queue?.length) && Math.random() < 0.05) fx.smoke(e.x + sm[0], e.y + sm[1]);
   }
@@ -233,7 +234,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     if (m.kind === 'arene') { world(); ctx.drawImage(areneGround(px), 0, 0, m.w, m.h); drawBanners(ctx, calm ? 1 : time, LINE); }
     // sol construit
     const vis = m.structs.filter(s => s.x < x1 + 1 && s.x > x0 - 9 && s.y < y1 + 4 && s.y > y0 - 9), B = game.content.builds; for (const s of vis) if (B[s.def] && (B[s.def].floor || B[s.def].sprite.startsWith('floor'))) struct(s); for (const q of m.plans ?? []) if (q.x < x1 + 1 && q.x > x0 - 9 && q.y < y1 + 4 && q.y > y0 - 9) drawPlan(q); list.length = 0;
-    for (const s of vis) { const d = B[s.def]; if (!d || d.floor || d.sprite.startsWith('floor')) continue; if (FLAT.has(d.sprite)) struct(s); else list.push({ y: d.door && s.open ? s.y + 0.4 : s.y + d.h - 0.12, k: K.Struct, o: s }); }
+    for (const s of vis) { const d = B[s.def]; if (!d || d.floor || d.sprite.startsWith('floor')) continue; if (FLAT.has(d.sprite)) struct(s); else if (d.vert && s.open) list.push({ y: s.y + 0.18, k: K.Struct, o: s }, { y: s.y + d.h - 0.04, k: K.Devant, o: s }); else list.push({ y: d.door && s.open ? s.y + 0.4 : s.y + d.h - 0.12, k: K.Struct, o: s }); }
     for (const o of m.decor) if (o.kind === 'carpet' && o.x > x0 - 2 && o.x < x1 + 2 && o.y > y0 - 2 && o.y < y1 + 3) decor(m, o); // à plat : toujours sous les pieds, jamais trié avec les objets dressés
     for (const c of m.creatures) if (c.telegraph) telegraph(c);
     if (ghost && B[ghost.def]) { world(); ctx.beginPath(); const gx = ghost.x + B[ghost.def].w / 2 | 0, gy = ghost.y + B[ghost.def].h / 2 | 0; for (let i = -4; i <= 5; i++) { ctx.moveTo(gx + i, gy - 4); ctx.lineTo(gx + i, gy + 5); ctx.moveTo(gx - 4, gy + i); ctx.lineTo(gx + 5, gy + i); } ctx.strokeStyle = 'rgba(255,244,210,.22)'; ctx.lineWidth = 0.03; ctx.stroke(); }
@@ -244,7 +245,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     for (const o of m.decor) if (o.kind !== 'carpet' && inV(o) && !(o.kind === 'well' && wellAt(m, o, -1, 0) | wellAt(m, o, 0, -1))) list.push({ y: TX(o.y) + 0.85, k: K.Decor, o }); for (const q of m.gates ?? []) { if (!q.tiles.some(t => inV(t))) continue; const open = game!.gateOpen(q.place); q.tiles.forEach((t, i) => { if (inV(t)) list.push({ y: t.y + 0.9, k: K.Gate, o: { ...t, open, dir: q.dir, first: i === 0, last: i === q.tiles.length - 1 } }); }); } if (m.kind === 'arene') for (const o of RING) { if (inV(o)) list.push({ y: o.y, k: K.Ring, o }); } else for (const o of m.portals) if (inV(o)) list.push({ y: o.kind === 'descente' ? TX(o.y) : TX(o.y) + 0.5, k: K.Portal, o }); for (const o of m.drops) if (inV(o)) list.push({ y: o.y, k: K.Drop, o }); for (const o of m.creatures) if (inV(o, 3)) list.push({ y: o.y, k: K.Creature, o }); for (const o of m.npcs) if (inV(o)) list.push({ y: o.y, k: K.Npc, o }); for (const o of m.villagers) if (inV(o)) list.push({ y: o.y, k: K.Villager, o }); list.push({ y: p.y + 0.01, k: K.Player, o: p });
     list.sort((a, b) => a.y - b.y);
     for (const { k, o } of list) switch (k) {
-      case K.Node: node(o); break; case K.Struct: struct(o); break; case K.Drop: drop(o); break; case K.Creature: creature(o); break; case K.Player: player(); break;
+      case K.Node: node(o); break; case K.Struct: struct(o, B[o.def].vert && o.open ? 'fond' : undefined); break; case K.Devant: struct(o, 'devant'); break; case K.Drop: drop(o); break; case K.Creature: creature(o); break; case K.Player: player(); break;
       case K.Gate: { // vantaux de planches, ou les deux poteaux seuls quand la porte est ouverte
         at(o.x, o.y + 0.95); setLine(LINE); const post = (x: number) => box(ctx, x - 0.09, -1.3, 0.18, 1.3, '#4d3524', 1, 0.05); if (o.dir === 'h' ? o.first : o.first || !o.open) post(o.dir === 'h' ? 0 : 0.5); if (o.dir === 'h' && o.last) post(1);
         if (!o.open) { for (let i = 0; i < 4; i++) box(ctx, 0.02 + i * 0.245, -1.12 - (i % 2) * 0.05, 0.23, 1.1, i % 2 ? '#7a5636' : '#8a6340', 0.8, 0.03); for (const y of [-0.95, -0.35]) box(ctx, 0, y, 1, 0.12, '#59616b', 0.7, 0.02); } break; }

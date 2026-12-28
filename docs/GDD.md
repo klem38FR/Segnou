@@ -162,6 +162,8 @@ Recettes à apprendre :
 
 Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont apportées au fur et à mesure (E, ou bouton « Apporter »), et il s'élève quand tout est là. Un maçon peut s'en charger, voir plus bas. Retirer un plan rend tout. Avec tous les matériaux en main, il se bâtit d'un coup. Les ateliers, hors feux, offrent 12 cases de rangement où l'artisanat vient puiser. Les objets fabriqués, eux, demandent toutes leurs ressources d'emblée.
 
+La palissade, le portail et les deux portes se tournent d'un quart de tour : R (Y à la manette) ou le bouton Pivoter pendant la pose, puis l'outil Pivoter du menu Construction sur une pièce posée ou son chantier. C'est gratuit, sans effet sur les PV. Un portail tourné occupe 1x2 : il pivote autour de la case qui laisse la place à l'autre, et refuse s'il n'y en a pas.
+
 
 | Construction | Catégorie | Taille | Coût | PV | Prestige | Condition |
 |---|---|---|---|---|---|---|
@@ -200,6 +202,7 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Loge de chasse | production | 3x2 | 18 Bûche, 4 Peau brute, 2 Corde | 400 | 7 | rang 1 |
 | Hutte de pêcheur | production | 3x2 | 14 Bûche, 16 Roseau, 3 Corde | 350 | 6 | rang 1 |
 | Grange | production | 4x3 | 30 Bûche, 20 Planche, 12 Clous | 800 | 10 | rang 2 |
+| Entrepôt | production | 5x3 | 40 Bûche, 30 Planche, 40 Pierre, 4 Corde | 900 | 10 | rang 1 |
 | Poulailler | production | 2x2 | 12 Planche, 12 Fibres végétales, 4 Plume | 200 | 4 | - |
 | Loge du maçon | production | 3x2 | 16 Bûche, 8 Planche, 20 Pierre | 450 | 7 | rang 1 |
 | Étal de marché | production | 3x2 | 20 Planche, 4 Toile de lin, 12 Clous | 350 | 12 | rang 2 |
@@ -243,9 +246,18 @@ Personnaliser une bannière : interagir avec elle, ou la choisir dans Domaine. 1
 
 Quand un poste a plusieurs productions, le joueur choisit ; la première est celle par défaut. Les productions au choix ne rendent jamais plus que la recette du joueur avec les mêmes matières. Celles par défaut des métiers déjà en place n'ont pas changé.
 
+**Sur place, touche E.** Un bâtiment de production sert au joueur, pas seulement à ses villageois. Règles : `src/sim/ouvrage.ts`.
+
+- **Étal de marché.** On y achète et vend avec le villageois qui tient l'étal, par le bâtiment ou en lui parlant. Il vend l'ordinaire (sel, corde, clous, toile, houille, torches, outres, bandages, graines) et achète ressources, composants, nourriture, graines, munitions et outils ; ni équipement ni potions, qui restent aux villes. Prix des autres marchands, sans remise ni gain de réputation. Étalage renouvelé tous les deux jours. Sans colporteur, ou s'il n'a pas reçu sa solde, l'étal est fermé.
+- **Coup de main.** Cabane de bûcheron, carrière, puits de mine, loge de chasse, hutte de pêcheur, poulailler : le joueur fait lui-même une journée de production, avec ou sans villageois au poste. Deux heures de jeu, 10 d'énergie, une fois par jour et par bâtiment. Mêmes matières que le villageois, prises dans le sac et les coffres proches ; +2 % par niveau de la pratique ; tout va dans le sac. Interrompu, il reprend ses matières.
+- **Loge du maçon.** Mêmes conditions : il porte jusqu'à 40 matériaux de ses coffres vers ses chantiers.
+- La grange ouvre sa réserve, la parcelle se cultive, la Maison des doléances se lit. Le poste du villageois reste à un bouton, ou à la touche G.
+
 **Embauche.** Le premier villageois coûte 200 deniers, chaque suivant 150 de plus que le précédent : 550 pour les deux premiers, 8 750 pour dix, 46 200 pour vingt-quatre. Le but est un gros village actif. La remise marchande ne s'applique pas.
 
 **Solde.** Chaque matin à 6 h, chaque villageois, avec ou sans tâche, coûte 5 deniers par niveau du personnage, pris dans sa bourse où qu'il soit. À la valeur moyenne du butin revendu, un domaine plein coûte environ six à onze adversaires ordinaires par jour jusqu'au niveau 20, trois au niveau 30, deux au niveau 50. Si la bourse ne suffit pas, ceux qui tiennent un poste sont payés d'abord. Les autres cessent le travail jusqu'au matin suivant : ils restent, mangent, gardent leur poste et leur humeur, et ne réclament pas d'arriérés.
+
+**Couchage.** Chaque villageois a son lit, dans une chaumière (2), une maison longue (5) ou un manoir (4), à défaut dans un lit ou une paillasse ; une de ces couches simples reste au joueur. Il reçoit une place dans la maison la moins remplie à moins de 40 cases de son poste, la garde ensuite, et y rentre la nuit : les habitants se placent le long de la façade. Maison démolie : il est relogé aussitôt s'il reste une place, sinon il perd 15 d'humeur chaque matin. Le panneau Domaine dit où dort chacun, et avec qui.
 
 **Affecter.** Depuis le panneau Domaine, ou sur place : près d'un poste, la touche G (ou le bouton au-dessus de la barre) ouvre sa fiche, avec le villageois, la production, les matières et ce qui bloque. Les fenêtres des ateliers et de la grange y mènent aussi.
 
@@ -255,15 +267,28 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 - **Savoir-faire.** Celui du joueur : recette connue, niveau de pratique et facture. La qualité suit cette pratique et l'atelier, sans les bonus de qualité du joueur. Le joueur reçoit la moitié de l'expérience et de la pratique d'une fabrication faite de ses mains, à chaque pièce rangée. Les objectifs « Fabriquer » demandent toujours les siennes.
 - **Matériaux.** Pris dans tous les coffres à 50 cases au plus de son atelier (bord à bord), le plus proche d'abord, jamais dans le sac du joueur. Ils sont réservés dès la commande, et rendus si elle est annulée.
 - **Temps.** Il marche jusqu'au coffre le plus loin dont il a besoin et en revient, puis fabrique à la vitesse du joueur, plus lentement si son humeur est basse. Il travaille de 6 h à 18 h, y compris quand le joueur dort, attend ou explore un donjon.
-- **Rangement.** Dans le coffre le plus proche de son atelier, puis le suivant s'il est plein ; les cases des ateliers en dernier. Tout est plein : la pièce finie attend.
+- **Rangement.** Une matière va d'abord à l'entrepôt ; sinon, dans le coffre le plus proche de son atelier, puis le suivant s'il est plein ; les cases des ateliers en dernier. Tout est plein : la pièce finie attend.
 - **Production habituelle.** La commande passe avant. À l'aube, production et matières consommées baissent de la part des douze heures passée sur les commandes.
 - **File.** Six commandes par poste. Solde impayée ou poste vide : elles attendent.
+
+**Entrepôt.** 200 piles de 250, quelle que soit la taille de pile ordinaire de l'objet. Il prend ressources, composants, nourriture, graines, potions, livres et munitions ; ni arme, ni armure, ni bijou, ni sac, ni outil, ni objet de quête. Tout ce que les villageois produisent (récoltes, production du jour, demandes du maçon, matières commandées) va à l'entrepôt le plus proche de leur poste, bord à bord, même si un coffre est plus près ; plein, au suivant, puis aux coffres. Une commande garde sa limite de 50 cases, et un équipement commandé va au coffre. Aucun entrepôt : rien ne change. Artisanat, chantiers et repas y puisent comme dans un coffre. Règles : `accepts` et `store` dans `src/sim/inventory.ts`, `depots` dans `src/sim/posts.ts`.
 
 **Cultivateur.** Un villageois tient jusqu'à six parcelles, à dix tuiles au plus de la première. Tant qu'il fait jour, il récolte ce qui est mûr, sème ce qui est vide et arrose. Les graines viennent des coffres, la récolte et ses graines y retournent. Coffres pleins : la récolte attend sur pied. Le joueur choisit la culture, ou laisse « Légumes de saison » : le légume le plus nourrissant dont il reste des graines et qui mûrira avant la mauvaise saison. Une culture en place va toujours à son terme. Le rendement suit l'humeur, sans le bonus de pratique ni l'expérience du joueur. Les parcelles du Logis ne sont pas concernées : les villageois appartiennent au monde.
 
 **Maçon.** De 7 h à 18 h, il prend dans tous les coffres du dehors ce que demandent les plans posés, jusqu'à 20 matériaux par heure (moins si son humeur est basse), et achève ceux qui ont tout reçu, même quand le joueur dort ou explore une grotte. Il sert d'abord les chantiers que les coffres peuvent finir, puis les plus anciens. Si le joueur ou une créature occupe la place, il attend l'heure suivante. L'intérieur du Logis reste au joueur. Règles : `src/sim/mason.ts`.
 
 **Prêtre.** Jour et nuit, même en plein combat, il rend 1 % de leur vie maximale par seconde au joueur, aux villageois (donc aux gardes) et aux créatures alliées à 10 cases ou moins des murs de sa chapelle. Cela s'ajoute à leur guérison naturelle. Humeur basse : 70 % puis 40 % de cet effet ; solde impayée : aucun. Deux chapelles ne s'additionnent pas, la meilleure compte. Il ne relève pas un garde hors de combat avant le matin, et ne soigne pas un joueur à bout de faim ou de soif. Il n'a pas besoin de coffre. Règles : `src/sim/priest.ts`.
+
+**Cloches.** Une chapelle a une case de cloche (touche E devant elle). Trois alliages d'or se fondent à la forge, et chacun donne une cloche. Recettes connues d'office ; la difficulté vient du niveau de forge et des lingots.
+
+| Cloche | Alliage (pièce) | Forge : alliage, cloche | Soins du prêtre | Portée | Récoltes et productions sans matières | Humeur, chaque matin | Prestige |
+|---|---|---|---|---|---|---|---|
+| Aucune | - | - | 1 % par seconde | 10 | - | - | - |
+| Or-argent | 1 or, 2 argent, 2 houille | 13, 14 | 1,5 % | 12 | +5 % | +2 | +10 |
+| Or-runique | 1 or, 2 runique, 3 houille | 19, 20 | 2 % | 14 | +10 % | +4 | +20 |
+| Or-solaire | 1 or, 1 solaire, 4 houille | 28, 29 | 3 % | 18 | +20 % | +6 | +40 |
+
+Une cloche demande quatre alliages, du cœur de chêne et deux cordes. Les ateliers qui transforment des matières ne gagnent rien, pour ne jamais rendre plus que la recette du joueur. Les bonus du village valent sans prêtre ; les soins demandent un prêtre payé. Deux cloches ne s'additionnent pas : la meilleure compte pour le village, et chaque chapelle soigne avec la sienne. Le prestige d'une cloche ouvre rangs et portes, et attire les raids comme celui d'un bâtiment. Chapelle démolie ou détruite : la cloche tombe au sol. Règles : `src/sim/bells.ts`.
 
 **Entraide.** Quand les coffres n'ont pas ce que ses chantiers attendent, le maçon le demande aux autres villageois, chaque heure de jour, en remontant la chaîne : la planche au menuisier, puis la bûche au bûcheron s'il n'y a plus de bois. Règles, dans `src/sim/entraide.ts` :
 
@@ -696,7 +721,7 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 
 Sous l'armure, un emplacement par sorte d'outil : hache, pioche, faucille, canne à pêche, marteau, houe, couteau. Un outil porté quitte le sac, pèse moitié moins et garde son niveau et ses attributs requis. R passe de l'arme à chaque outil porté, en sautant les emplacements vides et les outils hors d'usage. Un outil resté dans le sac sert encore à la récolte.
 
-Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute. Le coffre en a 30, le grand coffre 100. Toutes ces grilles, étals compris, ont 10 cases par ligne (5 pour l'étal sur un téléphone, où le prix cacherait l'objet). Les deux espaces ont chacun leur cadre et leur compte de cases, dans le Sac, les coffres et les boutiques.
+Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute. Le coffre en a 30, le grand coffre 100, l'entrepôt 200. Toutes ces grilles, étals compris, ont 10 cases par ligne (5 pour l'étal sur un téléphone, où le prix cacherait l'objet). Les deux espaces ont chacun leur cadre et leur compte de cases, dans le Sac, les coffres et les boutiques.
 
 | Modèle | Exige | Cases, du palier 1 au palier 10 | Allègement du contenu | Bonus |
 |---|---|---|---|---|
