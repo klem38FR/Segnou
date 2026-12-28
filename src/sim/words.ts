@@ -19,6 +19,6 @@ export function words(map: MapState, text: string): string {
 /** Contenu dont les quêtes parlent des directions de ce monde. */
 export function localize(c: Content, map: MapState): Content {
   const t = (s: string) => words(map, s), quests: Record<string, QuestDef> = {};
-  for (const id in c.quests) { const q = c.quests[id]; quests[id] = /\{[A-Za-z]+:/.test(q.intro + q.progress + q.outro + q.objectives.map(o => o.text + (o.say ?? '')).join('') + (q.choices ?? []).map(o => o.label + o.outro).join('')) ? { ...q, intro: t(q.intro), progress: t(q.progress), outro: t(q.outro), objectives: q.objectives.map(o => ({ ...o, text: t(o.text), ...(o.say ? { say: t(o.say) } : {}) })), ...(q.choices ? { choices: q.choices.map(o => ({ ...o, label: t(o.label), outro: t(o.outro) })) } : {}) } : q; }
+  for (const id in c.quests) { const q = c.quests[id]; quests[id] = /\{[A-Za-z]+:/.test(q.intro + q.progress + q.outro + q.objectives.map(o => o.text + (o.say ?? '') + (o.note ?? '')).join('') + (q.choices ?? []).map(o => o.label + o.outro).join('')) ? { ...q, intro: t(q.intro), progress: t(q.progress), outro: t(q.outro), objectives: q.objectives.map(o => ({ ...o, text: t(o.text), ...(o.say ? { say: t(o.say) } : {}), ...(o.note ? { note: t(o.note) } : {}) })), ...(q.choices ? { choices: q.choices.map(o => ({ ...o, label: t(o.label), outro: t(o.outro) })) } : {}) } : q; }
   return { ...c, quests };
 }

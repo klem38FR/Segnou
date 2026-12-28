@@ -110,7 +110,17 @@ export function validate(c: Content): string[] {
   const wild = new Set<string>(); for (const b of Object.values(c.biomes)) b.spawns.forEach(s => wild.add(s.id)); for (const k of c.caves) { k.enemies.forEach(e => wild.add(e.id)); wild.add(k.boss); if (k.donjon) wild.add(k.donjon.guard); if (k.guard) wild.add(k.guard); } for (const r of c.raids) r.enemies.forEach(e => wild.add(e.id));
   const families = new Set([...wild].map(i => c.enemies[i]?.family));
   for (const q of Object.values(c.quests)) {
-    const w = `quête ${q.id}`; for (const m of [q.intro, q.progress, q.outro, ...q.objectives.map(o => o.text + (o.say ?? ''))].join(' ').matchAll(/\{([^}]*)\}/g)) { const [f, ...l] = m[1].split(':'); if (!/^(au|vers|plein|le)$/i.test(f) || !l.length || l.some(x => !places.has(x))) E(`${w} : direction ${m[0]}`); }
+    const w = `quête ${q.id}`; for (const m of [q.intro, q.progress, q.outro, ...q.objectives.map(o => o.text + (o.say ?? '') + (o.note ?? ''))].join(' ').matchAll(/\{([^}]*)\}/g)) { const [f, ...l] = m[1].split(':'); if (!/^(au|vers|plein|le)$/i.test(f) || !l.length || l.some(x => !places.has(x))) E(`${w} : direction ${m[0]}`); }
+    // le journal doit suffire à repartir : qui voir, où, quoi remettre et combien
+    { const guide = [q.progress, ...q.objectives.map(o => o.text + ' ' + (o.note ?? ''))].join(' ').replace(/\{[^}]*\}/g, '').toLowerCase(), says = (s?: string) => !s || guide.includes(s.replace(/^(La Crypte du |Le |La |L')/, '').toLowerCase()), at = (id: string) => c.settlements.find(s => s.id === id)?.name ?? c.caves.find(k => k.id === id)?.name, home = (n: string) => c.settlements.find(s => Object.values(s.npcs).includes(n))?.name;
+      if (/\bd'ici\b/.test(q.progress)) E(`${w} : « d'ici » au journal, qui se lit de partout`);
+      for (const o of q.objectives) {
+        if ('npc' in o) { const n = c.npcs[o.npc]?.name.replace(/^(Dame|Sœur|Maître|Capitaine|Vieux|Le) | la Grise$/g, ''); if (!says(n)) E(`${w} : ${n} n'est pas nommé`); if (!says(home(o.npc))) E(`${w} : ${home(o.npc)}, où vit ${n}, n'est pas nommé`); }
+        if ('place' in o && !says(at(o.place))) E(`${w} : ${at(o.place)} n'est pas nommé`);
+        if (o.type === 'boss' || o.type === 'fouille') { const k = c.caves.find(k => (o.type === 'boss' ? k.boss === o.id || k.guard === o.id || k.donjon?.guard === o.id : k.clues?.some(x => x.node === o.node))); if (!says(k?.name)) E(`${w} : ${k?.name} n'est pas nommé`); }
+        if (o.type === 'livrer' || o.type === 'collect' || o.type === 'craft') { const t = o.text.toLowerCase(), l = c.items[o.id].name.toLowerCase().split(' ').filter(x => x.length > 3); if ((o.qty > 1 && !t.includes(`${o.qty} `)) || !l.slice(0, 1).every(x => t.includes(x)) || (o.id === 'toile' && !t.includes('lin'))) E(`${w} : « ${o.text} » ne dit pas quel objet, ou combien`); }
+        if (o.type === 'purge' && !/^Vaincre /.test(o.text)) E(`${w} : « ${o.text} » ne dit pas qu'il faut vaincre`);
+      } }
     if (!c.npcs[q.giver]) E(`${w} : donneur`); if (q.turnIn && !c.npcs[q.turnIn]) E(`${w} : remise`); if (!givers.has(q.id) && q.id !== 'q01' && q.id !== 'q02') E(`${w} : proposée par personne`);
     for (const r of q.requires ?? []) if (!c.quests[r]) E(`${w} : prérequis ${r}`); if (!q.objectives.length) E(`${w} : sans objectif`);
     for (const o of q.objectives) switch (o.type) {

@@ -123,6 +123,9 @@ Trois maisons, un poêle, et le vent. Après, il n'y a plus que Malebalme.
 - Phrases courtes, concrètes. L'humour vient du constat, pas du clin d'œil.
 - Une voix par personnage : Gontran compte ses mots, Firmin crie, Ysolde vouvoie et ironise, Ulric parle au vent, Ferréol n'entend rien.
 - Le narrateur et les villageois tutoient. Les notables vouvoient.
+- Une quête se relit après des jours sans jouer. Le journal montre le récit du donneur (`intro`), la consigne (`progress`) et ce que chaque étape a appris (`say`, `note`). La consigne nomme les lieux et les gens tels que la carte les écrit, jamais « d'ici ».
+- Un objet du récit que le sac ne contient pas (caisse, charte, linceul) : dire d'où il vient, pour qui il est, et que le joueur l'a déjà. L'objectif nomme ce qui se compte, avec sa quantité.
+- La dernière réplique d'une quête dit vers qui aller quand la suite est ailleurs.
 - Pas de faux patois, pas de cadratin, pas d'explication que le décor donne déjà.
 
 ## Objets uniques

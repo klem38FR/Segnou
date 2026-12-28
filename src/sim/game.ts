@@ -398,6 +398,8 @@ export class Sim implements IGame {
   abandonQuest(id: string) { Qu.abandonQuest(this, id); }
   questKind(d: QuestDef) { return Qu.questKind(this, d); }
   questReceiver(d: QuestDef) { return Qu.questReceiver(this, d); }
+  whoWhere(npc: string) { return Qu.whoWhere(this, npc); }
+  nextStory() { return Object.values(this.state.quests).some(q => { const d = this.questDef(q.id); return q.status !== 'finie' && d.kind === 'principale' && !d.objectives.some(o => o.type === 'rank'); }) ? null : Qu.nextStory(this) ?? null; }
   storyPause() { return Qu.storyPause(this); }
   doleances() { return Dl.doleances(this); }
   citizenQuests(id: number) { return Dl.citizenQuests(this, id); }

@@ -234,7 +234,7 @@ export type Objective =
   | { type: 'rank'; rank: number };
 export interface QuestDef {
   id: string; name: string; kind: 'principale' | 'secondaire'; giver: string; turnIn?: string /* défaut giver */; intro: string; progress: string; outro: string;
-  objectives: (Objective & { text: string; say?: string /* réplique du PNJ quand l'étape se fait */ })[]; requires?: string[]; reqLevel?: number;
+  objectives: (Objective & { text: string; say?: string /* réplique du PNJ quand l'étape se fait */; note?: string /* ce que l'étape montre ou apprend, sans interlocuteur : dit sur le moment, gardé au journal */ })[]; requires?: string[]; reqLevel?: number;
   act?: number /* histoire : acte */; ordered?: boolean /* étapes dans l'ordre */; period?: 'jour' | 'quinzaine' | 'semaine' /* annonces */; floor?: { level: number; rank?: number } /* palier de reprise : ce niveau, ou ce rang de domaine */; citizen?: { id: number; name: string } /* doléance : à rendre à ce villageois du domaine */;
   choices?: { id: string; label: string; outro: string; unique?: string; items?: Cost[]; gold?: number; rep?: { place: string; n: number } }[] /* décision à la remise */; when?: { quest: string; choice: string } /* suite d'une décision */;
   rewards: { xp: number; part?: number /* + part de la base du niveau en cours, voir shareXp */; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number; gear?: { level: number /* 0 : ton niveau */; rarity: Rarity }[] /* équipement tiré au sort */ };
@@ -374,7 +374,7 @@ export interface IGame {
   // quêtes
   /** Doléances du jour, et celles à rendre à un villageois. */
   doleances(): QuestDef[]; citizenQuests(id: number): { active: QuestDef[]; ready: QuestDef[] }; acceptDoleance(sid: number, id: string): Result; turnInCitizen(villager: number, id: string): Result;
-  questKind(d: QuestDef): QuestKind; questReceiver(d: QuestDef): { name: string; where: string } | null /* à qui la rendre */; storyPause(): { def: QuestDef; need: string } | null /* l'histoire attend un palier */;
+  questKind(d: QuestDef): QuestKind; questReceiver(d: QuestDef): { name: string; where: string } | null /* à qui la rendre */; whoWhere(npc: string): string /* « Eudes, à Fontforge » */; nextStory(): QuestDef | null /* prochaine quête de l'histoire à prendre, si aucune autre n'est en cours, sauf une quête de rang, qui prend son temps */; storyPause(): { def: QuestDef; need: string } | null /* l'histoire attend un palier */;
   questDef(id: string): QuestDef; questsAt(npc: number): { offer: QuestDef[]; active: QuestDef[]; ready: QuestDef[] }; acceptQuest(npc: number, id: string): Result; turnIn(npc: number, id: string, choice?: string): Result; questXp(d: QuestDef): number; npcLine(def: string): string | null /* réplique de quête du dernier échange */; abandonQuest(id: string): void;
   // domaine
   posts(): PostInfo[]; postInfo(sid: number): PostInfo | null /* poste d'un bâtiment ou d'une parcelle */; postNear(): number | null /* poste à portée de main */; setTask(sid: number, task: string): Result /* '' : la production par défaut */;
