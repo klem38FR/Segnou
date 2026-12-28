@@ -5,7 +5,7 @@ import type { PowerDef } from '../core/types';
 import { TIER_COLOR, tierLabel } from '../core/scaling';
 import { resolveSkill } from '../core/skills';
 import { drawMap, drawCharacter } from '../render';
-import { target } from '../sim/quests';
+import { carried, target } from '../sim/quests';
 import { BAR_SLOTS, keyName, keyTag, rev, slotAction, withKeys } from './touches';
 
 /** Affichage permanent en jeu. Construit une fois, puis seules les valeurs changent. */
@@ -58,9 +58,10 @@ export class Hud {
     const pl = s.map.places.find(q => q.known && Math.hypot(q.x - p.x, q.y - p.y) < q.r + 2);
     const min = g.content.caves.find(c => c.id === (s.map.kind === 'grotte' ? s.map.portals[0]?.cave : pl?.id))?.min; this.set('#h-palier', 'h', min ? `<b style="color:${TIER_COLOR[min]}">${tierLabel(min)}</b>` : '');
     this.set('#h-lieu', 't', s.map.kind === 'grotte' || s.map.kind === 'arene' ? s.map.name : s.map.kind === 'logis' ? `${s.map.name}, ${SEASON[g.season()].toLowerCase()}${W}` : pl ? pl.name : `${SEASON[g.season()]}${W}, ${g.content.biomes[g.biomeAt(p.x, p.y)].name}`);
-    // quêtes suivies
+    // quêtes suivies, et qui tient la suite de l'histoire quand aucune de ses quêtes n'est en cours
+    const next = g.nextStory();
     const qs = Object.values(s.quests).filter(q => q.status !== 'finie').sort((a, b) => (b.status === 'prete' ? 1 : 0) - (a.status === 'prete' ? 1 : 0)).slice(0, 3);
-    this.set('#suivi', 'h', qs.map(q => { const D = g.questDef(q.id); return D ? `<article class="${q.status} k-${g.questKind(D)}"><h4>${esc(D.name)}</h4>${q.status === 'prete' ? `<p>Va voir ${esc(g.questReceiver(D)?.name ?? 'le commanditaire')}</p>` : D.objectives.map((o, i) => { if (D.ordered && D.objectives.slice(0, i).some((x, k) => (q.counts[k] ?? 0) < target(x))) return ''; const m = target(o), c = Math.min(m, q.counts[i] ?? 0); return c >= m ? '' : `<p>${esc(withKeys(o.text))}${m > 1 ? ` <b>${c}/${m}</b>` : ''}</p>`; }).join('')}${q.id === 'q01' && q.status === 'active' ? `<p class="sous">${document.body.classList.contains('tactile') ? 'Agir' : `${esc(keyName('main1'))} ou ${esc(keyName('interagir'))}`} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ''}</article>` : ''; }).join(''));
+    this.set('#suivi', 'h', qs.map(q => { const D = g.questDef(q.id); return D ? `<article class="${q.status} k-${g.questKind(D)}"><h4>${esc(D.name)}</h4>${q.status === 'prete' ? `<p>Va voir ${esc(D.citizen?.name ?? g.whoWhere(D.turnIn ?? D.giver))}</p>` : D.objectives.map((o, i) => { if (D.ordered && D.objectives.slice(0, i).some((x, k) => (q.counts[k] ?? 0) < target(x))) return ''; const m = target(o), c = Math.min(m, q.counts[i] ?? 0), r = carried(g, D, q.counts, i); return c >= m ? '' : `<p>${esc(withKeys(o.text))}${m > 1 ? ` <b>${r?.have ?? c}/${m}</b>` : ''}</p>${r?.see ? `<p><b>Tu as tout : va voir ${esc(r.see)}.</b></p>` : ''}`; }).join('')}${q.id === 'q01' && q.status === 'active' ? `<p class="sous">${document.body.classList.contains('tactile') ? 'Agir' : `${esc(keyName('main1'))} ou ${esc(keyName('interagir'))}`} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ''}</article>` : ''; }).join('') + (next ? `<article class="prete k-principale"><h4>Suite de l'histoire</h4><p>Va voir ${esc(g.whoWhere(next.giver))}</p></article>` : ''));
     // barres
     const pts = p.attrPoints || p.skillPoints;
     const own = (id: string) => [...Object.values(p.equip), ...Object.values(p.tools)].find(e => e?.id === id) ?? p.inv.find(e => e?.id === id), usure = (id: string) => { const m = g.content.items[id]?.durability, q = m ? own(id) : null; if (!m || !q) return ''; const v = Math.max(0, Math.min(100, Math.ceil(100 * (q.dur ?? m) / m))); return `<i class="dur ${v <= 20 ? 'bas-d' : ''}" title="Solidité ${v} %"><i style="width:${v}%"></i></i>`; };

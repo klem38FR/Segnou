@@ -16,7 +16,7 @@ export function questDef(g: Sim, id: string): QuestDef { return g.state.quests[i
 export const target = (o: Objective) => ('qty' in o ? o.qty : o.type === 'level' ? o.level : o.type === 'rank' ? o.rank : 1);
 const isAuto = (g: Sim, d: QuestDef) => AUTO.has(d.id) || (!d.citizen && !g.content.npcs[d.turnIn ?? d.giver]);
 /** Où vit un personnage : son village, ou le lieu près duquel il s'est retiré. */
-const npcPlace = (g: Sim, n?: string) => (n ? g.content.npcs[n]?.away?.place ?? g.content.settlements.find(s => Object.values(s.npcs).includes(n))?.id : undefined);
+const npcPlace = (g: Pick<Sim, 'content'>, n?: string) => (n ? g.content.npcs[n]?.away?.place ?? g.content.settlements.find(s => Object.values(s.npcs).includes(n))?.id : undefined);
 export const questKind = (g: Sim, d: QuestDef): QuestKind => (d.kind === 'principale' ? 'principale' : g.isContract(d.id) ? 'annonce' : 'unique');
 /** À qui rendre une quête, et où. null : elle se conclut seule. */
 export function questReceiver(g: Sim, d: QuestDef): { name: string; where: string } | null {
@@ -24,6 +24,12 @@ export function questReceiver(g: Sim, d: QuestDef): { name: string; where: strin
   const id = d.turnIn ?? d.giver, n = g.content.npcs[id], name = (p?: string) => g.content.settlements.find(s => s.id === p)?.name ?? g.content.caves.find(c => c.id === p)?.name ?? '', at = name(npcPlace(g, id));
   return { name: n.name, where: n.away ? `près de ce lieu : ${at}` : at };
 }
+/** « Eudes, à Fontforge » : qui aller voir, et dans quel lieu. */
+export function whoWhere(g: Pick<Sim, 'content'>, id: string): string {
+  const n = g.content.npcs[id], p = npcPlace(g, id), s = g.content.settlements.find(s => s.id === p)?.name, k = g.content.caves.find(c => c.id === p)?.name; return (n?.name ?? 'qui de droit') + (s ? `, ${lieu(s, 'à')}` : k ? `, près de ce lieu : ${k}` : '');
+}
+/** Une étape vient de se faire : ce qu'on y a vu ou trouvé. */
+const tell = (g: Sim, o: { note?: string }) => { if (o.note) g.toast(o.note, 'quete'); };
 /** L'histoire s'arrête à un palier : un niveau, ou un rang de domaine quand il y en a un. */
 const atFloor = (g: Sim, d: QuestDef) => !d.floor || g.state.player.level >= d.floor.level || (d.floor.rank !== undefined && g.state.player.rank >= d.floor.rank);
 const follows = (g: Sim, d: QuestDef) => !g.state.quests[d.id] && (d.requires ?? []).every(r => g.state.quests[r]?.status === 'finie') && (!d.when || g.state.quests[d.when.quest]?.choice === d.when.choice);
@@ -50,6 +56,11 @@ export const bossPlace = (g: Sim, id: string) => g.content.caves.find(c => c.bos
 export const cluePlace = (g: Sim, node: string) => g.content.caves.find(c => c.clues?.some(q => q.node === node))?.id;
 /** Une étape est ouverte si la quête n'est pas ordonnée, ou si tout ce qui précède est fait. */
 export const isOpen = (d: QuestDef, counts: number[], i: number) => !d.ordered || d.objectives.slice(0, i).every((o, k) => (counts[k] ?? 0) >= target(o));
+/** Remise : ce que le sac contient déjà, même si l'étape n'est pas encore ouverte, et à qui le porter quand elle l'est et que le compte y est. null : rien à remettre à cette étape. */
+export function carried(g: Pick<Sim, 'count' | 'content'>, d: QuestDef, counts: number[], i: number): { have: number; see: string } | null {
+  const o = d.objectives[i]; if (o.type !== 'livrer' || (counts[i] ?? 0) >= o.qty) return null;
+  const have = Math.min(o.qty, g.count(o.id)); return { have, see: have >= o.qty && isOpen(d, counts, i) ? whoWhere(g, o.npc) : '' };
+}
 export const questXp = (g: Sim, d: QuestDef) => Math.round(d.rewards.xp + (d.rewards.part ?? 0) * shareXp(g.state.player.level));
 /** Remise en main propre : l'objet quitte le sac quand on parle à la bonne personne. */
 export function deliver(g: Sim, npc: string) {
@@ -61,7 +72,7 @@ export function tickQuests(g: Sim) {
   const s = g.state, p = s.player, W = s.world; if (s.over) return; let hit = false;
   for (const q of Object.values(s.quests)) { if (q.status !== 'active') continue; const d = questDef(g, q.id); d.objectives.forEach((o, i) => {
     if ((o.type !== 'veille' && o.type !== 'assaut') || (q.counts[i] ?? 0) >= target(o) || !isOpen(d, q.counts, i)) return; const pl = W.places.find(x => x.id === o.place); if (!pl) return; const near = s.map === W ? Math.hypot(p.x - pl.x, p.y - pl.y) : 1e9;
-    if (o.type === 'veille') { const h = g.hour(), ok = o.from <= o.to ? h >= o.from && h < o.to : h >= o.from || h < o.to; if (ok && near < pl.r + 4) { q.counts[i] = 1; hit = true; g.toast(`${o.text} : fait.`, 'quete'); } return; }
+    if (o.type === 'veille') { const h = g.hour(), ok = o.from <= o.to ? h >= o.from && h < o.to : h >= o.from || h < o.to; if (ok && near < pl.r + 4) { q.counts[i] = 1; hit = true; g.toast(`${o.text} : fait.`, 'quete'); tell(g, o); } return; }
     const key = 'assaut:' + q.id, foes = W.creatures.filter(c => c.quest === q.id && c.hp > 0);
     if (s.flags[key] && (near > 48 || !foes.length)) { W.creatures = W.creatures.filter(c => c.quest !== q.id); delete s.flags[key]; q.counts[i] = 0; if (near > 48) g.toast(`${d.name} : tu as quitté les lieux, tout est à refaire.`, 'mauvais'); return; }
     if (!s.flags[key] && near < pl.r + 3 && !s.raidActive) { s.flags[key] = true; q.counts[i] = 0; let a = g.rng.next() * 6.28; for (const f of o.foes) for (let k = 0; k < f.qty; k++) { a += 6.28 / o.qty; const e = g.wix.nearestFree(p.x + Math.cos(a) * 10, p.y + Math.sin(a) * 10, 'creature', 12), c = g.spawn(f.id, e.x, e.y, p.level, false, true); if (c) { c.quest = q.id; c.aiState = 'chase'; } } g.toast(`${o.text} : ils arrivent !`, 'mauvais'); g.sfx('horn'); }
@@ -70,13 +81,13 @@ export function tickQuests(g: Sim) {
 }
 export function assaultKill(g: Sim, id: string) {
   const q = g.state.quests[id]; if (!q || q.status !== 'active') return; const d = questDef(g, id), i = d.objectives.findIndex((o, k) => o.type === 'assaut' && (q.counts[k] ?? 0) < target(o) && isOpen(d, q.counts, k)); if (i < 0) return;
-  q.counts[i] = (q.counts[i] ?? 0) + 1; if (q.counts[i] >= target(d.objectives[i])) { delete g.state.flags['assaut:' + id]; g.toast(`${d.objectives[i].text} : tenu !`, 'quete'); } refreshQuests(g); g.changed();
+  q.counts[i] = (q.counts[i] ?? 0) + 1; if (q.counts[i] >= target(d.objectives[i])) { delete g.state.flags['assaut:' + id]; g.toast(`${d.objectives[i].text} : tenu !`, 'quete'); tell(g, d.objectives[i]); } refreshQuests(g); g.changed();
 }
 export function questEvent(g: Sim, type: Objective['type'], id: string, qty = 1) {
   let hit = false;
   for (const q of Object.values(g.state.quests)) if (q.status === 'active') { const D = questDef(g, q.id); D.objectives.forEach((o, i) => {
-    if (o.type !== type || !isOpen(D, q.counts, i)) return; const key = o.type === 'kill' ? o.family : o.type === 'visit' || o.type === 'purge' ? o.place : o.type === 'fouille' ? o.node : o.type === 'talk' ? o.npc : 'id' in o ? o.id : ''; if (key !== id) return;
-    const t = target(o), before = q.counts[i]; q.counts[i] = Math.min(t, before + qty); if (q.counts[i] !== before) { hit = true; if (o.type === 'talk' && o.say) g.said = { npc: o.npc, text: o.say }; if (q.counts[i] >= t || t <= 12 || q.counts[i] % 5 === 0) g.toast(`${o.text} (${q.counts[i]}/${t})`, 'quete'); }
+    if (o.type !== type || (type !== 'fouille' && !isOpen(D, q.counts, i))) return; /* un indice trouvé en avance compte : il ne se retrouve pas deux fois de suite */ const key = o.type === 'kill' ? o.family : o.type === 'visit' || o.type === 'purge' ? o.place : o.type === 'fouille' ? o.node : o.type === 'talk' ? o.npc : 'id' in o ? o.id : ''; if (key !== id) return;
+    const t = target(o), before = q.counts[i]; q.counts[i] = Math.min(t, before + qty); if (q.counts[i] !== before) { hit = true; if (o.type === 'talk' && o.say) g.said = { npc: o.npc, text: o.say }; if (q.counts[i] >= t || t <= 12 || q.counts[i] % 5 === 0) g.toast(`${o.text} (${q.counts[i]}/${t})`, 'quete'); if (q.counts[i] >= t) tell(g, o); }
   }); }
   if (hit) { refreshQuests(g); g.changed(); }
 }
@@ -87,7 +98,7 @@ export function refreshQuests(g: Sim) {
     if (q.status === 'finie') continue; const d = questDef(g, q.id); let done = d.objectives.length > 0;
     d.objectives.forEach((o, i) => { const t = target(o); if (o.type === 'collect') q.counts[i] = Math.min(t, countIn(p.inv, o.id)); else if (o.type === 'level') q.counts[i] = Math.min(t, p.level); else if (o.type === 'rank') q.counts[i] = Math.min(t, p.rank); else if (!q.contract && (q.counts[i] ?? 0) < t && isOpen(d, q.counts, i) && ((o.type === 'visit' && s.flags['visite:' + o.place]) || (o.type === 'boss' && s.flags['boss:' + o.id]))) q.counts[i] = 1; if ((q.counts[i] ?? 0) < t) done = false; });
     const st = done ? 'prete' : 'active'; if (st === q.status) continue; q.status = st;
-    if (st === 'prete') { if (isAuto(g, d)) { finishQuest(g, d, q); continue; } g.toast(`Quête accomplie : ${d.name}. Va voir ${questReceiver(g, d)?.name ?? 'qui de droit'}.`, 'quete'); g.sfx('quest'); }
+    if (st === 'prete') { if (isAuto(g, d)) { finishQuest(g, d, q); continue; } g.toast(`Quête accomplie : ${d.name}. Va voir ${d.citizen?.name ?? whoWhere(g, d.turnIn ?? d.giver)}.`, 'quete'); g.sfx('quest'); }
   }
 }
 function finishQuest(g: Sim, d: QuestDef, q: QuestState, choice?: NonNullable<QuestDef['choices']>[number]) {
@@ -176,7 +187,7 @@ export function makeContracts(g: Sim, npc: string, place: string, day: number, b
       case 'commande': { const dispo = res.filter(i => libre('objet:' + i.id)), it = rng.pick(dispo.length ? dispo : res), n = Math.max(2, Math.min(24, Math.round(rng.range(22, 45) / Math.max(1, it.value)))); return { ...base, ...to(topicOf(it)), name: `Commande : ${it.name}`, intro: `On cherche ${a} de quoi remplir les réserves. Paiement à la livraison.`, progress: "La commande n'est pas complète.", outro: 'Tout y est. Merci bien.', objectives: [{ type: 'collect', id: it.id, qty: n, text: `Livrer : ${it.name}` }], rewards: pay(0.09, it.value * n * 0.9 + 10 + lvl * 2) }; }
       case 'recolte': { const nd = rng.pick(Object.values(c.nodes).filter(q => q.drops[0] && q.minPower <= 1 && q.sprite !== 'indice' && !q.chest && Object.values(c.biomes).some(b => b.nodes.some(o => o.id === q.id)))), it = c.items[nd.drops[0].id], n = Math.min(20, it.stack, 8 + rng.int(0, 6)); return { ...base, ...to(topicOf(it)), name: `Corvée : ${it.name}`, intro: `Rien d'héroïque : il en faut ${n}, et vite. Cherche du côté : ${nd.name.toLowerCase()}.`, progress: 'Il en manque encore.', outro: 'Voilà qui est fait. Merci pour les bras.', objectives: [{ type: 'collect', id: it.id, qty: n, text: `Rapporter : ${it.name}` }], rewards: pay(0.08, it.value * n * 0.8 + 10 + lvl * 2) }; }
       case 'ouvrage': { const r = rng.pick(crafts), it = c.items[r.out.id], n = Math.max(1, Math.min(8, Math.round(24 / Math.max(3, it.value)))) * r.out.qty; return { ...base, ...to(topicOf(it)), name: `Ouvrage : ${it.name}`, intro: `Un atelier ${de} veut savoir ce que valent tes mains. Fabrique, garde la pièce, touche la paie.`, progress: "L'ouvrage n'est pas fini.", outro: 'Du travail honnête. Voilà ton dû.', objectives: [{ type: 'craft', id: it.id, qty: n, text: `Fabriquer : ${it.name}` }], rewards: pay(0.11, it.value * n * 0.4 + 12 + lvl * 2) }; }
-      case 'livraison': { const s = rng.pick(known), who = rng.pick(Object.values(s.npcs).filter(n => c.npcs[n].role === 'secondaire')), N = c.npcs[who], it = rng.pick(res.filter(i => i.value >= 2)), n = Math.max(1, Math.min(10, Math.round(26 / it.value))); return { ...base, turnIn: who, name: `Colis pour ${N.name}`, intro: `${N.name}, ${lieu(s.name, 'à')}, attend ceci depuis trois jours. Le dernier porteur attend encore plus longtemps, au fond d'un fossé.`, progress: `Le colis est pour ${N.name}, ${lieu(s.name, 'à')}.`, outro: 'Livré, compté, payé. On devrait toujours faire comme ça.', objectives: [{ type: 'livrer', npc: who, id: it.id, qty: n, text: `Remettre ${it.name} (${n}) à ${N.name}` }], rewards: pay(0.14, it.value * n + wage + s.ring * 40) }; }
+      case 'livraison': { const s = rng.pick(known), who = rng.pick(Object.values(s.npcs).filter(n => c.npcs[n].role === 'secondaire')), N = c.npcs[who], it = rng.pick(res.filter(i => i.value >= 2)), n = Math.max(1, Math.min(10, Math.round(26 / it.value))); return { ...base, turnIn: who, name: `Colis pour ${N.name}`, intro: `${N.name}, ${lieu(s.name, 'à')}, attend un colis depuis trois jours. Le dernier est au fond d'un fossé, avec son porteur. Il faut le refaire : réunis le contenu, on te le paiera avec la course.`, progress: `Réunis de quoi refaire le colis, puis porte-le à ${N.name}, ${lieu(s.name, 'à')}.`, outro: 'Livré, compté, payé. On devrait toujours faire comme ça.', objectives: [{ type: 'livrer', npc: who, id: it.id, qty: n, text: `Remettre ${it.name} (${n}) à ${N.name}, ${lieu(s.name, 'à')}` }], rewards: pay(0.14, it.value * n + wage + s.ring * 40) }; }
       case 'ronde': { const l = [...known].sort((x, y) => x.id.localeCompare(y.id)); const s1 = l.splice(rng.int(0, l.length - 1), 1)[0], s2 = l.length ? rng.pick(l) : null; return { ...base, ...to('route'), ordered: true, name: s2 ? `Ronde : ${s1.name} et ${s2.name}` : `Ronde : ${s1.name}`, intro: "On paie quelqu'un pour passer, regarder, et revenir dire que tout va bien. C'est peu. C'est ce qui manque le plus.", progress: 'La ronde n\'est pas bouclée.', outro: 'Tout va bien, donc ? Parfait. Je paie surtout pour cette phrase.', objectives: [s1, s2].filter(q => !!q).map(q => ({ type: 'veille' as const, place: q!.id, from: 0, to: 24, text: `Passer ${lieu(q!.name, 'à')}` })), rewards: pay(s2 ? 0.16 : 0.1, wage * (s2 ? 1.4 : 0.9)) }; }
       case 'purge': { const k0 = rng.pick(seen), n = rng.int(6, 10); return { ...base, ...to('armes'), name: `Nettoyage : ${k0.name}`, intro: `On entend du monde dans ce lieu : ${k0.name}. Trop de monde. Fais de la place.`, progress: 'Il en reste. On les entend.', outro: 'Le silence. Enfin, le bon.', objectives: [{ type: 'purge', place: k0.id, qty: n, text: `Vaincre des occupants : ${k0.name}` }], rewards: pay(0.2, wage * 1.5) }; }
       case 'veillee': { const s = rng.pick([...known, ...c.settlements.filter(q => q.id === place)]); return { ...base, ...to('nuit'), name: `Veillée : ${s.name}`, intro: "Quelqu'un doit rester debout cette nuit, entre dix heures et le chant du coq. Une présence suffit. Une lanterne aide.", progress: `Il faut être ${lieu(s.name, 'à')} la nuit, après vingt-deux heures.`, outro: "Rien ne s'est passé ? C'est exactement ce qu'on achetait.", objectives: [{ type: 'veille', place: s.id, from: 22, to: 5, text: `Veiller ${lieu(s.name, 'à')} (22 h à 5 h)` }], rewards: pay(0.12, wage) }; }

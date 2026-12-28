@@ -58,6 +58,10 @@ L'ordre vient du récit. L'histoire marque un temps à certains paliers, notés 
 - Le fantôme du Pilotis est Nestor, qui vient écouter la roue du moulin.
 - Le quarante-troisième fil de la Fileuse est celui qui aurait permis de finir le linceul. Elle l'a ajouté pour ne pas finir.
 - Aldegonde n'a jamais jeté le ragoût.
+- Les lettres du Connétable : un de ses soldats descend du Bastion la nuit, passe au pied de la Tour du Guet-Dormant et pose la lettre sur la charrette de Perrin, qui la livre à Tisseranges sans le savoir. La ville les rangeait sans répondre. La caisse revient à Roland : ces rapports étaient pour le guet.
+- La cloche de l'Abbaye relance la prière sans fin. Le battant de Ferréol, coulé dans le bronze d'origine, la fait taire.
+- Il y a six clous : celui de Guigard, puis les cinq de la marge. Celui du roi est le plus vieux et tombe le dernier.
+- La plaque vide de Ferréol reste vide : le Roi Creux a lâché son nom avec le reste.
 
 ## Décisions
 
@@ -82,28 +86,28 @@ Tableaux écrits par `npx tsx tests/lore.ts`.
 | q01 | Un feu à soi | Mahaut | Fabriquer une hache de pierre (panneau Artisanat, touche O) ; Fabriquer une pioche de pierre ; Construire un feu de camp (panneau Construction, touche B) ; Construire une paillasse pour dormir |  |
 | q02 | L'autre fumée | Mahaut | Trouver le comptoir du Gué-Perdu ; Te présenter à Mahaut, l'intendante |  |
 | q03 | Faire ses preuves | Mahaut | Construire un établi ; Construire un coffre ; Tuer 3 loups (à la lisière des bois, surtout la nuit) |  |
-| q04 | La Balme aux Renards | Mahaut | Trouver la Balme aux Renards ; Vaincre Vieille-Griffe |  |
-| m01 | Le guet qui dort | Mahaut | Observer la tour de guet à la nuit tombée (20 h à 5 h) ; Vaincre le Guetteur, qui tient l'escalier ; Trouver l'ordre de garde ; Vaincre le Borgne, au sommet |  |
+| q04 | La Balme aux Renards | Mahaut | Trouver la Balme aux Renards ; Vaincre Vieille-Griffe, la nouvelle locataire |  |
+| m01 | Le guet qui dort | Mahaut | Observer la tour de guet à la nuit tombée (20 h à 5 h) ; Vaincre le Guetteur, qui tient l'escalier ; Trouver l'ordre de garde, dans la tour ; Vaincre le Borgne, au sommet |  |
 
 ### II. Comprendre
 
 | Id | Quête | Donneur | Étapes | Décision |
 |---|---|---|---|---|
-| q05 | Une place au marché | Mahaut puis Dame Ysolde | Atteindre le rang de Tenancier ; Se rendre à Tisseranges ; Parler à Dame Ysolde |  |
-| m02 | Le fil noir | Dame Ysolde | Trouver le Cellier aux Métiers ; Prendre des bobines de fil noir ; Vaincre la Fileuse ; Montrer le fil à Maître Anselme | oui |
-| q06 | Les comptes de la Mine Sourde | Dame Ysolde | Vaincre le Contremaître de la Mine Sourde ; Rapporter le registre |  |
-| m03 | La nuit des bornes | Capitaine Roland puis Mahaut | Demander à Perrin ce qu'il a vu sur la route ; Défendre la borne du Gué-Perdu |  |
+| q05 | Une place au marché | Mahaut puis Dame Ysolde | Atteindre le rang de Tenancier ; Se rendre à Tisseranges ; Montrer le collier et l'ordre de garde à Dame Ysolde |  |
+| m02 | Le fil noir | Dame Ysolde | Trouver le Cellier aux Métiers ; Prendre 3 bobines de fil noir, dans le cellier ; Vaincre la Fileuse ; Montrer le fil à Maître Anselme, à Tisseranges | oui |
+| q06 | Les comptes de la Mine Sourde | Dame Ysolde | Vaincre le Contremaître de la Mine Sourde ; Rapporter le registre de la mine |  |
+| m03 | La nuit des bornes | Capitaine Roland puis Mahaut | Demander à Perrin, au Gué-Perdu, ce qu'il a vu sur la route ; Défendre la borne du Gué-Perdu |  |
 | q07 | La main courte | Dame Ysolde puis Aldegonde | Vaincre Gaspard Main-Courte ; Reprendre le sceau de Malebalme ; Montrer le sceau à Aldegonde, au Col-Transi |  |
-| m04 | Le moulin noyé | Guenièvre la Grise | Remettre 5 fleurs de lune à Guenièvre ; Examiner les sacs de farine du moulin ; Apaiser la Meunière ; Parler au vieux Nestor | oui |
+| m04 | Le moulin noyé | Guenièvre la Grise | Remettre 5 fleurs de lune à Guenièvre ; Examiner 2 sacs de farine, dans le moulin ; Apaiser la Meunière ; Parler au vieux Nestor, à Roselières | oui |
 
 ### III. Défaire
 
 | Id | Quête | Donneur | Étapes | Décision |
 |---|---|---|---|---|
 | q08 | Le serment et la charte (palier : niveau 10 ou rang de Franc-tenancier) | Aldegonde | Vaincre l'Abbé sans visage ; Rapporter la charte de Malebalme |  |
-| q09 | Le cœur de l'eau | Aldegonde | Vaincre le Grand Drac ; Rapporter le Cœur du Grand Drac ; Passer le Drac borgne, qui garde les étages |  |
-| m05 | Le dernier repas | Aldegonde | Demander à Mahaut qui était Guigard ; Demander à Maître Ferréol ; Demander à Josse ; Apporter 2 ragoûts à Aldegonde |  |
-| q10 | Donner congé | Aldegonde | Entrer dans Malebalme ; Vaincre Sire Guigard le Creux |  |
+| q09 | Le cœur de l'eau | Aldegonde | Passer le Drac borgne, qui garde les étages ; Vaincre le Grand Drac ; Rapporter le Cœur du Grand Drac |  |
+| m05 | Le dernier repas | Aldegonde | Demander à Mahaut, au Gué-Perdu, qui était Guigard ; Demander à Maître Ferréol, à Fontforge, qui était Guigard ; Demander à Josse, au Col-Transi, qui était Guigard ; Apporter 2 ragoûts à Aldegonde, au Col-Transi |  |
+| q10 | Donner congé | Aldegonde | Entrer dans Malebalme ; Vaincre Sire Guigard le Creux, dans la salle basse |  |
 
 ### IV. Tenir
 
@@ -115,53 +119,53 @@ Tableaux écrits par `npx tsx tests/lore.ts`.
 
 | Id | Quête | Donneur | Étapes | Décision |
 |---|---|---|---|---|
-| m06 | Les cinq clous (palier : niveau 15 ou rang de Châtelain) | Aldegonde puis Eudes | Veiller devant Malebalme (21 h à 5 h) ; Montrer la charte à Eudes, à Fontforge |  |
-| m11 | Ce que dit la marge | Eudes | Faire de la place dans le Prieuré Muet ; Copier la marge, de nuit, devant le Prieuré Muet (21 h à 5 h) ; Rapporter 3 essences spectrales à Eudes |  |
-| m12 | Soixante ans de courrier | Dame Ysolde puis Capitaine Roland | Demander à Mahaut qui apporte ces lettres ; Guetter le porteur depuis la tour de guet (20 h à 5 h) ; Remettre à Roland la caisse, emballée dans 4 toiles |  |
+| m06 | Les cinq clous (palier : niveau 15 ou rang de Châtelain) | Aldegonde puis Eudes | Regarder les cinq lumières depuis Malebalme (21 h à 5 h) ; Montrer la charte à Eudes, à Fontforge |  |
+| m11 | Ce que dit la marge | Eudes | Vaincre des occupants du Prieuré Muet ; Copier la marge, de nuit, devant le Prieuré Muet (21 h à 5 h) ; Rapporter 3 essences spectrales à Eudes, à Fontforge |  |
+| m12 | Soixante ans de courrier | Dame Ysolde puis Capitaine Roland | Demander à Mahaut, au Gué-Perdu, qui apporte ces lettres ; Guetter le porteur depuis la tour de guet (20 h à 5 h) ; Emballer la caisse dans 4 toiles de lin et la remettre au Capitaine Roland, à Tisseranges |  |
 | m13 | Des bras pour une relève | Capitaine Roland | Rendre 15 morts au repos ; Fabriquer 10 torches ; Tenir les abords de Fontforge |  |
 
 ### VI. Relever
 
 | Id | Quête | Donneur | Étapes | Décision |
 |---|---|---|---|---|
-| s14 | La relève (palier : niveau 20) | Capitaine Roland | Obtenir un ordre de relève auprès de Dame Ysolde ; Entrer dans le Bastion Sans-Roi ; Relever le Sergent du Bastion ; Décrocher les bannières passées ; Relever le Connétable Sans-Roi | oui |
-| m07 | Ceux qui rentrent | Dame Ysolde | Tenir les abords de Tisseranges ; Demander à Firmin de crier la fin de la garde | oui |
-| m14 | Dormir debout | Sœur Clémence | Remettre 12 herbes à plaies à Sœur Clémence ; Remettre 8 toiles à Sœur Clémence ; Veiller les soldats à Tisseranges (22 h à 5 h) |  |
-| m15 | La cloche à l'envers | Maître Ferréol puis Sœur Clémence | Chercher le bronze dans la Balme aux Coupe-Jarrets ; Remettre 6 lingots d'acier à Maître Ferréol ; Porter le battant à Sœur Clémence |  |
+| s14 | La relève (palier : niveau 20) | Capitaine Roland | Obtenir un ordre de relève auprès de Dame Ysolde, à Tisseranges ; Entrer dans le Bastion Sans-Roi ; Vaincre le Sergent du Bastion, pour le relever ; Décrocher 2 bannières passées, dans le bastion ; Vaincre le Connétable Sans-Roi, pour le relever | oui |
+| m07 | Ceux qui rentrent | Dame Ysolde | Tenir les abords de Tisseranges ; Demander à Firmin, à Tisseranges, de crier la fin de la garde | oui |
+| m14 | Dormir debout | Sœur Clémence | Remettre 12 herbes à plaies à Sœur Clémence ; Remettre 8 toiles de lin à Sœur Clémence, pour les draps ; Veiller les soldats à Tisseranges (22 h à 5 h) |  |
+| m15 | La cloche à l'envers | Maître Ferréol puis Sœur Clémence | Vaincre des occupants de la Balme aux Coupe-Jarrets, pour reprendre le bronze ; Remettre 6 lingots d'acier à Maître Ferréol, à Fontforge ; Porter le battant à Sœur Clémence, à Tisseranges |  |
 
 ### VII. Endormir
 
 | Id | Quête | Donneur | Étapes | Décision |
 |---|---|---|---|---|
-| s15 | Laisser dormir (palier : niveau 30) | Sœur Clémence | Remettre 6 fleurs de lune à Sœur Clémence ; Éteindre des veilleuses de l'Abbaye ; Faire taire le Chantre sans sommeil ; Fermer les yeux de l'Abbesse | oui |
-| m16 | Le sommeil en trop | Sœur Clémence puis Guenièvre la Grise | Vérifier que Josse est éveillé ; Vérifier que Margot est éveillée ; Remettre 3 potions de vigueur à Guenièvre |  |
-| m17 | Ce que l'eau rend | Guenièvre la Grise puis Colin | Éloigner 8 dracs ; Regarder ce que rend le Gouffre du Drac (0 h à 4 h) ; Raconter à Colin, à Roselières |  |
-| m18 | Passagers pour l'autre rive | Colin puis Eudes | Défendre la barque de Colin, à Roselières ; Remettre le carton et 2 éclats de rune à Eudes |  |
+| s15 | Laisser dormir (palier : niveau 30) | Sœur Clémence | Remettre 6 fleurs de lune à Sœur Clémence ; Éteindre 3 veilleuses, dans l'Abbaye ; Faire taire le Chantre sans sommeil ; Fermer les yeux de l'Abbesse | oui |
+| m16 | Le sommeil en trop | Sœur Clémence puis Guenièvre la Grise | Vérifier que Josse est éveillé, au Col-Transi ; Vérifier que Margot est éveillée, à Roselières ; Remettre 3 potions de vigueur à Guenièvre, à Roselières |  |
+| m17 | Ce que l'eau rend | Guenièvre la Grise puis Colin | Tuer 8 dracs des eaux ; Regarder ce que rend le Gouffre du Drac (0 h à 4 h) ; Raconter à Colin, à Roselières, ce qui flottait |  |
+| m18 | Passagers pour l'autre rive | Colin puis Eudes | Défendre la barque de Colin, à Roselières ; Porter le carton à Eudes, à Fontforge, avec 2 éclats de rune pour éprouver l'encre |  |
 
 ### VIII. Décliner
 
 | Id | Quête | Donneur | Étapes | Décision |
 |---|---|---|---|---|
-| s16 | Refuser une invitation (palier : niveau 40) | Eudes | Se présenter à l'heure du dîner (19 h à 23 h) ; Retourner les portraits du Manoir ; Se débarrasser du Majordome ; Décliner l'invitation du Marquis | oui |
+| s16 | Refuser une invitation (palier : niveau 40) | Eudes | Se présenter au Manoir à l'heure du dîner (19 h à 23 h) ; Retourner 3 portraits, dans le Manoir ; Se débarrasser du Majordome ; Décliner l'invitation du Marquis | oui |
 | m08 | La colline a bougé | Colin puis Eudes | Prendre les mesures au Gué-Perdu ; Prendre les mesures au Col-Transi ; Porter les mesures à Eudes, à Fontforge |  |
-| m19 | Ce qui ne bouge pas | Eudes puis Mahaut | Remettre 12 cordes à Eudes ; Planter 3 torches sur ton domaine ; Parler du registre à Mahaut |  |
-| m20 | Gommer le Gué | Mahaut puis Eudes | Défendre le Gué-Perdu contre les arpenteurs ; Rallumer le feu de la tour de guet (20 h à 5 h) ; Prévenir Dame Ysolde |  |
+| m19 | Ce qui ne bouge pas | Eudes puis Mahaut | Remettre 12 cordes à Eudes, à Fontforge ; Planter 3 torches sur ton domaine (panneau Construction, touche B) ; Parler du registre à Mahaut, au Gué-Perdu |  |
+| m20 | Gommer le Gué | Mahaut puis Eudes | Défendre le Gué-Perdu contre les arpenteurs ; Rallumer le feu de la tour de guet (20 h à 5 h) ; Prévenir Dame Ysolde, à Tisseranges |  |
 
 ### IX. Lâcher
 
 | Id | Quête | Donneur | Étapes | Décision |
 |---|---|---|---|---|
-| s17 | Une carte juste (palier : niveau 50) | Eudes | Briser les instruments de la Tour ; Vaincre l'Armure scellée ; Arrêter le Cartographe | oui |
-| m09 | Ce que chacun a lâché | Mahaut puis Maître Ferréol | Demander à Odile ; Demander à Maître Anselme ; Demander à Margot ; Demander à Thibaud ; Demander à Ulric ; Rejoindre Maître Ferréol à Fontforge |  |
-| m21 | Le rappel | Maître Ferréol puis Capitaine Roland | Tenir Fontforge contre le rappel ; Rendre 20 morts au repos ; Prévenir le capitaine Roland |  |
-| m22 | Des plaques pour une porte | Capitaine Roland puis Maître Ferréol | Demander les noms à Dame Ysolde ; Observer la Citadelle Creuse, de nuit (21 h à 5 h) ; Remettre 4 lingots d'argent à Maître Ferréol |  |
+| s17 | Une carte juste (palier : niveau 50) | Eudes | Briser 4 instruments, dans la tour ; Vaincre l'Armure scellée ; Arrêter le Cartographe | oui |
+| m09 | Ce que chacun a lâché | Mahaut puis Maître Ferréol | Demander à Odile, au Gué-Perdu, ce qu'elle a lâché ; Demander à Maître Anselme, à Tisseranges ; Demander à Margot, à Roselières ; Demander à Thibaud, à Fontforge ; Demander à Ulric, au Col-Transi ; Rejoindre Maître Ferréol à Fontforge |  |
+| m21 | Le rappel | Maître Ferréol puis Capitaine Roland | Tenir Fontforge contre le rappel ; Rendre 20 morts au repos ; Prévenir le capitaine Roland, à Tisseranges |  |
+| m22 | Des plaques pour une porte | Capitaine Roland puis Maître Ferréol | Demander les noms des morts à Dame Ysolde, à Tisseranges ; Observer la Citadelle Creuse, de nuit (21 h à 5 h) ; Remettre 4 lingots d'argent à Maître Ferréol, à Fontforge, pour les plaques |  |
 
 ### X. Rentrer
 
 | Id | Quête | Donneur | Étapes | Décision |
 |---|---|---|---|---|
-| s18 | Le trône de personne (palier : niveau 60) | Maître Ferréol | Entrer dans la Citadelle Creuse ; Lire les plaques de la Citadelle ; Vaincre le Héraut ; Donner congé au Roi Creux | oui |
-| m10 | Une fumée parmi d'autres | Mahaut | Passer la nuit au Gué-Perdu (20 h à 6 h) ; Rallumer un feu, chez toi |  |
+| s18 | Le trône de personne (palier : niveau 60) | Maître Ferréol | Entrer dans la Citadelle Creuse ; Lire 4 plaques de noms, dans la Citadelle ; Vaincre le Héraut ; Donner congé au Roi Creux | oui |
+| m10 | Une fumée parmi d'autres | Mahaut | Passer la nuit au Gué-Perdu (20 h à 6 h) ; Construire un nouveau feu de camp, chez toi |  |
 
 ## Quêtes uniques
 
@@ -180,18 +184,18 @@ Tableaux écrits par `npx tsx tests/lore.ts`.
 | s11 | Encre de regret | Blaise | Apporter 6 essences spectrales ; Rendre 10 morts au repos |  |
 | s12 | Personne leur a dit | Ulric | Apaiser 8 loups spectraux ; Tuer 2 ours |  |
 | s13 | La couleur entre cerise et paille | Brunehilde | Forger une épée d'acier |  |
-| s19 | La querelle des chopes | Jacquemin | Faire goûter Odile, au Gué-Perdu ; Faire goûter Margot, à Roselières ; Faire goûter Pernelle, à Fontforge ; Rendre le verdict à Jacquemin | oui |
-| s20 | La mule connaît la route | Perrin | Passer à Tisseranges ; Passer à Fontforge ; Passer à Roselières ; Rassurer la mule. Et Perrin |  |
-| s21 | Le fantôme du Pilotis | Margot | Veiller à Roselières (0 h à 4 h) ; Parler à l'homme sous le plancher ; Lui porter une soupe chaude |  |
-| s22 | Erratum | Firmin | Corriger la nouvelle auprès de Brunehilde ; Auprès de Maître Ferréol ; Auprès de Pernelle |  |
+| s19 | La querelle des chopes | Jacquemin | Porter 1 bière à Odile, au Gué-Perdu ; Porter 1 bière à Margot, à Roselières ; Porter 1 bière à Pernelle, à Fontforge ; Rendre le verdict à Jacquemin, à Tisseranges | oui |
+| s20 | La mule connaît la route | Perrin | Passer à Tisseranges ; Passer à Fontforge ; Passer à Roselières ; Rassurer la mule, au Gué-Perdu. Et Perrin |  |
+| s21 | Le fantôme du Pilotis | Margot | Veiller à Roselières (0 h à 4 h) ; Parler à l'homme sous le plancher ; Lui porter 1 soupe chaude |  |
+| s22 | Erratum | Firmin | Corriger la nouvelle auprès de Brunehilde ; Corriger la nouvelle auprès de Maître Ferréol ; Corriger la nouvelle auprès de Pernelle |  |
 | s23 | Prendre du quarante-quatre | Brunehilde | Forger une cuirasse de cuivre ; Forger un casque de cuivre |  |
-| s24 | Le silence en supplément | Pernelle | Faire taire des occupants de la Mine Sourde |  |
+| s24 | Le silence en supplément | Pernelle | Vaincre des occupants de la Mine Sourde |  |
 | s25 | Des bras, et quelque chose au bout | Hugon | Remettre 2 haches de cuivre à Hugon ; Remettre 2 pioches de cuivre à Hugon |  |
-| s26 | Allumer le col | Josse | Apporter 20 bois à Josse ; Apporter 4 torches à Josse ; Entretenir le feu du col (22 h à 5 h) |  |
-| s27 | Rien à déclarer | Le Colporteur sans nom | Vaincre la Tire-Laine ; Retrouver le Colporteur sans nom | oui |
+| s26 | Allumer le col | Josse | Apporter 20 bûches à Josse, au Col-Transi ; Apporter 4 torches à Josse, au Col-Transi ; Entretenir le feu du col (22 h à 5 h) |  |
+| s27 | Rien à déclarer | Le Colporteur sans nom | Vaincre la Tire-Laine, pour reprendre la bourse ; Rapporter la bourse au Colporteur sans nom, au Col-Transi | oui |
 | s28 | Confiture, deuxième service | Barnabé | Repousser les rats gourmets du Gué-Perdu |  |
-| s29 | Le quarante-troisième fil | Maître Anselme | Apporter 6 soies |  |
+| s29 | Le quarante-troisième fil | Maître Anselme | Apporter 6 soies d'araignée |  |
 | s30 | La meute sans chef | Ulric | Attendre la meute au Col-Transi (21 h à 5 h) ; Tenir devant la meute |  |
-| s31 | Le compte des autres | Thibaud | Vaincre le Porion aux mains noires ; Apporter 5 bières à Thibaud |  |
-| s32 | L'anneau qui n'attend plus | Vieux Nestor | Remettre 3 fleurs de lune à Nestor ; Remettre un pain à Nestor ; L'accompagner au moulin, la nuit (21 h à 5 h) |  |
-| s33 | Le jour venu | Maître Anselme | Remettre le linceul et 4 toiles à Aldegonde ; Passer devant Malebalme, une dernière fois |  |
+| s31 | Le compte des autres | Thibaud | Vaincre le Porion aux mains noires ; Apporter 5 bières à Thibaud, à Fontforge |  |
+| s32 | L'anneau qui n'attend plus | Vieux Nestor | Remettre 3 fleurs de lune à Nestor ; Remettre 1 pain à Nestor ; L'accompagner au moulin, la nuit (21 h à 5 h) |  |
+| s33 | Le jour venu | Maître Anselme | Envelopper le linceul dans 4 toiles de lin et le remettre à Aldegonde, au Col-Transi ; Passer devant Malebalme, une dernière fois |  |

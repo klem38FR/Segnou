@@ -195,6 +195,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | Id | Préparation et action | Attendu | Mode | Prio |
 |---|---|---|---|---|
 | QUE-01 | Accepter, réaliser, rendre, pour chaque type d'objectif | `active`, `prete`, `finie` ; récompense unique | A | P1 |
+| QUE-10 | Relire au journal une quête prise il y a longtemps | Récit du donneur, consigne, étapes faites avec ce qu'elles ont appris ; `validate.ts` refuse un lieu, une personne ou un objet non nommé | A+M | P1 |
 | QUE-02 | Quête de collecte : perdre les objets avant la remise | N'est plus `prete` ou remise refusée ; objets consommés à la remise | A | P1 |
 | QUE-03 | Prérequis ou niveau manquant | Quête non proposée ou refusée | A | P1 |
 | QUE-04 | Objectif déjà rempli avant acceptation (niveau, rang, visite, objet) | Aucun blocage, règle voir GDD | A | P1 |

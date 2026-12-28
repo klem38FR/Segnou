@@ -21,7 +21,7 @@ import { give, makeStack } from '../src/sim/inventory';
 import { skip } from '../src/sim/survival';
 import { spawnWild } from '../src/sim/ai';
 import { ARMES, gripOf, natureCap, natureId, natureLevel, natureRank, opensAt, powerRank, powersOf } from '../src/core/skills';
-import { asks, lieu, makeContracts, storyFoes } from '../src/sim/quests';
+import { asks, carried, deliver, lieu, makeContracts, questEvent, storyFoes } from '../src/sim/quests';
 import { npcMark, villagerMark } from '../src/render/marks';
 import { Rng } from '../src/sim/rng';
 import type { DangerZone, GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
@@ -119,6 +119,16 @@ test('génération : 8 graines, tout est atteignable', () => {
     const share = new Array(6).fill(0); biomes.forEach(b => share[b]++); ok(share.every(s => s > m.w * m.h * 0.015), `graine ${seed} : biomes ${share.map(s => Math.round((s / m.w / m.h) * 100))}`);
     if (seed === 1234) { const b = generateWorld(C, seed); ok(b.map.tiles.every((v, i) => v === m.tiles[i]) && b.map.nodes.size === m.nodes.size && [...b.map.nodes.values()].every(n => m.nodes.get(n.nid)?.def === n.def), 'non déterministe'); }
   } return `pire génération ${Math.round(ms)} ms`;
+});
+test('remises : le compteur suit le sac, même avant l\'étape, seule la remise valide', () => {
+  const g = neuf(42), p = g.state.player, d = C.quests.m12, i = 2; p.inv.fill(null); const q = g.state.quests.m12 = { id: 'm12', status: 'active', counts: [1, 0, 0] };
+  give(g, makeStack(g, 'toile', 3)); let r = carried(g, d, q.counts, i); ok(r?.have === 3 && !r.see, 'étape encore fermée : le sac se compte déjà'); q.counts[1] = 1; r = carried(g, d, q.counts, i); ok(r?.have === 3 && !r.see, 'trois sur quatre');
+  give(g, makeStack(g, 'toile', 3)); r = carried(g, d, q.counts, i); ok(r?.have === 4 && r.see === 'Capitaine Roland, à Tisseranges', 'le compte y est'); ok(q.counts[i] === 0 && q.status === 'active', 'rien de validé avant la remise');
+  deliver(g, 'roland'); ok(q.counts[i] === 4 && g.count('toile') === 2 && carried(g, d, q.counts, i) === null, 'remis, le surplus reste');
+});
+test('étapes : un indice trouvé en avance compte, ce que l\'étape montre est dit', () => {
+  const g = neuf(42), dits: string[] = []; g.on(e => { if (e.type === 'toast') dits.push(e.msg); }); const q = g.state.quests.m01 = { id: 'm01', status: 'active', counts: [0, 0, 0, 0] };
+  questEvent(g, 'fouille', 'ordre_garde'); ok(q.counts.join() === '0,0,1,0' && dits.some(m => /Que nul ne sorte/.test(m)), `indice ${q.counts}`); questEvent(g, 'boss', 'borgne'); ok(q.counts[3] === 0, 'le reste garde son ordre'); ok(g.whoWhere('mahaut') === 'Mahaut, au Gué-Perdu', g.whoWhere('mahaut'));
 });
 test('grottes : étages connexes, boss et coffres', () => {
   for (const seed of [1, 42, 1234, 777]) for (const d of C.caves) for (let f = 1; f <= d.floors; f++) { const g = (d.donjon ? generateDungeon : generateCave)(C, seed, d, f), ix = new MapIndex(g.map, C), seen = flood(g.map, ix, g.entry.x, g.entry.y), at = (x: number, y: number) => seen[Math.floor(y) * g.map.w + Math.floor(x)]; for (const p of g.map.portals) ok(at(p.x, p.y), `${g.map.id} portail`); for (const s of g.spawns) ok(at(s.x, s.y), `${g.map.id} créature isolée`); ok(g.spawns.length >= 4, `${g.map.id} vide`); ok(g.spawns.some(s => s.boss) === (f === d.floors), `${g.map.id} boss`); ok(f < d.floors || Math.hypot(g.spawns.find(s => s.boss)!.x - g.entry.x, g.spawns.find(s => s.boss)!.y - g.entry.y) > 10, 'boss trop près'); ok(g.chests.length > 0, `${g.map.id} sans coffre`); for (const i of g.chests) ok([1, -1, g.map.w, -g.map.w].some(o => seen[i + o]), 'coffre isolé'); }
