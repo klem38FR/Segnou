@@ -28,6 +28,7 @@ Raretés : magique `#6fa3e8`, rare `#f0cc4a`, unique `#f0823a`. Saisons : l'auto
 - Animaux et monstres non humanoïdes : profil uniquement à ce stade.
 - Bâtiments : façade au sud, toit qui monte vers le nord. Murs hauts de 0,6 tuile.
 - Terrain : frontières ondulées calculées au pixel, cuites par morceaux de 8x8 tuiles. Les constructions restent orthogonales.
+- Un bâtiment, une silhouette : la carrière est un front de pierre claire avec sa grue ; le puits de mine, un chevalement à molette sur un carreau noirci, wagonnet de minerai et lanterne. Molette et cuffat bougent.
 - Matières : colombage pour les maisons, pierre crénelée pour les remparts, rondins pour le domaine.
 
 ## 4. Animation et effets
@@ -58,8 +59,9 @@ Synthèse Web Audio, sans aucun fichier son. `index.ts` : bruitages, ambiances, 
 | Donjon | bâtiments à étages | ré mineur harmonique | orgue, choeur, vielle | 66 |
 | Combat | campagne, ville, raid | ré dorien, reprend l'appel de l'air de jour | cor, vielle, tambours | 144 |
 | Combat sombre | grottes et donjons | ré mineur harmonique, appui 3 + 3 + 2 | cor, choeur, orgue | 132 |
+| Arène | de l'annonce d'une vague au dernier adversaire ; le calme revient au répit | ré mineur harmonique, galop de cordes graves | cuivres, vielle, tambours de guerre, caisse claire | 168 |
 
-**Enchaînements.** Le combat entre sur le prochain temps du morceau calme, percussions et cordes graves d'abord, thème deux mesures plus tard. À la fin, la mesure se termine, un accord conclut et le calme revient. Un morceau quitté depuis moins de deux minutes reprend sa phrase au lieu de recommencer. Des passages sans mélodie laissent respirer entre les couplets.
+**Enchaînements.** Le combat entre sur le prochain temps du morceau calme, percussions et cordes graves d'abord, thème deux mesures plus tard. À la fin, la mesure se termine, un accord conclut et le calme revient. Un morceau quitté depuis moins de deux minutes reprend sa phrase au lieu de recommencer. Des passages sans mélodie laissent respirer entre les couplets. À l'arène, un roulement de deux mesures couvre l'annonce et se rejoue à chaque vague : le thème tombe avec les premiers adversaires.
 
 Nappes : vent, eau, pluie, feu, oiseaux, grillons, chouette, gouttes. Le volume « effets » règle aussi les ambiances ; la réverbération de la musique suit le volume « musique ».
 
@@ -82,8 +84,8 @@ Nappes : vent, eau, pluie, feu, oiseaux, grillons, chouette, gouttes. Le volume 
 
 **Assets par id de sprite**
 - `node_` : oak, pine, birch, deadtree, bush, berrybush, rock, ironrock, copperrock, coalrock, silverrock, goldrock, saltrock, crystal, claypit, reeds, flax, herb, flower, mushroom, fishspot, stump, driftwood, bonepile, chestloot, web. Prévoir l'état récolté.
-- `struct_` : campfire, workbench, furnace, forge, tannery, loom, kitchen, alembic, mill, floor_wood, floor_stone, wall_wood, wall_stone, door_wood, door_stone, palisade, gate, chest, bigchest, bed, bedroll, torchpost, farmplot, well, house, longhouse, manor, woodcutter, quarry, hunterlodge, barn, tower, spikes, banner, market, table, chair, henhouse, raincollector. Murs : variantes de raccord N, E, S, O. Portes et coffres : ouvert et fermé.
-- `creature_` : rabbit, deer, boar, wolf, bear, fox, chicken, rat, bat, spider, snake, bandit, banditarcher, banditchief, skeleton, skeletonarcher, ghost, ghoul, troll, golem, cultist, drac, wyvern, spiritwolf, knight.
+- `struct_` : campfire, workbench, furnace, forge, tannery, loom, kitchen, alembic, mill, floor_wood, floor_stone, wall_wood, wall_stone, door_wood, door_stone, palisade, gate, chest, bigchest, bed, bedroll, torchpost, farmplot, well, house, longhouse, manor, woodcutter, quarry, hunterlodge, barn, tower, spikes, banner, market, table, chair, henhouse, raincollector, mineshaft. Murs : variantes de raccord N, E, S, O. Portes et coffres : ouvert et fermé.
+- `creature_` : rabbit, deer, boar, wolf, bear, fox, chicken, rat, bat, spider, snake, bandit, banditarcher, banditchief, skeleton, skeletonarcher, ghost, ghoul, troll, golem, cultist, drac, wyvern, spiritwolf, knight, lynx, bull, spearman, mercenary.
 - `human_` : corps de base, cheveux, barbe, robe, coiffes (hood, helm, straw, crown, mitre).
 - `item_` : armes et outils tenus (axe, pickaxe, sickle, hammer, hoe, fishingrod, knife, sword, greatsword, mace, spear, waraxe, bow, crossbow, staff, torch), shield.
 - `decor_` : torch, well, crate, cart, sign, grave, candles. `portal_` : cave, sortie, descente.

@@ -6,12 +6,13 @@ const hz = (m: number) => 440 * 2 ** ((m - 69) / 12), AVANCE = 0.35 /* s de musi
 const MIX: Record<Instr, [number, number, number]> = {
   flute: [0.5, 0.15, 0.5], hautbois: [0.42, -0.2, 0.4], vielle: [0.47, 0.25, 0.4], cordes: [0.26, -0.1, 0.55], choeur: [0.42, 0, 0.8], orgue: [0.3, 0, 0.7], cor: [0.75, -0.25, 0.45], archet: [0.42, 0.3, 0.2],
   luth: [0.85, -0.3, 0.25], harpe: [0.8, 0.35, 0.4], basse: [0.95, 0, 0.12], cloche: [0.5, 0.3, 0.9], pierre: [1, -0.15, 0.85], grave: [0.95, 0, 0.3], tambourin: [1.7, 0.2, 0.2], grelot: [1.3, -0.35, 0.2], cymbale: [0.6, 0.1, 0.5],
+  cuivres: [0.6, 0.12, 0.3], taiko: [1.25, 0, 0.22], caisse: [1.1, -0.08, 0.18],
 };
-const FRAPPES = new Set<Instr>(['grave', 'tambourin', 'grelot', 'cymbale']);
-const estCombat = (p: Piste) => p === 'combat' || p === 'combatSombre';
+const FRAPPES = new Set<Instr>(['grave', 'tambourin', 'grelot', 'cymbale', 'taiko', 'caisse']);
+const estCombat = (p: Piste) => p === 'combat' || p === 'combatSombre' || p === 'arene';
 
 interface Lecture { p: Partie; mel?: Note[][] }
-interface Joueur { piste: Piste; m: Morceau; sec: GainNode /* son direct */; rev: GainNode; bus: Map<Instr, AudioNode>; debut: number; next: number /* date de la prochaine mesure */; rang: number /* -1 : entrée, sinon place dans l'ordre */; mes: number; jusqua: number /* plus de mesure après */; stopAt: number; fini: boolean }
+interface Joueur { piste: Piste; m: Morceau; sec: GainNode /* son direct */; rev: GainNode; bus: Map<Instr, AudioNode>; debut: number; next: number /* date de la prochaine mesure */; rang: number /* -1 : entrée, sinon place dans l'ordre */; apres: number /* place jouée après l'entrée */; mes: number; jusqua: number /* plus de mesure après */; stopAt: number; fini: boolean }
 export interface Musique { /** Morceau voulu ; sans effet s'il joue déjà. */ aller(p: Piste | null): void; /** À appeler souvent : écrit la suite. */ avancer(): void }
 
 export function createMusique(ac: BaseAudioContext, sortie: AudioNode): Musique {
@@ -62,6 +63,10 @@ export function createMusique(ac: BaseAudioContext, sortie: AudioNode): Musique 
       case 'cor': case 'archet': { const o = ac.createOscillator(), x = ac.createBiquadFilter(), g = ac.createGain(), f = hz(m), long = i === 'cor', D = long ? d : Math.min(d, 0.16); o.setPeriodicWave(ONDES.riche); o.frequency.value = f; o.detune.value = hum(4); x.type = 'lowpass'; x.Q.value = 0.8; x.frequency.setValueAtTime(f * (long ? 1.5 : 7), t); if (long) { x.frequency.linearRampToValueAtTime(Math.min(3000, f * 5), t + 0.09); x.frequency.setTargetAtTime(f * 3, t + 0.12, 0.2); } else x.frequency.exponentialRampToValueAtTime(f * 2, t + D); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.5, t + (long ? 0.05 : 0.012)); g.gain.setTargetAtTime(0, t + D, long ? 0.05 : 0.035); o.connect(x); x.connect(g); g.connect(out); o.start(t); o.stop(t + D + 0.45); return; }
       case 'grave': pur(108, 46, t, 0.004, 0.42, v, out); souffle('lowpass', 380, 0.6, t, 0.002, 0.08, v * 0.45, out); return;
       case 'tambourin': pur(250, 175, t, 0.002, 0.11, v * 0.45, out); souffle('bandpass', 1900, 1.1, t, 0.001, 0.07, v * 0.55, out); return;
+      // Tambour de guerre : une peau grave qui plonge, un corps médium et un claquement, pour s'entendre aussi sur de petits haut-parleurs
+      case 'taiko': pur(170, 50, t, 0.002, 0.34, v, out); pur(340, 120, t, 0.001, 0.1, v * 0.45, out); souffle('bandpass', 1500, 0.8, t, 0.001, 0.045, v * 0.7, out); return;
+      case 'caisse': pur(230, 165, t, 0.001, 0.1, v * 0.5, out); souffle('highpass', 1700, 0.6, t, 0.001, 0.13, v * 0.6, out); return;
+      case 'cuivres': { const x = ac.createBiquadFilter(), g = ac.createGain(), f = hz(m), D = Math.max(d, 0.09); x.type = 'lowpass'; x.Q.value = 1; x.frequency.setValueAtTime(f * 2, t); x.frequency.linearRampToValueAtTime(Math.min(6500, f * 11), t + 0.035); x.frequency.setTargetAtTime(Math.min(3600, f * 5), t + 0.05, 0.12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.5, t + 0.016); g.gain.setTargetAtTime(v * 0.32, t + 0.03, 0.1); g.gain.setTargetAtTime(0, t + D, 0.035); for (const c of [-7, 7]) { const o = ac.createOscillator(); o.setPeriodicWave(ONDES.riche); o.frequency.value = f; o.detune.value = c + hum(2); o.connect(x); o.start(t); o.stop(t + D + 0.3); } x.connect(g); g.connect(out); return; }
       case 'grelot': souffle('highpass', 6500, 0.7, t, 0.002, 0.055, v * 0.6, out); return;
       case 'cymbale': souffle('highpass', 3800, 0.5, t, 0.16, 1.1, v * 0.5, out); return;
     }
@@ -75,12 +80,12 @@ export function createMusique(ac: BaseAudioContext, sortie: AudioNode): Musique 
       if (mel) for (const e of mel[j.mes]) { const v = p.v * (e.t === 0 ? 1.06 : e.t % 2 ? 0.88 : 0.97) * (1 + hum(0.05)), t = t0 + e.t * croche + Math.abs(hum(0.01)), h = e.m + 12 * (p.oct ?? 0); note(p.i, h, t, e.d * croche * 0.95, v, out); if (p.echo) { note(p.i, h, t + p.echo * croche, e.d * croche, v * 0.4, out); note(p.i, h, t + 2 * p.echo * croche, e.d * croche, v * 0.16, out); } }
       else { const k = p.pat!.split(' '), pas = N * croche / k.length; k.forEach((s, q) => { if (s === '.' || s === '-') return; let L = 1; while (k[q + L] === '-') L++; const t = t0 + q * pas + Math.abs(hum(0.006)), v = p.v * (1 + hum(0.08)); if (FRAPPES.has(p.i)) note(p.i, 0, t, 0, v * +s / 9, out); else for (const a of s.split('+')) note(p.i, degre(c, +a, p.base!, p.fond), t, L * pas, v * (q === 0 ? 1.1 : 0.94), out); }); }
     }
-    j.next += N * croche; if (++j.mes >= ch.length) { j.mes = 0; j.rang = (j.rang + 1) % m.ordre.length; }
+    j.next += N * croche; if (++j.mes >= ch.length) { j.mes = 0; j.rang = j.rang < 0 ? j.apres : (j.rang + 1) % m.ordre.length; }
   }
   /** Fait entrer un morceau à la date `t`, en `tau` secondes de constante. Un morceau quitté depuis moins de deux minutes reprend sa phrase. */
   function entrer(piste: Piste, t: number, de: number, tau: number) {
-    const m = MORCEAUX[piste], sec = ac.createGain(), rev = ac.createGain(), r = reprise.get(piste), suite = r && t - r.t < 120; for (const g of [sec, rev]) { g.gain.value = 0; g.gain.setValueAtTime(m.vol * de, t); g.gain.setTargetAtTime(m.vol, t, tau); } sec.connect(sortie); rev.connect(salle);
-    joueurs.push({ piste, m, sec, rev, bus: new Map(), debut: t, next: t, rang: suite ? r.rang : m.entree ? -1 : 0, mes: suite ? r.mes : 0, jusqua: Infinity, stopAt: Infinity, fini: false });
+    const m = MORCEAUX[piste], sec = ac.createGain(), rev = ac.createGain(), r = reprise.get(piste), suite = r && t - r.t < 120, entree = m.entree && (!suite || m.annonce); for (const g of [sec, rev]) { g.gain.value = 0; g.gain.setValueAtTime(m.vol * de, t); g.gain.setTargetAtTime(m.vol, t, tau); } sec.connect(sortie); rev.connect(salle);
+    joueurs.push({ piste, m, sec, rev, bus: new Map(), debut: t, next: t, rang: entree ? -1 : suite ? r.rang : 0, apres: suite ? r.rang : 0, mes: suite && !entree ? r.mes : 0, jusqua: Infinity, stopAt: Infinity, fini: false });
   }
   function sortir(j: Joueur, t: number, tau: number, jusqua: number) {
     j.fini = true; if (j.rang >= 0) reprise.set(j.piste, { rang: j.rang, mes: j.mes - j.mes % 4, t }); j.jusqua = jusqua; j.stopAt = t + tau * 7;
@@ -91,7 +96,7 @@ export function createMusique(ac: BaseAudioContext, sortie: AudioNode): Musique 
       const t = ac.currentTime, j = joueurs.find(x => !x.fini); if ((j?.piste ?? null) === p) return;
       if (!j) { if (p) entrer(p, t + 0.1, 0, 0.8); return; } if (!p) { sortir(j, t, 0.5, t + 1.5); return; }
       if (estCombat(p) && !estCombat(j.piste)) { // Entrée au combat : sur le prochain temps du morceau calme, qui s'efface sous les premières frappes
-        const temps = 60 / j.m.bpm, reste = (((j.next - t - 0.06) % temps) + temps) % temps, quand = t + 0.06 + reste; sortir(j, quand, 0.55, quand + 1.6); entrer(p, quand, 0.35, 0.9);
+        const temps = 60 / j.m.bpm, reste = (((j.next - t - 0.06) % temps) + temps) % temps, quand = t + 0.06 + reste; const net = !!MORCEAUX[p].annonce; sortir(j, quand, net ? 0.25 : 0.55, quand + (net ? 0.6 : 1.6)); entrer(p, quand, net ? 0.8 : 0.35, net ? 0.3 : 0.9);
       } else if (estCombat(j.piste) && !estCombat(p)) { // Sortie : la mesure se termine, un accord conclut, puis le calme revient
         const fin = Math.max(j.next, t + 0.05); if (j.m.fin && j.debut < t) { const c = accord(j.m.fin); note('grave', 0, fin, 0, 0.5, bus(j, 'grave')); note('basse', degre(c, 0, 36, true), fin, 1, 0.6, bus(j, 'basse')); for (const k of [0, 1, 2]) note('cordes', degre(c, k, 50), fin, 2.2, 0.42, bus(j, 'cordes')); }
         sortir(j, fin + 1.2, 0.8, fin); entrer(p, fin + 0.9, 0.1, 1.3);

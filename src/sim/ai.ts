@@ -90,7 +90,7 @@ function hostile(g: Sim, c: C, d: EnemyDef, dp: number, list: C[], dt: number, i
   } else if (c.aiState !== 'chase' && c.aiState !== 'return' && d.ai !== 'neutre' && !over && !inTown && dp < d.aggro * (c.boss ? 1 : 0.8 + 0.3 * (1 - g.daylight())) && g.ix.clear(c.x, c.y, p.x, p.y, false)) { c.aiState = 'chase'; c.aiT = 0; c.lost = 0; g.alertPack(c); if (c.boss) { g.toast(`${d.name} t'a repéré !`, 'mauvais'); g.sfx('horn'); } }
   if (c.aiState === 'chase') {
     const homeD = Math.hypot(c.x - c.home.x, c.y - c.home.y);
-    const near = guardNear(g, c.x, c.y, 12); if ((!near && (over || inTown || dp > d.aggro * 2 + 6)) || homeD > (c.boss ? 20 : 30) || (c.lost ?? 0) > 6 || safeZone(g, c.x, c.y)) { c.aiState = 'return'; c.aiT = 0; c.lost = 0; return; }
+    const near = guardNear(g, c.x, c.y, 12); if ((!near && (over || inTown || (!g.arena && dp > d.aggro * 2 + 6))) || homeD > (c.boss ? 20 : 30) || (c.lost ?? 0) > 6 || safeZone(g, c.x, c.y)) { c.aiState = 'return'; c.aiT = 0; c.lost = 0; return; }
     // cible : le joueur, ou une invocation plus proche
     let t: C | VillagerState | null = null, td = over || inTown ? 1e9 : dp; for (const o of list) if (o.ally && o.hp > 0) { const e = Math.hypot(o.x - c.x, o.y - c.y); if (e < td - 0.5) { td = e; t = o; } } if (near && near.d < td - 0.5) { td = near.d; t = near.v; }
     const tx = t ? t.x : p.x, ty = t ? t.y : p.y, eid = t?.eid ?? null;

@@ -244,13 +244,15 @@ Banc `npm run equilibrage:arene` : un personnage équipé en qualité ordinaire 
 
 | Niveau du joueur | Vagues remportées | Part du niveau gagnée par partie | Deniers par partie |
 |---|---|---|---|
-| 3 | 5 à 9 | 58 à 144 % | 49 à 112 |
-| 8 | 5 à 9 | 38 à 48 % | 105 à 130 |
-| 14 | 7 à 10 | 37 à 46 % | 223 à 274 |
-| 22 | 4 à 7 | 8 à 14 % | 102 à 188 |
-| 35 | 2 à 6 | 4 à 5 % | 103 à 176 |
-| 50 | 2 à 6 | 3 à 5 % | 148 à 284 |
-| 60 | 0 à 5 | - | 90 à 292 |
+| 3 | 5 à 9 | 55 à 113 % | 56 à 104 |
+| 8 | 6 à 8 | 40 à 61 % | 113 à 162 |
+| 14 | 7 à 9 | 31 à 41 % | 192 à 253 |
+| 22 | 4 à 8 | 12 à 16 % | 157 à 204 |
+| 35 | 3 à 7 | 4 à 7 % | 134 à 239 |
+| 50 | 2 à 6 | 3 à 6 % | 167 à 302 |
+| 60 | 2 à 9 | - | 193 à 552 |
+
+Relevé avec 24 troupes au lieu de 11. Corrigé au passage : une créature à courte vue (vipère) restait à sa herse tant que le joueur était à plus de 12 cases, et la vague ne finissait pas.
 
 Non vérifié : partie jouée par un humain, calcul à plusieurs joueurs réels (le jeu est solo ; seul le niveau de groupe est testé).
 

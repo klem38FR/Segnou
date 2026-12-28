@@ -169,6 +169,7 @@ export class Sim implements IGame {
   }
   private pickup(q: Dr, auto: boolean): boolean {
     const p = this.state.player; if (q.bag) { if (auto) return false; const all = q.bag; q.bag = undefined; if (q.gold) p.gold += q.gold; for (const it of all.sort(Inv.byArrival)) Inv.give(this, it, true); this.toast('Tu récupères ton sac.', 'bon'); this.sfx('pickup'); this.invChanged(); return true; }
+    if (q.item && Qu.surplus(this, q.item.id, q.item.qty)) return true; // objet d'histoire déjà en poche ou déjà rendu : il disparaît
     if (q.item) { if (!this.room(q.item)) { if (auto) q.t = -0.6; return false; } Inv.give(this, q.item); }
     if (q.gold) { p.gold += q.gold; this.emit({ type: 'text', x: p.x, y: p.y - 0.4, msg: `+${q.gold} denier${q.gold > 1 ? 's' : ''}`, color: '#f0c544' }); this.sfx('coin'); } else this.sfx('pickup'); this.changed(); return true;
   }
@@ -468,6 +469,7 @@ export function loadGame(content: Content, json: string): IGame {
       if (g.ix.box(Math.floor(p.x), Math.floor(p.y), 'joueur')) Object.assign(p, g.ix.nearestFree(p.x, p.y)); } else { if (at) { p.x = p.respawn.x; p.y = p.respawn.y; } g.priv.cave = null; if (g.ix.box(Math.floor(p.x), Math.floor(p.y), 'joueur')) { const f = g.ix.nearestFree(p.x, p.y); p.x = f.x; p.y = f.y; } }
     if (d.version === 1) { const up = (s: ItemStack | null | undefined) => { if (s?.mods?.armor) s.mods.armor *= 4; }; p.inv.forEach(up); Object.values(p.equip).forEach(up); for (const s of map.structs) s.items?.forEach(up); for (const q of map.drops) up(q.item); } // l'armure a changé d'échelle
     p.inv.forEach(s => Inv.giftOld(g, s)); Object.values(p.equip).forEach(s => Inv.giftOld(g, s)); for (const q of map.structs) [...(q.items ?? []), ...Gu.kitItems(q)].forEach(s => Inv.giftOld(g, s)); for (const q of map.drops) Inv.giftOld(g, q.item); // avant les capacités d'objet
+    { const l = Qu.dropSurplus(g); if (l.length) g.note = [g.note, `Objets de quête en trop, retirés de ton sac : ${l.join(', ')}.`].filter(Boolean).join(' '); } // un maître vaincu plusieurs fois laissait chaque fois le sien
     Br.adoptBar(content, p); const old = !Array.isArray((p as Partial<PlayerState>).specs); if (old) { delete (p as { cls?: unknown }).cls; p.weapon = null; p.arms = []; p.specs = []; p.mastery = {}; p.auras = []; } // avant la v0.2 : les classes de départ n'existent plus
     for (const q of Object.values(p.profs)) { const n = St.profXpFor(q.level); if (q.next !== n) { q.xp = Math.floor((q.xp / Math.max(1, q.next)) * n); q.next = n; } }
     if (p.xpNext !== St.xpFor(p.level)) { p.xp = Math.floor((p.xp / Math.max(1, p.xpNext)) * St.xpFor(p.level)); p.xpNext = St.xpFor(p.level); } // la courbe a changé : même niveau, même part du niveau en cours
