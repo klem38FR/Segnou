@@ -85,7 +85,7 @@ function raise(g: Sim, id: string, x: number, y: number, w = g.state.map, ix = g
 }
 function removeStruct(g: Sim, st: StructState) {
   const next = heir(g, st); // un champ perd une parcelle : son cultivateur garde les autres
-  const w = g.state.map; w.structs = w.structs.filter(s => s !== st); g.ix.syncStructs(); g.flowDirty = true;
+  const w = g.state.map; w.structs = w.structs.filter(s => s !== st); delete g.state.shops[`etal:${st.sid}`]; g.ix.syncStructs(); g.flowDirty = true;
   for (const v of w.villagers) if (v.job === st.sid) { standDown(v); v.job = next; }
   const cx = st.x + 0.5, cy = st.y + 0.5;
   for (const it of [...(st.items ?? []), ...kitItems(st)]) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });

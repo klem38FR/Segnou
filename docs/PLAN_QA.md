@@ -126,6 +126,8 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-24 | Affecter un prêtre à la chapelle, blesser joueur, garde et créature alliée, dedans puis hors de portée | 1 % de vie par seconde en plus à 10 cases ou moins, rien au-delà ni sans solde | A | P1 |
 | VIL-25 | Bâtir deux entrepôts, y verser ressources puis équipement, laisser travailler bûcheron et cultivateur, les remplir | Piles de 250, équipement et outils refusés ; dépôt au plus proche, puis au suivant, puis aux coffres | A | P1 |
 | VIL-26 | Chaumière, maison longue et manoir, six villageois ; attendre la nuit, démolir une maison, recharger, reprendre une partie d'avant | Un lit chacun, répartis entre les maisons, jamais plus que de couchages ; relogés après démolition ; lits gardés | A | P1 |
+| VIL-27 | Acheter et vendre à l'étal, puis sans colporteur, sans solde, de loin, après démolition | Échange au prix affiché ; sinon refus motivé, rien de perdu | A | P1 |
+| VIL-28 | Travailler dans chaque bâtiment de production, deux fois le même jour, sans matières, fatigué | Une journée de production dans le sac, une fois par jour ; refus motivés | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |

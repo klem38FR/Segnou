@@ -2,7 +2,7 @@ import { BAR_SLOTS, GROUPS, KEYBOARD, actionLabel, actionOfCode, bindOf, codeNam
 import { FENETRE, Saisie, comboHtml, comboName, padBindOf, padOn, rebindPad, reglages, resetPad, touchPad, unbindPad, type Marque } from './manette';
 import { RARITY } from '../core/rarity';
 import { ACTS } from '../data/story';
-import type { GuardPost, GuardSlot, PostInfo, AttrKey, BarSlot, BuildCat, BuildDef, EquipSlot, ItemStack, ModKey, PanelId, ProfId, QuestDef, QuestKind, SkillDef, SpecId, StationId, StructState, ToolKind, TreeId, VillagerState, WeaponFam, WornSlot } from '../core/types';
+import type { Cost, Shop, GuardPost, GuardSlot, PostInfo, AttrKey, BarSlot, BuildCat, BuildDef, EquipSlot, ItemStack, ModKey, PanelId, ProfId, QuestDef, QuestKind, SkillDef, SpecId, StationId, StructState, ToolKind, TreeId, VillagerState, WeaponFam, WornSlot } from '../core/types';
 import { App, TOOL_SLOT, slotLook, $, avail, download, esc, img, itemHtml, slotHtml, skillHtml, typeArms, modsHtml, effectText, reduction, modText, bar, n0, n1, STATION, MOD, isPct, SLOT, CAT, volumeHtml, lireVolume } from './dom';
 import { GRADES } from '../core/grades';
 import { CATS, MATTER, SORTS, matterOf, passes, type Matter, type SortKey } from '../core/tri';
@@ -16,7 +16,7 @@ import { npcMark } from '../render/marks';
 import { drawBoard } from '../render/props';
 import { Recycler } from './recycler';
 
-const TITRE: Record<PanelId, string> = { inventaire: 'Sac', perso: 'Personnage', competences: 'Compétences', artisanat: 'Artisanat', construction: 'Construction', quetes: 'Quêtes', carte: 'Carte', coffre: 'Coffre', pnj: '', domaine: 'Domaine', doleances: 'Maison des doléances', menu: 'Menu', choix: '', arene: 'Arène' };
+const TITRE: Record<PanelId, string> = { inventaire: 'Sac', perso: 'Personnage', competences: 'Compétences', artisanat: 'Artisanat', construction: 'Construction', quetes: 'Quêtes', carte: 'Carte', coffre: 'Coffre', pnj: '', domaine: 'Domaine', doleances: 'Maison des doléances', marche: 'Étal de marché', ouvrage: '', menu: 'Menu', choix: '', arene: 'Arène' };
 const BCAT: Record<BuildCat, string> = { survie: 'Survie', atelier: 'Ateliers', village: 'Village', production: 'Production', defense: 'Défense', decor: 'Décor' };
 /** Fiche Personnage, onglet Statistiques : trois colonnes de blocs. « Vie courante » recueille toute caractéristique non classée ailleurs. */
 const STATS: [string, ModKey[]][][] = [
@@ -117,7 +117,7 @@ export class Panels {
     const sc = fresh ? [] : [...this.root.querySelectorAll<HTMLElement>('.def')].map(e => e.scrollTop), foc = document.activeElement?.matches('[data-a],input[data-c]') ? document.activeElement as HTMLElement : null /* un réglage aussi garde le focus, sinon les flèches s'arrêtent au premier redessin */, onWin = !!(document.activeElement as HTMLElement | null)?.classList.contains('fenetre'), typed = (document.activeElement as HTMLInputElement | null)?.id === 'filtre' ? (document.activeElement as HTMLInputElement).selectionStart ?? 0 : -1, fk = foc && this.root.contains(foc) ? JSON.stringify(foc.dataset) : '';
     const g = this.app.game, npc = this.cur === 'pnj' ? g.state.map.npcs[this.id] : null, body = this[this.cur]();
     const box = this.cur === 'coffre' ? g.state.map.structs.find(s => s.sid === this.id) : undefined;
-    const title = npc ? esc(g.content.npcs[npc.def].name) : this.cur === 'coffre' ? esc(box ? g.structName(box) : 'Coffre') : this.cur === 'choix' ? (g.pendingChoice() === 'arme' ? 'Le coffre de Mahaut' : g.state.player.specs.length ? 'Seconde spécialisation' : 'Première spécialisation') : TITRE[this.cur];
+    const title = npc ? esc(g.content.npcs[npc.def].name) : this.cur === 'coffre' ? esc(box ? g.structName(box) : 'Coffre') : this.cur === 'choix' ? (g.pendingChoice() === 'arme' ? 'Le coffre de Mahaut' : g.state.player.specs.length ? 'Seconde spécialisation' : 'Première spécialisation') : this.cur === 'ouvrage' ? esc(g.content.builds[g.state.map.structs.find(s => s.sid === this.id)?.def ?? '']?.name ?? '') : TITRE[this.cur];
     this.root.innerHTML = `<div class="fenetre p-${this.cur} ${this.raz ? 'demande' : ''}" role="dialog" tabindex="-1" aria-label="${title}"><header><h2>${box ? this.chestName(box, 'titre') : title}</h2>${this.cur === 'competences' ? this.remise() : ''}${this.cur === 'inventaire' || this.cur === 'coffre' ? this.gauge() : ''}${npc ? `<p>${esc(g.content.npcs[npc.def].title)}</p>` : ''}<span class="or">${n0(g.state.player.gold)} deniers</span><button class="fermer" data-a="fermer" aria-label="Fermer">Fermer</button></header><div class="corps">${body}</div></div>`;
     const ul = $('#recettes', this.root); if (ul) { if (this.recipes.el) ul.replaceWith(this.recipes.el); else this.recipes.el = ul; }
     this.root.querySelectorAll<HTMLElement>('.def').forEach((e, i) => { e.scrollTop = sc[i] ?? 0; });
@@ -135,7 +135,7 @@ export class Panels {
   private costOf(l: { id: string; qty: number; have: number }[], mul: number) { const I = this.app.game.content.items; return `<ul class="cout">${l.map(x => `<li class="${x.have < x.qty * mul ? 'neg' : ''}">${img(I[x.id].icon)}<span>${esc(I[x.id].name)}</span><b>${n0(x.have)}/${x.qty * mul}</b></li>`).join('')}</ul>`; }
   stackAt(k: string, i: number | string): ItemStack | null {
     const g = this.app.game, p = g.state.player;
-    if (k === 'inv') return p.inv[+i] ?? null; if (k === 'eq') return p.equip[i as EquipSlot] ?? p.tools[i as ToolKind] ?? null; if (k === 'shop') return g.shopStock(this.id)[+i] ?? null;
+    if (k === 'inv') return p.inv[+i] ?? null; if (k === 'eq') return p.equip[i as EquipSlot] ?? p.tools[i as ToolKind] ?? null; if (k === 'shop') return g.shopStock(this.vendeur)[+i] ?? null;
     if (k === 'garde') { const [sid, place, slot] = String(i).split(':'); return g.guardPost(+sid)?.guards[+place]?.kit[slot as GuardSlot] ?? null; }
     if (k === 'box') return g.state.map.structs.find(s => s.sid === this.id)?.items?.[+i] ?? null; if (k === 'bar') { const b = p.bar[+i]; return b?.k === 'objet' ? p.inv.find(s => s?.id === b.id) ?? [...Object.values(p.equip), ...Object.values(p.tools)].find(s => s?.id === b.id) ?? { id: b.id, qty: 0 } : null; } return null;
   }
@@ -340,13 +340,34 @@ export class Panels {
     } else if (this.tab === 'fusion' || this.tab === 'boutique' && this.rec.bulk) {
       return `<div class="onglets">${T.map(([t, l]) => `<button class="puce ${this.tab === t ? 'sel' : ''}" data-a="onglet" data-id="${t}">${l}</button>`).join('')}</div>${this.tab === 'fusion' ? this.rec.fusion(this.id) : this.rec.sale(this.id)}`;
     } else if (this.tab === 'boutique') {
-      const weak = this.rec.weakCount(this.id);
-      const S = g.shopStock(this.id), k = this.sel?.k, s = k ? this.stackAt(k, this.sel!.i) : null, buy = k === 'shop', pr = s ? buy ? g.buyPrice(this.id, s) : g.sellPrice(this.id, s) : 0, can = s && !s.lock && (buy || d.shop!.buys.includes(g.content.items[s.id].cat)), q = [1, 5, s?.qty ?? 0].filter((v, i, a) => v > 0 && v <= (s?.qty ?? 0) && a.indexOf(v) === i);
-      return `<div class="onglets">${T.map(([t, l]) => `<button class="puce ${this.tab === t ? 'sel' : ''}" data-a="onglet" data-id="${t}">${l}</button>`).join('')}</div><div class="col def"><h3>À vendre</h3><div class="grille etal">${S.map((s, i) => slotHtml(g, s, 'shop', i, { sel: buy && this.sel!.i === i, price: n0(g.buyPrice(this.id, s)) })).join('')}</div><h3>Ton sac</h3><p class="sous">Achète : ${d.shop!.buys.map(x => CAT[x].toLowerCase()).join(', ')}.</p>${weak ? `<div class="rang"><button data-a="lot-ouvrir">Vendre les objets plus faibles (${weak})</button></div>` : ''}${this.spaces()}</div>
-      <aside class="col def detail">${s ? itemHtml(g, s) + (can ? `<p><b>${n0(pr)} deniers</b> l'unité</p><div class="rang">${q.map(v => `<button class="${v === 1 ? 'fort' : ''}" data-a="${buy ? 'acheter' : 'vendre'}" data-q="${v}" ${buy && pr * v > p.gold ? 'disabled' : ''}>${buy ? 'Acheter' : 'Vendre'} ${v}</button>`).join('')}</div>` : `<p class="neg">${s.lock ? 'Objet protégé : retire la protection dans le Sac pour le vendre.' : 'Ce marchand n\'en veut pas.'}</p>`) : '<p class="sous">Choisis un objet à acheter ou à vendre.</p>'}</aside>`;
+      return `<div class="onglets">${T.map(([t, l]) => `<button class="puce ${this.tab === t ? 'sel' : ''}" data-a="onglet" data-id="${t}">${l}</button>`).join('')}</div>${this.boutique(d.shop!)}`;
     } else if (this.tab === 'cours') c = `<p>Un maître enseigne jusqu'à une limite. Au-delà, seule la pratique fait progresser.</p><ul class="cours">${d.trains!.map(t => { const f = g.content.profs[t.prof], pr = g.trainPrice(this.id, t.prof); return `<li>${img(f.icon)}<div><b>${esc(f.name)}</b><span>niveau ${p.profs[t.prof].level}, enseigné jusqu'à ${t.max}</span></div>${pr === null ? '<span class="sous">Rien de plus à apprendre</span>' : `<button class="fort" data-a="former" data-id="${t.prof}" ${pr > p.gold ? 'disabled' : ''}>${n0(pr)} deniers</button>`}</li>`; }).join('')}</ul>`;
     else if (this.tab === 'route') c = tr.length ? `<ul class="cours">${tr.map(o => `<li><div><b>${esc(o.name)}</b></div><button class="fort" data-a="partir" data-id="${esc(o.id)}" ${o.price > p.gold || o.closed ? 'disabled' : ''}>${o.closed ? 'Porte fermée' : n0(o.price) + ' deniers'}</button></li>`).join('')}</ul>` : '<p class="sous">Le roulier ne va que là où tu es déjà allé à pied.</p>';
     return `<div class="onglets">${T.map(([t, l]) => `<button class="puce ${this.tab === t ? 'sel' : ''}" data-a="onglet" data-id="${t}">${l}</button>`).join('')}</div><div class="col portrait ${mk ? `k-${mk.k}` : ''}"><canvas id="pnj-img" width="240" height="240"></canvas><p class="sous">Réputation ici : ${n0(rep)}</p></div><div class="col def large">${c}</div>`;
+  }
+  /** Marchand de la fenêtre ouverte : un PNJ, ou l'étal du domaine. */
+  private get vendeur() { return this.cur === 'marche' ? -this.id : this.id; }
+  /** Étalage, sac du joueur, et la fiche de l'objet choisi avec ses prix. */
+  private boutique(shop: Shop): string {
+    const g = this.app.game;
+    const weak = this.rec.weakCount(this.vendeur);
+    const S = g.shopStock(this.vendeur), k = this.sel?.k, s = k ? this.stackAt(k, this.sel!.i) : null, buy = k === 'shop', pr = s ? buy ? g.buyPrice(this.vendeur, s) : g.sellPrice(this.vendeur, s) : 0, can = s && !s.lock && (buy || shop.buys.includes(g.content.items[s.id].cat)), q = [1, 5, s?.qty ?? 0].filter((v, i, a) => v > 0 && v <= (s?.qty ?? 0) && a.indexOf(v) === i);
+    return `<div class="col def"><h3>À vendre</h3><div class="grille etal">${S.map((s, i) => slotHtml(g, s, 'shop', i, { sel: buy && this.sel!.i === i, price: n0(g.buyPrice(this.vendeur, s)) })).join('')}</div><h3>Ton sac</h3><p class="sous">Achète : ${shop.buys.map(x => CAT[x].toLowerCase()).join(', ')}.</p>${weak ? `<div class="rang"><button data-a="lot-ouvrir">Vendre les objets plus faibles (${weak})</button></div>` : ''}${this.spaces()}</div>
+    <aside class="col def detail">${s ? itemHtml(g, s) + (can ? `<p><b>${n0(pr)} deniers</b> l'unité</p><div class="rang">${q.map(v => `<button class="${v === 1 ? 'fort' : ''}" data-a="${buy ? 'acheter' : 'vendre'}" data-q="${v}" ${buy && pr * v > g.state.player.gold ? 'disabled' : ''}>${buy ? 'Acheter' : 'Vendre'} ${v}</button>`).join('')}</div>` : `<p class="neg">${s.lock ? 'Objet protégé : retire la protection dans le Sac pour le vendre.' : 'Ce marchand n\'en veut pas.'}</p>`) : '<p class="sous">Choisis un objet à acheter ou à vendre.</p>'}</aside>`;
+  }
+  /** L'étal du domaine : son colporteur y commerce ; sans lui, rien ne se vend. */
+  private marche(): string {
+    const g = this.app.game, st = g.state.world.structs.find(s => s.sid === this.id), shop = st && g.content.builds[st.def].stall, v = g.stallKeeper(this.id); if (!shop) return ''; const q = g.postInfo(this.id);
+    if (!v) return `<div class="col def large"><h3>L'étal est vide</h3><p>${q?.worker ? `${esc(q.worker.name)} n'a pas reçu sa solde et ne vend rien aujourd'hui. Il faut ${n0(g.wage())} deniers dans ta bourse demain matin.` : 'Affecte un villageois à cet étal : il deviendra ton colporteur, t\'achètera tes surplus et te vendra l\'ordinaire.'}</p><div class="rang">${this.versPoste()}</div></div>`;
+    return `<div class="onglets"><p>${esc(v.name)} tient l'étal. L'étalage se renouvelle tous les deux jours.</p>${this.versPoste()}</div>${this.rec.bulk ? this.rec.sale(this.vendeur) : this.boutique(shop)}`;
+  }
+  /** Un bâtiment de production : y mettre la main soi-même, et voir ce qu'y fait son villageois. */
+  private ouvrage(): string {
+    const g = this.app.game, w = g.handWork(this.id), q = g.state.map === g.state.world ? g.postInfo(this.id) : null, I = g.content.items; if (!w) return '';
+    const l = (c: Cost[], f: (c: Cost) => string) => `<ul class="cout">${c.map(c => `<li>${img(I[c.id].icon)}<span>${esc(I[c.id].name)}</span><b>${f(c)}</b></li>`).join('')}</ul>`;
+    return `<div class="col def"><h3>Mettre la main à l'ouvrage</h3>${w.haul ? `<p>Tu portes toi-même jusqu'à ${w.haul} matériaux de tes coffres vers tes chantiers.</p>${w.sites!.length ? `<ul class="faits">${w.sites!.map(s => `<li>${esc(s.name)} : ${n0(s.have)}/${n0(s.need)}</li>`).join('')}</ul>` : ''}` : `<p>Tu fais toi-même une journée de production. Elle va dans ton sac, et ton niveau de ${esc(g.content.profs[w.prof].name.toLowerCase())} peut l'augmenter.</p>${l(w.gives, c => `x${c.qty}`)}`}
+    ${w.needs.length ? `<p>Il te faut, dans ton sac ou tes coffres proches :</p><ul class="cout">${w.needs.map(c => `<li class="${c.have < c.qty ? 'neg' : ''}">${img(I[c.id].icon)}<span>${esc(I[c.id].name)}</span><b>${n0(c.have)}/${c.qty}</b></li>`).join('')}</ul>` : ''}<p>${w.hours} heures de jeu, ${w.energy} d'énergie, une fois par jour.</p>${w.reasons.map(r => `<p class="neg">${esc(r)}</p>`).join('')}<div class="rang"><button class="fort" data-a="ouvrage" ${w.reasons.length ? 'disabled' : ''}>Travailler ${w.hours} heures</button></div></div>
+    ${q ? `<div class="col def"><h3>${esc(q.job)}</h3>${q.worker ? `<p><b>${esc(q.worker.name)}</b> tient ce poste, que tu l'aides ou non.</p><p>${this.rend(q)}.</p>${q.blocks.map(b => `<p class="neg">${esc(b)}</p>`).join('')}` : '<p>Personne ne tient ce poste. Un villageois y travaillerait chaque jour sans toi.</p>'}<div class="rang">${this.versPoste()}</div></div>` : ''}`;
   }
   private domaine(): string {
     const g = this.app.game, p = g.state.player, W = g.state.world, r = g.content.ranks[p.rank], nx = g.nextRank(), beds = W.structs.reduce((a, s) => a + (g.content.builds[s.def]?.beds ?? 0), 0), P = g.posts(), GP = g.guardPosts(), free = P.filter(q => !q.worker), at = W.villagers.find(v => v.id === this.id)?.job ?? this.id, open = g.postInfo(at), gp = g.guardPost(at), B = g.banners(), flag = B.find(s => s.sid === this.id), need = (l: string, a: number, b: number) => b ? `<li class="${a >= b ? 'fait' : ''}">${l} <b>${n0(a)}/${n0(b)}</b></li>` : '';
@@ -449,7 +470,7 @@ export class Panels {
   /** Double-clic ou clic avec Maj sur une case. */
   quick(k: string, i: number | string) {
     const a = this.app, g = a.game, s = this.stackAt(k, i); if (!s) return; const d = g.content.items[s.id];
-    if (this.cur === 'pnj') return; if (k === 'eq') a.act(g.unequip(i as WornSlot)); else if (k === 'inv') a.act(d.equip || d.tool ? g.equipItem(+i) : g.useItem(+i)); this.sel = null; this.render();
+    if (this.cur === 'pnj' || this.cur === 'marche') return; if (k === 'eq') a.act(g.unequip(i as WornSlot)); else if (k === 'inv') a.act(d.equip || d.tool ? g.equipItem(+i) : g.useItem(+i)); this.sel = null; this.render();
   }
   /** Demande une quantité, puis agit. Entrée valide, Échap annule. */
   askQty(k: string, i: number | string, go: (n: number) => void) {
@@ -468,7 +489,7 @@ export class Panels {
     this.select(k, i);
   }
   private action(a: string, d: DOMStringMap) {
-    const A = this.app, g = A.game, i = this.sel ? +this.sel.i : -1, id = d.id ?? ''; A.audio.play('click'); if (this.rec.action(a, d, this.id)) { this.sel = null; this.render(); return; }
+    const A = this.app, g = A.game, i = this.sel ? +this.sel.i : -1, id = d.id ?? ''; A.audio.play('click'); if (this.rec.action(a, d, this.vendeur)) { this.sel = null; this.render(); return; }
     switch (a) {
       case 'fermer': A.open(null); return;
       case 'equiper': if (A.act(g.equipItem(i))) this.sel = null; break; case 'equiper2': if (A.act(g.equipItem(i, 2))) this.sel = null; break; case 'changer-main': A.act(g.swapHands()); this.sel = null; break; case 'utiliser': A.act(g.useItem(i)); if (!g.state.player.inv[i]) this.sel = null; break; case 'reparer': A.act(g.repairItem(this.sel!.k === 'eq' ? this.sel!.i as WornSlot : i)); break; case 'diviser': A.act(g.splitItem(i)); break; case 'jeter': A.act(g.dropItem(i)); this.sel = null; break;
@@ -490,9 +511,10 @@ export class Panels {
       case 'onglet': this.tab = id; this.sel = null; this.rec.reset(); break; case 'sujet': this.topic = +d.i!; break;
       case 'auberge': if (A.act(g.sleepInn(this.id))) { A.save(false); A.open(null); return; } break; case 'recruter': A.act(g.recruit(this.id)); break; case 'oublier': A.act(g.respec(this.id)); break;
       case 'arene-entrer': if (A.act(g.enterArena(this.id))) { A.open(null); return; } break; case 'arene-suite': if (A.act(g.nextWave())) { A.open(null); return; } break; case 'arene-sortir': if (A.act(g.leaveArena())) { A.save(false); A.open(null); return; } break;
+      case 'ouvrage': if (A.act(g.work(this.id))) { if (g.state.over) return; A.save(false); } break;
       case 'accepter-doleance': A.act(g.acceptDoleance(this.id, id)); break; case 'rendre-doleance': A.act(g.turnInCitizen(this.id, id)); break; case 'panel-domaine': A.open('domaine', +id); return;
       case 'accepter': A.act(g.acceptQuest(this.id, id)); break; case 'rendre': { const r = g.turnIn(this.id, id, d.choix); if (A.act(r) && g.pendingChoice() === 'arme') { A.open('choix'); return; } break; } case 'former': A.act(g.train(this.id, id as ProfId)); break; case 'partir': if (A.act(g.travel(this.id, id))) { A.open(null); return; } break;
-      case 'acheter': A.act(g.buy(this.id, i, +d.q!)); if (!this.stackAt('shop', i)) this.sel = null; break; case 'vendre': A.act(g.sell(this.id, i, +d.q!)); if (!this.stackAt('inv', i)) this.sel = null; break;
+      case 'acheter': A.act(g.buy(this.vendeur, i, +d.q!)); if (!this.stackAt('shop', i)) this.sel = null; break; case 'vendre': A.act(g.sell(this.vendeur, i, +d.q!)); if (!this.stackAt('inv', i)) this.sel = null; break;
       case 'garde-confier': case 'garde-reprendre': { const [sid, place, slot] = id.split(':'); A.act(a === 'garde-confier' ? g.equipGuard(+sid, +place, +d.i!, slot as GuardSlot) : g.unequipGuard(+sid, +place, slot as GuardSlot)); break; }
       case 'banniere-couleur': A.act(g.setBanner(+d.i!, { color: id })); break; case 'banniere-logo': A.act(g.setBanner(+d.i!, { logo: id })); break; case 'banniere-toutes': A.act(g.copyBanner(+id)); break;
       case 'rang': A.act(g.rankUp()); break; case 'renvoyer': A.act(g.dismissVillager(+id)); break; case 'poste': if (this.cur !== 'domaine') { A.open('domaine', +id); return; } this.id = +id; this.render(); $('.poste', this.root)?.scrollIntoView({ block: 'center' }); return;
