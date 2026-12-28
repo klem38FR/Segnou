@@ -191,6 +191,7 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 | Maison longue | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1300 | 22 | rang 2 |
 | Logis | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1000 | 12 | niveau 3, un par monde |
 | Arène | village | 5x5 | 60 Pierre, 24 Brique, 30 Bûche, 30 Planche, 30 Clous | 1500 | 15 | rang 1 |
+| Chapelle | village | 3x5 | 70 Pierre, 16 Bûche, 24 Planche, 20 Clous, 3 Toile de lin | 1200 | 18 | rang 2 |
 | Manoir | village | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | rang 4 |
 | Parcelle | production | 2x2 | 4 Branche, 2 Pierre | 60 | 1 | - |
 | Cabane de bûcheron | production | 3x2 | 20 Bûche, 8 Planche | 400 | 6 | rang 1 |
@@ -232,6 +233,7 @@ Personnaliser une bannière : interagir avec elle, ou la choisir dans Domaine. 1
 | Bûcheron | Cabane de bûcheron | 12 Bûche, 4 Branche | - |
 | Carrier | Carrière | 12 Pierre, 4 Argile | - |
 | Maçon | Loge du maçon | Porte 20 matériaux par heure de jour aux chantiers, demande ce qui manque | Ce que demandent les plans posés |
+| Prêtre | Chapelle | Rend 1 % de leur vie par seconde aux alliés à 10 cases ou moins | - |
 | Mineur | Puits de mine | 5 Minerai de fer, 4 Houille | 1 Viande rôtie |
 | Chasseur | Loge de chasse | 4 Viande crue, 2 Peau brute, 3 Plume | - |
 | Pêcheur | Hutte de pêcheur | 5 Poisson | - |
@@ -260,6 +262,8 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 **Cultivateur.** Un villageois tient jusqu'à six parcelles, à dix tuiles au plus de la première. Tant qu'il fait jour, il récolte ce qui est mûr, sème ce qui est vide et arrose. Les graines viennent des coffres, la récolte et ses graines y retournent. Coffres pleins : la récolte attend sur pied. Le joueur choisit la culture, ou laisse « Légumes de saison » : le légume le plus nourrissant dont il reste des graines et qui mûrira avant la mauvaise saison. Une culture en place va toujours à son terme. Le rendement suit l'humeur, sans le bonus de pratique ni l'expérience du joueur. Les parcelles du Logis ne sont pas concernées : les villageois appartiennent au monde.
 
 **Maçon.** De 7 h à 18 h, il prend dans tous les coffres du dehors ce que demandent les plans posés, jusqu'à 20 matériaux par heure (moins si son humeur est basse), et achève ceux qui ont tout reçu, même quand le joueur dort ou explore une grotte. Il sert d'abord les chantiers que les coffres peuvent finir, puis les plus anciens. Si le joueur ou une créature occupe la place, il attend l'heure suivante. L'intérieur du Logis reste au joueur. Règles : `src/sim/mason.ts`.
+
+**Prêtre.** Jour et nuit, même en plein combat, il rend 1 % de leur vie maximale par seconde au joueur, aux villageois (donc aux gardes) et aux créatures alliées à 10 cases ou moins des murs de sa chapelle. Cela s'ajoute à leur guérison naturelle. Humeur basse : 70 % puis 40 % de cet effet ; solde impayée : aucun. Deux chapelles ne s'additionnent pas, la meilleure compte. Il ne relève pas un garde hors de combat avant le matin, et ne soigne pas un joueur à bout de faim ou de soif. Il n'a pas besoin de coffre. Règles : `src/sim/priest.ts`.
 
 **Entraide.** Quand les coffres n'ont pas ce que ses chantiers attendent, le maçon le demande aux autres villageois, chaque heure de jour, en remontant la chaîne : la planche au menuisier, puis la bûche au bûcheron s'il n'y a plus de bois. Règles, dans `src/sim/entraide.ts` :
 

@@ -14,6 +14,7 @@ import { activityXp, foeXp, profXpFor, scaledFoeXp, shareXp, xpFor } from '../sr
 import { RARITIES, RARITY, rank } from '../src/core/rarity';
 import { growth, reqLevel } from '../src/sim/itemlevel';
 import { PISTE } from '../src/sim/arene';
+import { updatePriests } from '../src/sim/priest';
 import { MapIndex } from '../src/sim/grid';
 import { inZone } from '../src/sim/boss';
 import { roomSize } from '../src/sim/bossroom';
@@ -514,7 +515,7 @@ test('maçon : porte les coffres aux chantiers, les achève, et dit ce qui bloqu
   W.structs = W.structs.filter(s => !s.items); g.wix.syncStructs(); ok(info().blocks.some(b => /coffre/.test(b)), 'coffre réclamé');
 });
 test('menu de construction : la construction libre est dans Survie, les maisons dans Village', () => {
-  const de = (c: string) => Object.values(C.builds).filter(b => b.cat === c).map(b => b.id).join(' '); ok(de('village') === 'chaumiere maison_longue logis arene manoir', de('village')); for (const id of ['sol_bois', 'sol_pierre', 'mur_bois', 'mur_pierre', 'porte_bois', 'porte_pierre', 'coffre', 'grand_coffre', 'lit']) ok(C.builds[id].cat === 'survie', id); ok(C.builds.maconnerie.cat === 'production', 'maçon');
+  const de = (c: string) => Object.values(C.builds).filter(b => b.cat === c).map(b => b.id).join(' '); ok(de('village') === 'chaumiere maison_longue logis arene chapelle manoir', de('village')); for (const id of ['sol_bois', 'sol_pierre', 'mur_bois', 'mur_pierre', 'porte_bois', 'porte_pierre', 'coffre', 'grand_coffre', 'lit']) ok(C.builds[id].cat === 'survie', id); ok(C.builds.maconnerie.cat === 'production', 'maçon');
 });
 test('métiers des ateliers : production au choix, matières prises, jamais mieux que la recette', () => {
   let n = 0; for (const b of Object.values(C.builds)) { if (!b.job) { ok(!b.station || b.station === 'feu', `${b.name} : sans métier`); continue; }
@@ -969,6 +970,20 @@ test('un monde pour plusieurs personnages, sans se mélanger', () => {
   const n = newPerso(C, { name: 'Berthe', look }), h = va(n, a.monde), q = h.state.player; ok(q.name === 'Berthe' && q.level === 1 && h.state.quests.q01?.status === 'active', 'nouvelle venue'); ok(h.state.world.structs.length === 2 && h.state.time === g.state.time && !h.state.world.creatures.some(c => c.ally), 'même monde, sans les compagnons d\'un autre'); ok(h.monde === g.monde, 'nom du monde');
   const L = h.state.world.structs.find(s => s.def === 'logis')!; q.x = L.x + 3; q.y = L.y + 4.5; h.aim = { x: L.x + 3, y: L.y + 2 }; ok(h.interactTarget()?.label === 'Logis de Test', `étiquette ${h.interactTarget()?.label}`); ok(!h.interact().ok && h.state.map === h.state.world, "le logis d'un autre reste fermé"); q.level = 5; q.x = 150; q.y = 137; pose(h, 'logis', 3); entre(h); ok(!h.state.logis.structs.length, 'son propre intérieur');
   const r = va(a.perso, splitSave(h.save()).monde); ok(r.state.player.name === 'Test' && r.state.quests.q01?.status === 'active', 'le premier retrouve son fil'); ok(r.state.world.structs.filter(s => s.def === 'logis').length === 2, 'chacun son logis'); entre(r); sors(r);
+});
+test('chapelle : 3 sur 5, rang de Franc-tenancier, un prêtre soigne les alliés proches', () => {
+  const b = C.builds.chapelle; ok(b.w === 3 && b.h === 5 && b.reqRank === 2 && C.ranks[2].title === 'Franc-tenancier', 'emprise et rang');
+  { const g = neuf(12), p = g.state.player; degage(g); p.rank = 1; const x = Math.floor(p.x) + 2, y = Math.floor(p.y) - 2, r = g.canPlace('chapelle', x, y); ok(!r.ok && /Franc-tenancier/.test(r.msg), 'refus motivé au rang 1'); p.rank = 2; good(g.canPlace('chapelle', x, y), 'rang 2'); }
+  const { g } = domaine(['chapelle', 'poste_garde'], 3, { pain: 60 }), W = g.state.world, p = g.state.player, [v, gd, o] = W.villagers, st = W.structs.find(s => s.def === 'chapelle')!, po = W.structs.find(s => s.def === 'poste_garde')!; W.nodes.forEach(n => { if (Math.hypot(n.x - st.x, n.y - st.y) < 30) g.wix.removeNode(n.nid); }); po.x = st.x + 6; po.y = st.y + 3; g.wix.syncStructs(); v.mood = 90;
+  const q = g.postInfo(st.sid)!; ok(q.job === 'Prêtre' && q.heal?.range === 10 && !q.blocks.length && !q.tasks.length, `fiche : ${q.blocks}`);
+  const pre = (dx: number) => { p.x = st.x + 3 + dx; p.y = st.y + 4.5; }, rend = (a: { hp: number; hpMax: number }, s = 5, avant = () => {}) => { a.hp = a.hpMax * 0.3; const h = a.hp; run(g, s, () => { calm(g); fill(g); avant(); return I(); }); return (a.hp - h) / a.hpMax * 100 / s; }, job = (on: boolean) => { v.job = on ? st.sid : null; };
+  pre(5); const nu = (job(false), rend(p)), pres = (job(true), rend(p)); ok(Math.abs(pres - nu - 1) < 0.08, `joueur : ${nu} puis ${pres} % par seconde`); pre(14); ok(Math.abs(rend(p) - nu) < 0.08, 'hors de portée'); pre(5);
+  v.mood = 40; ok(Math.abs(rend(p) - nu - 0.7) < 0.08, 'humeur basse'); v.mood = 90; v.unpaid = true; ok(Math.abs(rend(p) - nu) < 0.08, 'solde impayée'); delete v.unpaid; W.structs.push({ ...st, sid: 9901, x: st.x + 4, y: st.y - 6 }); g.wix.syncStructs(); o.job = 9901; ok(Math.abs(rend(p) - nu - 1) < 0.08, 'deux chapelles ne s\'ajoutent pas'); o.job = null; W.structs.pop(); g.wix.syncStructs();
+  gd.x = po.x + 1; gd.y = po.y + 2.8; run(g, 1); const g0 = (job(false), rend(gd)), g1 = (job(true), rend(gd)); ok(g1 - g0 > 0.9 && g1 - g0 < 1.1, `garde : ${g0} puis ${g1}`); gd.down = true; gd.hp = 1; run(g, 3, () => { calm(g); return I(); }); ok(gd.hp === 1, 'garde vaincu : au matin seulement'); delete gd.down;
+  const l = g.spawn('loup_allie', p.x + 1, p.y, 5)!; l.ally = true; l.life = 99; ok(rend(l) > 0.9, 'créature alliée'); const e = g.spawn('loup', st.x + 5, st.y + 12, 5)!; e.hp = 5; const l0 = e.hp; updatePriests(g, 1); ok(e.hp === l0, 'ennemi non soigné'); calm(g);
+  p.hp = p.hpMax * 0.5; p.hunger = 0; const h0 = p.hp; updatePriests(g, 1); ok(p.hp === h0, 'la faim ne se soigne pas'); fill(g);
+  g.state.time = 24 * 3 + 17; v.x = st.x + 1.5; v.y = st.y + 6; run(g, 20, () => { calm(g); fill(g); return I(); }); ok(g.daylight() < 0.3 && Math.hypot(v.x - st.x - 1.5, v.y - st.y - 5.8) < 6, 'il reste à sa chapelle la nuit');
+  const h = loadGame(C, g.save()) as Sim; ok(h.postInfo(st.sid)?.worker?.name === v.name, 'sauvegarde'); return `${pres.toFixed(2)} % par seconde au lieu de ${nu.toFixed(2)}`;
 });
 test('logis : 6 sur 4 dehors, 21 de long et jardin dedans, un par monde, tout s\'y bâtit', () => {
   const d = C.builds.logis; ok(d.w === C.builds.maison_longue.w && d.h === C.builds.maison_longue.h && !d.beds, 'emprise, sans couchage de villageois'); const g = neuf(12), p = g.state.player, L = g.state.logis; degage(g); ok(!g.canPlace('logis', Math.floor(p.x) + 3, Math.floor(p.y)).ok, 'niveau requis'); p.level = d.reqLevel!; g.recalc(); const s = pose(g, 'logis', 5); ok(s.owner?.id === g.ids.perso, 'propriétaire'); const un = g.canPlace('logis', Math.floor(p.x) - 7, Math.floor(p.y)); ok(!un.ok && /un seul/.test(un.msg), 'un par monde');

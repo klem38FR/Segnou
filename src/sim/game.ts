@@ -22,6 +22,7 @@ import * as Np from './npc';
 import * as Rc from './recycle';
 import * as Qu from './quests';
 import * as Dl from './doleances';
+import { updatePriests } from './priest';
 import * as Vi from './villagers';
 import * as Gu from './guards';
 import * as Po from './posts';
@@ -126,7 +127,7 @@ export class Sim implements IGame {
       Cb.tickStatuses(this, dt, second); if (second && p.auras.length) Cb.pulseAuras(this); if (second) Qu.tickQuests(this); Cb.updateZones(this, dt); Ai.updateCreatures(this, dt); Cb.updateProjectiles(this, dt); Ai.updateTowers(this, dt); if (this.arena && !s.over) Ar.updateArena(this, dt);
       if (s.over) return;
       for (const n of s.map.npcs) { const q = n as Npc; if (Math.abs(q.x - p.x) > 28 || Math.abs(q.y - p.y) > 28) continue; if (Math.hypot(q.x - p.x, q.y - p.y) < 2.2) { q.vx = q.vy = 0; q.anim = 'idle'; q.animT += dt; q.dir = Math.atan2(p.y - q.y, p.x - q.x); } else if (q.wt < 1e6) Vi.stroll(this, this.ix, q as Stroller, { x: q.hx, y: q.hy }, 1.4, dt); }
-      if (s.map === s.world) Vi.updateVillagers(this, dt);
+      if (s.map === s.world) { Vi.updateVillagers(this, dt); updatePriests(this, dt); }
       this.updateDrops(dt); Cf.updateCraft(this, dt); Sv.updateNeeds(this, dt); if (s.over) return;
       for (const nd of this.hitNodes) { nd.hitT += dt; if (nd.hitT > 1) this.hitNodes.delete(nd); } for (const st of s.world.structs) if (st.hitT < 9) st.hitT += dt; if (s.map === s.logis) for (const st of s.map.structs) if (st.hitT < 9) st.hitT += dt;
       let ended = false; for (const b of p.buffs) { b.t -= dt; if (b.t <= 0) ended = true; } if (ended) { p.buffs = p.buffs.filter(b => b.t > 0); this.dirtyStats = true; this.changed(); }

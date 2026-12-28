@@ -88,6 +88,10 @@ const label = (g: Sim, t: JobTask) => `${t.perDay.map(c => g.content.items[c.id]
 function info(g: Sim, st: StructState, d: BuildDef, f: Field | null, h: Help | null): PostInfo {
   const w = g.state.world, j = d.job!, chests = stores(g, st), worker = f ? f.worker : w.villagers.find(v => v.job === st.sid) ?? null, t = taskOf(g, st)!, blocks: string[] = []; let perDay: Cost[] = t.perDay; const crops: PostInfo['crops'] = [];
   if (worker?.unpaid) blocks.push(`Solde impayée : ${worker.name} ne travaille pas. Il faut ${wage(g)} deniers dans ta bourse demain matin.`);
+  if (j.heal) { // rien à ranger : ni coffre ni production
+    const rate = worker ? workRate(worker) : 1; if (worker && !meals(g, chests)) blocks.push('Aucune nourriture dans tes coffres : son humeur va baisser.'); if (rate < 1) blocks.push(`Humeur basse : ses soins ne valent que ${Math.round(rate * 100)} % de leur force.`);
+    return { sid: st.sid, job: j.name, place: d.name, worker, rate, task: '', tasks: [], perDay: [], needs: [], crops: [], blocks, heal: j.heal };
+  }
   if (!chests.length) blocks.push(j.haul ? 'Il faut un coffre où prendre les matériaux.' : 'Il faut un coffre pour déposer la production.');
   if (j.haul) return hauler(g, st, d, worker, chests, blocks, h);
   if (f) {
