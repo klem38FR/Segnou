@@ -28,6 +28,7 @@ Raretés : magique `#6fa3e8`, rare `#f0cc4a`, unique `#f0823a`. Saisons : l'auto
 - Animaux et monstres non humanoïdes : profil uniquement à ce stade.
 - Bâtiments : façade au sud, toit qui monte vers le nord. Murs hauts de 0,6 tuile.
 - Terrain : frontières ondulées calculées au pixel, cuites par morceaux de 8x8 tuiles. Les constructions restent orthogonales.
+- Un bâtiment, une silhouette : la carrière est un front de pierre claire avec sa grue ; le puits de mine, un chevalement à molette sur un carreau noirci, wagonnet de minerai et lanterne. Molette et cuffat bougent.
 - Matières : colombage pour les maisons, pierre crénelée pour les remparts, rondins pour le domaine.
 
 ## 4. Animation et effets
@@ -82,7 +83,7 @@ Nappes : vent, eau, pluie, feu, oiseaux, grillons, chouette, gouttes. Le volume 
 
 **Assets par id de sprite**
 - `node_` : oak, pine, birch, deadtree, bush, berrybush, rock, ironrock, copperrock, coalrock, silverrock, goldrock, saltrock, crystal, claypit, reeds, flax, herb, flower, mushroom, fishspot, stump, driftwood, bonepile, chestloot, web. Prévoir l'état récolté.
-- `struct_` : campfire, workbench, furnace, forge, tannery, loom, kitchen, alembic, mill, floor_wood, floor_stone, wall_wood, wall_stone, door_wood, door_stone, palisade, gate, chest, bigchest, bed, bedroll, torchpost, farmplot, well, house, longhouse, manor, woodcutter, quarry, hunterlodge, barn, tower, spikes, banner, market, table, chair, henhouse, raincollector. Murs : variantes de raccord N, E, S, O. Portes et coffres : ouvert et fermé.
+- `struct_` : campfire, workbench, furnace, forge, tannery, loom, kitchen, alembic, mill, floor_wood, floor_stone, wall_wood, wall_stone, door_wood, door_stone, palisade, gate, chest, bigchest, bed, bedroll, torchpost, farmplot, well, house, longhouse, manor, woodcutter, quarry, hunterlodge, barn, tower, spikes, banner, market, table, chair, henhouse, raincollector, mineshaft. Murs : variantes de raccord N, E, S, O. Portes et coffres : ouvert et fermé.
 - `creature_` : rabbit, deer, boar, wolf, bear, fox, chicken, rat, bat, spider, snake, bandit, banditarcher, banditchief, skeleton, skeletonarcher, ghost, ghoul, troll, golem, cultist, drac, wyvern, spiritwolf, knight.
 - `human_` : corps de base, cheveux, barbe, robe, coiffes (hood, helm, straw, crown, mitre).
 - `item_` : armes et outils tenus (axe, pickaxe, sickle, hammer, hoe, fishingrod, knife, sword, greatsword, mace, spear, waraxe, bow, crossbow, staff, torch), shield.
