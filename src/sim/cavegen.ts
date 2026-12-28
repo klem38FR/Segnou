@@ -3,6 +3,7 @@ import type { CaveDef, Content, MapState } from '../core/types';
 import { T } from '../core/types';
 import { Rng, strSeed } from './rng';
 import type { Cr } from './grid';
+import { openBossRoom } from './bossroom';
 
 export const caveMapId = (cave: string, floor: number) => `cave:${cave}:${floor}`;
 export interface CaveGen { map: MapState; entry: { x: number; y: number }; spawns: { def: string; x: number; y: number; level: number; boss?: boolean; elite?: boolean }[]; chests: number[] }
@@ -92,7 +93,7 @@ export function generateCave(c: Content, seed: number, def: CaveDef, floor: numb
     else if (crypt && !busy.has(i) && open(i) && rng.chance(0.012)) map.decor.push({ kind: 'grave', ...at(i) });
   }
   if (def.theme === 'antre') for (let k = 0; k < S / 8; k++) { const s = rng.pick(cells); for (const o of [0, 1, -1, 2, -2, W, -W]) if (tiles[s + o * 1] === WL) { const x = (s + o) % W, y = ((s + o) / W) | 0; if (x > 1 && y > 1 && x < W - 2 && y < H - 2) tiles[s + o] = T.LAVA; } }
-  return { map, entry, spawns, chests };
+  return last ? openBossRoom(c, { map, entry, spawns, chests }, def, seed) : { map, entry, spawns, chests };
 }
 /** Indices d'un étage : répartis du bas vers le haut. */
 export const cluesOn = (def: CaveDef, floor: number): string[] => (def.clues ?? []).flatMap(q => Array.from({ length: q.qty }, (_, k) => ((k % def.floors) + 1 === floor ? q.node : '')).filter(Boolean));

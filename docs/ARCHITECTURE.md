@@ -23,6 +23,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `recycle.ts` | protection (`ItemStack.lock`), pièces trop faibles, démantèlement, fusion ; `ItemStack.bought` marque les pièces achetées |
 | `bar.ts` | barre d'accès rapide : `PlayerState.bar` (18 cases, dont la 14 retirée quand R a changé de rôle, d'objets, de compétences ou de capacités d'objet, la 0 pour le clic droit à deux mains), outil en main `held` (R : `nextHand`), reprise des anciennes barres |
 | `inventory.ts`, `craft.ts`, `build.ts` | sac, butin, coffres ; files d'artisanat ; construction, cultures, prestige |
+| `boss.ts`, `bossroom.ts` | attaques annoncées et phases des maîtres ; salle dégagée au dernier étage |
 | `combat.ts`, `ai.ts`, `raid.ts` | attaque, récolte, sorts, projectiles ; comportements, apparitions, tours ; raids |
 | `survival.ts` | horloge, saisons, météo, besoins, sommeil et attente, événements horaires |
 | `npc.ts`, `quests.ts`, `villagers.ts` | commerce et services ; quêtes, contrats, rangs, victoire ; villageois |

@@ -8,12 +8,14 @@ import { addAffixes, affixFor, climb, genGear, makeUnique, slotOf, stackValue } 
 import { MODS } from '../src/sim/stats';
 import { WEIGHT } from '../src/sim/score';
 import { setItemLevel } from '../src/sim/itemlevel';
-import { TIER_COLOR, groupLevel, groupMight, instanceGap, instanceRef, tensHp, tensOf, tensTaken } from '../src/core/scaling';
+import { TIER_COLOR, bossMight, groupLevel, groupMight, instanceGap, instanceRef, tensHp, tensOf, tensTaken } from '../src/core/scaling';
 import { GEAR_LEVEL, tierFor } from '../src/core/types';
 import { activityXp, foeXp, profXpFor, scaledFoeXp, shareXp, xpFor } from '../src/core/xp';
 import { RARITIES, RARITY, rank } from '../src/core/rarity';
 import { growth, reqLevel } from '../src/sim/itemlevel';
 import { MapIndex } from '../src/sim/grid';
+import { inZone } from '../src/sim/boss';
+import { roomSize } from '../src/sim/bossroom';
 import { startRaid } from '../src/sim/raid';
 import { give, makeStack } from '../src/sim/inventory';
 import { skip } from '../src/sim/survival';
@@ -22,7 +24,7 @@ import { ARMES, gripOf, natureCap, natureId, natureLevel, natureRank, opensAt, p
 import { asks, lieu, makeContracts, storyFoes } from '../src/sim/quests';
 import { npcMark, villagerMark } from '../src/render/marks';
 import { Rng } from '../src/sim/rng';
-import type { GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
+import type { DangerZone, GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
 import { BAR_GONE, T, TOOL_KINDS } from '../src/core/types';
 import { effective, multiplier } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
@@ -89,9 +91,11 @@ function gather(g: Sim, id: string, qty: number) {
   ok(g.count(id) >= qty, `récolte de ${id} : ${g.count(id)}/${qty}`);
 }
 function buildNear(g: Sim, id: string): number { const p = g.state.player; let last = ''; for (let r = 1; r < 9; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const X = Math.floor(p.x) + x, Y = Math.floor(p.y) + y, c = g.canPlace(id, X, Y); if (c.ok) { good(g.place(id, X, Y), `poser ${id}`); return g.state.world.structs.at(-1)!.sid; } last = c.msg; } throw new Error(`impossible de poser ${id} : ${last}`); }
+/** Sortie la plus courte des zones annoncées. */
+function ecart(g: Sim, Z: DangerZone[]) { const p = g.state.player; for (const r of [0.5, 1, 1.5, 2, 3, 4, 5]) for (let k = 0; k < 16; k++) { const x = Math.cos(k * Math.PI / 8), y = Math.sin(k * Math.PI / 8), X = p.x + x * r, Y = p.y + y * r; if (!Z.some(z => inZone(z, X, Y, 0.4)) && !g.ix.blocked(Math.floor(X), Math.floor(Y)) && g.ix.clear(p.x, p.y, X, Y, true, 'joueur')) return { x, y }; } return null; }
 /** Combat simple : approche, frappe, compétences. */
 function fight(g: Sim, eid: number, max = 90): boolean {
-  const p = g.state.player; for (let t = 0; t < max; t += DT) { const c = g.state.map.creatures.find(c => c.eid === eid); if (!c || c.hp <= 0) return true; if (g.state.over) return false; const d = Math.hypot(c.x - p.x, c.y - p.y) || 1, rg = p.derived.range * 0.8; const far = d > rg + 0.2; if (g.rng.chance(0.02)) g.useBar(13); const tg = c.telegraph, flee = tg && Math.hypot(tg.x - p.x, tg.y - p.y) < tg.r + 0.4; const f = far ? g.ix.clear(p.x, p.y, c.x, c.y, true) ? null : pathDir(g, c.x, c.y) : null; g.update(DT, I({ mx: flee ? -(c.x - p.x) / d : far ? (f?.x ?? (c.x - p.x) / d) : 0, my: flee ? -(c.y - p.y) / d : far ? (f?.y ?? (c.y - p.y) / d) : 0, aimX: c.x, aimY: c.y, attack: d < rg + 1, sprint: !!flee, dodge: !!flee && tg!.t > 0.5 })); } return false;
+  const p = g.state.player; for (let t = 0; t < max; t += DT) { const c = g.state.map.creatures.find(c => c.eid === eid); if (!c || c.hp <= 0) return true; if (g.state.over) return false; const d = Math.hypot(c.x - p.x, c.y - p.y) || 1, rg = p.derived.range * 0.8; const far = d > rg + 0.2; if (g.rng.chance(0.02)) g.useBar(13); const Z = c.telegraph?.zones ?? [], tg = Z.find(z => inZone(z, p.x, p.y, 0.4)), flee = tg && ecart(g, Z); const f = far ? g.ix.clear(p.x, p.y, c.x, c.y, true) ? null : pathDir(g, c.x, c.y) : null; g.update(DT, I({ mx: flee ? flee.x : far ? (f?.x ?? (c.x - p.x) / d) : 0, my: flee ? flee.y : far ? (f?.y ?? (c.y - p.y) / d) : 0, aimX: c.x, aimY: c.y, attack: d < rg + 1, sprint: !!flee, dodge: !!flee && tg!.t > 0.5 })); } return false;
 }
 function pathDir(g: Sim, x: number, y: number) { const p = g.state.player, m = g.state.map, W = m.w, s = Math.floor(p.y) * W + Math.floor(p.x), e = Math.floor(y) * W + Math.floor(x), prev = new Map<number, number>([[e, e]]), q = [e]; for (let k = 0; k < q.length && !prev.has(s); k++) for (const o of [1, -1, W, -W]) { const n = q[k] + o; if (!prev.has(n) && (n === s || !g.ix.blocked(n % W, Math.floor(n / W)))) { prev.set(n, q[k]); q.push(n); } } const n = prev.get(s); if (n === undefined) return null; const dx = (n % W) + 0.5 - p.x, dy = Math.floor(n / W) + 0.5 - p.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; }
 const npcIndex = (g: Sim, f: (d: (typeof C.npcs)[string]) => unknown) => { const i = g.state.world.npcs.findIndex(n => f(C.npcs[n.def])); ok(i >= 0, 'PNJ introuvable'); return i; };
@@ -118,6 +122,27 @@ test('génération : 8 graines, tout est atteignable', () => {
 });
 test('grottes : étages connexes, boss et coffres', () => {
   for (const seed of [1, 42, 1234, 777]) for (const d of C.caves) for (let f = 1; f <= d.floors; f++) { const g = (d.donjon ? generateDungeon : generateCave)(C, seed, d, f), ix = new MapIndex(g.map, C), seen = flood(g.map, ix, g.entry.x, g.entry.y), at = (x: number, y: number) => seen[Math.floor(y) * g.map.w + Math.floor(x)]; for (const p of g.map.portals) ok(at(p.x, p.y), `${g.map.id} portail`); for (const s of g.spawns) ok(at(s.x, s.y), `${g.map.id} créature isolée`); ok(g.spawns.length >= 4, `${g.map.id} vide`); ok(g.spawns.some(s => s.boss) === (f === d.floors), `${g.map.id} boss`); ok(f < d.floors || Math.hypot(g.spawns.find(s => s.boss)!.x - g.entry.x, g.spawns.find(s => s.boss)!.y - g.entry.y) > 10, 'boss trop près'); ok(g.chests.length > 0, `${g.map.id} sans coffre`); for (const i of g.chests) ok([1, -1, g.map.w, -g.map.w].some(o => seen[i + o]), 'coffre isolé'); }
+});
+test('salles des maîtres : assez larges, dégagées, tout reste atteignable', () => {
+  let min = 1e9; for (const seed of [1, 5, 8, 42, 59, 134, 777]) for (const d of C.caves) {
+    const g = (d.donjon ? generateDungeon : generateCave)(C, seed, d, d.floors), m = g.map, ix = new MapIndex(m, C), seen = flood(m, ix, g.entry.x, g.entry.y), b = g.spawns.find(s => s.boss)!, z = roomSize(Math.min(m.w, m.h)), at = (x: number, y: number) => seen[Math.floor(y) * m.w + Math.floor(x)], w = `${d.id}, graine ${seed}`;
+    let free = 0; for (let y = -(z.h >> 1); y <= z.h >> 1; y++) for (let x = -(z.w >> 1); x <= z.w >> 1; x++) if (at(b.x + x, b.y + y)) free++; min = Math.min(min, free); ok(free >= 160, `${w} : ${free} cases libres`); for (const s of g.spawns) { ok(at(s.x, s.y), `${w} : ${s.def} isolé`); ok(s.boss || Math.hypot(s.x - b.x, s.y - b.y) > 6, `${w} : ${s.def} dans la salle`); }
+    for (const i of g.chests) ok(m.nodes.has(i) && [1, -1, m.w, -m.w].some(o => seen[i + o]), `${w} : coffre isolé`); if (d.donjon) ok([...m.nodes.values()].some(n => n.def === 'coffre_maitre'), `${w} : coffre du maître`); for (const q of d.clues ?? []) for (const n of m.nodes.values()) if (n.def === q.node) ok([1, -1, m.w, -m.w].some(o => seen[n.nid + o]), `${w} : indice isolé`);
+  } return `au moins ${min} cases libres`;
+});
+test('maîtres : trois formes de zones, dégâts dans la zone seulement', () => {
+  const base = { x: 10, y: 10, t: 0, max: 1 }, c = { form: 'cercle' as const, r: 2, ...base }, a = { form: 'arc' as const, r: 3, dir: 0, half: Math.PI / 4, ...base }, r = { form: 'rect' as const, len: 6, w: 2, dir: Math.PI / 2, ...base };
+  ok(inZone(c, 11.9, 10) && !inZone(c, 12.3, 10), 'cercle'); ok(inZone(a, 12.5, 10) && inZone(a, 11.5, 11.4) && !inZone(a, 8.5, 10) && !inZone(a, 10, 12) && !inZone(a, 13.3, 10), 'arc'); ok(inZone(r, 10, 15.5) && inZone(r, 10.9, 12) && !inZone(r, 11.4, 12) && !inZone(r, 10, 8) && !inZone(r, 10, 16.5), 'rectangle');
+  const formes = new Set<string>(); for (const d of Object.values(C.enemies)) if (d.boss) { for (const l of [d.boss.one, d.boss.two]) { ok(l.length >= 2 && new Set(l.map(m => m.name)).size === l.length, `${d.id} : attaques`); for (const m of l) { ok(m.wind >= 1 && m.zones.some(z => !z.late), `${d.id} : ${m.name}`); m.zones.forEach(z => formes.add(z.form)); } } } ok(formes.size === 3, 'formes');
+});
+test('maîtres : vigueur, seconde phase à la moitié de la vie, remise à zéro, sauvegarde', () => {
+  const g = make('guerrier', 31), s = g.state, p = s.player, d = C.caves.find(d => d.id === 'malebalme')!, go = (lvl: number) => { p.level = lvl; p.attrs.vit = 900; g.recalc(); s.map = s.world; g.priv.cave = null; g.priv.caves = {}; g.loadCave(d, d.floors, 'haut'); g.arrive(); const b = s.map.creatures.find(c => c.boss)!; s.map.creatures = [b]; return b; };
+  ok(bossMight(1).hp === 2 && bossMight(30).hp === 3 && bossMight(60).hp === 4 && bossMight(1).dmg === 3 && bossMight(60).dmg === 4.5, 'barème'); let b = go(20); const D = C.enemies[b.def], seul = g.spawn(b.def, b.x, b.y, b.level, false, true)!; ok(Math.abs(b.hpMax / seul.hpMax - bossMight(20).hp) < 0.01 && Math.abs(b.k!.dmg / seul.k!.dmg - 3) < 0.01, 'vie et coups'); s.map.creatures = [b];
+  const names = () => { const l = new Set<string>(); const off = g.on(e => { if (e.type === 'text') l.add(e.msg); }); for (let t = 0; t < 60; t += DT) { p.hp = p.hpMax; fill(g); p.x = b.x + 1.5; p.y = b.y; g.update(DT, I({ aimX: p.x + 5, aimY: p.y })); s.map.creatures = [b]; } off?.(); return l; };
+  tp(g, b.x + 1.5, b.y); let n = names(); ok(!b.fury && D.boss!.one.every(m => n.has(m.name)), `première phase : ${[...n]}`); ok(!D.boss!.two.some(m => n.has(m.name)), 'trop tôt'); b.hp = b.hpMax * 0.5; n = names(); ok(b.fury && D.boss!.two.every(m => n.has(m.name)), `seconde phase : ${[...n]}`);
+  const h = loadGame(C, g.save()) as Sim, q = h.state.map.creatures.find(c => c.boss)!; ok(q.hpMax === b.hpMax && q.fury && !q.telegraph, 'reprise en plein combat'); run(h, 2); sane(h);
+  const old = JSON.parse(g.save()); for (const c of old.cave.creatures) { delete c.chef; delete c.fury; c.hpMax = 1000; c.hp = 400; c.telegraph = { x: 1, y: 1, r: 2, t: 0, max: 1 }; } const v = loadGame(C, JSON.stringify(old)) as Sim, w = v.state.map.creatures.find(c => c.boss)!; ok(w.hpMax > 5000 && Math.abs(w.hp / w.hpMax - 0.4) < 0.01, "partie d'avant"); run(v, 2); sane(v);
+  return `Sire Guigard au niveau 20 : ${b.hpMax} pv`;
 });
 test('horloge et survie : malus progressifs, jamais de mort subite', () => {
   const g = make(); ok(g.day() === 1 && Math.abs(g.hour() - 8) < 0.01, 'départ jour 1, 8 h'); const p = g.state.player; ok(p.hpMax >= 95 && p.hpMax <= 130, `vie ${p.hpMax}`); run(g, 35, () => { calm(g); return I(); }); ok(Math.abs(g.hour() - 9) < 0.05, `1 h = 35 s (${g.hour()})`); ok(p.hunger < 85 && p.thirst < 80, 'besoins');
@@ -257,7 +282,7 @@ test('grotte de bout en bout : descente, boss, sortie, boss absent', () => {
   const g = make('guerrier', 31), s = g.state, p = s.player; boost(g, 14); p.attrs.str += 30; p.attrs.vit += 40; g.recalc(); let vict = 0; g.on(e => { if (e.type === 'toast' && /vaincu/.test(e.msg)) vict++; });
   const def = C.caves.filter(d => !d.donjon).sort((a, b) => b.floors - a.floors || a.level - b.level)[0]; if (def.reqItem) has(g, def.reqItem); const q = s.world.portals.find(q => q.cave === def.id)!; tp(g, q.x, q.y + 1); calm(g); p.dir = -Math.PI / 2; good(g.interact(), 'entrer'); ok(s.map.kind === 'grotte' && s.map.dark, 'dans la grotte'); if (def.reqItem) ok(g.count(def.reqItem) === 1, 'clé conservée');
   for (let f = 1; f <= def.floors; f++) { ok(s.map.id === `cave:${def.id}:${f}`, s.map.id); p.hp = p.hpMax; fill(g); if (f < def.floors) { const d = s.map.portals.find(q => q.kind === 'descente')!; calm(g); ok(walk(g, d.x, d.y, 1), 'marche vers la descente'); p.hp = p.hpMax; const mid = g.save(), h = loadGame(C, mid) as Sim; ok(h.state.map.id === s.map.id && h.state.map.creatures.length === s.map.creatures.length && Math.abs(h.state.player.x - p.x) < 0.01, 'sauvegarde en grotte'); good(g.interact(), 'descendre'); } }
-  const b = s.map.creatures.find(c => c.boss)!; ok(b, 'boss présent'); s.map.creatures = [b]; tp(g, b.x - 6, b.y); b.hp = Math.min(b.hp, 450); let tele = false; g.on(e => { if (e.type === 'fx' && e.kind === 'explosion' && e.r === C.enemies[def.boss].boss?.aoeRadius) tele = true; }); for (let k = 0; k < 40 && b.hp > 0; k++) { p.hp = p.hpMax; fight(g, b.eid, 3); } ok(b.hp <= 0, 'boss vaincu'); ok(tele, 'attaque annoncée'); ok(vict >= 1 && s.flags['boss:' + def.boss], 'drapeau'); run(g, 3, () => { p.hp = p.hpMax; return I(); });
+  const b = s.map.creatures.find(c => c.boss)!; ok(b, 'boss présent'); s.map.creatures = [b]; tp(g, b.x - 6, b.y); b.hp = Math.min(b.hp, 450); let tele = false; g.on(e => { if (e.type === 'text' && [...C.enemies[def.boss].boss!.one, ...C.enemies[def.boss].boss!.two].some(m => m.name === e.msg)) tele = true; }); for (let k = 0; k < 40 && b.hp > 0; k++) { p.hp = p.hpMax; fight(g, b.eid, 3); } ok(b.hp <= 0, 'boss vaincu'); ok(tele, 'attaque annoncée'); ok(vict >= 1 && s.flags['boss:' + def.boss], 'drapeau'); run(g, 3, () => { p.hp = p.hpMax; return I(); });
   for (let f = def.floors; f >= 1; f--) { calm(g); const e = s.map.portals.find(q => q.kind === 'sortie')!; tp(g, e.x, e.y); p.dir = Math.atan2(e.y - p.y, e.x - p.x); good(g.interact(), 'remonter'); } ok(s.map === s.world, 'dehors'); calm(g); p.dir = -Math.PI / 2; g.loadCave(def, def.floors, 'haut'); ok(!s.map.creatures.some(c => c.boss), 'boss toujours vaincu'); s.time += 24 * 7; g.loadCave(def, def.floors, 'haut'); ok(s.map.creatures.some(c => c.boss), 'boss revenu'); sane(g); return `${def.name}, ${def.floors} étages`;
 });
 test('équipement : formes, paliers, attribut et niveau exigés par chaque type', () => {
