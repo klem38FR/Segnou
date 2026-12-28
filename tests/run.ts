@@ -21,7 +21,7 @@ import { give, makeStack } from '../src/sim/inventory';
 import { skip } from '../src/sim/survival';
 import { spawnWild } from '../src/sim/ai';
 import { ARMES, gripOf, natureCap, natureId, natureLevel, natureRank, opensAt, powerRank, powersOf } from '../src/core/skills';
-import { asks, carried, deliver, lieu, makeContracts, questEvent, storyFoes } from '../src/sim/quests';
+import { asks, carried, deliver, handIn, lieu, makeContracts, questEvent, storyFoes } from '../src/sim/quests';
 import { npcMark, villagerMark } from '../src/render/marks';
 import { Rng } from '../src/sim/rng';
 import type { DangerZone, GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
@@ -1057,6 +1057,15 @@ test("gardes : vaincu jusqu'au matin, solde impayée, équipement gardé", () =>
 });
 test('gardes : démolir le poste rend tout, changer de métier libère la place', () => {
   const { g, V, sid, p } = garnison('tour_guet'); for (const id of PANOPLIE) good(g.equipGuard(sid, 1, enSac(g, id)), id); good(g.setGuard(sid, 1, V[0].id), 'place 2'); good(g.demolish(sid), 'démolition'); ok(V[0].job === null && V[0].place === undefined && V[0].hpMax === 60, 'au repos'); const sol = g.state.world.drops.map(d => d.item?.id); ok(PANOPLIE.every(id => sol.includes(id) || g.count(id) > 0), `rendu : ${sol}`); void p;
+});
+// ---------- Objets d'histoire ----------
+test('objets de quête : un seul exemplaire, plus aucun une fois la quête rendue, vieux doublons retirés', () => {
+  const R = 'registre_mine', g = make('guerrier', 9), s = g.state, sol = () => s.map.drops.filter(d => d.item?.id === R).length; calm(g); plat(g); s.map.drops = [];
+  const abat = () => { const e = g.spawn('contremaitre', s.player.x + 5, s.player.y, 6)!; hurtCreature(g, e, { dmg: 1e9, type: 'physique', player: true }); };
+  abat(); ok(sol() === 1, 'il tombe avant même la quête'); abat(); ok(sol() === 2, 'pas encore ramassé'); for (const d of s.map.drops) if (d.item?.id === R) { d.x = s.player.x; d.y = s.player.y; d.t = 1; } run(g, 0.2); ok(g.count(R) === 1 && sol() === 0, `un seul en poche : ${g.count(R)}, au sol ${sol()}`); abat(); ok(sol() === 0, 'déjà en poche : il ne retombe pas');
+  has(g, R); has(g, 'cle_malebalme'); s.quests.q06 = { id: 'q06', status: 'prete', counts: [1, 1] }; let h = loadGame(C, g.save()) as Sim; ok(h.count(R) === 1 && /Registre de la mine/.test(h.note ?? ''), 'quête à rendre : il en reste un');
+  good(handIn(g, 'q06'), 'remise'); ok(g.count(R) === 0, 'rendue : plus aucun'); abat(); ok(sol() === 0, 'rendue : il ne tombe plus');
+  has(g, R); has(g, R); h = loadGame(C, g.save()) as Sim; ok(h.count(R) === 0 && h.count('cle_malebalme') === 1, 'partie d\'avant : doublons retirés, clé gardée'); ok(!(loadGame(C, h.save()) as Sim).note, 'annoncé une seule fois');
 });
 // ---------- Manette ----------
 const joue = (c: Combos, ...etapes: string[]) => etapes.map(d => c.update(d ? d.split(' ') : [], rulesOf(idsJeu), 'jeu').map(e => (e.on ? '' : '-') + e.id).join(' ')).join(' | ');
