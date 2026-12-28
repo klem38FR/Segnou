@@ -568,7 +568,7 @@ Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâ
 
 Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et un bonus sacré contre les morts.
 
- Coups annoncés au sol pour les boss. Blocage, esquive et pause active sont accessibles à toutes les classes.
+ Coups annoncés au sol pour les boss (voir « Maîtres de l'histoire »). Blocage, esquive et pause active sont accessibles à toutes les classes.
 
 | Armure complète | Armure | Dégâts reçus |
 |---|---|---|
@@ -639,6 +639,17 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 | L'Abbé sans visage | 11 | 1250 | 28-38 | 6 | 437 | boss |
 | Le Grand Drac | 14 | 2100 | 36-50 | 14 | 736 | boss |
 | Sire Guigard le Creux | 17 | 3100 | 44-60 | 22 | 1306 | boss |
+
+### Maîtres de l'histoire
+
+Les 14 maîtres de grotte et de donjon. Attaques : `src/data/bossmoves.ts` ; règles : `src/sim/boss.ts` ; vigueur : `bossMight` dans `src/core/scaling.ts`.
+
+- **Deux phases.** La seconde commence à la moitié de la vie, marquée d'un trait sur la barre : autres attaques, plus rapprochées, annoncées un peu plus vite. Un maître rentré chez lui et guéri reprend la première.
+- **2 à 4 attaques annoncées par phase**, jamais deux fois la même de suite. Trois formes, qui se remplissent avant de frapper : cercle (chute, choc au sol), arc (balayage), rectangle (tir, estoc, charge). Certaines s'enchaînent ou visent de nouveau. S'écarter, rouler ou bloquer ; un court répit suit, pour frapper.
+- **Vie et coups, en plus de l'adaptation au niveau.** Vie : x2 jusqu'au niveau 10, x3 au niveau 30, x4 au niveau 60. Coups : x3, x4,5 au niveau 60. Les cinq grands donjons partaient de plus haut : vie x1,5 (Roi Creux x1,2), coups x2,25. Les saignements et autres effets ne sont pas relevés.
+- **Coups ordinaires** plus forts mais 4,5 fois moins fréquents, préparés 0,6 s : le danger vient surtout des zones.
+- **Salle** de 17 x 13 cases, 19 x 15 dans les grands lieux (15 x 11 au pire), sans obstacle au milieu.
+- Les sous-boss ne changent pas.
 
 ### Équipement
 

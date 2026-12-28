@@ -193,8 +193,16 @@ export interface EnemyDef {
   id: string; name: string; sprite: CreatureSprite; ai: AiKind; level: number; hp: number; dmg: [number, number]; armor: number; speed: number;
   range: number; interval: number; aggro: number; xp: number; gold: [number, number]; scale?: number; tint?: string; dmgType?: DamageType; status?: StatusApply; projectileSpeed?: number;
   loot: { id: string; min: number; max: number; chance: number }[]; gearChance: number /* 0..1, équipement aléatoire */; pack?: [number, number]; family: string /* pour les quêtes, ex. 'loup','bandit' */;
-  boss?: { summons?: string; summonEvery?: number; aoeEvery?: number; aoeRadius?: number };
+  boss?: { summons?: string; summonEvery?: number; grand?: number /* maître d'un grand donjon : multiplicateur de vie, voir bossMight */ } & BossPhases;
 }
+/** Zone d'une attaque annoncée. `turn` : degrés depuis la face du boss ; `late` : secondes avant qu'elle n'apparaisse. */
+export type BossZone = { late: number } & ({ form: 'cercle'; on: 'cible' | 'soi'; r: number } | { form: 'arc'; r: number; deg: number; turn: number } | { form: 'rect'; len: number; w: number; turn: number });
+export interface BossMove { name: string; wind: number /* secondes pour s'écarter */; mult: number /* du coup le plus fort */; zones: BossZone[]; dash?: boolean /* il parcourt son rectangle */ }
+/** Attaques de la première phase, puis de la seconde, à la moitié de la vie. */
+export interface BossPhases { one: BossMove[]; two: BossMove[] }
+/** Zone posée au sol, qui se remplit de t à max. dir et half en radians. */
+export type DangerZone = { x: number; y: number; t: number; max: number } & ({ form: 'cercle'; r: number } | { form: 'arc'; r: number; dir: number; half: number } | { form: 'rect'; len: number; w: number; dir: number });
+export interface Telegraph { move: BossMove; dir: number; t: number; wind: number; wait: BossZone[]; zones: DangerZone[] }
 
 // ---------- Lieux, PNJ, quêtes ----------
 export interface SettlementDef {
@@ -258,7 +266,7 @@ export interface PlayerState extends Actor {
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
   respawn: { x: number; y: number }; bed: { x: number; y: number } | null /* dernière couche où l'on a dormi : repère « Ton domaine » des cartes */; kills: number; deaths: number;
 }
-export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: { x: number; y: number; r: number; t: number; max: number } }
+export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */ }
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; mood: number /* 0..100 */; place?: number /* garde : sa place dans la tour ou le poste */; down?: boolean /* garde hors de combat jusqu'au matin */; swing?: 1 | 2 /* main du dernier coup */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
