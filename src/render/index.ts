@@ -11,6 +11,7 @@ import { npcMark, villagerMark, type QuestMark } from './marks';
 import { CLUE_BOX, clueTop, drawClue, drawClueLive, drawClueSpark } from './indices';
 import { NODE_BOX, SWAY, TREES, drawBoard, drawDecor, drawFishSpot, drawNode, drawPortal } from './props';
 import { FLAT, WALLISH, drawCrop, drawStruct, drawStructAnim, smokeAt, structUp } from './structs';
+import { FUMEE, drawFond, drawVie, maquette, type Maquette } from './maquettes';
 import { Terrain } from './tiles';
 import { GARDEN } from '../sim/logis';
 import { PISTE } from '../sim/arene';
@@ -103,24 +104,30 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     if (clue && !spent) { at(fxX + jit, fy); setLine(LINE); drawClueLive(ctx, d.id, v, calm ? 0 : time); }
     ctx.globalAlpha = 1;
   }
-  function structSprite(def: string, x: number, y: number, st?: StructState, part?: 'fond' | 'devant'): { s: Spr; w: number; h: number; spr: string } | null {
+  /** Usure : voile sombre et fissures, sur ce qui est déjà peint. */
+  const usure = (c: Ctx, w: number, h: number, dmg: number, sd: number) => { c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(40,22,20,${dmg * 0.13})`; c.fillRect(-2, -5, w + 4, h + 8); for (let i = 0; i < dmg * 3 * w; i++) { let a = hash(i, sd, 8) * w, b = h - 0.1 - hash(i, sd, 9) * Math.min(1.6, h * 0.8); const p = [a, b]; for (let j = 0; j < 4; j++) { a += (hash(i, j, 3) - 0.5) * 0.36; b += 0.05 + hash(i, j, 4) * 0.13; p.push(a, b); } ln(c, p, 0.05, INK); ln(c, p.map(q => q + 0.03), 0.018, 'rgba(255,236,200,.5)'); } };
+  const fondDe = (m: Maquette, w: number, h: number, dmg: number, sd: number, neige = season === 'hiver') => sprite(`m|${m.id}|${neige}|${dmg}|${dmg ? sd : 0}`, m.w, m.h, m.ax, m.ay, c => { drawFond(c, m, neige); if (dmg) usure(c, w, h, dmg, sd); });
+  /** Images mobiles, calées au même pixel que le fond posé par `blit`. */
+  const vie = (m: Maquette, s: Spr, x: number, y: number, t: number, cloche?: { color: string; color2?: string }) => { const q = S / s.px; ctx.setTransform(S, 0, 0, S, q === 1 ? Math.round(X(x) - s.ax * s.px) + s.ax * s.px : X(x), q === 1 ? Math.round(Y(y) - s.ay * s.px) + s.ay * s.px : Y(y)); drawVie(ctx, m, calm ? 0 : t, cloche); };
+  function structSprite(def: string, x: number, y: number, st?: StructState, part?: 'fond' | 'devant'): { s: Spr; w: number; h: number; spr: string; m?: Maquette } | null {
     const d = game!.content.builds[def]; if (!d) return null; const up = structUp(d.sprite, d.vert), wl = WALLISH.has(d.sprite), m = wl || d.sprite.startsWith('floor') ? maskOf(x, y, d.w, d.h, d.sprite, d.vert) : 0, sd = (hash(x, y, 5) * 3 | 0) + 1, dmg = st ? (st.hp < d.hp * 0.33 ? 2 : st.hp < d.hp * 0.66 ? 1 : 0) : 0, open = !!st?.open, wet = !!st?.crop?.watered;
-    const s = sprite(`s|${d.sprite}|${d.w}x${d.h}|${m}|${sd}|${season}|${dmg}|${open}|${wet}|${d.vert ? 'v' + (part ?? '') : ''}`, d.w + 1, d.h + up + 0.7, 0.5, up + 0.35, c => { drawStruct(c, d.sprite, d.w, d.h, { mask: m, seed: sd, open, season: game!.season(), watered: wet, vert: d.vert, part }); if (dmg) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(40,22,20,${dmg * 0.13})`; c.fillRect(-1, -4, d.w + 2, d.h + 6); for (let i = 0; i < dmg * 3 * d.w; i++) { let a = hash(i, sd, 8) * d.w, b = d.h - 0.1 - hash(i, sd, 9) * Math.min(1.6, d.h * 0.8); const p = [a, b]; for (let j = 0; j < 4; j++) { a += (hash(i, j, 3) - 0.5) * 0.36; b += 0.05 + hash(i, j, 4) * 0.13; p.push(a, b); } ln(c, p, 0.05, INK); ln(c, p.map((q, j) => j % 2 ? q + 0.03 : q + 0.03), 0.018, 'rgba(255,236,200,.5)'); } } });
+    const mq = maquette(def, open); if (mq) return { s: fondDe(mq, d.w, d.h, dmg, sd, season === 'hiver' && !(game!.state.map.kind === 'logis' && !(x >= GARDEN.x && x < GARDEN.x + GARDEN.w && y >= GARDEN.y && y < GARDEN.y + GARDEN.h))), w: d.w, h: d.h, spr: d.sprite, m: mq };
+    const s = sprite(`s|${d.sprite}|${d.w}x${d.h}|${m}|${sd}|${season}|${dmg}|${open}|${wet}|${d.vert ? 'v' + (part ?? '') : ''}`, d.w + 1, d.h + up + 0.7, 0.5, up + 0.35, c => { drawStruct(c, d.sprite, d.w, d.h, { mask: m, seed: sd, open, season: game!.season(), watered: wet, vert: d.vert, part }); if (dmg) usure(c, d.w, d.h, dmg, sd); });
     return { s, w: d.w, h: d.h, spr: d.sprite };
   }
   function struct(e: StructState, part?: 'fond' | 'devant') {
-    const r = structSprite(e.def, e.x, e.y, e, part); if (!r) return; const d = game!.content.builds[e.def], hit = struck(e), jit = hit < 0.3 ? Math.sin(hit * 55) * 0.05 * (1 - hit / 0.3) : 0; const p = game!.state.player, up = d.vert ? 0 : structUp(d.sprite); if (up > 1 && !FLAT.has(d.sprite) && p.y < e.y + 0.6 && p.y > e.y - up && p.x > e.x - 0.2 && p.x < e.x + r.w + 0.2) ctx.globalAlpha = 0.55;
-    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); if (!e.out) drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night, e.banner, game!.season() === 'hiver', e.bell && game!.content.items[e.bell.id]?.icon); ctx.globalAlpha = 1;
+    const r = structSprite(e.def, e.x, e.y, e, part); if (!r) return; const d = game!.content.builds[e.def], hit = struck(e), jit = hit < 0.3 ? Math.sin(hit * 55) * 0.05 * (1 - hit / 0.3) : 0; const p = game!.state.player, up = d.vert ? 0 : r.m ? r.m.f.u : structUp(d.sprite); if (up > 1 && !FLAT.has(d.sprite) && p.y < e.y + 0.6 && p.y > e.y - up && p.x > e.x - 0.2 && p.x < e.x + r.w + 0.2) ctx.globalAlpha = 0.55;
+    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); const cloche = e.bell && game!.content.items[e.bell.id]?.icon; if (r.m?.vie) { if (!e.out) vie(r.m, r.s, e.x + jit, e.y, (time + (e.sid % 7) * 0.7) * (e.queue?.length ? 1.6 : 1), cloche); } else if (!e.out) drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night, e.banner, game!.season() === 'hiver', cloche); ctx.globalAlpha = 1;
     if (d.farm && e.crop) { const cd = game!.content.crops[e.crop.id], g = Math.floor(clamp(e.crop.growth, 0, 1) * 12) / 12, c = cd?.color ?? '#d9b84a', s = sprite(`k|${c}|${g}|${r.w}x${r.h}`, r.w + 0.6, r.h + 1, 0.3, 0.8, q => drawCrop(q, r.w, r.h, g, c, 0)); blit(s, e.x, e.y); if (g >= 1 && !calm && Math.random() < 0.02) fx.emit(e.x + Math.random() * r.w, e.y + Math.random() * r.h, 1, ['#ffe9a0'], 0.1, 0.6, 0.05, 0.9, 0, 0, 0.4); }
-    const sm = !calm && smokeAt(d.sprite, r.w, r.h); if (sm && (d.sprite === 'campfire' || d.sprite === 'house' || d.sprite === 'longhouse' || d.sprite === 'logis' || d.sprite === 'manor' || e.queue?.length) && Math.random() < 0.05) fx.smoke(e.x + sm[0], e.y + sm[1]);
+    const sm = !calm && (r.m ? FUMEE[e.def] : smokeAt(d.sprite, r.w, r.h)); if (sm && (d.sprite === 'campfire' || d.sprite === 'house' || d.sprite === 'longhouse' || d.sprite === 'logis' || d.sprite === 'manor' || d.sprite === 'woodcutter' || e.queue?.length) && Math.random() < 0.05) fx.smoke(e.x + sm[0], e.y + sm[1]);
   }
   /** Autel d'une quête : même pierre que celui du domaine, hors de la liste des constructions. */
   type QA = ReturnType<IGame['questAltars']>[number]; let sieged: { id: string; hp: number; t: number } | null = null;
   function altar(a: QA) {
     if (!sieged || sieged.id !== a.quest) { if (a.held || !sieged) sieged = { id: a.quest, hp: a.hp, t: -99 }; } else { if (a.hp < sieged.hp) sieged.t = time; sieged.hp = a.hp; }
-    const hit = sieged?.id === a.quest ? time - sieged.t : 9, jit = hit < 0.3 ? Math.sin(hit * 55) * 0.05 * (1 - hit / 0.3) : 0, up = structUp('altar'), p = game!.state.player, dmg = a.hp < a.hpMax * 0.33 ? 2 : a.hp < a.hpMax * 0.66 ? 1 : 0;
-    const s = sprite(`autel|${season}|${dmg}`, 3, 2 + up + 0.7, 0.5, up + 0.35, c => { drawStruct(c, 'altar', 2, 2, { seed: 2, season: game!.season() }); if (dmg) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(40,22,20,${dmg * 0.13})`; c.fillRect(-1, -4, 5, 8); } });
-    if (p.y < a.y + 0.6 && p.y > a.y - up && p.x > a.x - 0.2 && p.x < a.x + 2.2) ctx.globalAlpha = 0.55; blit(s, a.x + jit, a.y); if (!a.bas) { at(a.x + jit, a.y); setLine(LINE); drawStructAnim(ctx, 'altar', 2, 2, calm ? 1 : time, false, night); } ctx.globalAlpha = 1;
+    const hit = sieged?.id === a.quest ? time - sieged.t : 9, jit = hit < 0.3 ? Math.sin(hit * 55) * 0.05 * (1 - hit / 0.3) : 0, mq = maquette('autel'), up = mq ? mq.f.u : structUp('altar'), p = game!.state.player, dmg = a.hp < a.hpMax * 0.33 ? 2 : a.hp < a.hpMax * 0.66 ? 1 : 0;
+    const s = mq ? fondDe(mq, 2, 2, dmg, 2) : sprite(`autel|${season}|${dmg}`, 3, 2 + up + 0.7, 0.5, up + 0.35, c => { drawStruct(c, 'altar', 2, 2, { seed: 2, season: game!.season() }); if (dmg) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(40,22,20,${dmg * 0.13})`; c.fillRect(-1, -4, 5, 8); } });
+    if (p.y < a.y + 0.6 && p.y > a.y - up && p.x > a.x - 0.2 && p.x < a.x + 2.2) ctx.globalAlpha = 0.55; blit(s, a.x + jit, a.y); if (!a.bas && mq) vie(mq, s, a.x + jit, a.y, time); else if (!a.bas) { at(a.x + jit, a.y); setLine(LINE); drawStructAnim(ctx, 'altar', 2, 2, calm ? 1 : time, false, night); } ctx.globalAlpha = 1;
   }
   function drop(o: MapState['drops'][number]) {
     const g = !o.item, ic: IconSpec = g ? { shape: 'coin', color: '#e2b83c' } : game!.content.items[o.item!.id]?.icon ?? { shape: 'gear', color: '#a59b88' }, c = o.item?.rarity ? RAR[o.item.rarity] : undefined, b = Math.sin(time * 3 + o.did) * 0.05; shadow(o.x, o.y, 0.2); screen();
@@ -219,7 +226,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     if (t.kind === 'portal') tier(m.portals[t.id], cx, cy - h / 2 - 11 * dpr);
   }
   function drawGhost(q: Ghost) {
-    const r = structSprite(q.def, q.x, q.y); if (!r) return; world(); const c = q.ok ? '#8ccc5a' : '#d8472e'; ctx.fillStyle = rgba(c, 0.3); ctx.fillRect(q.x, q.y, r.w, r.h); ctx.globalAlpha = 0.72; blit(r.s, q.x, q.y); at(q.x, q.y); setLine(LINE); drawStructAnim(ctx, r.spr as never, r.w, r.h, time, false, 0, undefined, game!.season() === 'hiver'); ctx.globalAlpha = 1; world(); if (!q.ok) { ctx.fillStyle = rgba(c, 0.32); ctx.fillRect(q.x, q.y, r.w, r.h); } ctx.strokeStyle = c; ctx.lineWidth = 0.07; ctx.setLineDash([0.22, 0.14]); ctx.lineDashOffset = -time * 0.5; ctx.strokeRect(q.x, q.y, r.w, r.h); ctx.setLineDash([]);
+    const r = structSprite(q.def, q.x, q.y); if (!r) return; world(); const c = q.ok ? '#8ccc5a' : '#d8472e'; ctx.fillStyle = rgba(c, 0.3); ctx.fillRect(q.x, q.y, r.w, r.h); ctx.globalAlpha = 0.72; blit(r.s, q.x, q.y); at(q.x, q.y); setLine(LINE); if (r.m?.vie) vie(r.m, r.s, q.x, q.y, time); else drawStructAnim(ctx, r.spr as never, r.w, r.h, time, false, 0, undefined, game!.season() === 'hiver'); ctx.globalAlpha = 1; world(); if (!q.ok) { ctx.fillStyle = rgba(c, 0.32); ctx.fillRect(q.x, q.y, r.w, r.h); } ctx.strokeStyle = c; ctx.lineWidth = 0.07; ctx.setLineDash([0.22, 0.14]); ctx.lineDashOffset = -time * 0.5; ctx.strokeRect(q.x, q.y, r.w, r.h); ctx.setLineDash([]);
   }
 
   /** Chantiers : silhouette du bâtiment à venir, barre d'avancement. */
