@@ -86,7 +86,9 @@ export const KEYBOARD: [string, number][][] = [
 export const actionOfCode = (c: string) => actionOf([c, '@' + codeName(c).toLowerCase()]);
 /** Textes du jeu qui citent une touche (« touche O ») : la lettre d'origine devient celle du joueur. */
 const CITED: Record<string, string> = { R: 'outil', I: 'inventaire', P: 'perso', K: 'competences', B: 'construction', O: 'artisanat', J: 'quetes', L: 'domaine', M: 'carte', E: 'interagir', Y: 'pouvoir', G: 'gerer' };
-export const withKeys = (s: string) => s.replace(/^Espace met/, () => `${keyName('pause')} met`).replace(/\btouche ([IPKBOJLMEYGR])(?![\p{L}\d])/gu, (_, l: string) => 'touche ' + keyName(CITED[l]));
+/** Au doigt, sans manette : aucune touche à citer, les boutons portent le nom des fenêtres. */
+const auDoigt = () => document.body.classList.contains('tactile') && !padOn();
+export const withKeys = (s: string) => auDoigt() ? s.replace(/^Espace met/, 'Le bouton Pause met').replace(/,? touche [IPKBOJLMEYGR](?=\))/gu, '').replace(/ \(touche [IPKBOJLMEYGR]\)/gu, '').replace('presse la touche G', 'appuie sur son bouton, au-dessus de la barre,') : s.replace(/^Espace met/, () => `${keyName('pause')} met`).replace(/\btouche ([IPKBOJLMEYGR])(?![\p{L}\d])/gu, (_, l: string) => 'touche ' + keyName(CITED[l]));
 
 const learn = (code: string, key: string) => { if (!/^(Key|Digit|Minus|Equal|Semicolon|Comma|Period|Slash|Quote|Back|Bracket|Intl)/.test(code) || code === 'Backspace' || [...key].length !== 1 || !key.trim()) return; const v = /\p{L}/u.test(key) && !code.startsWith('Digit') && code !== 'Quote' ? key.toUpperCase() : key; if (codeName(code) !== v) { printed[code] = v; revision++; } };
 (navigator as unknown as { keyboard?: { getLayoutMap?(): Promise<Map<string, string>> } }).keyboard?.getLayoutMap?.().then(m => m.forEach((k, c) => learn(c, k))).catch(() => { /* clavier inconnu : étiquettes AZERTY */ });

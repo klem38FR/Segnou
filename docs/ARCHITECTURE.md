@@ -82,6 +82,8 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 
 Manette : `src/ui/manette.ts` tient les réglages et transforme les boutons tenus en actions, sans toucher à la page ; `navigation.ts` mène le focus dans les fenêtres ; `aide.ts` dessine la liste des combinaisons. `main.ts` lit la manette à chaque image et la branche sur les mêmes actions que le clavier.
 
+Écran au doigt : la page porte la classe `tactile` si le pointeur est un doigt, et `mobile` en plus si le petit côté fait 560 px ou moins (téléphone, debout ou couché). `mobile` allège l'affichage en jeu : suivi replié, cases vides cachées, quatre fenêtres sous « Plus ». `Hud.cale()` empile ce qui s'affiche en haut (suivi, vague, boss, bandeau, fiche, messages) pour que rien ne se recouvre. Une tablette garde l'affichage complet, avec les mêmes boutons ronds.
+
 La simulation connaît une seule sauvegarde, complète : `save()` et `loadGame()`, aussi utilisée pour le fichier à télécharger. `docs.ts` la coupe en deux documents pour les emplacements du navigateur (`src/ui/saves.ts` : trois personnages, cinq mondes).
 
 | Au personnage | Au monde | Au personnage, pour chaque monde (`Sejour`) |
