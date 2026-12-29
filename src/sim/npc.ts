@@ -59,12 +59,12 @@ export function trainPrice(g: Sim, npc: number, prof: ProfId): number | null {
   const n = g.state.map.npcs[npc], t = n && g.content.npcs[n.def]?.trains?.find(t => t.prof === prof), s = g.state.player.profs[prof]; if (!t || !s || s.level >= t.max) return null; return Math.max(1, Math.round(t.pricePerLevel * s.level * (1 - discount(g, npc))));
 }
 export function train(g: Sim, npc: number, prof: ProfId): Result {
-  const a = g.npcAt(npc); if (!a.ok) return a; const pr = trainPrice(g, npc, prof), p = g.state.player; if (pr === null) return g.fail('Ce maître n\'a plus rien à t\'apprendre.'); if (p.gold < pr) return g.fail(`Il te faut ${pr} deniers.`); if (p.energy < 8) return g.fail('Tu es trop fatigué pour apprendre.'); if (threat(g)) return g.fail('Ce n\'est pas le moment.');
-  p.gold -= pr; const s = p.profs[prof]; s.level++; s.next = profXpFor(s.level); s.xp = Math.min(s.xp, s.next - 1); skip(g, 1, 'attente'); p.energy = Math.max(0, p.energy - 6); recalc(g); g.sfx('levelup'); g.invChanged(); return { ok: true, msg: `${g.content.profs[prof].name} : niveau ${s.level}.` };
+  const a = g.npcAt(npc); if (!a.ok) return a; const pr = trainPrice(g, npc, prof), p = g.state.player; if (pr === null) return g.fail('Ce maître n\'a plus rien à t\'apprendre.'); if (p.gold < pr) return g.fail(`Il te faut ${pr} deniers.`); if (threat(g)) return g.fail('Ce n\'est pas le moment.');
+  p.gold -= pr; const s = p.profs[prof]; s.level++; s.next = profXpFor(s.level); s.xp = Math.min(s.xp, s.next - 1); skip(g, 1, 'attente'); recalc(g); g.sfx('levelup'); g.invChanged(); return { ok: true, msg: `${g.content.profs[prof].name} : niveau ${s.level}.` };
 }
 export function sleepInn(g: Sim, npc: number): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const p = g.state.player, inn = a.def.inn; if (!inn) return g.fail('Pas de chambre ici.'); if (p.gold < inn.price) return g.fail(`La chambre coûte ${inn.price} deniers.`); if (threat(g)) return g.fail('Impossible de dormir : le danger rôde.');
-  p.gold -= inn.price; const h = g.hour(); skip(g, h >= 18 ? 31 - h : h < 6 ? 7 - h : 8, 'sommeil'); p.hunger = Math.max(p.hunger, 80); p.thirst = Math.max(p.thirst, 80); p.energy = 100; p.warmth = Math.max(p.warmth, 80); p.statuses = []; recalc(g); p.hp = p.hpMax; g.sfx('coin'); g.invChanged(); return { ok: true, msg: 'Un vrai lit, un vrai repas. Te voilà d\'aplomb.' };
+  p.gold -= inn.price; const h = g.hour(); skip(g, h >= 18 ? 31 - h : h < 6 ? 7 - h : 8, 'sommeil'); p.hunger = Math.max(p.hunger, 80); p.thirst = Math.max(p.thirst, 80); p.warmth = Math.max(p.warmth, 80); p.statuses = []; recalc(g); p.hp = p.hpMax; g.sfx('coin'); g.invChanged(); return { ok: true, msg: 'Un vrai lit, un vrai repas. Te voilà d\'aplomb.' };
 }
 export function respec(g: Sim, npc: number): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const p = g.state.player, r = a.def.respec; if (!r) return g.fail('Personne ici ne peut te défaire de tes habitudes.'); if (p.gold < r.price) return g.fail(`Il te faut ${r.price} deniers.`);

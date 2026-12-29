@@ -227,14 +227,14 @@ export function useItem(g: Sim, i: number): Result {
   if (d.tool) return hold(g, s.id);
   if (d.seed) return plantSeed(g, d.id);
   const u = d.use; if (!u) return g.fail("Cet objet ne s'utilise pas directement.");
-  const rien = !u.xp && !u.learnRecipe && !u.buff && !(['hunger', 'thirst', 'energy', 'warmth'] as const).some(k => (u[k] ?? 0) > 0 && p[k] < 99.5) && !((u.hp ?? 0) > 0 && p.hp < p.hpMax - 0.5) && !((u.mana ?? 0) > 0 && p.mana < p.derived.manaMax - 0.5) && !((u.stamina ?? 0) > 0 && p.stamina < p.derived.staMax - 0.5) && !u.cure?.some(c => p.statuses.some(t => t.id === c));
+  const rien = !u.xp && !u.learnRecipe && !u.buff && !(['hunger', 'thirst', 'warmth'] as const).some(k => (u[k] ?? 0) > 0 && p[k] < 99.5) && !((u.hp ?? 0) > 0 && p.hp < p.hpMax - 0.5) && !((u.mana ?? 0) > 0 && p.mana < p.derived.manaMax - 0.5) && !((u.stamina ?? 0) > 0 && p.stamina < p.derived.staMax - 0.5) && !u.cure?.some(c => p.statuses.some(t => t.id === c));
   if (rien) return g.fail(u.hp && !u.hunger ? `Tu es en pleine vie : garde ${d.name.toLowerCase()} pour plus tard.` : `${d.name} : tu n'en as pas besoin pour l'instant.`);
   if (u.learnRecipe) {
     if (p.recipes.includes(u.learnRecipe)) return g.fail('Tu connais déjà cette recette.');
     g.learnRecipe(u.learnRecipe);
   }
-  const up = (k: 'hunger' | 'thirst' | 'energy' | 'warmth', v?: number) => { if (v) p[k] = Math.max(0, Math.min(100, p[k] + v)); };
-  up('hunger', u.hunger); up('thirst', u.thirst); up('energy', u.energy); up('warmth', u.warmth);
+  const up = (k: 'hunger' | 'thirst' | 'warmth', v?: number) => { if (v) p[k] = Math.max(0, Math.min(100, p[k] + v)); };
+  up('hunger', u.hunger); up('thirst', u.thirst); up('warmth', u.warmth);
   if (u.hp) g.healPlayer(u.hp); if (u.mana) p.mana = Math.max(0, Math.min(p.derived.manaMax, p.mana + u.mana)); if (u.stamina) p.stamina = Math.max(0, Math.min(p.derived.staMax, p.stamina + u.stamina));
   if (u.cure) p.statuses = p.statuses.filter(t => !u.cure!.includes(t.id));
   if (u.buff) g.addBuff({ name: u.buff.name, t: u.buff.duration, duration: u.buff.duration, mods: u.buff.mods });

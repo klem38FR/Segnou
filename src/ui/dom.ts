@@ -208,7 +208,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   if (d.tool) L.push(`${TOOL[d.tool.kind]}, efficacité ${d.tool.power}`); if (d.tool || d.equip) L.unshift(`<b class="puissance">Puissance ${g.itemScore(s)}</b> ${verdict(g, s)}`);
   if (d.use) {
     const u = d.use, f = (v: number | undefined, t: string) => v && L.push(`${v > 0 ? '+' : ''}${n0(v)} ${t}`);
-    f(u.hunger, 'faim'); f(u.thirst, 'soif'); f(u.energy, 'énergie'); f(u.warmth, 'chaleur'); f(u.hp, 'vie'); f(u.mana, 'mana'); f(u.stamina, 'endurance'); f(u.xp, 'expérience');
+    f(u.hunger, 'faim'); f(u.thirst, 'soif'); f(u.warmth, 'chaleur'); f(u.hp, 'vie'); f(u.mana, 'mana'); f(u.stamina, 'endurance'); f(u.xp, 'expérience');
     if (u.cure) L.push('Soigne : ' + u.cure.map(c => STATUS[c].toLowerCase()).join(', '));
     if (u.buff) L.push(`${esc(u.buff.name)} (${dur(u.buff.duration)}) : ${(Object.entries(u.buff.mods) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ')}`);
     if (u.learnRecipe) { const r = g.content.recipes.find(r => r.id === u.learnRecipe); if (r) L.push('Enseigne : ' + esc(g.content.items[r.out.id]?.name ?? '')); }

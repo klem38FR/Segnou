@@ -40,7 +40,7 @@ export function joinSave(perso: PersoDoc, monde: MondeDoc): string {
   if (chezLui) return JSON.stringify({ ...base, player: perso.player, priv: { ...monde.priv, next, cave: perso.grotte }, cave: perso.cave, lieu: perso.lieu, out: perso.out,
     state: { ...monde.state, quests: { ...perso.quests, ...sejour?.quests }, handCraft: perso.handCraft, over: perso.over, flags: { ...perso.flags, ...sejour?.flags, ...monde.state.flags } } });
   const finies = Object.fromEntries(Object.entries(perso.quests).filter(([, q]) => q.status === 'finie')), p = { ...perso.player, x: sejour?.x ?? mid, y: sejour?.y ?? mid, respawn: sejour?.respawn ?? { x: mid, y: mid }, bed: sejour?.bed ?? null, vx: 0, vy: 0 };
-  if (perso.over) { p.hp = Math.round(p.hpMax * 0.6); p.anim = 'idle'; p.animT = 0; for (const k of ['hunger', 'thirst', 'energy', 'warmth'] as const) p[k] = Math.max(p[k], 50); }
+  if (perso.over) { p.hp = Math.round(p.hpMax * 0.6); p.anim = 'idle'; p.animT = 0; for (const k of ['hunger', 'thirst', 'warmth'] as const) p[k] = Math.max(p[k], 50); }
   return JSON.stringify({ ...base, player: p, priv: { ...monde.priv, next, cave: null }, cave: null, arrivee: true, perdues: enCours(perso).length,
     state: { ...monde.state, quests: { ...finies, ...sejour?.quests }, handCraft: perso.handCraft, over: false, flags: { ...pick(perso.flags, k => !k.startsWith('assaut:')), 'visite:depart': true, ...sejour?.flags, ...monde.state.flags } } });
 }

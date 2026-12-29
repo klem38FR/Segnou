@@ -39,7 +39,19 @@ Le validateur vérifie que `q01` est réalisable à mains nues dans la plaine.
 
 ## 3. Survie
 
-Faim : 100 points en 1,5 jour environ. Soif et énergie : environ 1 jour. La température additionne le biome, l'équipement, les feux proches, la nuit et la saison.
+Faim : 100 points en 1,5 jour environ. Soif : environ 1 jour. Il n'y a pas de fatigue. La température additionne le biome, l'équipement, les feux proches, la nuit et la saison.
+
+Malus progressifs, de 0 à 25 % de jauge jusqu'au maximum à 0 (`src/sim/stats.ts`). Ils s'ajoutent :
+
+| Jauge à 0 | Vitesse | Dégâts | Récupération d'endurance | Récupération de vie | Vie perdue par seconde |
+|---|---|---|---|---|---|
+| Faim | -18 % | -15 % | -35 % | nulle | 0,35 % |
+| Soif | -18 % | -10 % | -35 % | nulle | 0,49 % |
+| Chaleur | -12 % | -10 % | - | - | 0,42 % |
+
+La vie perdue est divisée par deux en difficulté paisible.
+
+Dormir dans une couche fixe le point de retour, fait passer la nuit (18 h 30 à 6 h) jusqu'à 6 h 30 et rend 12 % de la vie par heure, sauf à faim ou soif nulle. De jour, on n'y dort que sous 90 % de vie, le temps de se soigner, 8 h au plus.
 
 | Biome | Danger | Chaleur | Ressources marquantes | Menaces de jour |
 |---|---|---|---|---|
@@ -250,7 +262,7 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 **Sur place, touche E.** Un bâtiment de production sert au joueur, pas seulement à ses villageois. Règles : `src/sim/ouvrage.ts`.
 
 - **Étal de marché.** On y achète et vend avec le villageois qui tient l'étal, par le bâtiment ou en lui parlant. Il vend l'ordinaire (sel, corde, clous, toile, houille, torches, outres, bandages, graines) et achète ressources, composants, nourriture, graines, munitions et outils ; ni équipement ni potions, qui restent aux villes. Prix des autres marchands, sans remise ni gain de réputation. Étalage renouvelé tous les deux jours. Sans colporteur, ou s'il n'a pas reçu sa solde, l'étal est fermé.
-- **Coup de main.** Cabane de bûcheron, carrière, puits de mine, loge de chasse, hutte de pêcheur, poulailler : le joueur fait lui-même une journée de production, avec ou sans villageois au poste. Deux heures de jeu, 10 d'énergie, une fois par jour et par bâtiment. Mêmes matières que le villageois, prises dans le sac et les coffres proches ; +2 % par niveau de la pratique ; tout va dans le sac. Interrompu, il reprend ses matières.
+- **Coup de main.** Cabane de bûcheron, carrière, puits de mine, loge de chasse, hutte de pêcheur, poulailler : le joueur fait lui-même une journée de production, avec ou sans villageois au poste. Deux heures de jeu, une fois par jour et par bâtiment. Mêmes matières que le villageois, prises dans le sac et les coffres proches ; +2 % par niveau de la pratique ; tout va dans le sac. Interrompu, il reprend ses matières.
 - **Loge du maçon.** Mêmes conditions : il porte jusqu'à 40 matériaux de ses coffres vers ses chantiers.
 - La grange ouvre sa réserve, la parcelle se cultive, la Maison des doléances se lit. Le poste du villageois reste à un bouton, ou à la touche G.
 
@@ -1036,7 +1048,7 @@ Dans Compétences et dans le Sac, le bouton « Raccourcis » ouvre et replie le 
 
 Personnage a deux onglets, chacun sur une page sans défiler sur un écran d'ordinateur. Statistiques : attributs à gauche, puis les caractéristiques par thème (Corps, Défense, Armes, Charge, Magie et éléments, Vie courante). Pratiques : Récolte, Artisanat, Combat et négoce, avec le gain par niveau. Le nom, le niveau et l'expérience restent visibles dans les deux.
 
-En haut à gauche : faim, soif, fatigue, chaleur, et le poids en pourcentage. 100 % est le seuil exact de la surcharge, au-delà duquel le pas ralentit.
+En haut à gauche : faim, soif, chaleur, et le poids en pourcentage. 100 % est le seuil exact de la surcharge, au-delà duquel le pas ralentit.
 
 Toutes les commandes se changent dans Menu, Clavier-souris (deux touches par action, clavier, souris ou molette). Une touche déjà prise est échangée. Les réglages restent dans le navigateur, communs à toutes les parties. Par défaut, la barre et le déplacement suivent la position physique des touches (`e.code`), les panneaux la lettre tapée. Les étiquettes sont celles du clavier du joueur quand le navigateur les donne, AZERTY sinon.
 
