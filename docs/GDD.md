@@ -195,6 +195,7 @@ La palissade, le portail et les deux portes se tournent d'un quart de tour : R (
 | Arène | village | 5x5 | 60 Pierre, 24 Brique, 30 Bûche, 30 Planche, 30 Clous | 1500 | 15 | rang 1 |
 | Chapelle | village | 3x5 | 70 Pierre, 16 Bûche, 24 Planche, 20 Clous, 3 Toile de lin | 1200 | 18 | rang 2 |
 | Entrepôt | village | 5x3 | 40 Bûche, 30 Planche, 40 Pierre, 4 Corde | 900 | 10 | rang 1 |
+| Arsenal | village | 5x3 | 60 Pierre, 30 Bûche, 40 Planche, 40 Clous, 6 Lingot de fer | 1400 | 16 | rang 2 |
 | Manoir | village | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | rang 4 |
 | Parcelle | production | 2x2 | 4 Branche, 2 Pierre | 60 | 1 | - |
 | Cabane de bûcheron | production | 3x2 | 20 Bûche, 8 Planche | 400 | 6 | rang 1 |
@@ -271,7 +272,9 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 - **Production habituelle.** La commande passe avant. À l'aube, production et matières consommées baissent de la part des douze heures passée sur les commandes.
 - **File.** Six commandes par poste. Solde impayée ou poste vide : elles attendent.
 
-**Entrepôt.** 200 piles de 250, quelle que soit la taille de pile ordinaire de l'objet. Il prend ressources, composants, nourriture, graines, potions, livres et munitions ; ni arme, ni armure, ni bijou, ni sac, ni outil, ni objet de quête. Tout ce que les villageois produisent (récoltes, production du jour, demandes du maçon, matières commandées) va à l'entrepôt le plus proche de leur poste, bord à bord, même si un coffre est plus près ; plein, au suivant, puis aux coffres. Une commande garde sa limite de 50 cases, et un équipement commandé va au coffre. Aucun entrepôt : rien ne change. Artisanat, chantiers et repas y puisent comme dans un coffre. Règles : `accepts` et `store` dans `src/sim/inventory.ts`, `depots` dans `src/sim/posts.ts`.
+**Entrepôt.** 200 piles de 250, quelle que soit la taille de pile ordinaire de l'objet. Il prend ressources, composants, nourriture, graines, potions, livres et munitions ; ni arme, ni armure, ni bijou, ni sac, ni outil, ni objet de quête. Tout ce que les villageois produisent (récoltes, production du jour, demandes du maçon, matières commandées) va à l'entrepôt le plus proche de leur poste, bord à bord, même si un coffre est plus près ; plein, au suivant, puis aux coffres. Une commande garde sa limite de 50 cases, et un équipement commandé va à l'arsenal, ou au coffre s'il n'y en a pas. Aucun entrepôt : rien ne change. Artisanat, chantiers et repas y puisent comme dans un coffre. Règles : `accepts` et `store` dans `src/sim/inventory.ts`, `depots` dans `src/sim/posts.ts`.
+
+**Arsenal.** 1000 pièces d'équipement : armes, boucliers, armures, bijoux, sacs et outils, rien d'autre ; dès le rang de Franc-tenancier. L'entrepôt et l'arsenal se partagent donc tout, sauf les objets de quête. La fenêtre filtre par famille (avec le compte de chaque), puis par type (épée, torse, hache...), trie et cherche. Un équipement commandé y va d'abord. Démoli ou détruit, ses pièces tombent sur toute son emprise. Un villageois affecté y est Armurier : il ne produit rien par jour, mais ouvre la fusion (voir Fusionner) tant que sa solde est payée. Règles : `isArsenal` et `accepts` dans `src/sim/inventory.ts`, `armorer` et `bench` dans `src/sim/recycle.ts`.
 
 **Cultivateur.** Un villageois tient jusqu'à six parcelles, à dix tuiles au plus de la première. Tant qu'il fait jour, il récolte ce qui est mûr, sème ce qui est vide et arrose. Les graines viennent des coffres, la récolte et ses graines y retournent. Coffres pleins : la récolte attend sur pied. Le joueur choisit la culture, ou laisse « Légumes de saison » : le légume le plus nourrissant dont il reste des graines et qui mûrira avant la mauvaise saison. Une culture en place va toujours à son terme. Le rendement suit l'humeur, sans le bonus de pratique ni l'expérience du joueur. Les parcelles du Logis ne sont pas concernées : les villageois appartiennent au monde.
 
@@ -692,11 +695,32 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 Les 14 maîtres de grotte et de donjon. Attaques : `src/data/bossmoves.ts` ; règles : `src/sim/boss.ts` ; vigueur : `bossMight` dans `src/core/scaling.ts`.
 
 - **Deux phases.** La seconde commence à la moitié de la vie, marquée d'un trait sur la barre : autres attaques, plus rapprochées, annoncées un peu plus vite. Un maître rentré chez lui et guéri reprend la première.
-- **2 à 4 attaques annoncées par phase**, jamais deux fois la même de suite. Trois formes, qui se remplissent avant de frapper : cercle (chute, choc au sol), arc (balayage), rectangle (tir, estoc, charge). Certaines s'enchaînent ou visent de nouveau. S'écarter, rouler ou bloquer ; un court répit suit, pour frapper.
+- **2 ou 3 attaques annoncées par phase**, propres à chaque maître, jamais deux fois la même de suite. Quatre formes, qui se remplissent avant de frapper : cercle, anneau (à l'abri au centre), arc, rectangle. Certaines s'enchaînent, visent de nouveau ou laissent le sol brûler. S'écarter, rouler ou bloquer ; un court répit suit, pour frapper. Après certaines charges, le maître reste sonné.
+- **Magiciens** (l'Abbé, l'Abbesse, le Cartographe) : ils se téléportent, jamais pendant une annonce, et se dédoublent en seconde phase. Un reflet n'a pas d'ombre, frappe à 60 %, se dissipe au premier coup reçu ou son attaque finie, sans butin ni expérience. Ils n'appellent pas de renforts.
+- **Renforts** : deux par deux, des bords opposés de la salle, quatre au plus. Contremaître, Gaspard, Fileuse, Connétable, Marquis, Roi Creux ; Guigard en seconde phase seulement.
+- Un maître qui bondit, tombe du plafond ou plonge ne sort pas de sa salle ; au plafond ou sous l'eau, il est hors d'atteinte.
+
+| Maître | Sa marque | Première phase | Seconde phase |
+|---|---|---|---|
+| Vieille-Griffe | bonds ; sa charge aveugle la sonne | Coup de griffes, Bond | Griffes croisées, Bonds en série, Charge aveugle |
+| Le Contremaître | charges de mine en deux temps | Coup de pioche, Éboulement | Charges de mine, Pioche en croix, Plafond qui lâche |
+| Gaspard Main-Courte | disparaît dans la fumée et frappe dans le dos ; trois ruées | Estoc, Lames en éventail | Écran de fumée, Trois ruées, Fioles de poudre |
+| L'Abbé sans visage | téléportation, procession de trois abbés | Trait de cire, Cierges renversés | Procession, Vœu de silence, Croix de cire |
+| Le Grand Drac | plonge et ressort sous les pieds | Mâchoire puis queue, Jet du gouffre | Plongeon, Trois torrents, Tourbillon |
+| Sire Guigard le Creux | grande épée, croix qui ferme la salle | Taille, Fente, Jugement | Tour de lame, Croix du Creux, Charge du suzerain |
+| Le Connétable Sans-Roi | tirs par rangs dans toute la salle | Coup de hampe, Balayage | Tirez par rangs, Charge de relève, Aller et retour |
+| L'Abbesse aux yeux ouverts | téléportation, quatre abbesses ; la paupière se ferme du centre au bord | Regard, Veilleuses brisées | Les yeux ouverts, La paupière, Regard qui tourne |
+| Le Marquis de Haute-Brume | change de cavalier ; les lustres tombent en mesure | Botte secrète, Révérence | Changement de cavalier, Les lustres, Valse |
+| Le Cartographe | quadrille la salle, projections de lui-même | Méridiens, Point sur la carte | Quadrillage, Projections, Rose des vents |
+| Le Roi Creux | la couronne frappe dedans, dehors, puis dedans | Fauchage royal, Coup de sceptre, Poids de la couronne | La couronne, Les quatre marches, Congé |
+| Le Borgne | la poix brûle au sol ; le feu de guet épargne qui se colle à lui | Grand revers, Tonneau de poix | Aller et retour, Tonneaux de poix, Feu de guet |
+| La Fileuse | tombe du plafond, tend ses fils | Jet de soie, Chute du plafond | Trois fils, Toile rayonnante, Chutes en série |
+| La Meunière | les ailes du moulin tournent | Les ailes tournent, Sacs qui tombent | Les grandes ailes, Remous, Farine et pierre |
+
 - **Vie et coups, en plus de l'adaptation au niveau.** Vie : x2 jusqu'au niveau 10, x3 au niveau 30, x4 au niveau 60. Coups : x3, x4,5 au niveau 60. Les cinq grands donjons partaient de plus haut : vie x1,5 (Roi Creux x1,2), coups x2,25. Les saignements et autres effets ne sont pas relevés.
 - **Coups ordinaires** plus forts mais 4,5 fois moins fréquents, préparés 0,6 s : le danger vient surtout des zones.
 - **Salle** de 17 x 13 cases, 19 x 15 dans les grands lieux (15 x 11 au pire), sans obstacle au milieu.
-- Les sous-boss ne changent pas.
+- Les sous-boss ont leur propre dessin, mais se battent comme avant.
 
 ### Équipement
 
@@ -735,7 +759,7 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 
 Sous l'armure, un emplacement par sorte d'outil : hache, pioche, faucille, canne à pêche, marteau, houe, couteau. Un outil porté quitte le sac, pèse moitié moins et garde son niveau et ses attributs requis. R passe de l'arme à chaque outil porté, en sautant les emplacements vides et les outils hors d'usage. Un outil resté dans le sac sert encore à la récolte.
 
-Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute. Le coffre en a 30, le grand coffre 100, l'entrepôt 200. Toutes ces grilles, étals compris, ont 10 cases par ligne (5 pour l'étal sur un téléphone, où le prix cacherait l'objet). Les deux espaces ont chacun leur cadre et leur compte de cases, dans le Sac, les coffres et les boutiques.
+Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajoute. Le coffre en a 30, le grand coffre 100, l'entrepôt 200, l'arsenal 1000. Toutes ces grilles, étals compris, ont 10 cases par ligne (5 pour l'étal sur un téléphone, où le prix cacherait l'objet). Les deux espaces ont chacun leur cadre et leur compte de cases, dans le Sac, les coffres et les boutiques.
 
 | Modèle | Exige | Cases, du palier 1 au palier 10 | Allègement du contenu | Bonus |
 |---|---|---|---|---|
@@ -796,7 +820,7 @@ Règles dans `src/sim/recycle.ts`, écrans dans `src/ui/recycler.ts`.
 - **Vendre en lot** : au Commerce, « Vendre les objets plus faibles » liste les pièces du sac moins puissantes que celles portées à la même place. Ne sont pas cochées d'office : uniques, pièces demandées par une quête, objets de la barre, meilleure arme de chaque autre famille apprise. Mêmes prix qu'à l'unité.
 - **Démanteler** : onglet de l'Artisanat, à l'atelier où la pièce se fabrique. Rend 20 % des matériaux, plus 20 points au niveau 30 du métier, plus 3 à 10 points selon la rareté ; plafond 50 %, un matériau au moins. Une pièce achetée à un marchand ne se démantèle pas, pour fermer la boucle achat, matière, revente.
 - **Fondre** : onglet de l'Artisanat, près d'un fourneau, un métal à la fois ; aussi depuis la recette du lingot. Armes, boucliers, plaques, bijoux et outils dont la recette contient un lingot ; ni tissu, ni cuir, ni sac. Rend 40 % des lingots, plus 20 points au niveau 30 de la forge, plus 3 à 10 points selon la rareté ; plafond 70 %. Bois, cuir et gemmes sont perdus. Aucun lingot n'est garanti, et une pièce achetée ne se fond pas : fabriquer ou acheter pour fondre fait perdre du métal en moyenne.
-- **Fusionner** : Maître Anselme (Tisseranges : tissu, cuir, sacs) et Maître Ferréol (Fontforge : armes, boucliers, bijoux, plaque) fondent trois pièces du même genre en une. Ni unique, ni outil, ni pièce au-dessus du niveau du joueur.
+- **Fusionner** : Maître Anselme (Tisseranges : tissu, cuir, sacs) et Maître Ferréol (Fontforge : armes, boucliers, bijoux, plaque) fondent trois pièces du même genre en une. Ni unique, ni outil, ni pièce au-dessus du niveau du joueur. À l'arsenal, l'armurier fait de même avec les pièces rangées, tous genres confondus et outils compris (trois outils du même genre), aux mêmes règles et au même prix ; la pièce obtenue reste à l'arsenal.
 
 | Pièce obtenue | Règle |
 |---|---|

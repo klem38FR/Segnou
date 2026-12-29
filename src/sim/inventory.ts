@@ -42,8 +42,9 @@ export function addTo(g: Sim, bag: Bag, s: ItemStack, keep = false, pile = 0): n
   return left;
 }
 const pileOf = (g: Sim, st: StructState) => g.content.builds[st.def]?.pile ?? 0;
-/** Un entrepôt ne prend que ressources et consommables : ni arme, ni armure, ni bijou, ni sac, ni outil. */
-export const accepts = (g: Sim, st: StructState, id: string) => { const d = g.content.items[id]; return !pileOf(g, st) || !!d && !slotOf(d) && !d.tool; };
+export const isArsenal = (g: Sim, st: StructState | undefined) => !!st && !!g.content.builds[st.def]?.arsenal;
+/** Un entrepôt ne prend que ressources et consommables ; un arsenal, tout le reste : armes, armures, bijoux, sacs et outils. Un coffre prend tout. */
+export const accepts = (g: Sim, st: StructState, id: string) => { const d = g.content.items[id], gear = !!d && d.cat !== 'quete' && (!!slotOf(d) || !!d.tool); return isArsenal(g, st) ? gear : !pileOf(g, st) || !!d && !slotOf(d) && !d.tool; };
 /** Comme `addTo`, vers un rangement et selon ses règles. `bag` : une copie de ses cases, pour un essai. */
 export const store = (g: Sim, st: StructState, s: ItemStack, keep = false, bag: Bag = st.items!): number => (accepts(g, st, s.id) ? addTo(g, bag, s, keep, pileOf(g, st)) : s.qty);
 export function countIn(bag: Bag, id: string): number { let n = 0; for (const s of bag) if (s?.id === id) n += s.qty; return n; }
@@ -266,16 +267,16 @@ export function setChestName(g: Sim, st: StructState, name: unknown) {
 export function renameChest(g: Sim, sid: number, name: string): Result {
   const st = g.state.map.structs.find(s => s.sid === sid); if (!st || !canRename(g, st)) return g.fail("Ce n'est pas un coffre."); setChestName(g, st, name); g.changed(); return { ok: true };
 }
-const boxName = (g: Sim, st: StructState) => (pileOf(g, st) ? "L'entrepôt" : 'Le coffre');
+const boxName = (g: Sim, st: StructState) => (isArsenal(g, st) ? "L'arsenal" : pileOf(g, st) ? "L'entrepôt" : 'Le coffre');
 /** Échange avec un rangement : la pile entière, ou `qty` unités. */
 export function transfer(g: Sim, sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result {
   const st = g.state.map.structs.find(s => s.sid === sid), p = g.state.player; if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.distStruct(st) > 6) return g.fail(`${boxName(g, st)} est trop loin.`);
   const src = dir === 'versCoffre' ? p.inv : st.items, s = src[index]; if (!s) return g.fail('Emplacement vide.');
-  if (dir === 'versCoffre' && g.content.items[s.id]?.cat === 'quete') return g.fail('Garde cet objet sur toi.'); if (dir === 'versCoffre' && !accepts(g, st, s.id)) return g.fail("L'entrepôt ne prend ni équipement ni outil : range-les dans un coffre.");
+  if (dir === 'versCoffre' && g.content.items[s.id]?.cat === 'quete') return g.fail('Garde cet objet sur toi.'); if (dir === 'versCoffre' && !accepts(g, st, s.id)) return g.fail(isArsenal(g, st) ? "L'arsenal ne prend que des armes, des armures, des bijoux, des sacs et des outils." : "L'entrepôt ne prend ni équipement ni outil : range-les dans un coffre ou un arsenal.");
   const n = Math.max(1, Math.min(s.qty, Math.floor(qty ?? s.qty) || 1)), part = n === s.qty ? s : { ...s, qty: n }, left = dir === 'versCoffre' ? store(g, st, part) : addTo(g, p.inv, part); if (left === n) return g.fail(dir === 'versCoffre' ? `${boxName(g, st)} est plein.` : 'Ton sac est plein.');
   s.qty -= n - left; if (s.qty <= 0) src[index] = null; g.invChanged(); return { ok: true };
 }
-/** Tout d'un coup. Vers le coffre, les objets de quête restent sur soi ; vers l'entrepôt, l'équipement et les outils aussi. */
+/** Tout d'un coup. Vers le coffre, les objets de quête restent sur soi ; vers l'entrepôt, l'équipement et les outils aussi ; vers l'arsenal, il n'y a qu'eux qui partent. */
 export function transferAll(g: Sim, sid: number, dir: 'versCoffre' | 'versSac'): Result {
   const st = g.state.map.structs.find(s => s.sid === sid), p = g.state.player; if (!st?.items) return g.fail("Ce n'est pas un coffre."); if (g.distStruct(st) > 6) return g.fail(`${boxName(g, st)} est trop loin.`);
   const into = dir === 'versCoffre', src = into ? p.inv : st.items; let moved = 0, stuck = 0;

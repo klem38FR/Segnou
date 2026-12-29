@@ -16,19 +16,20 @@ import { RARITIES, RARITY, rank } from '../src/core/rarity';
 import { growth, reqLevel } from '../src/sim/itemlevel';
 import { PISTE } from '../src/sim/arene';
 import { updatePriests } from '../src/sim/priest';
+import { BOSS_ART } from '../src/render/bosses';
 import { MapIndex } from '../src/sim/grid';
 import { inZone } from '../src/sim/boss';
 import { roomSize } from '../src/sim/bossroom';
 import { startRaid } from '../src/sim/raid';
 import { altarSpot, damageAltar } from '../src/sim/autel';
-import { give, makeStack } from '../src/sim/inventory';
+import { accepts, give, makeStack } from '../src/sim/inventory';
 import { skip } from '../src/sim/survival';
 import { spawnWild } from '../src/sim/ai';
 import { ARMES, gripOf, natureCap, natureId, natureLevel, natureRank, opensAt, powerRank, powersOf } from '../src/core/skills';
-import { asks, carried, deliver, handIn, lieu, makeContracts, questEvent, storyFoes } from '../src/sim/quests';
+import { isOpen, asks, carried, deliver, handIn, lieu, makeContracts, questEvent, storyFoes } from '../src/sim/quests';
 import { npcMark, villagerMark } from '../src/render/marks';
 import { Rng } from '../src/sim/rng';
-import type { DangerZone, GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
+import type { BossMove, DangerZone, GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
 import { BAR_GONE, T, TOOL_KINDS } from '../src/core/types';
 import { effective, multiplier } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
@@ -37,17 +38,17 @@ import { parse } from '../src/sim/save';
 import { wind } from '../src/sim/words';
 import { MORCEAUX, accord, degre, melodie } from '../src/audio/partitions';
 import { Combos, Saisie, idsFenetre, idsJeu, lire, loadPad, padBindOf, rebindPad, resetPad, rulesOf, savedPad, split, stickOf, unbindPad } from '../src/ui/manette';
-import { MATTER, SORTS, matterOf, passes, type SortKey } from '../src/core/tri';
+import { MATTER, SORTS, matterOf, passes, pieceOf, type SortKey } from '../src/core/tri';
 import { readFileSync } from 'node:fs';
 import { domaine, observe, passe, satiete, total } from './domaine';
 import { bestTool, hurtCreature, rollHit, tickStatuses } from '../src/sim/combat';
 
-declare const process: { argv: string[]; exit(n: number): void };
-const only = process.argv[2]; let fails = 0, checks = 0;
+declare const process: { argv: string[]; env: Record<string, string | undefined>; exit(n: number): void };
+const only = process.argv[2], [part, parts] = (process.env.PART ?? '1/1').split('/').map(Number) /* PART=2/4 : un quart des tests, pour en lancer quatre de front */; let fails = 0, checks = 0, rang = 0;
 const ok = (c: unknown, msg: string) => { checks++; if (!c) throw new Error(msg); };
 const good = (r: Result, what: string) => ok(r.ok, `${what} : ${r.ok ? '' : r.msg}`);
 function test(name: string, fn: () => string | void) {
-  if (only && !name.includes(only)) return; const t = performance.now();
+  if (rang++ % parts !== part - 1 || only && !name.includes(only)) return; const t = performance.now();
   try { const m = fn(); console.log(`  ok    ${name}${m ? ` (${m})` : ''} - ${Math.round(performance.now() - t)} ms`); } catch (e) { fails++; console.log(`  ECHEC ${name}\n        ${e instanceof Error ? e.stack?.split('\n').slice(0, 4).join('\n        ') : e}`); }
 }
 const look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' };
@@ -129,14 +130,26 @@ test('génération : 8 graines, tout est atteignable', () => {
   } return `pire génération ${Math.round(ms)} ms`;
 });
 test('remises : le compteur suit le sac, même avant l\'étape, seule la remise valide', () => {
-  const g = neuf(42), p = g.state.player, d = C.quests.m12, i = 2; p.inv.fill(null); const q = g.state.quests.m12 = { id: 'm12', status: 'active', counts: [1, 0, 0] };
-  give(g, makeStack(g, 'toile', 3)); let r = carried(g, d, q.counts, i); ok(r?.have === 3 && !r.see, 'étape encore fermée : le sac se compte déjà'); q.counts[1] = 1; r = carried(g, d, q.counts, i); ok(r?.have === 3 && !r.see, 'trois sur quatre');
-  give(g, makeStack(g, 'toile', 3)); r = carried(g, d, q.counts, i); ok(r?.have === 4 && r.see === 'Capitaine Roland, à Tisseranges', 'le compte y est'); ok(q.counts[i] === 0 && q.status === 'active', 'rien de validé avant la remise');
-  deliver(g, 'roland'); ok(q.counts[i] === 4 && g.count('toile') === 2 && carried(g, d, q.counts, i) === null, 'remis, le surplus reste');
+  const g = neuf(42), p = g.state.player, d = C.quests.m18, i = 1; p.inv.fill(null); const q = g.state.quests.m18 = { id: 'm18', status: 'active', counts: [0, 0] };
+  give(g, makeStack(g, 'eclat_rune', 1)); q.counts[0] = 6; let r = carried(g, d, q.counts, i); ok(r?.have === 1 && !r.see, 'un sur deux'); q.counts[0] = 0;
+  give(g, makeStack(g, 'eclat_rune', 3)); r = carried(g, d, q.counts, i); ok(r?.have === 2 && !r.see, 'étape encore fermée : le sac se compte déjà'); deliver(g, 'eudes'); ok(q.counts[i] === 0 && g.count('eclat_rune') === 4, 'remis trop tôt'); q.counts[0] = 6; r = carried(g, d, q.counts, i); ok(r?.have === 2 && r.see === 'Eudes, à Fontforge', `le compte y est : ${r?.see}`); ok(q.counts[i] === 0 && q.status === 'active', 'rien de validé avant la remise');
+  deliver(g, 'eudes'); ok(q.counts[i] === 2 && g.count('eclat_rune') === 2 && carried(g, d, q.counts, i) === null, 'remis, le surplus reste');
 });
 test('étapes : un indice trouvé en avance compte, ce que l\'étape montre est dit', () => {
   const g = neuf(42), dits: string[] = []; g.on(e => { if (e.type === 'toast') dits.push(e.msg); }); const q = g.state.quests.m01 = { id: 'm01', status: 'active', counts: [0, 0, 0, 0] };
-  questEvent(g, 'fouille', 'ordre_garde'); ok(q.counts.join() === '0,0,1,0' && dits.some(m => /Que nul ne sorte/.test(m)), `indice ${q.counts}`); questEvent(g, 'boss', 'borgne'); ok(q.counts[3] === 0, 'le reste garde son ordre'); ok(g.whoWhere('mahaut') === 'Mahaut, au Gué-Perdu', g.whoWhere('mahaut'));
+  questEvent(g, 'fouille', 'ordre_garde'); ok(q.counts.join() === '0,0,1,0' && dits.some(m => /Que nul ne sorte/.test(m)), `indice ${q.counts}`); questEvent(g, 'boss', 'borgne'); ok(q.counts.join() === '0,0,1,1', 'le maître compte avant le reste'); ok(g.whoWhere('mahaut') === 'Mahaut, au Gué-Perdu', g.whoWhere('mahaut'));
+});
+test('étapes libres : l\'une ou l\'autre d\'abord, et seulement ce que le récit impose attend', () => {
+  for (const ordre of [['gue', 'col_transi'], ['col_transi', 'gue']]) {
+    const g = make('guerrier', 42), s = g.state, p = s.player, at = (id: string) => s.world.places.find(x => x.id === id)!; p.attrs.vit += 400; g.recalc(); s.quests = { m08: { id: 'm08', status: 'active', counts: [0, 0, 0] } }; const q = s.quests.m08, va = (id: string) => { const l = at(id); calm(g); tp(g, l.x, l.y); run(g, 1.2, () => { p.hp = p.hpMax; fill(g); return I(); }); };
+    let t = g.questTargets().filter(t => t.quest === 'm08'); ok(t.length === 2 && ['gue', 'col_transi'].every(id => t.some(t => t.x === at(id).x && t.y === at(id).y)), `deux villes sur la carte : ${t.map(t => t.label)}`);
+    questEvent(g, 'talk', 'eudes'); ok(q.counts[2] === 0, 'mesures portées avant d\'être prises'); va(ordre[0]); ok(q.counts[0] + q.counts[1] === 1 && q.counts[ordre[0] === 'gue' ? 0 : 1] === 1, `${ordre[0]} d'abord : ${q.counts}`);
+    const h = loadGame(C, g.save()) as Sim; ok(h.state.quests.m08.counts.join() === q.counts.join() && h.questTargets().filter(t => t.quest === 'm08').length === 1, 'gardé à la sauvegarde'); questEvent(g, 'talk', 'eudes'); ok(q.counts[2] === 0, 'il manque une ville'); va(ordre[1]); t = g.questTargets().filter(t => t.quest === 'm08'); ok(t.length === 1 && /Eudes/.test(t[0].label), 'puis Eudes'); questEvent(g, 'talk', 'eudes'); ok(q.status === 'prete', `${q.counts}`);
+  }
+  // une ronde acceptée avant le changement porte encore l'ancienne marque : elle devient libre aussi
+  { const g = make('guerrier', 42), s = g.state, l = s.world.places.find(x => x.id === 'tisseranges')!, id = 'contrat:panneau_gue:j1:0', veille = (place: string) => ({ type: 'veille' as const, place, from: 0, to: 24, text: place }); s.quests = { [id]: { id, status: 'active', counts: [0, 0], contract: { ...C.quests.s20, id, objectives: [veille('fontforge'), veille('tisseranges')], ordered: true } as never } }; tp(g, l.x, l.y); calm(g); run(g, 1.2); ok(s.quests[id].counts.join() === '0,1', `ronde : ${s.quests[id].counts}`); }
+  // toute quête se termine en prenant à chaque fois la dernière étape ouverte
+  let libres = 0, tenues = 0; for (const q of Object.values(C.quests)) { const n = q.objectives.map(() => 0); for (let k = 0; k < n.length; k++) { let i = n.length - 1; while (i >= 0 && (n[i] || !isOpen(q, n, i))) i--; ok(i >= 0, `${q.id} bloquée`); if (i < 0) break; const o = q.objectives[i]; n[i] = 'qty' in o ? o.qty : o.type === 'level' ? o.level : o.type === 'rank' ? o.rank : 1; } if (n.length > 1) q.objectives.some(o => o.after) ? tenues++ : libres++; } return `${libres} quêtes entièrement libres, ${tenues} avec une étape qui attend`;
 });
 test('grottes : étages connexes, boss et coffres', () => {
   for (const seed of [1, 42, 1234, 777]) for (const d of C.caves) for (let f = 1; f <= d.floors; f++) { const g = (d.donjon ? generateDungeon : generateCave)(C, seed, d, f), ix = new MapIndex(g.map, C), seen = flood(g.map, ix, g.entry.x, g.entry.y), at = (x: number, y: number) => seen[Math.floor(y) * g.map.w + Math.floor(x)]; for (const p of g.map.portals) ok(at(p.x, p.y), `${g.map.id} portail`); for (const s of g.spawns) ok(at(s.x, s.y), `${g.map.id} créature isolée`); ok(g.spawns.length >= 4, `${g.map.id} vide`); ok(g.spawns.some(s => s.boss) === (f === d.floors), `${g.map.id} boss`); ok(f < d.floors || Math.hypot(g.spawns.find(s => s.boss)!.x - g.entry.x, g.spawns.find(s => s.boss)!.y - g.entry.y) > 10, 'boss trop près'); ok(g.chests.length > 0, `${g.map.id} sans coffre`); for (const i of g.chests) ok([1, -1, g.map.w, -g.map.w].some(o => seen[i + o]), 'coffre isolé'); }
@@ -148,10 +161,47 @@ test('salles des maîtres : assez larges, dégagées, tout reste atteignable', (
     for (const i of g.chests) ok(m.nodes.has(i) && [1, -1, m.w, -m.w].some(o => seen[i + o]), `${w} : coffre isolé`); if (d.donjon) ok([...m.nodes.values()].some(n => n.def === 'coffre_maitre'), `${w} : coffre du maître`); for (const q of d.clues ?? []) for (const n of m.nodes.values()) if (n.def === q.node) ok([1, -1, m.w, -m.w].some(o => seen[n.nid + o]), `${w} : indice isolé`);
   } return `au moins ${min} cases libres`;
 });
-test('maîtres : trois formes de zones, dégâts dans la zone seulement', () => {
+test('maîtres : quatre formes de zones, dégâts dans la zone seulement', () => {
   const base = { x: 10, y: 10, t: 0, max: 1 }, c = { form: 'cercle' as const, r: 2, ...base }, a = { form: 'arc' as const, r: 3, dir: 0, half: Math.PI / 4, ...base }, r = { form: 'rect' as const, len: 6, w: 2, dir: Math.PI / 2, ...base };
   ok(inZone(c, 11.9, 10) && !inZone(c, 12.3, 10), 'cercle'); ok(inZone(a, 12.5, 10) && inZone(a, 11.5, 11.4) && !inZone(a, 8.5, 10) && !inZone(a, 10, 12) && !inZone(a, 13.3, 10), 'arc'); ok(inZone(r, 10, 15.5) && inZone(r, 10.9, 12) && !inZone(r, 11.4, 12) && !inZone(r, 10, 8) && !inZone(r, 10, 16.5), 'rectangle');
-  const formes = new Set<string>(); for (const d of Object.values(C.enemies)) if (d.boss) { for (const l of [d.boss.one, d.boss.two]) { ok(l.length >= 2 && new Set(l.map(m => m.name)).size === l.length, `${d.id} : attaques`); for (const m of l) { ok(m.wind >= 1 && m.zones.some(z => !z.late), `${d.id} : ${m.name}`); m.zones.forEach(z => formes.add(z.form)); } } } ok(formes.size === 3, 'formes');
+  const formes = new Set<string>(); for (const d of Object.values(C.enemies)) if (d.boss) { for (const l of [d.boss.one, d.boss.two]) { ok(l.length >= 2 && new Set(l.map(m => m.name)).size === l.length, `${d.id} : attaques`); for (const m of l) { ok(m.wind >= 1 && m.zones.some(z => !z.late), `${d.id} : ${m.name}`); m.zones.forEach(z => formes.add(z.form)); } } } ok(formes.size === 4, 'formes'); const n = { ...base, form: 'anneau' as const, r0: 2, r: 5 }; ok(inZone(n, 13, 10) && !inZone(n, 11, 10) && !inZone(n, 15.5, 10), 'anneau : à l\'abri au centre et au-delà');
+});
+/** Un maître seul dans sa salle, face à un joueur increvable. `coup` impose la prochaine attaque. */
+function arenaBoss(id: string, seed = 5) {
+  const g = make('guerrier', seed), s = g.state, p = s.player, d = C.caves.find(d => d.boss === id)!, D = C.enemies[id], B = D.boss!; p.attrs.vit = 900; g.recalc(); g.loadCave(d, d.floors, 'haut'); g.arrive(); const b = s.map.creatures.find(c => c.boss)! as ReturnType<Sim['spawn']> & CrInterne, H = { ...b!.home };
+  const coup = (m: BossMove, fury: boolean, f: () => void) => { const sv = [B.one, B.two]; s.map.creatures = [b!]; Object.assign(b!, { x: H.x, y: H.y, hp: b!.hpMax * (fury ? 0.5 : 1), fury, moveT: 0, sumT: 99, atkCd: 99, statuses: [], aiState: 'chase', telegraph: undefined, traces: undefined, rush: undefined, wind: undefined }); B.one = B.two = [m]; try { f(); } finally { [B.one, B.two] = sv; } };
+  return { g, s, p, D, B, H, b: b!, coup };
+}
+type CrInterne = { rush?: unknown; wind?: number };
+const MAITRES = Object.values(C.enemies).filter(d => d.boss);
+test('maîtres : chaque attaque s\'esquive, et punit qui ne bouge pas', () => {
+  let n = 0; for (const D of MAITRES) { const { g, s, p, B, H, b, coup } = arenaBoss(D.id), salle = roomSize(s.map.w), walk = (x: number, y: number) => Math.abs(x - H.x) < salle.w / 2 && Math.abs(y - H.y) < salle.h / 2 && !g.ix.blocked(Math.floor(x), Math.floor(y));
+    for (const [fury, l] of [[false, B.one], [true, B.two]] as const) for (const m of l) { n++; let lu = 0, fixe = 0; for (let k = 0; k < 6; k++) for (const lit of [true, false]) coup(m, fury, () => {
+      const f = g.ix.nearestFree(H.x + Math.cos(k * 2.4) * [1.6, 3, 5][k % 3], H.y + Math.sin(k * 2.4) * [1.6, 3, 5][k % 3]); p.x = f.x; p.y = f.y; p.dodgeT = 0; p.hurtT = 0; let took = 0, seen = false; const off = g.on(e => { if (e.type === 'damage' && e.on === 'joueur') took++; });
+      for (let t = 0; t < 8; t += DT) { p.hp = p.hpMax; p.stamina = p.derived.staMax; fill(g); const on = s.map.creatures.some(c => c.telegraph || c.traces?.length); if (on) seen = true; else if (seen) break; if (seen && !b.telegraph) b.moveT = 99;
+        const Z = s.map.creatures.flatMap(c => [...(c.telegraph?.zones ?? []), ...(c.traces ?? []).map(z => ({ ...z, t: 0.5, max: 0.9 }))]); let mx = 0, my = 0, dodge = false;
+        if (lit && Z.some(z => z.t > 0.3 && inZone(z, p.x, p.y, 0.3))) { let best = 1e9; for (let a = 0; a < 24; a++) for (const r of [0.4, 0.8, 1.2, 1.6, 2, 2.5, 3, 4, 5]) { const u = Math.cos(a * Math.PI / 12), v = Math.sin(a * Math.PI / 12); if (r < best && walk(p.x + u * r, p.y + v * r) && !Z.some(z => inZone(z, p.x + u * r, p.y + v * r, 0.3))) { best = r; mx = u; my = v; } } dodge = Z.some(z => z.max - z.t < 0.18 && inZone(z, p.x, p.y)); }
+        g.update(DT, I({ mx, my, aimX: b.x, aimY: b.y, dodge })); }
+      off?.(); if (lit) lu += took; else fixe += took; }); ok(lu <= 1, `${D.id}, ${m.name} : ${lu} coups reçus sur 6 en s'écartant`); ok(fixe >= 1, `${D.id}, ${m.name} : sans danger`); } }
+  return `${n} attaques, 6 places chacune`;
+});
+test('maîtres magiciens : téléportation, reflets sans butin ni expérience, dissipés avec leur maître', () => {
+  const mages = MAITRES.filter(d => [...d.boss!.one, ...d.boss!.two].some(m => m.doubles)); ok(mages.map(d => d.id).sort().join() === 'abbe_creux,abbesse,cartographe', 'magiciens'); 
+  for (const D of mages) { const { g, s, p, B, H, b, coup } = arenaBoss(D.id), m = B.two.find(m => m.doubles)!; ok([...B.one, ...B.two].filter(m => m.tp).length >= 3 && !B.summons, `${D.id} : se téléporte, sans renforts`);
+    const pret = (f: (r: typeof s.map.creatures) => void) => coup(m, true, () => { p.x = H.x + 1; p.y = H.y; const x = b.x, y = b.y; for (let t = 0; t < 2 && !b.telegraph; t += DT) g.update(DT, I()); ok(Math.hypot(b.x - x, b.y - y) > 3, `${D.id} : n'a pas bougé`); f(s.map.creatures.filter(c => c.leurre === b.eid && c.hp > 0)); });
+    pret(r => { ok(r.length === m.doubles && r.every(c => c.telegraph && Math.abs(c.k!.dmg / b.k!.dmg - 0.6) < 0.01), `${D.id} : reflets`); const butin = () => JSON.stringify([p.xp, p.level, p.gold, p.inv, s.map.drops, s.flags]), av = butin(); hurtCreature(g, r[0], { dmg: 1, type: 'physique' }); ok(r[0].hp <= 0 && b.hp > 0, 'un coup le dissipe'); g.update(DT, I()); ok(butin() === av, `${D.id} : un reflet a donné quelque chose`); run(g, 2); ok(!s.map.creatures.some(c => c.leurre && c.hp > 0) && b.hp > 0, 'attaque finie, reflets partis'); });
+    pret(r => { const h = loadGame(C, g.save()) as Sim; ok(!h.state.map.creatures.some(c => c.leurre), 'reflets sauvés'); hurtCreature(g, b, { dmg: b.hp * 1e4, type: 'physique' }); ok(b.hp <= 0 && r.every(c => c.hp <= 0), `${D.id} : reflets orphelins`); }); }
+});
+test('maîtres : les renforts entrent par les bords de la salle, quatre au plus', () => {
+  const l = MAITRES.filter(d => d.boss!.summons); ok(l.length === 7 && l.every(d => d.boss!.appel), 'sept maîtres appellent'); let pres = 99;
+  for (const D of l) { const { g, s, p, H, b, B } = arenaBoss(D.id); s.map.creatures = [b]; Object.assign(b, { fury: true, hp: b.hpMax * 0.45, moveT: 99, atkCd: 99, sumT: 0.1, aiState: 'chase' }); p.x = H.x + 2; p.y = H.y; run(g, 0.3); const v = s.map.creatures.filter(c => c.def === B.summons); ok(v.length === 2, `${D.id} : ${v.length} renforts`);
+    for (const c of v) { const q = Math.hypot(c.x - H.x, c.y - H.y); pres = Math.min(pres, q); ok(q > 4.5 && Math.hypot(c.x - p.x, c.y - p.y) > 3, `${D.id} : à ${q.toFixed(1)} cases du centre`); } for (let k = 0; k < 4; k++) { b.sumT = 0; b.moveT = 99; b.atkCd = 99; p.hp = p.hpMax; run(g, 0.2); } ok(s.map.creatures.filter(c => c.def === B.summons && c.hp > 0).length <= 4, `${D.id} : trop de renforts`); }
+  { const { g, s, p, H, b } = arenaBoss('sire_guigard'); s.map.creatures = [b]; b.sumT = 0; b.moveT = 99; b.aiState = 'chase'; p.x = H.x + 2; p.y = H.y; run(g, 0.5); ok(s.map.creatures.length === 1, 'Guigard : seconde phase seulement'); }
+  return `au plus près : ${pres.toFixed(1)} cases du centre`;
+});
+test('maîtres et sous-boss : chacun a son dessin et ses attaques, aucun partagé', () => {
+  const l = new Set([...MAITRES.map(d => d.id), ...C.caves.flatMap(c => [c.guard, c.donjon?.guard].filter(x => x !== undefined))]); for (const id of l) ok(!!BOSS_ART[id], `${id} : sans dessin`); ok(new Set(Object.values(BOSS_ART).map(a => a.draw)).size === Object.keys(BOSS_ART).length, 'dessin partagé');
+  const noms = MAITRES.map(d => [...d.boss!.one, ...d.boss!.two].map(m => m.name).sort().join()); ok(new Set(noms).size === MAITRES.length, 'mêmes attaques'); return `${l.size} dessins`;
 });
 test('maîtres : vigueur, seconde phase à la moitié de la vie, remise à zéro, sauvegarde', () => {
   const g = make('guerrier', 31), s = g.state, p = s.player, d = C.caves.find(d => d.id === 'malebalme')!, go = (lvl: number) => { p.level = lvl; p.attrs.vit = 900; g.recalc(); s.map = s.world; g.priv.cave = null; g.priv.caves = {}; g.loadCave(d, d.floors, 'haut'); g.arrive(); const b = s.map.creatures.find(c => c.boss)!; s.map.creatures = [b]; return b; };
@@ -293,7 +343,7 @@ test('factures : débloquées par la pratique, plus chères, plus fortes, statis
 });
 test('repères : chaque quête principale guide vers un but, unité sous la souris avec son niveau', () => {
   const g = neuf(5), p = g.state.player; const mahaut = () => { const t = g.questTargets(), n = g.state.world.npcs.find(n => n.def === 'mahaut')!; return t.length === 1 && t[0].quest === 'q01' && t[0].main && t[0].x === n.x && t[0].y === n.y; }; ok(mahaut(), `q01 mène à Mahaut : ${JSON.stringify(g.questTargets())}`); has(g, 'branche', 40); has(g, 'pierre', 40); has(g, 'fibre', 40); ok(mahaut(), 'q01 avec matériaux');
-  for (const q of Object.values(C.quests).filter(q => q.kind === 'principale' && q.id !== 'q01')) for (const st of ['active', 'prete'] as const) { g.state.quests = { [q.id]: { id: q.id, status: st, counts: q.objectives.map(() => 0) } }; const r = g.questTargets(); const libre = st === 'active' && q.objectives.every(o => ['rank', 'level', 'kill', 'craft', 'build', 'collect'].includes(o.type)); ok(r.length === 1 || libre, `${q.id} ${st} sans repère`); }
+  for (const q of Object.values(C.quests).filter(q => q.kind === 'principale' && q.id !== 'q01')) for (const st of ['active', 'prete'] as const) { g.state.quests = { [q.id]: { id: q.id, status: st, counts: q.objectives.map(() => 0) } }; const r = g.questTargets(); const libre = st === 'active' && q.objectives.every(o => ['rank', 'level', 'kill', 'craft', 'build', 'collect'].includes(o.type)); ok(libre || r.length >= 1 && (st === 'active' || r.length === 1) && r.every((t, i) => t.quest === q.id && r.slice(i + 1).every(u => Math.hypot(u.x - t.x, u.y - t.y) >= 30)), `${q.id} ${st} : ${r.length} repère(s)`); }
   const w = g.spawn('loup', p.x + 2, p.y, 3)!, u = g.unitAt(w.x, w.y - 0.4); ok(u && u.level === 3 && u.name === 'Loup' && u.tone === 'ennemi', JSON.stringify(u)); const n = g.state.map.npcs[0], v = g.unitAt(n.x, n.y - 0.5); ok(v && v.level >= 2 && v.tone === 'ami', JSON.stringify(v)); ok(g.unitAt(p.x - 8, p.y - 8) === null || true, '');
 });
 test('repères : un personnage ou un lieu, jamais une ressource ni une bête', () => {
@@ -394,12 +444,12 @@ test('pratiques de combat : 5 % composés par niveau d\'écart, mêlée, tir et 
 test('indices : chaque objet de quête des donjons a son propre dessin', () => {
   const ids = Object.values(C.nodes).filter(n => n.sprite === 'indice').map(n => n.id); ok(ids.length > 0 && [...ids].sort().join() === [...CLUE_IDS].sort().join(), `indices ${ids} / dessins ${CLUE_IDS}`);
 });
-test('quêtes : étapes ordonnées, livraison, veille, assaut, indices, décision et sa suite', () => {
+test('quêtes : étapes, livraison, veille, assaut, indices, décision et sa suite', () => {
   const g = make('guerrier', 42), s = g.state, p = s.player; boost(g, 8); p.attrs.vit += 80; p.attrs.str += 60; g.recalc(); p.equip.arme = makeStack(g, 'epee_acier'); g.recalc(); const done = (...l: string[]) => l.forEach(id => (s.quests[id] = { id, status: 'finie', counts: [] })), who = (id: string) => npcIndex(g, d => d.id === id), say = (id: string) => { calm(g); goNpc(g, who(id)); const n = s.world.npcs[who(id)]; p.dir = Math.atan2(n.y - p.y, n.x - p.x); good(g.interact(), `parler à ${id}`); }, live = (sec: number) => run(g, sec, () => { p.hp = p.hpMax; fill(g); return I({ aimX: p.x + 1, aimY: p.y }); });
   done('q01', 'q02', 'q03', 'q04'); goNpc(g, who('mahaut')); good(g.acceptQuest(who('mahaut'), 'm01'), 'm01'); const q = s.quests.m01, pl = s.world.places.find(x => x.id === 'tour_guet')!; ok(pl.known, 'tour révélée');
   tp(g, pl.x, pl.y + 2); s.time = 24 + 4; live(2); ok(q.counts[0] === 0, 'veille comptée à midi'); s.time = 24 + 14; live(2); ok(q.counts[0] === 1, 'veille de nuit'); // 8 h + 14 = 22 h
-  const def = C.caves.find(c => c.id === 'tour_guet')!; g.loadCave(def, 2, 'haut'); const b = s.map.creatures.find(c => c.boss)!; s.map.creatures = [b]; tp(g, b.x - 3, b.y); for (let k = 0; k < 60 && b.hp > 0; k++) { p.hp = p.hpMax; fight(g, b.eid, 2); } ok(b.hp <= 0 && q.counts[3] === 0, 'étape sautée'); g.loadCave(def, 1, 'haut'); const e = s.map.creatures.find(c => c.elite)!; s.map.creatures = [e]; tp(g, e.x - 3, e.y); for (let k = 0; k < 60 && e.hp > 0; k++) { p.hp = p.hpMax; fight(g, e.eid, 2); } ok(q.counts[1] === 1, 'sous-boss');
-  const clue = [...s.map.nodes.values()].find(n => n.def === 'ordre_garde')!; tp(g, clue.x + 0.5, clue.y + 1.4); run(g, 2, () => I({ aimX: clue.x + 0.5, aimY: clue.y + 0.5, attack: true })); ok(q.counts[2] === 1, 'indice'); ok(q.status === 'prete', `le maître déjà vaincu compte dès que son étape s'ouvre : ${q.counts}`);
+  const def = C.caves.find(c => c.id === 'tour_guet')!; g.loadCave(def, 2, 'haut'); const b = s.map.creatures.find(c => c.boss)!; s.map.creatures = [b]; tp(g, b.x - 3, b.y); for (let k = 0; k < 60 && b.hp > 0; k++) { p.hp = p.hpMax; fight(g, b.eid, 2); } ok(b.hp <= 0 && q.counts[3] === 1, 'le maître compte avant son garde'); g.loadCave(def, 1, 'haut'); const e = s.map.creatures.find(c => c.elite)!; s.map.creatures = [e]; tp(g, e.x - 3, e.y); for (let k = 0; k < 60 && e.hp > 0; k++) { p.hp = p.hpMax; fight(g, e.eid, 2); } ok(q.counts[1] === 1, 'sous-boss');
+  const clue = [...s.map.nodes.values()].find(n => n.def === 'ordre_garde')!; tp(g, clue.x + 0.5, clue.y + 1.4); run(g, 2, () => I({ aimX: clue.x + 0.5, aimY: clue.y + 0.5, attack: true })); ok(q.counts[2] === 1, 'indice'); ok(q.status === 'prete', `tout est fait, dans le désordre : ${q.counts}`);
   s.map = s.world; g.ix = g.wix; g.priv.cave = null; const xp0 = g.questXp(C.quests.m01); ok(xp0 === Math.round(0.8 * shareXp(p.level)), 'expérience en part de niveau'); goNpc(g, who('mahaut')); good(g.turnIn(who('mahaut'), 'm01'), 'remise');
   // assaut
   done('q05', 'm02', 'q06'); goNpc(g, who('roland')); good(g.acceptQuest(who('roland'), 'm03'), 'm03'); const gue = s.world.places.find(x => x.id === 'gue')!; tp(g, gue.x, gue.y); live(2); ok(!s.world.creatures.some(c => c.quest), 'assaut avant l\'heure'); say('perrin'); tp(g, gue.x, gue.y); live(1.2); ok(!!s.quests.m03.autel && !s.world.creatures.some(c => c.quest), 'autel dressé, pas de vague au milieu du bourg'); const A = s.quests.m03.autel!, va = () => tp(g, A.x + 1, A.y + 3.5); va(); live(1.2); let foes = s.world.creatures.filter(c => c.quest === 'm03'); ok(foes.length === 6, `vague ${foes.length}`);
@@ -560,7 +610,7 @@ test('maçon : porte les coffres aux chantiers, les achève, et dit ce qui bloqu
   W.structs = W.structs.filter(s => !s.items); g.wix.syncStructs(); ok(info().blocks.some(b => /coffre/.test(b)), 'coffre réclamé');
 });
 test('menu de construction : la construction libre est dans Survie, les maisons dans Village', () => {
-  const de = (c: string) => Object.values(C.builds).filter(b => b.cat === c).map(b => b.id).join(' '); ok(de('village') === 'autel chaumiere maison_longue logis arene chapelle entrepot manoir', de('village')); for (const id of ['sol_bois', 'sol_pierre', 'mur_bois', 'mur_pierre', 'porte_bois', 'porte_pierre', 'coffre', 'grand_coffre', 'lit']) ok(C.builds[id].cat === 'survie', id); ok(C.builds.maconnerie.cat === 'production', 'maçon');
+  const de = (c: string) => Object.values(C.builds).filter(b => b.cat === c).map(b => b.id).join(' '); ok(de('village') === 'autel chaumiere maison_longue logis arene chapelle entrepot arsenal manoir', de('village')); for (const id of ['sol_bois', 'sol_pierre', 'mur_bois', 'mur_pierre', 'porte_bois', 'porte_pierre', 'coffre', 'grand_coffre', 'lit']) ok(C.builds[id].cat === 'survie', id); ok(C.builds.maconnerie.cat === 'production', 'maçon');
 });
 test('palissade, portail, porte : tournés à la pose, sur place ou en chantier', () => {
   const g = make(), p = g.state.player, W = g.state.world, m = W, i = (x: number, y: number) => y * m.w + x; p.x = p.y = 144.5; W.creatures = []; for (let y = 136; y < 153; y++) for (let x = 134; x < 155; x++) { g.ix.removeNode(i(x, y)); m.tiles[i(x, y)] = T.GRASS; g.ix.tile[i(x, y)] = 0; }
@@ -769,6 +819,40 @@ test('entrepôt : dès Tenancier, 200 piles de 250, ni équipement ni outil, rie
   good(g.sortSpace(st.sid, 'type'), 'trier'); ok(sum() === n && l()[0] === 250, 'tri sans casser les piles'); const h = loadGame(C, g.save()) as Sim; ok(h.state.world.structs.find(b => b.sid === st.sid)!.items!.filter(Boolean).map(s => s!.qty).join() === l().join(), 'sauvegarde');
   good(g.transfer(st.sid, 'versSac', 0), 'reprendre'); ok(p.inv.every(s => !s || s.qty <= max) && p.inv.reduce((a, s) => a + (s?.qty ?? 0), 0) === 250 && sum() === n - 250, 'au sac, piles ordinaires');
   st.items!.fill({ id: 'pierre', qty: 250 }); p.inv.fill(null); p.inv[0] = { id: 'pierre', qty: 1 }; const r = g.transfer(st.sid, 'versCoffre', 0); ok(!r.ok && r.msg === "L'entrepôt est plein." && p.inv[0]?.qty === 1, 'plein');
+});
+/** Un arsenal garni, le joueur devant, et s'il le faut son armurier. */
+function arsenal(level = 25, tenu = true) {
+  const g = make('guerrier', level), W = g.state.world, p = g.state.player; calm(g); W.structs = []; W.villagers = []; p.x = p.y = 144.5; p.gold = 1e6; p.rank = 2; p.level = level; g.recalc(); const st = { sid: g.nextId(), def: 'arsenal', x: 142, y: 140, hp: 1400, hitT: 9, items: new Array(1000).fill(null) as (ItemStack | null)[] }; W.structs.push(st); g.wix.syncStructs();
+  if (tenu) { const id = g.nextId(); W.villagers.push({ eid: id, id, x: 144, y: 144, vx: 0, vy: 0, dir: 0, hp: 60, hpMax: 60, statuses: [], anim: 'idle', animT: 0, flash: 0, name: 'Odile', look, job: null, mood: 90 }); good(g.assignVillager(id, st.sid), 'affecter'); } p.inv.fill(null); return { g, W, p, st, n: -st.sid };
+}
+test('arsenal : dès Franc-tenancier, mille pièces, équipement et outils seulement, rien de perdu', () => {
+  const d = C.builds.arsenal; ok(d.storage === 1000 && d.arsenal && d.reqRank === 2 && C.ranks[2].title === 'Franc-tenancier', 'réglages'); const { g, W, p, st } = arsenal(12, false); W.structs = []; g.wix.syncStructs(); for (let y = 138; y < 150; y++) for (let x = 138; x < 152; x++) { g.wix.removeNode(y * W.w + x); W.tiles[y * W.w + x] = 4; }
+  autel(g); p.rank = 1; ok(/Franc-tenancier/.test(g.canPlace('arsenal', 142, 139).msg ?? ''), 'refusé au Tenancier'); p.rank = 2; good(g.canPlace('arsenal', 142, 139), 'permis au Franc-tenancier'); d.cost.forEach((c, i) => { p.inv[i] = { id: c.id, qty: c.qty }; }); good(g.place('arsenal', 142, 139), 'bâtir'); const b = W.structs.at(-1)!; ok(b.def === 'arsenal' && b.items!.length === 1000, 'mille cases'); p.x = 144.5; p.y = 143; void st;
+  // tout objet va soit à l'arsenal, soit à l'entrepôt ; jamais aux deux
+  const ent = { sid: 1, def: 'entrepot', x: 0, y: 0, hp: 1, hitT: 0 }; let pieces = 0; for (const i of Object.values(C.items)) { if (i.cat === 'quete') continue; p.inv.fill(null); p.inv[0] = makeStack(g, i.id, 1); const gear = !!(i.equip || i.tool), r = g.transfer(b.sid, 'versCoffre', 0); ok(r.ok === gear && accepts(g, ent, i.id) === !gear, `${i.id} : ${r.msg ?? ''}`); if (!gear) ok(/ne prend que/.test(r.msg ?? ''), 'raison'); else { pieces++; const q = pieceOf(i)!; ok(q && passes(i, 'p:' + q[0]) && passes(i, `p:${q[0]}${q[1] ? ':' + q[1] : ''}`) && !passes(i, q[0] === 'arme' ? 'p:outil' : 'p:arme'), `filtre : ${i.id}`); } }
+  ok(b.items!.filter(Boolean).length === pieces, 'chaque pièce a sa case'); const nom = (l: (ItemStack | null)[]) => l.filter(Boolean).map(s => s!.id).sort().join(); const avant = nom(b.items!); good(g.sortSpace(b.sid, 'puissance'), 'trier'); ok(nom(b.items!) === avant, 'tri sans perte'); ok(nom((loadGame(C, g.save()) as Sim).state.world.structs.find(s => s.sid === b.sid)!.items!) === avant, 'sauvegarde');
+  p.inv.fill(null); p.inv[0] = makeStack(g, 'bois', 5); p.inv[1] = makeStack(g, 'epee_fer', 1); good(g.transferAll(b.sid, 'versCoffre'), 'tout déposer'); ok(p.inv[0]?.id === 'bois' && !p.inv[1], 'les ressources restent'); good(g.transfer(b.sid, 'versSac', b.items!.findIndex(s => s?.id === 'epee_fer')), 'reprendre'); ok(p.inv.some(s => s?.id === 'epee_fer'), 'au sac');
+  b.items!.fill({ id: 'epee_fer', qty: 1 }); const r = g.transfer(b.sid, 'versCoffre', p.inv.findIndex(s => s?.id === 'epee_fer')); ok(!r.ok && r.msg === "L'arsenal est plein.", 'plein à mille'); const n = W.drops.length; good(g.demolish(b.sid), 'démolir'); ok(W.drops.length >= n + 1000, 'démoli : tout est au sol');
+});
+test('arsenal : les villageois y rangent un équipement commandé, mais rien de leur production', () => {
+  const { g } = domaine(['cabane_bucheron', 'etabli'], 3, { pain: 90 }), W = g.state.world, et = g.wix.byId.get(W.villagers[1].job!)!, st = { sid: g.nextId(), def: 'arsenal', x: et.x + 8, y: et.y, hp: 100, hitT: 9, items: new Array(1000).fill(null) as (ItemStack | null)[] }; W.structs.push(st); g.wix.syncStructs();
+  const arme = C.recipes.find(r => r.station === 'etabli' && C.items[r.out.id].weapon)!; ok(g.orderInfo(arme.id)?.chest === 'Arsenal' && g.orderInfo('planche')?.chest !== 'Arsenal', 'destination des commandes'); passe(g, 2); ok(!st.items.some(Boolean), 'aucune ressource dedans');
+  W.structs = W.structs.filter(s => s === st || !s.items); g.wix.syncStructs(); ok(g.posts().find(q => q.job === 'Bûcheron')!.blocks.some(b => /coffre ou un entrepôt/.test(b)), 'un arsenal seul ne suffit pas aux récoltes');
+});
+test('arsenal : son armurier fusionne tous les genres, outils compris, dans ses cases', () => {
+  const vide = arsenal(25, false); vide.st.items.fill(null); for (let k = 0; k < 3; k++) vide.st.items[k] = makeStack(vide.g, 'epee_fer', 1); ok(!vide.g.armorer(vide.st.sid) && vide.g.fusePlan(vide.n, [0, 1, 2]) === null && /affectes-y/.test(vide.g.fuse(vide.n, [0, 1, 2]).msg ?? ''), 'sans villageois : rien');
+  const { g, W, p, st, n } = arsenal(), no = (what: string, l = [5, 6, 7]) => { const a = JSON.stringify([st.items, p.gold]), r = g.fuse(n, l); ok(!r.ok && JSON.stringify([st.items, p.gold]) === a, `${what} : refusé sans rien changer`); return r.msg ?? ''; };
+  ok(g.postInfo(st.sid)?.fuses && g.postInfo(st.sid)!.worker?.name === 'Odile' && g.armorer(st.sid)?.name === 'Odile', 'poste'); const r = new Rng(5), genres = new Set<string>(), sac = makeStack(g, 'bois', 3); p.inv[5] = sac;
+  let tour = 0; for (const d of Object.values(C.items)) {
+    const need = d.req?.level ?? d.equip?.reqLevel ?? 1; if (!(d.equip || d.tool) || d.cat === 'quete' || need > p.level) continue; for (const rar of [(['commun', 'magique', 'rare'] as const)[tour++ % 3]]) {
+      st.items.fill(null); for (let k = 5; k < 8; k++) st.items[k] = addAffixes(g, makeStack(g, d.id, 1), rar, r); if (st.items.some(s => s && g.fuseRefusal(n, s))) continue; const f = g.fusePlan(n, [5, 6, 7])!, or = p.gold; ok(f && C.items[f.id].tier >= d.tier, `aperçu ${d.id} ${rar} : ${f?.id}`); const x = g.fuse(n, [6, 5, 7]); good(x, `${d.id} ${rar}`);
+      const it = st.items[5]!; ok(st.items.filter(Boolean).length === 1 && it === x.item && p.inv[5] === sac && p.inv.filter(Boolean).length === 1, `${d.id} : reste à l'arsenal`); ok(p.gold < or && g.fuseKind(it) === g.fuseKind(makeStack(g, d.id, 1)), `${d.id} : prix, genre`); ok(['commun', 'magique', 'rare', 'epique'].indexOf(it.rarity ?? 'commun') >= Math.min(2, ['commun', 'magique', 'rare'].indexOf(rar) + 1) || !it.mods, `${d.id} ${rar} donne ${it.rarity}`); genres.add(g.fuseKind(it).split(':')[0]);
+    }
+  }
+  ok(['arme', 'bouclier', 'tete', 'torse', 'jambes', 'pieds', 'anneau', 'amulette', 'dos', 'outil'].every(k => genres.has(k)), `genres : ${[...genres]}`);
+  const met = (...l: string[]) => { st.items.fill(null); l.forEach((id, i) => { st.items[5 + i] = makeStack(g, id, 1); }); }; met('hache_fer', 'pioche_fer', 'hache_fer'); no('outils différents'); met('epee_fer', 'epee_fer', 'epee_fer'); st.items[6]!.lock = true; no('protégé'); delete st.items[6]!.lock; no('doublon', [5, 5, 6]); no('case vide', [5, 6, 8]);
+  p.x += 30; ok(/trop loin/.test(no('loin')), 'raison'); p.x -= 30; p.gold = 0; no('sans deniers'); p.gold = 1e6; W.villagers[0].unpaid = true; no('solde impayée'); delete W.villagers[0].unpaid; const inv = JSON.stringify(p.inv); good(g.fuse(n, [5, 6, 7]), 'de nouveau'); ok(JSON.stringify(p.inv) === inv, 'sac intact');
+  met('hache_p10', 'hache_p10', 'hache_p10'); ok(/Niveau 59/.test(no('outil trop haut')), 'niveau des outils'); p.level = 9; met('hache_acier', 'hache_acier', 'hache_acier'); ok(g.fusePlan(n, [5, 6, 7])!.id === 'hache_acier', 'un outil ne redescend pas de palier'); return `${genres.size} genres`;
 });
 test('entrepôt : les villageois y déposent, au plus proche, puis aux coffres quand tout est plein', () => {
   const { g, chest } = domaine(['cabane_bucheron', [2], 'etabli'], 3, { pain: 90, graine_navet: 2 }), W = g.state.world, [cab, champ, etabli] = [W.villagers[0].job!, W.villagers[1].job!, W.villagers[2].job!].map(i => g.wix.byId.get(i)!);

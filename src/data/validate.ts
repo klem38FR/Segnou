@@ -39,7 +39,7 @@ export function validate(c: Content): string[] {
   for (const n of Object.values(c.nodes)) { drop(n.drops, `nœud ${n.id}`); if (!n.drops.length) E(`nœud ${n.id} sans butin`); if (!c.profs[n.prof]) E(`nœud ${n.id} : pratique`); if (n.hp <= 0) E(`nœud ${n.id} : hp`); }
   for (const b of Object.values(c.biomes)) { let sum = 0; for (const n of b.nodes) { if (!c.nodes[n.id]) E(`biome ${b.id} : nœud ${n.id}`); sum += n.density; } if (sum > 0.25) E(`biome ${b.id} : densité totale ${sum}`); for (const s of b.spawns) if (!c.enemies[s.id]) E(`biome ${b.id} : créature ${s.id}`); if (!b.spawns.some(s => !s.night)) E(`biome ${b.id} : rien de jour`); }
   for (const k of Object.values(c.crops)) { cost(k.yields, `culture ${k.id}`); if (!k.seasons.length || k.days <= 0) E(`culture ${k.id} : saisons`); if (!Object.values(c.items).some(i => i.seed?.crop === k.id)) E(`culture ${k.id} : sans graine`); }
-  for (const b of Object.values(c.builds)) { cost(b.cost, `construction ${b.id}`); if (b.job) { const rend = !b.job.plots && !b.job.haul && !b.job.heal; /* les autres métiers ne déposent rien */ if (rend) cost(b.job.perDay, `métier ${b.id}`); if (b.job.needs) cost(b.job.needs, `métier ${b.id}`); for (const t of b.job.tasks ?? []) { if (rend) cost(t.perDay, `métier ${b.id}, ${t.id}`); if (t.needs) cost(t.needs, `métier ${b.id}, ${t.id}`); } if (new Set((b.job.tasks ?? []).map(t => t.id)).size !== (b.job.tasks ?? []).length) E(`métier ${b.id} : productions en double`); if (!c.profs[b.job.prof]) E(`métier ${b.id} : pratique`); } if (b.guards && (b.job || b.storage || b.guards !== Math.floor(b.guards) || b.guards < 1)) E(`construction ${b.id} : places de garde`); if (b.w < 1 || b.h < 1) E(`construction ${b.id} : taille`); if (b.reqRank && !c.ranks[b.reqRank]) E(`construction ${b.id} : rang`); }
+  for (const b of Object.values(c.builds)) { cost(b.cost, `construction ${b.id}`); if (b.job) { const rend = !b.job.plots && !b.job.haul && !b.job.heal && !b.job.fuses; /* les autres métiers ne déposent rien */ if (rend) cost(b.job.perDay, `métier ${b.id}`); if (b.job.needs) cost(b.job.needs, `métier ${b.id}`); for (const t of b.job.tasks ?? []) { if (rend) cost(t.perDay, `métier ${b.id}, ${t.id}`); if (t.needs) cost(t.needs, `métier ${b.id}, ${t.id}`); } if (new Set((b.job.tasks ?? []).map(t => t.id)).size !== (b.job.tasks ?? []).length) E(`métier ${b.id} : productions en double`); if (!c.profs[b.job.prof]) E(`métier ${b.id} : pratique`); } if (b.arsenal && (!b.storage || b.pile || !b.job?.fuses)) E(`construction ${b.id} : arsenal incomplet`); if (b.guards && (b.job || b.storage || b.guards !== Math.floor(b.guards) || b.guards < 1)) E(`construction ${b.id} : places de garde`); if (b.w < 1 || b.h < 1) E(`construction ${b.id} : taille`); if (b.reqRank && !c.ranks[b.reqRank]) E(`construction ${b.id} : rang`); }
   // ----- Classes et compétences -----
   cost(c.start.items, 'départ'); const depart = c.start.attrs;
   const portable = (e: string, w: string) => { item(e, w); const q = c.items[e]?.equip; if (!q) { E(`${w} : ${e} non équipable`); return; } if ((q.reqLevel ?? 1) > 1) E(`${w} : ${e} niveau`); for (const [a, v] of Object.entries(q.reqAttr ?? {})) if (depart[a as 'str'] < (v ?? 0)) E(`${w} : ${e} attribut`); };
@@ -123,13 +123,14 @@ export function validate(c: Content): string[] {
       } }
     if (!c.npcs[q.giver]) E(`${w} : donneur`); if (q.turnIn && !c.npcs[q.turnIn]) E(`${w} : remise`); if (!givers.has(q.id) && q.id !== 'q01' && q.id !== 'q02') E(`${w} : proposée par personne`);
     for (const r of q.requires ?? []) if (!c.quests[r]) E(`${w} : prérequis ${r}`); if (!q.objectives.length) E(`${w} : sans objectif`);
+    q.objectives.forEach((o, i) => { if (o.after?.some(k => !Number.isInteger(k) || k < 0 || k >= i)) E(`${w} : l'étape ${i + 1} en attend une qui ne la précède pas`); });
     for (const o of q.objectives) switch (o.type) {
       case 'collect': item(o.id, w); break;
       case 'craft': item(o.id, w); if (!c.recipes.some(r => r.out.id === o.id)) E(`${w} : ${o.id} non fabricable`); break;
       case 'build': if (!c.builds[o.id]) E(`${w} : construction ${o.id}`); break;
       case 'kill': if (!families.has(o.family)) E(`${w} : famille ${o.family}`); break;
       case 'visit': if (!places.has(o.place)) E(`${w} : lieu ${o.place}`); break;
-      case 'talk': if (!c.npcs[o.npc]) E(`${w} : PNJ ${o.npc}`); if (q.ordered && !o.say) E(`${w} : ${o.npc} ne répond rien`); break;
+      case 'talk': if (!c.npcs[o.npc]) E(`${w} : PNJ ${o.npc}`); if (o.after && !o.say) E(`${w} : ${o.npc} ne répond rien`); break;
       case 'boss': if (!caveBoss.has(o.id)) E(`${w} : boss ${o.id}`); break;
       case 'livrer': item(o.id, w); if (!c.npcs[o.npc]) E(`${w} : PNJ ${o.npc}`); break;
       case 'fouille': { const n = c.caves.flatMap(k => k.clues ?? []).filter(k => k.node === o.node).reduce((a, k) => a + k.qty, 0); if (n < o.qty) E(`${w} : ${n} indice(s) ${o.node} pour ${o.qty}`); break; }

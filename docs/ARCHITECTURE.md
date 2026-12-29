@@ -21,11 +21,11 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `worldgen.ts`, `cavegen.ts`, `dungeongen.ts` | monde 288 x 288, étages de grottes, étages de donjons (pièces par divisions successives) |
 | `stats.ts` | statistiques dérivées, XP, pratiques, apprentissage |
 | `score.ts` | puissance d'une pièce d'équipement (poids par caractéristique), objets qu'elle remplacerait, verdict |
-| `recycle.ts` | protection (`ItemStack.lock`), pièces trop faibles, démantèlement, fonte au fourneau, fusion ; `ItemStack.bought` marque les pièces achetées |
+| `recycle.ts` | protection (`ItemStack.lock`), pièces trop faibles, démantèlement, fonte au fourneau, fusion chez un artisan ou à l'arsenal (`npc` négatif : moins le `sid` du bâtiment) ; `ItemStack.bought` marque les pièces achetées |
 | `bar.ts` | barre d'accès rapide : `PlayerState.bar` (18 cases, dont la 14 retirée quand R a changé de rôle, d'objets, de compétences ou de capacités d'objet, la 0 pour le clic droit à deux mains), outil en main `held` (R : `nextHand`), reprise des anciennes barres |
 | `inventory.ts`, `craft.ts`, `build.ts` | sac, butin, coffres ; files d'artisanat ; construction, cultures, prestige |
 | `banner.ts` | aspect des bannières (`StructState.banner`, absent : aspect d'origine) ; teintes et logos dans `../core/banner.ts`, dessin dans `render/banner.ts`. Champ facultatif : la version de sauvegarde ne change pas |
-| `boss.ts`, `bossroom.ts` | attaques annoncées et phases des maîtres ; salle dégagée au dernier étage |
+| `boss.ts`, `bossroom.ts` | attaques annoncées, phases, téléportations, reflets (`CreatureState.leurre`, jamais rechargés) et renforts des maîtres, tables dans `data/bossmoves.ts`, dessins dans `render/bosses.ts` ; salle dégagée au dernier étage |
 | `combat.ts`, `ai.ts`, `raid.ts` | attaque, récolte, sorts, projectiles ; comportements, apparitions, tours ; raids |
 | `survival.ts` | horloge, saisons, météo, besoins, sommeil et attente, événements horaires |
 | `npc.ts`, `quests.ts`, `villagers.ts` | commerce et services ; quêtes, contrats, rangs, victoire ; villageois |
@@ -81,6 +81,8 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 ## Sauvegarde
 
 Manette : `src/ui/manette.ts` tient les réglages et transforme les boutons tenus en actions, sans toucher à la page ; `navigation.ts` mène le focus dans les fenêtres ; `aide.ts` dessine la liste des combinaisons. `main.ts` lit la manette à chaque image et la branche sur les mêmes actions que le clavier.
+
+Écran au doigt : la page porte la classe `tactile` si le pointeur est un doigt, et `mobile` en plus si le petit côté fait 560 px ou moins (téléphone, debout ou couché). `mobile` allège l'affichage en jeu : suivi replié, cases vides cachées, quatre fenêtres sous « Plus ». `Hud.cale()` empile ce qui s'affiche en haut (suivi, vague, boss, bandeau, fiche, messages) pour que rien ne se recouvre. Une tablette garde l'affichage complet, avec les mêmes boutons ronds.
 
 La simulation connaît une seule sauvegarde, complète : `save()` et `loadGame()`, aussi utilisée pour le fichier à télécharger. `docs.ts` la coupe en deux documents pour les emplacements du navigateur (`src/ui/saves.ts` : trois personnages, cinq mondes).
 

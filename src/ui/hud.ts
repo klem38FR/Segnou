@@ -5,9 +5,12 @@ import type { PowerDef } from '../core/types';
 import { TIER_COLOR, tierLabel } from '../core/scaling';
 import { resolveSkill } from '../core/skills';
 import { drawMap, drawCharacter } from '../render';
-import { carried, target } from '../sim/quests';
+import { carried, isOpen, target } from '../sim/quests';
 import { BAR_SLOTS, keyName, keyTag, rev, slotAction, withKeys } from './touches';
 
+/** Fenêtres de la barre du bas, dans leur ordre à l'écran ; sur téléphone, la moitié se range sous « Plus ». */
+const NAV = [['inventaire', 'Sac'], ['perso', 'Perso'], ['competences', 'Compétences'], ['construction', 'Construire'], ['artisanat', 'Artisanat'], ['quetes', 'Quêtes'], ['domaine', 'Domaine'], ['menu', 'Menu']] as const;
+const nav = (ids: string[]) => ids.map(p => { const i = NAV.findIndex(x => x[0] === p); return `<button data-a="panel" data-p="${p}" style="order:${i}"><span>${NAV[i][1]}</span><kbd></kbd></button>`; }).join('');
 /** Affichage permanent en jeu. Construit une fois, puis seules les valeurs changent. */
 export class Hud {
   root = $('#hud'); private last = new Map<string, string>(); private mapT = 0; private keyRev = -1; private lookKey = '';
@@ -27,9 +30,9 @@ export class Hud {
     <section class="bas">
       <div class="xp"><i id="b-xp"></i></div>
       <button id="choix-b" class="fort" data-a="panel" data-p="choix" hidden></button><button id="poste-b" hidden></button><div id="barres"></div>
-      <nav id="nav">${([['inventaire', 'Sac'], ['perso', 'Perso'], ['competences', 'Compétences'], ['construction', 'Construire'], ['artisanat', 'Artisanat'], ['quetes', 'Quêtes'], ['domaine', 'Domaine'], ['menu', 'Menu']] as const).map(([p, l]) => `<button data-a="panel" data-p="${p}"><span>${l}</span><kbd></kbd></button>`).join('')}</nav>
+      <nav id="nav">${nav(['inventaire', 'construction', 'artisanat', 'quetes'])}<div class="suite-n">${nav(['perso', 'competences', 'domaine', 'menu'])}</div><button id="plus" aria-expanded="false"><span>Plus</span></button></nav>
     </section>
-    <div id="tactile"><div id="manche"><i></i></div><div class="tb"><button data-t="dodge">Esquive</button><button data-t="block">Main 2</button><button data-t="inter">Agir</button><button data-t="pause">Pause</button><button data-t="outil" class="large">Changer d'outil</button><button data-t="attack" class="gros">Frapper</button></div></div>`;
+    <div id="tactile"><button data-t="pause" class="rond" aria-label="Pause"><i></i></button><div id="manche"><i></i></div><div class="tb"><button data-t="outil" class="rond">Outil</button><button data-t="block" class="rond"><i id="t-main2"></i>Main 2</button><button data-t="dodge" class="rond">Esquive</button><button data-t="inter" class="rond">Agir</button><button data-t="attack" class="rond gros"><i id="t-main1"></i>Frapper</button></div></div>`;
   }
   private set(id: string, prop: 'w' | 't' | 'h' | 'c' | 'title', v: string) {
     const k = id + prop; if (this.last.get(k) === v) return; this.last.set(k, v);
@@ -38,7 +41,7 @@ export class Hud {
   }
   /** Touches affichées en dehors de la barre, refaites quand le joueur en change une. */
   private keys() {
-    if (this.keyRev === rev()) return; this.keyRev = rev(); this.root.querySelectorAll<HTMLElement>('#nav button').forEach(b => { const k = keyName(b.dataset.p!); b.lastElementChild!.outerHTML = keyTag(b.dataset.p!); b.title = `${b.firstElementChild!.textContent} (${k})`; });
+    if (this.keyRev === rev()) return; this.keyRev = rev(); this.root.querySelectorAll<HTMLElement>('#nav [data-p]').forEach(b => { const k = keyName(b.dataset.p!); b.lastElementChild!.outerHTML = keyTag(b.dataset.p!); b.title = `${b.firstElementChild!.textContent} (${k})`; });
     $('#minicarte', this.root).title = `Ouvrir la carte (${keyName('carte')})`;
   }
   update(dt: number, mode: string) {
@@ -61,7 +64,7 @@ export class Hud {
     // quêtes suivies, et qui tient la suite de l'histoire quand aucune de ses quêtes n'est en cours
     const next = g.nextStory();
     const qs = Object.values(s.quests).filter(q => q.status !== 'finie').sort((a, b) => (b.status === 'prete' ? 1 : 0) - (a.status === 'prete' ? 1 : 0)).slice(0, 3);
-    this.set('#suivi', 'h', qs.map(q => { const D = g.questDef(q.id); return D ? `<article class="${q.status} k-${g.questKind(D)}"><h4>${esc(D.name)}</h4>${q.status === 'prete' ? `<p>Va voir ${esc(D.citizen?.name ?? g.whoWhere(D.turnIn ?? D.giver))}</p>` : D.objectives.map((o, i) => { if (D.ordered && D.objectives.slice(0, i).some((x, k) => (q.counts[k] ?? 0) < target(x))) return ''; const m = target(o), c = Math.min(m, q.counts[i] ?? 0), r = carried(g, D, q.counts, i); return c >= m ? '' : `<p>${esc(withKeys(o.text))}${m > 1 ? ` <b>${r?.have ?? c}/${m}</b>` : ''}</p>${r?.see ? `<p><b>Tu as tout : va voir ${esc(r.see)}.</b></p>` : ''}`; }).join('')}${q.id === 'q01' && q.status === 'active' ? `<p class="sous">${document.body.classList.contains('tactile') ? 'Agir' : `${esc(keyName('main1'))} ou ${esc(keyName('interagir'))}`} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ''}</article>` : ''; }).join('') + (next ? `<article class="prete k-principale"><h4>Suite de l'histoire</h4><p>Va voir ${esc(g.whoWhere(next.giver))}</p></article>` : ''));
+    this.set('#suivi', 'h', qs.map(q => { const D = g.questDef(q.id); return D ? `<article class="${q.status} k-${g.questKind(D)}"><h4>${esc(D.name)}</h4>${q.status === 'prete' ? `<p>Va voir ${esc(D.citizen?.name ?? g.whoWhere(D.turnIn ?? D.giver))}</p>` : D.objectives.map((o, i) => { if (!isOpen(D, q.counts, i)) return ''; const m = target(o), c = Math.min(m, q.counts[i] ?? 0), r = carried(g, D, q.counts, i); return c >= m ? '' : `<p>${esc(withKeys(o.text))}${m > 1 ? ` <b>${r?.have ?? c}/${m}</b>` : ''}</p>${r?.see ? `<p><b>Tu as tout : va voir ${esc(r.see)}.</b></p>` : ''}`; }).join('')}${q.id === 'q01' && q.status === 'active' ? `<p class="sous">${document.body.classList.contains('tactile') ? 'Agir' : `${esc(keyName('main1'))} ou ${esc(keyName('interagir'))}`} devant un buisson (branches, fibres), des orties (fibres) ou des cailloux (pierre).</p>` : ''}</article>` : ''; }).join('') + (next ? `<article class="prete k-principale"><h4>Suite de l'histoire</h4><p>Va voir ${esc(g.whoWhere(next.giver))}</p></article>` : ''));
     // barres
     const pts = p.attrPoints || p.skillPoints;
     const own = (id: string) => [...Object.values(p.equip), ...Object.values(p.tools)].find(e => e?.id === id) ?? p.inv.find(e => e?.id === id), usure = (id: string) => { const m = g.content.items[id]?.durability, q = m ? own(id) : null; if (!m || !q) return ''; const v = Math.max(0, Math.min(100, Math.ceil(100 * (q.dur ?? m) / m))); return `<i class="dur ${v <= 20 ? 'bas-d' : ''}" title="Solidité ${v} %"><i style="width:${v}%"></i></i>`; };
@@ -71,12 +74,16 @@ export class Hud {
       if (k) { const q = resolveSkill(g.content, p.skills, k), cd = k.kind !== 'aura' ? p.cooldowns[k.id] ?? 0 : 0; return `<button class="slot don ${i ? '' : 'main'} ${q.mana > p.mana || q.stamina > p.stamina ? 'vide' : ''} ${p.auras.includes(k.id) ? 'allumee' : ''}" ${at} title="${esc(k.name)}">${key}${img(k.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }
       if (b?.k === 'pouvoir') { const q = act.find(q => q.def.id === b.id), L = slotLook(g, b), cd = p.cooldowns['objet:' + b.id] ?? 0; if (L) return `<button class="slot don objet ${i ? '' : 'main'} ${!q || short(q.def) ? 'vide' : ''}" ${at} aria-label="${esc(L.name)}">${key}${img(L.icon)}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }
       if (it) { const c = g.count(it.id) + [...Object.values(p.equip), ...Object.values(p.tools)].filter(e => e?.id === it.id).length; return `<button class="slot ${it.id === p.held || !p.held && it.id === p.equip.arme?.id ? 'sel' : ''} ${c ? '' : 'vide'}" ${at} title="${esc(it.name)}">${key}${img(it.icon)}${usure(it.id)}${c > 1 ? `<b>${c}</b>` : ''}</button>`; }
-      return `<button class="slot ${i ? '' : 'main'}" ${at} title="${i ? 'Case libre : glisse ici un objet, une compétence ou une capacité' : 'Case de combat : glisse ici une compétence ou une capacité. Vide, elle lève la garde.'}">${key}</button>`;
+      return `<button class="slot ${i ? 'libre' : 'main'}" ${at} title="${i ? 'Case libre : glisse ici un objet, une compétence ou une capacité' : 'Case de combat : glisse ici une compétence ou une capacité. Vide, elle lève la garde.'}">${key}</button>`;
     };
     // les deux clics montrent les armes équipées ; avec une arme à deux mains, le second est une case de combat
     const hd = p.held ? g.content.items[p.held] : null, tools = Object.values(p.tools).some(Boolean);
     const main = (k: 'arme' | 'bouclier') => { const h = k === 'arme' ? hd : null, s = h ? own(h.id) : p.equip[k]; return `<button class="slot main ${h ? 'outil' : ''}" data-slot="eq" data-i="${h?.tool?.kind ?? k}" title="${k === 'arme' ? 'Main 1' : 'Main 2'}, ${esc(keyName(k === 'arme' ? 'main1' : 'main2').toLowerCase())}">${keyTag(k === 'arme' ? 'main1' : 'main2', true)}${k === 'arme' && tools ? keyTag('outil', true, 'suite') : ''}${s ? img(g.content.items[s.id].icon) + usure(s.id) : ''}</button>`; };
     this.set('#barres', 'h', `<div class="hb">${main('arme')}${g.twoHanded() ? cell(0) : main('bouclier')}${BAR_SLOTS.slice(1).map(cell).join('')}${act.filter(q => !p.bar.some(b => b?.k === 'pouvoir' && b.id === q.def.id)).map((q, i) => { const cd = p.cooldowns['objet:' + q.def.id] ?? 0, it = p.equip[q.slot]; return `<button class="slot don objet ${short(q.def) ? 'vide' : ''}" data-slot="objet" data-i="${q.def.id}" aria-label="${esc(q.def.name)}${i ? ', sans touche : à glisser dans la barre' : ''}">${i ? '' : keyTag('pouvoir', true)}${it ? img(q.def.icon ?? g.content.items[it.id].icon) : ''}${cd > 0 ? `<u>${Math.ceil(cd)}</u>` : ''}</button>`; }).join('')}</div>`);
+    if (document.body.classList.contains('tactile')) {
+      const pic = (e: { id: string } | null | undefined) => (e ? img(g.content.items[e.id].icon) : ''), garde = g.twoHanded() ? p.bar[0] : null, L = garde && slotLook(g, garde), cd = garde?.k === 'don' ? p.cooldowns[garde.id] ?? 0 : garde?.k === 'pouvoir' ? p.cooldowns['objet:' + garde.id] ?? 0 : 0;
+      this.set('#t-main1', 'h', pic(hd ?? p.equip.arme)); this.set('#t-main2', 'h', (L ? img(L.icon) : g.twoHanded() ? '' : pic(p.equip.bouclier)) + (cd > 0 ? `<u>${Math.ceil(cd)}</u>` : '')); $('[data-t=outil]', this.root).hidden = !tools && !hd;
+    }
     this.root.classList.toggle('points', !!pts); const ch = g.pendingChoice(), cb = $('#choix-b', this.root); cb.hidden = !ch; if (ch) this.set('#choix-b', 't', ch === 'arme' ? 'Mahaut te demande quelle arme tu préfères' : p.specs.length ? 'Choisir ta seconde spécialisation' : 'Choisir ta spécialisation');
     const at = this.app.busy() ? null : g.postNear(), q = at !== null && s.world.villagers.length ? g.postInfo(at) ?? g.guardPost(at) : null, pb = $<HTMLButtonElement>('#poste-b', this.root); pb.hidden = !q; if (q) { pb.dataset.id = '' + q.sid; this.set('#poste-b', 'h', `${'guards' in q ? `Garnison : ${q.guards.filter(x => x.worker).length}/${q.guards.length}` : q.worker ? `${esc(q.job)} : ${esc(q.worker.name)}` : `Affecter un villageois`} ${keyTag('gerer')}`); }
     // boss
@@ -91,6 +98,12 @@ export class Hud {
     if (lk !== this.lookKey) { this.lookKey = lk; const c = $<HTMLCanvasElement>('#portrait', this.root).getContext('2d')!; c.clearRect(0, 0, 120, 120); c.save(); c.translate(-48, -20); drawCharacter(c, p.look, 216, { dir: Math.PI / 2 }); c.restore(); }
     this.mapT -= dt;
     if (this.mapT <= 0) { this.mapT = .15; const c = $<HTMLCanvasElement>('#minicarte', this.root), w = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w) { if (c.width !== w) c.width = c.height = w; drawMap(c, g, { cx: p.x, cy: p.y, tilesAcross: s.map.kind !== 'monde' ? 44 : 64, markers: true }); } }
+  }
+  /** Téléphone : ce qui s'affiche en haut s'empile sous les jauges sans jamais se recouvrir, et les commandes se calent sur la barre du bas. */
+  cale() {
+    const seul = document.body.classList.contains('mobile'), etroit = seul && innerWidth <= innerHeight, pile = ['#suivi', '#vague', '#boss', '#banniere', '#unite', '#messages'].map(s => $(s)), libre = etroit ? pile : pile.filter(e => e.id !== 'banniere'); // couché : le suivi sous les jauges, le reste à leur droite
+    document.body.style.setProperty('--bas', Math.ceil($('.bas', this.root).offsetHeight) + 'px'); let y = $('.etat', this.root).getBoundingClientRect().bottom + 6;
+    for (const e of pile) { if (!seul || !libre.includes(e)) { if (e.id !== 'unite') e.style.top = ''; continue; } e.style.top = y + 'px'; if (e.id === 'unite') e.style.left = etroit ? '10px' : '234px'; if (!etroit && e.id === 'suivi') y = 10; else if (e.offsetHeight) y += e.offsetHeight + 6; }
   }
   reset() { this.last.clear(); this.lookKey = ''; }
 }

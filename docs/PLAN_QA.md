@@ -129,6 +129,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-27 | Acheter et vendre à l'étal, puis sans colporteur, sans solde, de loin, après démolition | Échange au prix affiché ; sinon refus motivé, rien de perdu | A | P1 |
 | VIL-28 | Travailler dans chaque bâtiment de production, deux fois le même jour, sans matières, fatigué | Une journée de production dans le sac, une fois par jour ; refus motivés | A | P1 |
 | VIL-29 | Suspendre chaque cloche dans la chapelle, la remplacer, la décrocher, démolir la chapelle | Soins 1,5, 2 puis 3 % ; récoltes, humeur et prestige en hausse ; l'ancienne cloche revient au sac, ou tombe au sol à la démolition | A | P1 |
+| VIL-30 | Bâtir un arsenal au rang 1 puis 2, y verser équipement puis ressources, 1000 pièces, filtrer, fusionner sans armurier, avec, puis solde impayée | Refusé au rang 1 ; équipement seul accepté ; filtres exacts ; fusion réservée à l'armurier payé, résultat rangé sur place | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |
@@ -162,6 +163,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | GRO-03 | Entrer sans l'objet `reqItem` | Refus motivé | A | P1 |
 | GRO-04 | Boss : télégraphe, invocations, victoire | Dégâts limités à la zone annoncée, récompense et objectif validés une fois | A+M | P1 |
 | GRO-04b | Maître : passer la moitié de la vie, sauvegarder en plein combat, reprendre une partie d'avant | Seconde phase annoncée une fois, attaques différentes, vie et phase retrouvées | A+M | P1 |
+| GRO-04d | Maître : chaque attaque, en s'écartant puis sans bouger ; reflets, renforts | S'esquive, punit l'immobile ; reflets sans butin, dissipés avec leur maître ; renforts venus des bords, quatre au plus | A+M | P1 |
 | GRO-04c | Générer la salle du maître de chaque lieu | Salle dégagée, coffres, indices et occupants atteignables | A | P1 |
 | GRO-04d | Approcher puis examiner l'indice de chaque donjon | Objet propre au lieu, étoile et poussières avant l'examen, état changé et plus d'étoile après | A+M | P2 |
 | GRO-05 | Avec et sans torche dans une carte `dark` | Visibilité différente, commandes lisibles | M | P2 |
@@ -181,7 +183,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | HIS-00c | Relever les cinq panneaux le même jour, avec des annonces déjà acceptées | Aucune cible, aucun objet demandé deux fois | A | P1 |
 | HIS-01 | Dérouler toute l'histoire, chaque décision | Aucun blocage, victoire à la dernière quête | A | P1 |
 | HIS-02b | Laisser tomber l'autel d'une annonce, puis celui d'une quête de l'histoire | Annonce échouée sans paie ; la quête de l'histoire se retente après s'être éloigné | A | P1 |
-| HIS-02 | Vaincre un maître avant l'heure, fuir un assaut, sauvegarder au milieu | L'étape compte quand elle s'ouvre, la vague repart de zéro ou se retrouve | A | P1 |
+| HIS-02 | Vaincre un maître avant l'heure, fuir un assaut, sauvegarder au milieu | L'étape compte dans n'importe quel ordre, ou dès qu'elle s'ouvre si le récit en impose une autre avant ; la vague repart de zéro ou se retrouve | A | P1 |
 | HIS-03 | Arriver à chaque palier sous le niveau, puis au niveau | Pause annoncée une fois, reprise signalée, donneur indiqué | A | P1 |
 | ANN-02 | Rendre une annonce au panneau, puis au destinataire affiché | Refus, puis paiement ; jamais un personnage de l'histoire | A | P1 |
 | ANN-03 | Doléances sur 24 jours, renvoi du signataire, sauvegarde | Trois par jour, rendues au bon villageois, reprises par un autre | A | P1 |

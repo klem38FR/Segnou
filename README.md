@@ -32,7 +32,7 @@ Ouvrir ensuite `dist/index.html` dans un navigateur récent. Le jeu tient dans c
 | Commande | Rôle |
 |---|---|
 | `npm run check` | Vérifie les types de `src` |
-| `npm test` | Lance les tests (`tests/run.ts`) |
+| `npm test` | Lance les tests (`tests/run.ts`) ; `PART=1/4 npm test` n'en lance qu'un quart |
 | `npm run build` | Assemble `dist/index.html` |
 
 ## Arborescence

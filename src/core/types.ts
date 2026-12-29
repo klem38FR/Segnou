@@ -124,15 +124,15 @@ export interface BiomeDef { id: BiomeId; name: string; danger: number; warmth: n
 // ---------- Constructions ----------
 export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone'
   | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'brazier' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
-  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'fisherhut' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost' | 'arena' | 'mineshaft' | 'chapel' | 'warehouse' | 'altar';
+  | 'woodcutter' | 'quarry' | 'hunterlodge' | 'fisherhut' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost' | 'arena' | 'mineshaft' | 'chapel' | 'warehouse' | 'armory' | 'altar';
 export type BuildCat = 'survie' | 'atelier' | 'village' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec; w: number; h: number; cost: Cost[];
   hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
-  storage?: number; pile?: number /* entrepôt : taille de toutes ses piles ; ni équipement ni outil, et les villageois y déposent d'abord */; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */; arena?: boolean /* ouvre sur la piste, voir sim/arene.ts */; stall?: Shop /* étal : son villageois y commerce avec le joueur */;
+  storage?: number; pile?: number /* entrepôt : taille de toutes ses piles ; ni équipement ni outil, et les villageois y déposent d'abord */; arsenal?: boolean /* ne prend qu'équipement et outils, une pièce par case ; son villageois les fusionne */; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */; arena?: boolean /* ouvre sur la piste, voir sim/arene.ts */; stall?: Shop /* étal : son villageois y commerce avec le joueur */;
   altar?: boolean /* autel du domaine : un seul, ouvre Village et Production, visé par les raids, s'éteint au lieu de disparaître */;
   turn?: string /* la même pièce, tournée d'un quart de tour */; base?: string /* pièce d'origine : cette variante tournée n'est ni au menu ni dans les quêtes */; vert?: boolean /* file du nord au sud */;
-  job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */; haul?: number /* maçon : matériaux portés aux chantiers par heure de jour */; heal?: HealAura /* prêtre : soins autour du bâtiment */ }; // production d'un villageois affecté
+  job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */; haul?: number /* maçon : matériaux portés aux chantiers par heure de jour */; heal?: HealAura /* prêtre : soins autour du bâtiment */; fuses?: boolean /* armurier : fusionne à la demande les pièces de l'arsenal */ }; // production d'un villageois affecté
   guards?: number /* villageois qui y montent la garde */; tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
 }
 /** Ce qu'un marchand vend et achète. */
@@ -206,15 +206,22 @@ export interface EnemyDef {
   id: string; name: string; sprite: CreatureSprite; ai: AiKind; level: number; hp: number; dmg: [number, number]; armor: number; speed: number;
   range: number; interval: number; aggro: number; xp: number; gold: [number, number]; scale?: number; tint?: string; dmgType?: DamageType; status?: StatusApply; projectileSpeed?: number;
   loot: { id: string; min: number; max: number; chance: number }[]; gearChance: number /* 0..1, équipement aléatoire */; pack?: [number, number]; family: string /* pour les quêtes, ex. 'loup','bandit' */;
-  boss?: { summons?: string; summonEvery?: number; grand?: number /* maître d'un grand donjon : multiplicateur de vie, voir bossMight */ } & BossPhases;
+  boss?: { summons?: string /* renforts : ils sortent des bords de la salle */; summonEvery?: number; appel?: string /* annonce de leur venue */; tard?: 2 /* seulement en seconde phase */; grand?: number /* maître d'un grand donjon : multiplicateur de vie, voir bossMight */ } & BossPhases;
 }
-/** Zone d'une attaque annoncée. `turn` : degrés depuis la face du boss ; `late` : secondes avant qu'elle n'apparaisse. */
-export type BossZone = { late: number } & ({ form: 'cercle'; on: 'cible' | 'soi'; r: number } | { form: 'arc'; r: number; deg: number; turn: number } | { form: 'rect'; len: number; w: number; turn: number });
-export interface BossMove { name: string; wind: number /* secondes pour s'écarter */; mult: number /* du coup le plus fort */; zones: BossZone[]; dash?: boolean /* il parcourt son rectangle */ }
+/**
+ * Zone d'une attaque annoncée. `turn` : degrés depuis la face du boss ; `late` : secondes avant qu'elle n'apparaisse.
+ * `at` : place fixe dans la salle, en cases depuis son centre ; `turn` y est un angle de la salle. `vise` : zone tardive qui vise de nouveau. `reste` : secondes pendant lesquelles le sol brûle encore.
+ */
+export type BossZone = { late: number; at?: [number, number]; vise?: boolean; reste?: number } & ({ form: 'cercle'; on: 'cible' | 'soi'; r: number } | { form: 'anneau'; r0: number /* dedans, on est à l'abri */; r: number } | { form: 'arc'; r: number; deg: number; turn: number } | { form: 'rect'; len: number; w: number; turn: number });
+export interface BossMove {
+  name: string; wind: number /* secondes pour s'écarter */; mult: number /* du coup le plus fort */; zones: BossZone[];
+  dash?: boolean /* il parcourt ses rectangles */; saut?: 'bond' | 'plafond' | 'plongeon' /* il retombe dans ses cercles ; hors d'atteinte pendant les deux derniers */;
+  tp?: 'dos' | 'loin' | 'centre' /* il disparaît et reparaît avant d'annoncer : derrière sa cible, au bord opposé, au milieu */; doubles?: number /* reflets qui font la même attaque ; un coup les dissipe */; sonne?: number /* secondes où il reste sonné ensuite */;
+}
 /** Attaques de la première phase, puis de la seconde, à la moitié de la vie. */
 export interface BossPhases { one: BossMove[]; two: BossMove[] }
 /** Zone posée au sol, qui se remplit de t à max. dir et half en radians. */
-export type DangerZone = { x: number; y: number; t: number; max: number } & ({ form: 'cercle'; r: number } | { form: 'arc'; r: number; dir: number; half: number } | { form: 'rect'; len: number; w: number; dir: number });
+export type DangerZone = { x: number; y: number; t: number; max: number; reste?: number } & ({ form: 'cercle'; r: number } | { form: 'anneau'; r0: number; r: number } | { form: 'arc'; r: number; dir: number; half: number } | { form: 'rect'; len: number; w: number; dir: number });
 export interface Telegraph { move: BossMove; dir: number; t: number; wind: number; wait: BossZone[]; zones: DangerZone[] }
 
 // ---------- Lieux, PNJ, quêtes ----------
@@ -247,8 +254,8 @@ export type Objective =
   | { type: 'rank'; rank: number };
 export interface QuestDef {
   id: string; name: string; kind: 'principale' | 'secondaire'; giver: string; turnIn?: string /* défaut giver */; intro: string; progress: string; outro: string;
-  objectives: (Objective & { text: string; say?: string /* réplique du PNJ quand l'étape se fait */; note?: string /* ce que l'étape montre ou apprend, sans interlocuteur : dit sur le moment, gardé au journal */ })[]; requires?: string[]; reqLevel?: number;
-  act?: number /* histoire : acte */; ordered?: boolean /* étapes dans l'ordre */; period?: 'jour' | 'quinzaine' | 'semaine' /* annonces */; floor?: { level: number; rank?: number } /* palier de reprise : ce niveau, ou ce rang de domaine */; citizen?: { id: number; name: string } /* doléance : à rendre à ce villageois du domaine */;
+  objectives: (Objective & { text: string; say?: string /* réplique du PNJ quand l'étape se fait */; note?: string /* ce que l'étape montre ou apprend, sans interlocuteur : dit sur le moment, gardé au journal */; after?: number[] /* étapes à faire avant celle-ci, par leur rang dans la liste ; sans elles, l'étape est ouverte d'emblée */ })[]; requires?: string[]; reqLevel?: number;
+  act?: number /* histoire : acte */; period?: 'jour' | 'quinzaine' | 'semaine' /* annonces */; floor?: { level: number; rank?: number } /* palier de reprise : ce niveau, ou ce rang de domaine */; citizen?: { id: number; name: string } /* doléance : à rendre à ce villageois du domaine */;
   choices?: { id: string; label: string; outro: string; unique?: string; items?: Cost[]; gold?: number; rep?: { place: string; n: number } }[] /* décision à la remise */; when?: { quest: string; choice: string } /* suite d'une décision */;
   rewards: { xp: number; part?: number /* + part de la base du niveau en cours, voir shareXp */; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number; gear?: { level: number /* 0 : ton niveau */; rarity: Rarity }[] /* équipement tiré au sort */ };
 }
@@ -281,7 +288,7 @@ export interface PlayerState extends Actor, PlayTime {
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
   respawn: { x: number; y: number }; bed: { x: number; y: number } | null /* dernière couche où l'on a dormi : repère « Ton domaine » des cartes */; kills: number; deaths: number;
 }
-export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */ }
+export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */; leurre?: number /* reflet d'un maître : son eid */; traces?: DangerZone[] /* sol qui brûle encore : t descend de max à 0 */ }
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; bed?: number /* sid du bâtiment où il dort ; absent : sans lit */; mood: number /* 0..100 */; place?: number /* garde : sa place dans la tour ou le poste */; down?: boolean /* garde hors de combat jusqu'au matin */; swing?: 1 | 2 /* main du dernier coup */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
@@ -320,7 +327,7 @@ export type Difficulty = 'paisible' | 'normal' | 'rude';
 /** Poste de travail d'un villageois : un bâtiment, ou un groupe de parcelles voisines. */
 export interface PostInfo {
   sid: number /* bâtiment, ou première parcelle du groupe */; job: string; place: string /* bâtiment, ou nombre de parcelles */; worker: VillagerState | null; rate: number /* rendement selon l'humeur, 0..1 */;
-  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; haul?: number /* maçon : matériaux portés par heure */; sites?: { name: string; have: number; need: number }[] /* maçon : chantiers du dehors ; needs est alors ce qui leur manque */; asks?: { item: string; qty: number; who: string; job: string; state: string }[] /* maçon : ce qu'il demande aux autres */; asked?: { item: string; qty: number; by: string } /* ce que le maçon lui demande */; heal?: HealAura /* prêtre */; blocks: string[] /* ce qui l'arrête ou le ralentit */;
+  task: string; tasks: { id: string; name: string }[] /* vide : une seule production */; perDay: Cost[] /* moyenne, humeur bonne */; needs: (Cost & { have: number })[]; plots?: number[]; crops: { name: string; n: number; ripe: number /* 0..1, la plus avancée */ }[]; haul?: number /* maçon : matériaux portés par heure */; sites?: { name: string; have: number; need: number }[] /* maçon : chantiers du dehors ; needs est alors ce qui leur manque */; asks?: { item: string; qty: number; who: string; job: string; state: string }[] /* maçon : ce qu'il demande aux autres */; asked?: { item: string; qty: number; by: string } /* ce que le maçon lui demande */; heal?: HealAura /* prêtre */; fuses?: boolean /* armurier */; blocks: string[] /* ce qui l'arrête ou le ralentit */;
 }
 
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
@@ -333,7 +340,7 @@ export type GameEvent =
   | { type: 'damage'; x: number; y: number; amount: number; crit: boolean; on: 'joueur' | 'ennemi' | 'struct' | 'node'; dmgType?: DamageType }
   | { type: 'text'; x: number; y: number; msg: string; color: string }
   | { type: 'gain'; n: number; label: string; color: string } // objet ou expérience reçus : défilent l'un après l'autre au-dessus du héros
-  | { type: 'fx'; kind: 'slash' | 'whirl' | 'explosion' | 'heal' | 'buff' | 'dash' | 'hit' | 'chop' | 'mine' | 'pick' | 'build' | 'levelup' | 'summon' | 'splash' | 'death' | 'shout'; x: number; y: number; r?: number; dir?: number; dmgType?: DamageType }
+  | { type: 'fx'; kind: 'slash' | 'whirl' | 'explosion' | 'heal' | 'buff' | 'dash' | 'hit' | 'chop' | 'mine' | 'pick' | 'build' | 'levelup' | 'summon' | 'splash' | 'death' | 'shout' | 'blink'; x: number; y: number; r?: number; dir?: number; dmgType?: DamageType }
   | { type: 'sfx'; id: SfxId }
   | { type: 'open'; panel: PanelId; id?: number /* npc: index dans map.npcs ; struct: sid */; station?: StationId }
   | { type: 'map' } | { type: 'death' } | { type: 'levelup'; level: number } | { type: 'raid'; name: string; on: boolean } | { type: 'rank'; rank: number } | { type: 'changed' /* inventaire/quêtes/etc. : rafraîchir l'UI */ } | { type: 'victory' } | { type: 'choice'; kind: 'arme' | 'spec' } /* un choix de progression attend */;
@@ -392,6 +399,8 @@ export interface IGame {
   shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result; sellMany(npc: number, list: number[]): Result /* piles entières */;
   lockItem(i: number | WornSlot): Result; weakItems(): WeakItem[]; salvageInfo(s: ItemStack): SalvageInfo; salvageYield(list: number[]): { id: string; min: number; max: number }[]; salvage(list: number[]): Result;
   meltInfo(s: ItemStack): MeltInfo; meltYield(list: number[]): { id: string; min: number; max: number }[]; melt(list: number[]): Result;
+  /** Fusion. `npc` : l'artisan, et les pièces sont celles du sac ; ou moins le numéro d'un arsenal, et ce sont celles de ses cases. */
+  armorer(sid: number): VillagerState | null /* qui fusionne à cet arsenal ; null sans villageois, ou solde impayée */;
   fuseRefusal(npc: number, s: ItemStack): string | null; fuseKind(s: ItemStack): string; fusePlan(npc: number, list: number[], keep?: FuseKeep): FusePlan | null; fuse(npc: number, list: number[], keep?: FuseKeep): Result & { item?: ItemStack };
   train(npc: number, prof: ProfId): Result; trainPrice(npc: number, prof: ProfId): number | null; sleepInn(npc: number): Result; respec(npc: number): Result; recruit(npc: number): Result; recruitPrice(): number; wage(): number /* solde d'un villageois, par jour */; travelOptions(npc: number): { id: string; name: string; price: number; closed?: string /* pourquoi la porte est fermée */ }[]; gateOpen(place: string): boolean; travel(npc: number, place: string): Result;
   // quêtes

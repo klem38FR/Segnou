@@ -42,7 +42,8 @@ Raretés : magique `#6fa3e8`, rare `#f0cc4a`, unique `#f0823a`. Saisons : l'auto
 | dead | 8 | 0,7 s puis fondu |
 
 - Les poses sont calculées, puis gardées en cache.
-- Télégraphe de boss : cercle, arc ou rectangle garance qui se remplit depuis son origine, bord pointillé clair. Seconde phase : barre de vie cerclée d'orange.
+- Maîtres et sous-boss : un dessin chacun (`src/render/bosses.ts`), reconnaissable à sa silhouette, sa coiffe et son arme ; aucun n'emprunte l'image d'une créature ordinaire. Un reflet a la même image, sans ombre.
+- Télégraphe de boss : cercle, anneau, arc ou rectangle garance qui se remplit depuis son origine, bord pointillé clair. Le centre d'un anneau, où l'on est à l'abri, est cerclé de vert. Le sol qui brûle encore garde un bord orange et des flammes. Seconde phase : barre de vie cerclée d'orange.
 - `prefers-reduced-motion` coupe la secousse, le balancement des arbres, la fumée et les feuilles volantes.
 - Lumière : calque multiplicatif réduit six fois. Nuit bleue, feux chauds, grottes sombres avec halo autour du joueur.
 
@@ -95,7 +96,7 @@ La suite de cette section prépare les autres familles.
 
 **Assets par id de sprite**
 - `node_` : oak, pine, birch, deadtree, bush, berrybush, rock, ironrock, copperrock, coalrock, silverrock, goldrock, saltrock, crystal, claypit, reeds, flax, herb, flower, mushroom, fishspot, stump, driftwood, bonepile, chestloot, web. Prévoir l'état récolté.
-- `struct_` : campfire, workbench, furnace, forge, tannery, loom, kitchen, alembic, mill, floor_wood, floor_stone, wall_wood, wall_stone, door_wood, door_stone, palisade, gate, chest, bigchest, bed, bedroll, torchpost, brazier, farmplot, well, house, longhouse, manor, woodcutter, quarry, hunterlodge, fisherhut, barn, tower, spikes, banner, market, table, chair, henhouse, raincollector, mineshaft, warehouse. Murs : variantes de raccord N, E, S, O. Portes et coffres : ouvert et fermé.
+- `struct_` : campfire, workbench, furnace, forge, tannery, loom, kitchen, alembic, mill, floor_wood, floor_stone, wall_wood, wall_stone, door_wood, door_stone, palisade, gate, chest, bigchest, bed, bedroll, torchpost, brazier, farmplot, well, house, longhouse, manor, woodcutter, quarry, hunterlodge, fisherhut, barn, tower, spikes, banner, market, table, chair, henhouse, raincollector, mineshaft, warehouse, armory. Murs : variantes de raccord N, E, S, O. Portes et coffres : ouvert et fermé.
 - `creature_` : rabbit, deer, boar, wolf, bear, fox, chicken, rat, bat, spider, snake, bandit, banditarcher, banditchief, skeleton, skeletonarcher, ghost, ghoul, troll, golem, cultist, drac, wyvern, spiritwolf, knight, lynx, bull, spearman, mercenary.
 - `human_` : corps de base, cheveux, barbe, robe, coiffes (hood, helm, straw, crown, mitre).
 - `item_` : armes et outils tenus (axe, pickaxe, sickle, hammer, hoe, fishingrod, knife, sword, greatsword, mace, spear, waraxe, bow, crossbow, staff, torch), shield.

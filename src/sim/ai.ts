@@ -5,7 +5,7 @@ import type { Sim } from './game';
 import type { Cr } from './grid';
 import { whoOf } from './grid';
 import { crRadius, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
-import { bossMove, updateTelegraph } from './boss';
+import { bossMove, dissipe, renforts, updateTelegraph, updateTraces } from './boss';
 import { damageStruct } from './build';
 import { domainAltar, siege, wantsAltar } from './autel';
 import { guardNear, guardsUp, hurtGuard } from './guards';
@@ -56,6 +56,7 @@ export function updateCreatures(g: Sim, dt: number) {
     const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp > ACTIVE && !c.ally && !c.raid && !c.quest && !guardNear(g, c.x, c.y, 12) /* un garde se bat même au loin : sa proie ne reste pas figée */) { c.vx = c.vy = 0; if (m === g.state.world && dp > DESPAWN) { c.hp = -1; c.animT = 9; gone = true; } continue; }
     const d = g.content.enemies[c.def]; if (!d) { gone = true; c.hp = -1; c.animT = 9; continue; } act.push(c); c.atkCd = Math.max(0, c.atkCd - dt); c.aiT += dt;
     if (c.life !== undefined) { c.life -= dt; if (c.life <= 0) { c.hp = 0; c.animT = 0.6; c.anim = 'dead'; g.emit({ type: 'fx', kind: 'summon', x: c.x, y: c.y, r: 0.8 }); continue; } }
+    if (c.traces) updateTraces(g, c, d, dt); if (c.leurre !== undefined && !c.telegraph) { dissipe(g, c); gone = true; continue; }
     if (c.telegraph) { rest(c); if (d.boss) updateTelegraph(g, c, d, dt); else c.telegraph = undefined; continue; }
     if (has(c, 'etourdi')) { rest(c); c.wind = undefined; continue; }
     if (c.wind !== undefined) { c.wind -= dt; c.vx = c.vy = 0; if (c.wind <= 0) { c.wind = undefined; strike(g, c, d, c.target !== null ? (list.find(o => o.eid === c.target && o.hp > 0) ?? guardsUp(g).find(v => v.eid === c.target) ?? null) : null); } continue; }
@@ -103,8 +104,7 @@ function hostile(g: Sim, c: C, d: EnemyDef, dp: number, list: C[], dt: number, i
     let t: C | VillagerState | null = null, td = over || inTown ? 1e9 : dp; for (const o of list) if (o.ally && o.hp > 0) { const e = Math.hypot(o.x - c.x, o.y - c.y); if (e < td - 0.5) { td = e; t = o; } } if (near && near.d < td - 0.5) { td = near.d; t = near.v; }
     const tx = t ? t.x : p.x, ty = t ? t.y : p.y, eid = t?.eid ?? null;
     if (c.boss && d.boss) {
-      const b = d.boss; c.sumT = (c.sumT ?? (b.summonEvery ?? 18) * 0.5) - dt; if (bossMove(g, c, d, tx, ty, dt)) return;
-      if (b.summons && b.summonEvery && c.sumT <= 0) { c.sumT = b.summonEvery; if (list.filter(o => o.def === b.summons && o.hp > 0).length < 4) { for (let k = 0; k < 2; k++) { const f = g.ix.nearestFree(c.x + g.rng.range(-2, 2), c.y + g.rng.range(-2, 2), whoOf(g.content.enemies[b.summons]), 6), s = g.spawn(b.summons, f.x, f.y, Math.max(1, c.level - 2), false, !!c.k); if (s) { s.aiState = 'chase'; s.home = { ...c.home }; } } g.emit({ type: 'fx', kind: 'summon', x: c.x, y: c.y, r: 2 }); g.toast(`${d.name} appelle des renforts !`, 'mauvais'); } }
+      if (bossMove(g, c, d, tx, ty, dt)) return; renforts(g, c, d, dt);
     }
     const see = g.ix.clear(c.x, c.y, tx, ty, false); const face = Math.atan2(ty - c.y, tx - c.x);
     if (d.projectileSpeed) {

@@ -97,8 +97,8 @@ function removeStruct(g: Sim, st: StructState) {
   const next = heir(g, st); // un champ perd une parcelle : son cultivateur garde les autres
   const w = g.state.map; w.structs = w.structs.filter(s => s !== st); delete g.state.shops[`etal:${st.sid}`]; g.ix.syncStructs(); g.flowDirty = true;
   for (const v of w.villagers) if (v.job === st.sid) { standDown(v); v.job = next; }
-  const cx = st.x + 0.5, cy = st.y + 0.5;
-  for (const it of [...(st.items ?? []), ...kitItems(st), st.bell]) if (it) w.drops.push({ did: g.nextId(), x: cx + g.rng.range(-0.6, 0.6), y: cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
+  const cx = st.x + 0.5, cy = st.y + 0.5, d = g.content.builds[st.def], large = !!d?.arsenal; // jusqu'à mille pièces : elles couvrent toute l'emprise
+  for (const it of [...(st.items ?? []), ...kitItems(st), st.bell]) if (it) w.drops.push({ did: g.nextId(), x: large ? st.x + g.rng.range(0, d.w) : cx + g.rng.range(-0.6, 0.6), y: large ? st.y + g.rng.range(0, d.h) : cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
   for (const j of st.queue ?? []) for (const c of g.recipe(j.recipe)?.in ?? []) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty * j.qty), t: -99999 });
   for (const o of st.orders ?? []) for (const c of refund(g, o)) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, c.id, c.qty), t: -99999 });
   const crop = st.crop && g.content.crops[st.crop.id]; if (crop) { const seed = Object.values(g.content.items).find(i => i.seed?.crop === crop.id); if (seed) w.drops.push({ did: g.nextId(), x: cx, y: cy, item: makeStack(g, seed.id), t: 0 }); }
