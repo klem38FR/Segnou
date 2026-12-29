@@ -106,6 +106,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-05 | Privations prolongées | Humeur entre 0 et 100, effet voir GDD | A | P2 |
 | VIL-06 | Affecter un villageois à une parcelle, passer plusieurs jours | Six parcelles semées, arrosées, récoltées et ressemées ; graines et récolte dans les coffres | A | P1 |
 | VIL-07 | Sans graines, sans coffre, coffres pleins, hors saison | Le motif s'affiche sur la fiche du poste, aucune récolte perdue | A | P1 |
+| VIL-07b | Culture demandée hors saison ou sans graines, puis de nouveau possible | Une autre culture de saison prend les parcelles libres, la fiche dit pourquoi ; la demande reprend à la récolte suivante | A | P1 |
 | VIL-08 | Changer la production d'un atelier, sauvegarder, recharger | Choix gardé, matières prises, sortie conforme | A | P1 |
 | VIL-09 | Laisser tourner un domaine 32 jours | Un cultivateur nourrit trois bouches, pas quatre | A | P2 |
 | VIL-10 | Reprendre une partie d'avant avec villageois et cultures | Postes, humeurs, cultures et productions identiques | A | P1 |

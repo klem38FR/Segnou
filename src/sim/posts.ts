@@ -46,18 +46,19 @@ export function heir(g: Sim, st: StructState): number | null {
 
 // ---------- Choix de la production ----------
 export function taskOf(g: Sim, st: StructState): JobTask | null { const j = jobOf(g, st); return j ? j.tasks?.find(t => t.id === st.task) ?? j.tasks?.[0] ?? { id: '', perDay: j.perDay, needs: j.needs } : null; }
-/** Cultures que l'on mange telles quelles : le choix « selon la saison » ne sème qu'elles. */
+/** Cultures que l'on mange telles quelles : le choix « Légumes de saison » les sème d'abord, la plus nourrissante en tête ; zéro pour les autres. */
 const main = (c: CropDef) => c.yields[0];
 const filling = (g: Sim, c: CropDef) => { const h = g.content.items[main(c).id]?.use?.hunger ?? 0; return h >= 5 ? h * main(c).qty / c.days : 0; };
 const seedOf = (g: Sim, crop: string) => Object.values(g.content.items).find(d => d.seed?.crop === crop)?.id ?? '';
 /** La récolte viendra-t-elle avant la mauvaise saison ? */
 function inTime(g: Sim, c: CropDef) { let n = 0; while (n < 16 && c.seasons.includes(seasonOf(g.day() + n))) n++; return n * 24 - g.hour() >= c.days * 24; }
-/** Culture à semer maintenant, ou ce qui l'empêche. */
-function toSow(g: Sim, task: string | undefined, chests: StructState[]): { crop: CropDef; seed: string } | string {
-  const c = task ? g.content.crops[task] : undefined, sea = g.season();
-  if (c) { const seed = seedOf(g, c.id); return !c.seasons.includes(sea) ? `${c.name} : ce n'est pas la saison.` : stock(chests, seed) ? { crop: c, seed } : `il manque « ${g.content.items[seed].name} » dans tes coffres.`; }
-  const l = Object.values(g.content.crops).filter(c => c.seasons.includes(sea) && filling(g, c) > 0), ok = l.map(crop => ({ crop, seed: seedOf(g, crop.id) })).filter(q => stock(chests, q.seed) > 0).sort((a, b) => Number(inTime(g, b.crop)) - Number(inTime(g, a.crop)) || filling(g, b.crop) - filling(g, a.crop));
-  return ok[0] ?? `aucune graine de saison dans tes coffres (${l.map(c => c.name.toLowerCase()).join(', ')}).`;
+/** Culture à semer maintenant, ou ce qui empêche tout semis. La culture demandée passe d'abord. À défaut, une autre de saison dont il reste des graines : `instead` dit alors pourquoi. */
+function toSow(g: Sim, task: string | undefined, chests: StructState[]): { crop: CropDef; seed: string; instead?: string } | string {
+  const c = task ? g.content.crops[task] : undefined, sea = g.season(), all = Object.values(g.content.crops).filter(c => c.seasons.includes(sea)); let instead: string | undefined;
+  if (c) { const seed = seedOf(g, c.id); if (c.seasons.includes(sea) && stock(chests, seed)) return { crop: c, seed }; instead = !c.seasons.includes(sea) ? `${c.name} : ce n'est pas la saison.` : `il manque « ${g.content.items[seed].name} » dans tes coffres.`; }
+  // Un remplacement doit mûrir à temps : sinon il occuperait la parcelle toute la mauvaise saison, au détriment de la culture demandée.
+  const ok = all.map(crop => ({ crop, seed: seedOf(g, crop.id), instead })).filter(q => stock(chests, q.seed) > 0 && (!c || inTime(g, q.crop))).sort((a, b) => Number(inTime(g, b.crop)) - Number(inTime(g, a.crop)) || filling(g, b.crop) - filling(g, a.crop));
+  return ok[0] ?? (instead ? `${instead} Aucune autre graine à semer qui mûrirait à temps.` : `aucune graine de saison dans tes coffres (${all.map(c => c.name.toLowerCase()).join(', ')}).`);
 }
 export function setTask(g: Sim, sid: number, task: string): Result {
   const st = g.wix.byId.get(postSid(g, sid)), d = st && g.content.builds[st.def]; if (!st || !d?.job) return g.fail('Aucun travail dans ce bâtiment.');
@@ -72,7 +73,7 @@ export function fits(g: Sim, chests: StructState[], l: ItemStack[]) { const bags
 export function tend(g: Sim, v: VillagerState, st: StructState, dawn: boolean): { made: number; why: string } {
   const f = fieldOf(g, st); let made = 0, why = ''; if (!f || f.worker !== v) return { made, why }; const near = stores(g, st); if (!near.length) return { made, why: 'il lui faut un coffre ou un entrepôt pour les graines et la récolte.' }; const into = depots(g, st);
   const seen = g.state.map === g.state.world, rate = workRate(v) * bellYield(g);
-  for (const s of f.plots) {
+  for (const s of f.plots) { // toute la récolte d'abord : les graines qu'elle rend servent la culture demandée
     const c = s.crop && g.content.crops[s.crop.id];
     if (s.crop && c && s.crop.growth >= 1) {
       const got = c.yields.map(y => { const k = y.qty * (g.content.items[y.id]?.seed ? 1 : rate); return makeStack(g, y.id, Math.floor(k) + (g.rng.chance(k % 1) ? 1 : 0)); }).filter(q => q.qty > 0);
@@ -80,6 +81,8 @@ export function tend(g: Sim, v: VillagerState, st: StructState, dawn: boolean): 
         why = 'tes coffres sont pleins, la récolte attend.'; continue; }
       for (const q of got) { let left = q.qty; for (const c of into) if (left > 0) left = store(g, c, { ...q, qty: left }); made += q.qty; } s.crop = undefined; if (seen) g.emit({ type: 'fx', kind: 'pick', x: s.x + 1, y: s.y + 1 });
     }
+  }
+  for (const s of f.plots) {
     if (!s.crop) { const q = toSow(g, f.plots[0].task, near); if (typeof q === 'string') { why ||= q; continue; } for (const c of near) if (takeFrom(c.items!, q.seed, 1)) break; s.crop = { id: q.crop.id, plantedDay: g.dayf(), watered: true, growth: 0 }; }
     else if (!s.crop.watered && s.crop.growth < 1) { s.crop.watered = true; if (seen && !dawn) g.emit({ type: 'fx', kind: 'splash', x: s.x + 1, y: s.y + 1 }); }
   }
@@ -102,9 +105,10 @@ function info(g: Sim, st: StructState, d: BuildDef, f: Field | null, h: Help | n
   if (!chests.length) blocks.push(j.haul ? 'Il faut un coffre où prendre les matériaux.' : 'Il faut un coffre ou un entrepôt pour déposer la production.');
   if (j.haul) return hauler(g, st, d, worker, chests, blocks, h);
   if (f) {
-    const q = toSow(g, st.task, chests), c = st.task ? g.content.crops[st.task] : typeof q === 'string' ? undefined : q.crop, idle = f.plots.some(p => !p.crop);
+    const q = toSow(g, st.task, chests), asked = st.task ? g.content.crops[st.task] : undefined, other = !!asked && f.plots.some(p => p.crop && p.crop.id !== asked.id), idle = f.plots.some(p => !p.crop);
+    const c = typeof q === 'string' ? asked : q.instead && f.plots.some(p => p.crop?.id === asked?.id) ? asked : q.crop;
     perDay = c ? c.yields.filter(y => !g.content.items[y.id]?.seed).map(y => ({ id: y.id, qty: Math.round(y.qty * plus * f.plots.length / c.days * 10) / 10 })) : [];
-    if (typeof q === 'string' && chests.length && (idle || !worker)) blocks.push(q[0].toUpperCase() + q.slice(1));
+    const why = typeof q === 'string' ? q : q.instead && `${q.instead} En attendant, il sème ce qu'il peut : ${q.crop.name.toLowerCase()}.`; if (why && chests.length && (idle || other || !worker)) blocks.push(why[0].toUpperCase() + why.slice(1));
     for (const p of f.plots) if (p.crop) { const n = g.content.crops[p.crop.id]?.name; if (!n) continue; const o = crops.find(x => x.name === n); if (o) { o.n++; o.ripe = Math.max(o.ripe, p.crop.growth); } else crops.push({ name: n, n: 1, ripe: p.crop.growth }); }
     const off = f.plots.filter(p => p.crop && p.crop.growth < 1 && !g.content.crops[p.crop.id]?.seasons.includes(g.season())).length; if (off) blocks.push(`${off} parcelle${off > 1 ? 's attendent' : ' attend'} la bonne saison pour pousser.`);
   }

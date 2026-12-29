@@ -632,6 +632,21 @@ test('métiers des ateliers : production au choix, matières prises, jamais mieu
     for (const t of (b.job.tasks ?? []).slice(1)) for (const o of t.perDay) ok(C.recipes.some(r => r.out.id === o.id && r.in.every(c => (t.needs?.find(x => x.id === c.id)?.qty ?? 0) * r.out.qty >= c.qty * o.qty)), `${b.name}, ${t.id} : rend plus que la recette`); }
   return `${n} productions`;
 });
+test("cultivateur : la culture demandée d'abord, sinon ce qu'il peut", () => {
+  const champs = (g: Sim) => g.state.world.structs.filter(s => s.def === 'champ'), semis = (g: Sim) => champs(g).map(s => s.crop?.id ?? '-').join(' '), fiche = (g: Sim) => g.postInfo(champs(g)[0].sid)!;
+  // pas assez de graines de lin : le reste en navets, puis tout revient au lin
+  const a = domaine([[6, 'lin']], 1, { pain: 40, graine_lin: 2, graine_navet: 12 }); passe(a.g, 1); ok(semis(a.g) === 'lin lin navet navet navet navet', `demande d'abord, le reste ensuite : ${semis(a.g)}`); const q = fiche(a.g); ok(q.task === 'lin' && q.blocks.some(b => /Graine de lin.*En attendant.*navets/i.test(b)), `raison affichée : ${q.blocks}`); ok(q.perDay[0].id === 'lin', 'production annoncée : celle demandée');
+  a.chest.items![8] = { id: 'graine_lin', qty: 10 }; ok(!fiche(a.g).blocks.length, 'graines revenues : plus rien à signaler'); passe(a.g, 4); ok(semis(a.g) === 'lin lin lin lin lin lin', `la demande reprend : ${semis(a.g)}`);
+  // les graines rendues par la récolte du jour servent la demande avant tout remplacement
+  const r = domaine([[3, 'lin']], 1, { pain: 40, graine_navet: 6 }), R = champs(r.g); for (const [k, id] of ['navet', 'navet', 'lin'].entries()) R[k].crop = { id, plantedDay: 0, watered: true, growth: 1 }; r.g.state.world.villagers[0].mood = 90; passe(r.g, 1 / 24); for (let h = 0; h < 24 && R[2].crop!.growth >= 1; h++) passe(r.g, 1 / 24); ok(semis(r.g) === 'lin lin navet', `graines du jour : ${semis(r.g)}`);
+  // hors saison
+  const b = domaine([[2, 'ble']], 1, { pain: 40, graine_ble: 4, graine_chou: 4 }); b.g.state.time += 24 * 12; passe(b.g, 1); ok(b.g.season() === 'hiver' && semis(b.g) === 'chou chou', `hiver : ${b.g.season()}, ${semis(b.g)}`); ok(fiche(b.g).perDay[0].id === 'chou' && /saison.*choux/.test(fiche(b.g).blocks[0]), `fiche d'hiver : ${fiche(b.g).blocks}`);
+  // sans demande ni légumes : le grain ; sans rien : le motif
+  const c = domaine([[2]], 1, { pain: 40, graine_ble: 4 }); passe(c.g, 1); ok(semis(c.g) === 'ble ble', `aucun légume : ${semis(c.g)}`);
+  const d = domaine([[2, 'lin']], 1, { pain: 40 }); passe(d.g, 1); ok(semis(d.g) === '- -' && /Aucune autre graine/.test(fiche(d.g).blocks[0]), `rien à semer : ${fiche(d.g).blocks}`);
+  // trop tard pour mûrir : un remplacement n'occupe pas la parcelle tout l'hiver
+  const e = domaine([[2, 'lin']], 1, { pain: 40, graine_navet: 4 }); while (e.g.day() < 11) e.g.state.time += 24; passe(e.g, 1); ok(e.g.season() === 'automne' && semis(e.g) === '- -', `fin d'automne : jour ${e.g.day()}, ${semis(e.g)}`);
+});
 test('domaine sur deux années : un cultivateur nourrit trois bouches, pas quatre', () => {
   const an = (p: number, n: number) => { const { g } = domaine(Array.from({ length: p }, () => [6] as [number]), n, { graine_navet: 12 * p, graine_chou: 12 * p, pain: 5 * n }); let bas = 1e9; passe(g, 32, () => { bas = Math.min(bas, satiete(g)); }); return { g, reste: g.state.world.villagers.length, bas, fin: satiete(g) }; };
   const a = an(1, 3), b = an(1, 4), c = an(4, 10); ok(a.reste === 3, `3 bouches : ${a.reste} restent`); ok(b.reste < 4, 'un seul ne suffit pas à quatre'); ok(c.reste === 10 && c.bas > 0, `4 cultivateurs pour 10 : ${c.reste}, au plus bas ${c.bas}`); ok(a.fin < 1000, `surplus ${a.fin}`); return `réserve finale : ${a.fin} à trois bouches, ${c.fin} à dix`;
