@@ -42,7 +42,8 @@ Raretés : magique `#6fa3e8`, rare `#f0cc4a`, unique `#f0823a`. Saisons : l'auto
 | dead | 8 | 0,7 s puis fondu |
 
 - Les poses sont calculées, puis gardées en cache.
-- Télégraphe de boss : cercle, arc ou rectangle garance qui se remplit depuis son origine, bord pointillé clair. Seconde phase : barre de vie cerclée d'orange.
+- Maîtres et sous-boss : un dessin chacun (`src/render/bosses.ts`), reconnaissable à sa silhouette, sa coiffe et son arme ; aucun n'emprunte l'image d'une créature ordinaire. Un reflet a la même image, sans ombre.
+- Télégraphe de boss : cercle, anneau, arc ou rectangle garance qui se remplit depuis son origine, bord pointillé clair. Le centre d'un anneau, où l'on est à l'abri, est cerclé de vert. Le sol qui brûle encore garde un bord orange et des flammes. Seconde phase : barre de vie cerclée d'orange.
 - `prefers-reduced-motion` coupe la secousse, le balancement des arbres, la fumée et les feuilles volantes.
 - Lumière : calque multiplicatif réduit six fois. Nuit bleue, feux chauds, grottes sombres avec halo autour du joueur.
 

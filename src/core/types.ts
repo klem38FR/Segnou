@@ -206,15 +206,22 @@ export interface EnemyDef {
   id: string; name: string; sprite: CreatureSprite; ai: AiKind; level: number; hp: number; dmg: [number, number]; armor: number; speed: number;
   range: number; interval: number; aggro: number; xp: number; gold: [number, number]; scale?: number; tint?: string; dmgType?: DamageType; status?: StatusApply; projectileSpeed?: number;
   loot: { id: string; min: number; max: number; chance: number }[]; gearChance: number /* 0..1, équipement aléatoire */; pack?: [number, number]; family: string /* pour les quêtes, ex. 'loup','bandit' */;
-  boss?: { summons?: string; summonEvery?: number; grand?: number /* maître d'un grand donjon : multiplicateur de vie, voir bossMight */ } & BossPhases;
+  boss?: { summons?: string /* renforts : ils sortent des bords de la salle */; summonEvery?: number; appel?: string /* annonce de leur venue */; tard?: 2 /* seulement en seconde phase */; grand?: number /* maître d'un grand donjon : multiplicateur de vie, voir bossMight */ } & BossPhases;
 }
-/** Zone d'une attaque annoncée. `turn` : degrés depuis la face du boss ; `late` : secondes avant qu'elle n'apparaisse. */
-export type BossZone = { late: number } & ({ form: 'cercle'; on: 'cible' | 'soi'; r: number } | { form: 'arc'; r: number; deg: number; turn: number } | { form: 'rect'; len: number; w: number; turn: number });
-export interface BossMove { name: string; wind: number /* secondes pour s'écarter */; mult: number /* du coup le plus fort */; zones: BossZone[]; dash?: boolean /* il parcourt son rectangle */ }
+/**
+ * Zone d'une attaque annoncée. `turn` : degrés depuis la face du boss ; `late` : secondes avant qu'elle n'apparaisse.
+ * `at` : place fixe dans la salle, en cases depuis son centre ; `turn` y est un angle de la salle. `vise` : zone tardive qui vise de nouveau. `reste` : secondes pendant lesquelles le sol brûle encore.
+ */
+export type BossZone = { late: number; at?: [number, number]; vise?: boolean; reste?: number } & ({ form: 'cercle'; on: 'cible' | 'soi'; r: number } | { form: 'anneau'; r0: number /* dedans, on est à l'abri */; r: number } | { form: 'arc'; r: number; deg: number; turn: number } | { form: 'rect'; len: number; w: number; turn: number });
+export interface BossMove {
+  name: string; wind: number /* secondes pour s'écarter */; mult: number /* du coup le plus fort */; zones: BossZone[];
+  dash?: boolean /* il parcourt ses rectangles */; saut?: 'bond' | 'plafond' | 'plongeon' /* il retombe dans ses cercles ; hors d'atteinte pendant les deux derniers */;
+  tp?: 'dos' | 'loin' | 'centre' /* il disparaît et reparaît avant d'annoncer : derrière sa cible, au bord opposé, au milieu */; doubles?: number /* reflets qui font la même attaque ; un coup les dissipe */; sonne?: number /* secondes où il reste sonné ensuite */;
+}
 /** Attaques de la première phase, puis de la seconde, à la moitié de la vie. */
 export interface BossPhases { one: BossMove[]; two: BossMove[] }
 /** Zone posée au sol, qui se remplit de t à max. dir et half en radians. */
-export type DangerZone = { x: number; y: number; t: number; max: number } & ({ form: 'cercle'; r: number } | { form: 'arc'; r: number; dir: number; half: number } | { form: 'rect'; len: number; w: number; dir: number });
+export type DangerZone = { x: number; y: number; t: number; max: number; reste?: number } & ({ form: 'cercle'; r: number } | { form: 'anneau'; r0: number; r: number } | { form: 'arc'; r: number; dir: number; half: number } | { form: 'rect'; len: number; w: number; dir: number });
 export interface Telegraph { move: BossMove; dir: number; t: number; wind: number; wait: BossZone[]; zones: DangerZone[] }
 
 // ---------- Lieux, PNJ, quêtes ----------
@@ -281,7 +288,7 @@ export interface PlayerState extends Actor, PlayTime {
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
   respawn: { x: number; y: number }; bed: { x: number; y: number } | null /* dernière couche où l'on a dormi : repère « Ton domaine » des cartes */; kills: number; deaths: number;
 }
-export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */ }
+export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */; leurre?: number /* reflet d'un maître : son eid */; traces?: DangerZone[] /* sol qui brûle encore : t descend de max à 0 */ }
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; bed?: number /* sid du bâtiment où il dort ; absent : sans lit */; mood: number /* 0..100 */; place?: number /* garde : sa place dans la tour ou le poste */; down?: boolean /* garde hors de combat jusqu'au matin */; swing?: 1 | 2 /* main du dernier coup */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
@@ -333,7 +340,7 @@ export type GameEvent =
   | { type: 'damage'; x: number; y: number; amount: number; crit: boolean; on: 'joueur' | 'ennemi' | 'struct' | 'node'; dmgType?: DamageType }
   | { type: 'text'; x: number; y: number; msg: string; color: string }
   | { type: 'gain'; n: number; label: string; color: string } // objet ou expérience reçus : défilent l'un après l'autre au-dessus du héros
-  | { type: 'fx'; kind: 'slash' | 'whirl' | 'explosion' | 'heal' | 'buff' | 'dash' | 'hit' | 'chop' | 'mine' | 'pick' | 'build' | 'levelup' | 'summon' | 'splash' | 'death' | 'shout'; x: number; y: number; r?: number; dir?: number; dmgType?: DamageType }
+  | { type: 'fx'; kind: 'slash' | 'whirl' | 'explosion' | 'heal' | 'buff' | 'dash' | 'hit' | 'chop' | 'mine' | 'pick' | 'build' | 'levelup' | 'summon' | 'splash' | 'death' | 'shout' | 'blink'; x: number; y: number; r?: number; dir?: number; dmgType?: DamageType }
   | { type: 'sfx'; id: SfxId }
   | { type: 'open'; panel: PanelId; id?: number /* npc: index dans map.npcs ; struct: sid */; station?: StationId }
   | { type: 'map' } | { type: 'death' } | { type: 'levelup'; level: number } | { type: 'raid'; name: string; on: boolean } | { type: 'rank'; rank: number } | { type: 'changed' /* inventaire/quêtes/etc. : rafraîchir l'UI */ } | { type: 'victory' } | { type: 'choice'; kind: 'arme' | 'spec' } /* un choix de progression attend */;

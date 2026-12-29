@@ -258,59 +258,61 @@ Non vérifié : partie jouée par un humain, calcul à plusieurs joueurs réels 
 
 ## Maîtres de l'histoire
 
+Chaque attaque des 14 maîtres (72 au total) est jouée par `npm test` depuis six places de la salle, avec 0,3 s de réaction environ : qui s'écarte et roule reçoit un coup au plus sur six, qui ne bouge pas est touché. Les dessins ont été relus en planches et en jeu, un maître à la fois, par captures. Aucun de ces combats n'a été joué par une personne : la lisibilité dans le feu de l'action et le plaisir restent à juger.
+
 Banc `npm run equilibrage:boss` : combat complet dans la vraie salle, cinq potions, quatre parties par ligne. « Lit » s'écarte des zones après 0,3 s ; « ignore » n'en tient pas compte. Équipement commun du palier, sauf « Boutefeu relevé » : fiche de niveau 60 relevée en jeu, coups simples seuls, sans ses compétences. Victoires, durée moyenne, vie moyenne restant au maître. Ordre de grandeur, joué par un programme.
 
 | Lieu | Niveau | Personnage | Lit | Ignore |
 |---|---|---|---|---|
-| balme_renards | 3 | guerre | 4/4, 19 s, 0 % | 4/4, 18 s, 0 % |
-| balme_renards | 3 | chasse | 4/4, 22 s, 0 % | 4/4, 21 s, 0 % |
-| balme_renards | 3 | givre | 4/4, 19 s, 0 % | 4/4, 19 s, 0 % |
-| tour_guet | 4 | guerre | 4/4, 39 s, 0 % | 4/4, 31 s, 0 % |
-| tour_guet | 4 | chasse | 4/4, 35 s, 0 % | 0/4, 31 s, 8 % |
-| tour_guet | 4 | givre | 4/4, 31 s, 0 % | 0/4, 23 s, 23 % |
-| cellier_metiers | 6 | guerre | 4/4, 44 s, 0 % | 1/4, 26 s, 8 % |
-| cellier_metiers | 6 | chasse | 4/4, 41 s, 0 % | 0/4, 21 s, 38 % |
-| cellier_metiers | 6 | givre | 4/4, 30 s, 0 % | 0/4, 16 s, 38 % |
-| mine_sourde | 7 | guerre | 4/4, 45 s, 0 % | 1/4, 25 s, 13 % |
-| mine_sourde | 7 | chasse | 4/4, 47 s, 0 % | 0/4, 24 s, 34 % |
-| mine_sourde | 7 | givre | 4/4, 34 s, 0 % | 0/4, 18 s, 41 % |
-| balme_coupejarrets | 9 | guerre | 3/4, 55 s, 10 % | 0/4, 21 s, 56 % |
-| balme_coupejarrets | 9 | chasse | 4/4, 66 s, 0 % | 0/4, 16 s, 62 % |
-| balme_coupejarrets | 9 | givre | 4/4, 50 s, 0 % | 0/4, 14 s, 65 % |
-| moulin_noye | 11 | guerre | 4/4, 47 s, 0 % | 0/4, 18 s, 46 % |
-| moulin_noye | 11 | chasse | 4/4, 45 s, 0 % | 0/4, 20 s, 51 % |
-| moulin_noye | 11 | givre | 4/4, 51 s, 0 % | 0/4, 15 s, 65 % |
-| prieure_muet | 13 | guerre | 4/4, 41 s, 0 % | 3/4, 29 s, 2 % |
-| prieure_muet | 13 | chasse | 4/4, 52 s, 0 % | 0/4, 23 s, 47 % |
-| prieure_muet | 13 | givre | 4/4, 37 s, 0 % | 0/4, 15 s, 56 % |
-| gouffre_drac | 16 | guerre | 0/4, 65 s, 12 % | 0/4, 30 s, 46 % |
-| gouffre_drac | 16 | chasse | 2/4, 101 s, 18 % | 0/4, 25 s, 73 % |
-| gouffre_drac | 16 | givre | 4/4, 71 s, 0 % | 0/4, 25 s, 62 % |
-| malebalme | 20 | guerre | 0/4, 104 s, 17 % | 0/4, 47 s, 40 % |
-| malebalme | 20 | chasse | 4/4, 154 s, 0 % | 0/4, 34 s, 63 % |
-| malebalme | 20 | givre | 4/4, 49 s, 0 % | 0/4, 24 s, 44 % |
-| malebalme | 60 | guerre | 0/4, 133 s, 60 % | 0/4, 36 s, 83 % |
-| malebalme | 60 | chasse | 0/4, 162 s, 76 % | 0/4, 22 s, 89 % |
-| malebalme | 60 | givre | 4/4, 85 s, 0 % | 0/4, 11 s, 86 % |
-| malebalme | 60 | Boutefeu relevé | 4/4, 81 s, 0 % | 4/4, 71 s, 0 % |
-| bastion_sans_roi | 30 | guerre | 0/4, 68 s, 60 % | 0/4, 31 s, 80 % |
-| bastion_sans_roi | 30 | chasse | 0/4, 84 s, 72 % | 0/4, 26 s, 84 % |
-| bastion_sans_roi | 30 | givre | 4/4, 87 s, 0 % | 0/4, 23 s, 68 % |
-| bastion_sans_roi | 60 | Boutefeu relevé | 4/4, 79 s, 0 % | 4/4, 72 s, 0 % |
-| abbaye_veilleurs | 40 | guerre | 0/4, 49 s, 58 % | 0/4, 19 s, 78 % |
-| abbaye_veilleurs | 40 | chasse | 0/4, 58 s, 69 % | 0/4, 18 s, 83 % |
-| abbaye_veilleurs | 40 | givre | 0/4, 33 s, 52 % | 0/4, 10 s, 79 % |
-| manoir_haute_brume | 50 | guerre | 0/4, 64 s, 66 % | 0/4, 38 s, 73 % |
-| manoir_haute_brume | 50 | chasse | 0/4, 87 s, 78 % | 0/4, 19 s, 87 % |
-| manoir_haute_brume | 50 | givre | 3/4, 82 s, 0 % | 0/4, 20 s, 72 % |
-| manoir_haute_brume | 60 | Boutefeu relevé | 4/4, 60 s, 0 % | 4/4, 56 s, 0 % |
-| tour_cartographe | 60 | guerre | 0/4, 29 s, 86 % | 0/4, 29 s, 83 % |
-| tour_cartographe | 60 | chasse | 0/4, 30 s, 84 % | 0/4, 27 s, 84 % |
-| tour_cartographe | 60 | givre | 0/4, 23 s, 75 % | 0/4, 10 s, 88 % |
-| tour_cartographe | 60 | Boutefeu relevé | 3/4, 66 s, 6 % | 4/4, 49 s, 0 % |
-| citadelle_creuse | 60 | guerre | 0/4, 41 s, 91 % | 0/4, 30 s, 92 % |
-| citadelle_creuse | 60 | chasse | 0/4, 72 s, 91 % | 0/4, 26 s, 94 % |
-| citadelle_creuse | 60 | givre | 0/4, 52 s, 61 % | 0/4, 17 s, 83 % |
-| citadelle_creuse | 60 | Boutefeu relevé | 3/4, 246 s, 2 % | 1/4, 180 s, 22 % |
+| balme_renards | 3 | guerre | 4/4, 21 s, 0 % | 4/4, 18 s, 0 % |
+| balme_renards | 3 | chasse | 4/4, 20 s, 0 % | 4/4, 20 s, 0 % |
+| balme_renards | 3 | givre | 4/4, 19 s, 0 % | 4/4, 18 s, 0 % |
+| tour_guet | 4 | guerre | 4/4, 40 s, 0 % | 4/4, 29 s, 0 % |
+| tour_guet | 4 | chasse | 4/4, 36 s, 0 % | 0/4, 27 s, 22 % |
+| tour_guet | 4 | givre | 4/4, 31 s, 0 % | 0/4, 21 s, 30 % |
+| cellier_metiers | 6 | guerre | 4/4, 43 s, 0 % | 0/4, 22 s, 36 % |
+| cellier_metiers | 6 | chasse | 4/4, 46 s, 0 % | 0/4, 19 s, 43 % |
+| cellier_metiers | 6 | givre | 4/4, 35 s, 0 % | 0/4, 15 s, 47 % |
+| mine_sourde | 7 | guerre | 4/4, 48 s, 0 % | 0/4, 24 s, 21 % |
+| mine_sourde | 7 | chasse | 4/4, 46 s, 0 % | 0/4, 22 s, 42 % |
+| mine_sourde | 7 | givre | 4/4, 32 s, 0 % | 0/4, 18 s, 38 % |
+| balme_coupejarrets | 9 | guerre | 2/4, 56 s, 17 % | 0/4, 22 s, 57 % |
+| balme_coupejarrets | 9 | chasse | 3/4, 63 s, 10 % | 0/4, 14 s, 67 % |
+| balme_coupejarrets | 9 | givre | 4/4, 53 s, 0 % | 0/4, 13 s, 68 % |
+| moulin_noye | 11 | guerre | 2/4, 62 s, 2 % | 0/4, 18 s, 48 % |
+| moulin_noye | 11 | chasse | 4/4, 46 s, 0 % | 0/4, 12 s, 61 % |
+| moulin_noye | 11 | givre | 3/4, 44 s, 1 % | 0/4, 15 s, 63 % |
+| prieure_muet | 13 | guerre | 4/4, 73 s, 0 % | 1/4, 31 s, 19 % |
+| prieure_muet | 13 | chasse | 4/4, 51 s, 0 % | 0/4, 20 s, 50 % |
+| prieure_muet | 13 | givre | 4/4, 34 s, 0 % | 0/4, 12 s, 61 % |
+| gouffre_drac | 16 | guerre | 1/4, 76 s, 9 % | 0/4, 26 s, 55 % |
+| gouffre_drac | 16 | chasse | 3/4, 115 s, 2 % | 0/4, 15 s, 78 % |
+| gouffre_drac | 16 | givre | 4/4, 75 s, 0 % | 0/4, 9 s, 85 % |
+| malebalme | 20 | guerre | 2/4, 121 s, 3 % | 0/4, 45 s, 49 % |
+| malebalme | 20 | chasse | 4/4, 135 s, 0 % | 0/4, 36 s, 61 % |
+| malebalme | 20 | givre | 4/4, 46 s, 0 % | 0/4, 26 s, 42 % |
+| malebalme | 60 | guerre | 0/4, 129 s, 59 % | 0/4, 38 s, 80 % |
+| malebalme | 60 | chasse | 0/4, 269 s, 44 % | 0/4, 18 s, 90 % |
+| malebalme | 60 | givre | 4/4, 81 s, 0 % | 0/4, 11 s, 85 % |
+| malebalme | 60 | Boutefeu relevé | 4/4, 75 s, 0 % | 4/4, 71 s, 0 % |
+| bastion_sans_roi | 30 | guerre | 0/4, 66 s, 65 % | 0/4, 31 s, 80 % |
+| bastion_sans_roi | 30 | chasse | 0/4, 53 s, 81 % | 0/4, 28 s, 85 % |
+| bastion_sans_roi | 30 | givre | 4/4, 85 s, 0 % | 0/4, 22 s, 69 % |
+| bastion_sans_roi | 60 | Boutefeu relevé | 4/4, 81 s, 0 % | 4/4, 73 s, 0 % |
+| abbaye_veilleurs | 40 | guerre | 0/4, 55 s, 77 % | 0/4, 15 s, 83 % |
+| abbaye_veilleurs | 40 | chasse | 0/4, 87 s, 56 % | 0/4, 15 s, 84 % |
+| abbaye_veilleurs | 40 | givre | 0/4, 23 s, 66 % | 0/4, 10 s, 81 % |
+| manoir_haute_brume | 50 | guerre | 0/4, 53 s, 72 % | 0/4, 29 s, 83 % |
+| manoir_haute_brume | 50 | chasse | 0/4, 60 s, 80 % | 0/4, 22 s, 87 % |
+| manoir_haute_brume | 50 | givre | 3/4, 76 s, 8 % | 0/4, 19 s, 75 % |
+| manoir_haute_brume | 60 | Boutefeu relevé | 4/4, 64 s, 0 % | 4/4, 60 s, 0 % |
+| tour_cartographe | 60 | guerre | 0/4, 68 s, 68 % | 0/4, 45 s, 73 % |
+| tour_cartographe | 60 | chasse | 0/4, 175 s, 35 % | 0/4, 56 s, 73 % |
+| tour_cartographe | 60 | givre | 0/4, 34 s, 64 % | 0/4, 13 s, 86 % |
+| tour_cartographe | 60 | Boutefeu relevé | 4/4, 56 s, 0 % | 4/4, 45 s, 0 % |
+| citadelle_creuse | 60 | guerre | 0/4, 44 s, 91 % | 0/4, 29 s, 92 % |
+| citadelle_creuse | 60 | chasse | 0/4, 69 s, 92 % | 0/4, 27 s, 94 % |
+| citadelle_creuse | 60 | givre | 0/4, 67 s, 55 % | 0/4, 16 s, 85 % |
+| citadelle_creuse | 60 | Boutefeu relevé | 4/4, 269 s, 0 % | 1/4, 180 s, 19 % |
 
 Les personnages en équipement commun perdent dans la plupart des grands donjons ; une mesure plus rapide, sans potion et sans le renfort de vie et de coups, donnait déjà le même résultat au Bastion, au Manoir et à la Citadelle (une victoire sur 36).

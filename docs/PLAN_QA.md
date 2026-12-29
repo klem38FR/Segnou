@@ -162,6 +162,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | GRO-03 | Entrer sans l'objet `reqItem` | Refus motivé | A | P1 |
 | GRO-04 | Boss : télégraphe, invocations, victoire | Dégâts limités à la zone annoncée, récompense et objectif validés une fois | A+M | P1 |
 | GRO-04b | Maître : passer la moitié de la vie, sauvegarder en plein combat, reprendre une partie d'avant | Seconde phase annoncée une fois, attaques différentes, vie et phase retrouvées | A+M | P1 |
+| GRO-04d | Maître : chaque attaque, en s'écartant puis sans bouger ; reflets, renforts | S'esquive, punit l'immobile ; reflets sans butin, dissipés avec leur maître ; renforts venus des bords, quatre au plus | A+M | P1 |
 | GRO-04c | Générer la salle du maître de chaque lieu | Salle dégagée, coffres, indices et occupants atteignables | A | P1 |
 | GRO-04d | Approcher puis examiner l'indice de chaque donjon | Objet propre au lieu, étoile et poussières avant l'examen, état changé et plus d'étoile après | A+M | P2 |
 | GRO-05 | Avec et sans torche dans une carte `dark` | Visibilité différente, commandes lisibles | M | P2 |

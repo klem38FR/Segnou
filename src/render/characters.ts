@@ -6,7 +6,14 @@ import { Ctx, DYE, INK, blob, box, clamp, ell, ink, lerp, limb, lineW, ln, poly,
 export type View = 'front' | 'back' | 'side';
 export interface HumanOpts {
   view?: View; anim?: string; f?: number /* phase 0..1 de l'anim */; weapon?: IconSpec; shield?: IconSpec; off?: IconSpec /* arme en main 2 */; swing?: 1 | 2; helmet?: IconSpec; torso?: IconSpec; legs?: IconSpec; boots?: IconSpec; pack?: IconSpec /* sac dans le dos */;
-  kind?: 'human' | 'skeleton' | 'ghoul'; cape?: string; blocking?: boolean; eyes?: string; mask?: string; bulk?: number; quiver?: boolean; plume?: string; greathelm?: boolean;
+  kind?: 'human' | 'skeleton' | 'ghoul'; cape?: string; blocking?: boolean; eyes?: string; mask?: string; bulk?: number; quiver?: boolean; plume?: string; greathelm?: boolean; art?: HumanArt;
+}
+/** Parure propre à un personnage : dessinée dans le repère du corps, pied en (0,0). */
+export interface Pose { side: boolean; back: boolean; anim: string; ph: number /* 0..2 pi */; walk: number; att: number }
+export interface HumanArt {
+  dos?: (c: Ctx, p: Pose) => void /* derrière le corps, ou par-dessus vu de dos */; corps?: (c: Ctx, p: Pose) => void /* sur le tronc, sous les bras */;
+  tete?: (c: Ctx, p: Pose) => void /* remplace la tête ; repère : centre du crâne */; coiffe?: (c: Ctx, p: Pose) => void /* par-dessus la tête ordinaire */;
+  arme?: (c: Ctx, p: Pose) => void /* remplace l'arme ; repère : la main, pointe vers le haut */; devant?: (c: Ctx, p: Pose) => void;
 }
 export function viewOf(dir: number): { view: View; flip: boolean } {
   const cx = Math.cos(dir), cy = Math.sin(dir);
@@ -31,13 +38,13 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
   const robed = !!(L.dress || o.torso?.shape === 'robe');
   const cloth = o.torso ? o.torso.color : L.cloth, trim = o.torso ? (o.torso.color2 ?? L.cloth2) : L.cloth2, metal = o.torso?.shape === 'chest';
   const legCol = o.legs ? o.legs.color : robed ? cloth : bone ? DYE.os : ghoul ? '#4c4438' : L.cloth2, bootCol = o.boots ? o.boots.color : bone ? DYE.os : ghoul ? L.skin : '#5a3d2b';
-  const skin = L.skin, sw = 0.5 * bulk;
+  const skin = L.skin, sw = 0.5 * bulk, art = o.art, P: Pose = { side, back, anim, ph: f * TAU, walk, att: att ? Math.sin(f * Math.PI) : 0 };
 
   // cape, carquois et arme de dos passent derrière
   const hand = armPose(view, f, anim, o, walk);
-  const weapon = () => { if (!o.weapon) return; c.save(); c.translate(hand.rx, hand.ry - bob); c.rotate(hand.w); const s = hand.squash; c.scale(s, 1); drawHeld(c, o.weapon, f * 2); c.restore(); };
+  const weapon = () => { if (!o.weapon) return; c.save(); c.translate(hand.rx, hand.ry - bob); c.rotate(hand.w); const s = hand.squash; c.scale(s, 1); if (art?.arme) art.arme(c, P); else drawHeld(c, o.weapon, f * 2); c.restore(); };
   const cape = () => { if (!o.cape) return; const s = walk * 0.05; if (side) blob(c, [-0.02, -0.96, -0.2, -0.86, -0.34 - Math.abs(s), -0.2 + s, -0.12, -0.12, 0.04, -0.4], o.cape); else blob(c, [-0.2, -0.95, 0.2, -0.95, 0.33 + s, -0.1, 0, -0.05, -0.33 + s, -0.1], o.cape); };
-  if (!back) cape();
+  if (!back) { cape(); art?.dos?.(c, P); }
   // sac : dans le dos ; de face, seuls ses bords et ses bretelles se voient
   const pack = () => { const s = o.pack; if (!s) return; const k = s.form === 2 ? 1.22 : s.form === 1 ? 0.92 : 1, a = s.color, b = s.color2 ?? DYE.laiton; c.save(); c.translate(side ? -0.24 : 0, -0.7 - bob); c.scale(k, k);
     if (side) { blob(c, [0.08, -0.22, -0.08, -0.24, -0.17, -0.06, -0.15, 0.2, 0.08, 0.22], a); blob(c, [0.08, -0.23, -0.08, -0.25, -0.18, -0.06, -0.06, 0.0, 0.08, -0.02], shade(a, 0.16)); ln(c, [-0.1, -0.03, -0.1, 0.06], 0.035, b); }
@@ -83,11 +90,12 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
   if (o.pack && !back) for (const s of side ? [0] : [-1, 1]) limb(c, side ? [0.0, -0.95, 0.1, -0.8, -0.04, -0.62] : [s * 0.15, -0.95, s * 0.17, -0.62], 0.05, shade(o.pack.color, -0.3), 0.7);
   if (back) { cape(); if (o.pack) { c.translate(0, bob); pack(); c.translate(0, -bob); } else if (o.quiver) { limb(c, [0.13, -0.93, -0.06, -0.55], 0.14, '#6d4a30'); for (const d of [0, 0.07]) poly(c, [0.1 + d, -1.05, 0.17 + d, -1.07, 0.15 + d, -0.95], '#ece2c8', 0.7); } }
 
+  if (!back) art?.corps?.(c, P); else art?.dos?.(c, P);
   if (view === 'front') { weaponBefore(); arm(0.24 * bulk, -0.84, hand.lx, hand.ly, false); }
-  head(c, L, o, view, hurt || anim === 'dead', f, anim);
+  if (art?.tete) { c.save(); c.translate(side ? 0.03 : 0, -1.14); art.tete(c, P); c.restore(); } else { head(c, L, o, view, hurt || anim === 'dead', f, anim); if (art?.coiffe) { c.save(); c.translate(side ? 0.03 : 0, -1.14); art.coiffe(c, P); c.restore(); } }
   if (view === 'front') { arm(-0.24 * bulk, -0.84, hand.rx, hand.ry, false); weaponAfter(); c.translate(0, bob); second(); c.translate(0, -bob); if (o.off) ell(c, hand.lx, hand.ly, 0.075, 0.075, bone ? DYE.os : skin, 0.9); shield(); }
   if (side) { if (o.blocking) shield(); c.translate(0, bob); weapon(); c.translate(0, -bob); arm(-0.02, -0.83, hand.rx, hand.ry, false); if (hand.two) ell(c, hand.lx, hand.ly, 0.075, 0.075, bone ? DYE.os : skin, 0.9); }
-  c.restore();
+  art?.devant?.(c, P); c.restore();
   function weaponBefore() { /* l'arme de face est toujours devant */ }
   function weaponAfter() { c.translate(0, bob); weapon(); c.translate(0, -bob); ell(c, hand.rx, hand.ry, 0.075, 0.075, bone ? DYE.os : skin, 0.9); }
 }
