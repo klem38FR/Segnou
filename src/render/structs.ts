@@ -8,12 +8,13 @@ import { drawFisherAnim, drawFisherHut, drawHunterLodge } from './cabanes';
 import { drawQuarryAnim, drawQuarryStruct } from './carriere';
 import { drawChapelAnim, drawChapelStruct, type BellLook } from './chapel';
 import { drawMineAnim, drawMineStruct } from './mine';
+import { drawArmoryStruct } from './armory';
 import { drawWarehouseStruct } from './warehouse';
 import { drawBoard, wellSprite } from './props';
 import { Ctx, DYE, INK, TAU, blob, box, clipped, ell, flame, hash, ink, limb, ln, mix, poly, shade } from './util';
 
 /** Hauteur au-dessus de l'emprise (tuiles) à réserver au cache. */
-export const STRUCT_UP: Partial<Record<StructSprite, number>> = { altar: 1.1, arena: 1.2, chapel: 1.5, warehouse: 1.7, mineshaft: 1.4, house: 1.6, longhouse: 1.7, logis: 2.1, manor: 2.6, tower: 3, guardpost: 1.7, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, mason: 1.3, hunterlodge: 1.3, fisherhut: 0.9, market: 1.3, doleances: 1.5, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 1.4, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
+export const STRUCT_UP: Partial<Record<StructSprite, number>> = { altar: 1.1, arena: 1.2, chapel: 1.5, warehouse: 1.7, armory: 1.6, mineshaft: 1.4, house: 1.6, longhouse: 1.7, logis: 2.1, manor: 2.6, tower: 3, guardpost: 1.7, barn: 1.6, mill: 2.6, banner: 1.8, woodcutter: 1.2, mason: 1.3, hunterlodge: 1.3, fisherhut: 0.9, market: 1.3, doleances: 1.5, forge: 1.2, furnace: 1.2, torchpost: 1.2, gate: 1.4, well: 1.2, quarry: 1.4, henhouse: 1, kitchen: 1.1, loom: 1.1, alembic: 0.9, tannery: 1 };
 /** Pièce tournée : son bout nord dépasse de toute sa hauteur au-dessus de l'emprise. */
 export const structUp = (s: StructSprite, vert?: boolean) => (vert ? (s === 'gate' ? 1.8 : 1.45) : STRUCT_UP[s] ?? 0.9);
 export const FLAT = new Set<StructSprite>(['floor_wood', 'floor_stone', 'farmplot', 'spikes', 'bedroll']);
@@ -97,6 +98,7 @@ export function drawStruct(c: Ctx, s: StructSprite, w: number, h: number, o: Str
     case 'altar': drawAltarStruct(c, w, h, snow, sd); return;
     case 'chapel': drawChapelStruct(c, w, h, snow, sd); return;
     case 'warehouse': drawWarehouseStruct(c, w, h, snow, sd); return;
+    case 'armory': drawArmoryStruct(c, w, h, snow, sd); return;
     case 'arena': drawArenaStruct(c, w, h, snow); return;
     case 'manor': { building(c, w, h, { wallH: 1.45, roof: DYE.ardoise, kind: 'ardoise', stone: true, snow, sd, chim: true, rise: 0.75 }); const tw = Math.min(1.25, w * 0.3); masonry(c, w - tw, h - 2.55, tw, 2.52, shade(STONE, 0.08), 21, 0.22); windowAt(c, w - tw / 2, h - 1.85, 0.26); windowAt(c, w - tw / 2, h - 0.95, 0.26); poly(c, [w - tw - 0.12, h - 2.5, w + 0.12, h - 2.5, w - tw / 2, h - 3.7], snow ? '#e2e8ea' : DYE.ardoise); for (let i = 1; i < 5; i++) ln(c, [w - tw - 0.12 + i * tw * 0.11, h - 2.5 - i * 0.22, w + 0.12 - i * tw * 0.11, h - 2.5 - i * 0.22], 0.025, shade(DYE.ardoise, -0.35)); poly(c, [w * 0.24, h - 1.33, w * 0.24 + 0.34, h - 1.33, w * 0.24 + 0.34, h - 0.72, w * 0.24 + 0.17, h - 0.86, w * 0.24, h - 0.72], DYE.garance); ell(c, w * 0.24 + 0.17, h - 1.1, 0.08, 0.08, DYE.laiton, 0.7); return; }
     case 'barn': building(c, w, h, { wallH: 0.95, roof: '#8f6a48', kind: 'planche', plank: '#8d4a34', snow, sd, big: true }); return;
@@ -206,4 +208,4 @@ export function drawCrop(c: Ctx, w: number, h: number, g: number, col: string, t
     if (g > 0.6) { const r = 0.045 + (g - 0.6) * 0.11; ell(c, x + s, y - k, r, r * 1.25, col, 0.75); if (g > 0.95) ell(c, x + s - r * 0.3, y - k - r * 0.4, r * 0.35, r * 0.4, shade(col, 0.5), 0); }
   }
 }
-export const ALL_STRUCTS: StructSprite[] = ['campfire', 'workbench', 'furnace', 'forge', 'tannery', 'loom', 'kitchen', 'alembic', 'mill', 'floor_wood', 'floor_stone', 'wall_wood', 'wall_stone', 'door_wood', 'door_stone', 'palisade', 'gate', 'chest', 'bigchest', 'bed', 'bedroll', 'torchpost', 'brazier', 'farmplot', 'well', 'house', 'longhouse', 'logis', 'manor', 'woodcutter', 'quarry', 'hunterlodge', 'fisherhut', 'barn', 'tower', 'spikes', 'banner', 'market', 'table', 'chair', 'henhouse', 'raincollector', 'doleances', 'mason', 'arena', 'mineshaft', 'chapel', 'warehouse'];
+export const ALL_STRUCTS: StructSprite[] = ['campfire', 'workbench', 'furnace', 'forge', 'tannery', 'loom', 'kitchen', 'alembic', 'mill', 'floor_wood', 'floor_stone', 'wall_wood', 'wall_stone', 'door_wood', 'door_stone', 'palisade', 'gate', 'chest', 'bigchest', 'bed', 'bedroll', 'torchpost', 'brazier', 'farmplot', 'well', 'house', 'longhouse', 'logis', 'manor', 'woodcutter', 'quarry', 'hunterlodge', 'fisherhut', 'barn', 'tower', 'spikes', 'banner', 'market', 'table', 'chair', 'henhouse', 'raincollector', 'doleances', 'mason', 'arena', 'mineshaft', 'chapel', 'warehouse', 'armory'];

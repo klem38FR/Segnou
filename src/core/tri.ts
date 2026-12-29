@@ -17,5 +17,14 @@ const IDS: Record<Matter, string> = {
 const OF = new Map((Object.keys(IDS) as Matter[]).flatMap(m => IDS[m].split(' ').map((id): [string, Matter] => [id, m])));
 /** Matière d'une ressource ou d'un composant ; rien pour le reste. */
 export const matterOf = (id: string): Matter | undefined => OF.get(id);
-/** Filtre : '' (tout), une catégorie, ou une matière précédée de « m: ». */
-export const passes = (d: ItemDef, f: string) => !f || (f.startsWith('m:') ? matterOf(d.id) === f.slice(2) : d.cat === f);
+/** Familles de pièces de l'arsenal, dans l'ordre de ses filtres. */
+export type Piece = 'arme' | 'bouclier' | 'armure' | 'bijou' | 'sac' | 'outil';
+export const PIECES: Record<Piece, string> = { arme: 'Armes', bouclier: 'Boucliers', armure: 'Armures', bijou: 'Bijoux', sac: 'Sacs', outil: 'Outils' };
+/** Famille d'une pièce, puis ce qui la précise : forme de l'arme, emplacement de l'armure ou du bijou, usage de l'outil. */
+export function pieceOf(d: ItemDef): [Piece, string] | null {
+  if (d.tool) return ['outil', d.tool.kind]; if (d.weapon) return ['arme', d.icon.shape]; const s = d.equip?.slot; if (!s || s === 'arme') return null;
+  return s === 'dos' ? ['sac', ''] : s === 'bouclier' ? ['bouclier', ''] : s === 'anneau' || s === 'amulette' ? ['bijou', s] : ['armure', s];
+}
+const ofPiece = (d: ItemDef, f: string) => { const p = pieceOf(d), [a, b] = f.split(':'); return !!p && p[0] === a && (!b || p[1] === b); };
+/** Filtre : '' (tout), une catégorie, une matière précédée de « m: », ou une famille de pièces précédée de « p: », comme « p:arme » ou « p:armure:torse ». */
+export const passes = (d: ItemDef, f: string) => !f || (f.startsWith('p:') ? ofPiece(d, f.slice(2)) : f.startsWith('m:') ? matterOf(d.id) === f.slice(2) : d.cat === f);

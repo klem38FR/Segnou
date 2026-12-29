@@ -89,7 +89,7 @@ export function dailyVillagers(g: Sim) {
     const fed = need <= 0; if (!fed) hungry++; v.mood = Math.max(0, Math.min(100, v.mood + (fed ? 7 : need < 30 ? -10 : -24) + (v.bed !== undefined ? 0 : -15) + Math.min(4, g.state.player.rank) + joy));
     recover(v); if (v.unpaid) return;
     const st = v.job !== null ? g.wix.byId.get(v.job) : undefined, def = st && g.content.builds[st.def]?.job; if (!st || !def) return;
-    if (def.haul) return; /* il porte à chaque heure du jour */ if (def.heal) { worked(v); return; } /* il soigne, voir priest.ts */ const near = stores(g, st), rate = workRate(v); if (def.plots) { const r = tend(g, v, st, true); made += r.made; if (r.why) g.toast(`${v.name} (${def.name}) : ${r.why}`, 'mauvais'); if (r.made) worked(v); return; }
+    if (def.haul) return; /* il porte à chaque heure du jour */ if (def.heal || def.fuses) { worked(v); return; } /* il soigne, voir priest.ts ; il fusionne, voir recycle.ts */ const near = stores(g, st), rate = workRate(v); if (def.plots) { const r = tend(g, v, st, true); made += r.made; if (r.why) g.toast(`${v.name} (${def.name}) : ${r.why}`, 'mauvais'); if (r.made) worked(v); return; }
     const job = taskOf(g, st)!, share = freeShare(st); if (share <= 0) return; // ses commandes lui ont pris la journée
     const part = (n: number) => { const f = n * share; return share < 1 ? Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0) : n; };
     if (job.needs && !job.needs.every(n => stock(chests, n.id) >= Math.ceil(n.qty * share))) { g.toast(`${v.name} (${def.name}) manque de matériaux.`, 'mauvais'); return; }

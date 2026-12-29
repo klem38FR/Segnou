@@ -398,6 +398,7 @@ export class Sim implements IGame {
   meltInfo(s: ItemStack) { return Rc.meltInfo(this, s); }
   meltYield(l: number[]) { return Rc.meltYield(this, l); }
   melt(l: number[]) { return Rc.melt(this, l); }
+  armorer(sid: number) { return Rc.armorer(this, this.state.map.structs.find(s => s.sid === sid)); }
   fuseRefusal(n: number, s: ItemStack) { return Rc.fuseRefusal(this, n, s); }
   fuseKind(s: ItemStack) { return Rc.kindOf(this, this.content.items[s.id]); }
   fusePlan(n: number, l: number[], k?: FuseKeep) { return Rc.fusePlan(this, n, l, k); }
