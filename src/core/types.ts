@@ -73,7 +73,7 @@ export interface ItemDef {
   req?: { level?: number; attr?: Partial<Record<AttrKey, number>> }; // outils : niveau et attributs exigés
   loot?: boolean;                                             // se trouve, ne se fabrique pas
   durability?: number;                                        // absent = indestructible
-  use?: { hunger?: number; thirst?: number; energy?: number; warmth?: number; hp?: number; mana?: number; stamina?: number; cure?: StatusId[]; buff?: { name: string; duration: number; mods: StatMods }; learnRecipe?: string; xp?: number };
+  use?: { hunger?: number; thirst?: number; warmth?: number; hp?: number; mana?: number; stamina?: number; cure?: StatusId[]; buff?: { name: string; duration: number; mods: StatMods }; learnRecipe?: string; xp?: number };
   seed?: { crop: string };                                    // id de CropDef
   bell?: BellDef;                                             // se suspend dans une chapelle
   light?: number;                                             // rayon lumineux si équipé/en barre rapide (torche)
@@ -282,7 +282,7 @@ export interface Buff { name: string; t: number; duration: number; mods: StatMod
 export interface PlayTime { played?: number; playedFrom?: number /* partie commencée avant ce compteur : jour (monde) ou niveau (personnage) d'où il part */ }
 export interface PlayerState extends Actor, PlayTime {
   name: string; look: SpriteLook; weapon: WeaponFam | null /* arme de prédilection */; arms: WeaponFam[] /* toutes les armes apprises, prédilection comprise */; specs: SpecId[] /* 0 à 2 */; mastery: Partial<Record<SpecId, number>>; auras: string[]; level: number; xp: number; xpNext: number; attrPoints: number; skillPoints: number; attrs: Record<AttrKey, number>;
-  stamina: number; mana: number; hunger: number; thirst: number; energy: number; warmth: number; // besoins : 0..100, 100 = comblé
+  stamina: number; mana: number; hunger: number; thirst: number; warmth: number; // besoins : 0..100, 100 = comblé
   gold: number; inv: (ItemStack | null)[]; equip: Partial<Record<EquipSlot, ItemStack>>; tools: Partial<Record<ToolKind, ItemStack>> /* outils portés, hors du sac */; bar: (BarSlot | null)[] /* BAR cases */; held: string | null /* outil porté ou torche du sac en main ; null : l'arme */;
   skills: Record<string, number>; cooldowns: Record<string, number>; buffs: Buff[];
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
@@ -354,7 +354,7 @@ export const QUEST_COLOR: Record<QuestKind, string> = { principale: '#ff6a13', u
 export interface UnitInfo { key: string; name: string; sub: string; level: number; hp?: number; hpMax?: number; tone: 'ennemi' | 'neutre' | 'ami'; x: number; y: number }
 
 /** Coup de main du joueur dans un bâtiment de production : une journée de production en `hours` heures, une fois par jour. */
-export interface HandWork { sid: number; hours: number; energy: number; prof: ProfId; gives: Cost[]; needs: (Cost & { have: number })[] /* sac et coffres proches */; haul?: number /* loge du maçon : matériaux portés */; sites?: { name: string; have: number; need: number }[]; reasons: string[] /* ce qui l'empêche */ }
+export interface HandWork { sid: number; hours: number; prof: ProfId; gives: Cost[]; needs: (Cost & { have: number })[] /* sac et coffres proches */; haul?: number /* loge du maçon : matériaux portés */; sites?: { name: string; have: number; need: number }[]; reasons: string[] /* ce qui l'empêche */ }
 /** L'arène vue du joueur, dehors comme dedans. Pendant le répit, `reward` est ce que la vague vient de rapporter, déjà au sac. */
 export interface ArenaInfo {
   inside: boolean; record: number /* plus haute vague remportée */; next: { wave: number; level: number; count: number; chief: boolean /* menée par un champion */ };

@@ -84,9 +84,9 @@ export function computeDerived(g: Sim): Derived {
   for (const b of p.buffs) addMods(a, b.mods);
   for (const r of c.ranks) if (r.rank === p.rank) addMods(a, r.mods);
   body(a, p.level);
-  // besoins : malus progressifs, visibles dans la fiche
-  const hun = lack(p.hunger), thi = lack(p.thirst), ene = lack(p.energy), col = lack(p.warmth);
-  a.moveSpeedPct -= 12 * hun + 12 * thi + 18 * ene + 12 * col; a.dmgPct -= 15 * hun + 10 * ene + 10 * col; a.staRegen *= 1 - 0.35 * thi - 0.35 * ene; a.hpRegen *= 1 - Math.max(hun, thi);
+  // besoins : malus progressifs sous 25 %, visibles dans la fiche ; faim et soif s'ajoutent
+  const hun = lack(p.hunger), thi = lack(p.thirst), col = lack(p.warmth);
+  a.moveSpeedPct -= 18 * hun + 18 * thi + 12 * col; a.dmgPct -= 15 * hun + 10 * thi + 10 * col; a.staRegen *= 1 - 0.35 * hun - 0.35 * thi; a.hpRegen *= 1 - Math.max(hun, thi);
   a.dodgePct = Math.min(45, a.dodgePct); a.cdrPct = Math.min(50, a.cdrPct); a.blockPct = Math.min(70, a.blockPct); a.critPct = Math.min(75, a.critPct); a.armor = Math.max(0, a.armor);
   a.hpMax = Math.max(1, Math.round(a.hpMax)); a.staMax = Math.max(10, Math.round(a.staMax)); a.manaMax = Math.max(0, Math.round(a.manaMax - p.auras.reduce((n, id) => n + (c.skills[id]?.reserve ?? 0), 0))); a.carry = Math.max(10, Math.round(a.carry));
   const arm = ({ w, stack, def }: ReturnType<typeof activeWeapon>, part = 1) => {
