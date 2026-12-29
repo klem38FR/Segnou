@@ -313,13 +313,13 @@ export class Sim implements IGame {
   splitItem(i: number) { return Inv.splitItem(this, i); }
   dropItem(i: number, q?: number) { return Inv.dropItem(this, i, q); }
   useItem(i: number) { return Inv.useItem(this, i); }
-  equipItem(i: number, hand?: 1 | 2) { return Inv.equipItem(this, i, hand); }
+  equipItem(i: number, hand?: 1 | 2, sid?: number) { return Inv.equipItem(this, i, hand, sid); }
   swapHands() { return Inv.swapHands(this); }
   gearMods() { return St.gearMods(this); }
   available(id: string, station?: StationId) { return Inv.availCount(this, id, Inv.stores(this, station)); }
   workArea(sid: number) { return Cf.workArea(this, sid); }
   gateOpen(place: string) { return Gt.gateOpen(this, place); }
-  unequip(s: WornSlot) { return Inv.unequip(this, s); }
+  unequip(s: WornSlot, sid?: number) { return Inv.unequip(this, s, sid); }
   sortInv() { Inv.sortInv(this); }
   sortSpace(space: 'base' | 'sac' | number, by: SortKey) { return Inv.sortSpace(this, space, by); }
   setBar(slot: number, b: BarSlot | null) { return Br.setBar(this, slot, b); }

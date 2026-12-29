@@ -30,6 +30,8 @@ const SKIP: ModKey[] = ['main2Pct', 'dmgFlat', 'str', 'dex', 'int', 'vit', 'spi'
 /** Fiche du panneau latéral : titre et actions en tête, toujours visibles ; le texte dessous, en deux colonnes quand la place le permet. */
 const fiche = (h: string, actions = '', note = '') => { const i = h.startsWith('<h3') && actions ? h.indexOf('</p>') + 4 : 0; return `<div class="fiche-l">${actions ? `<header>${i ? `<div>${h.slice(0, i)}</div>` : ''}<div class="rang agir">${actions}</div></header>` : ''}<div class="def lire"><div>${note}${h.slice(i)}</div></div></div>`; };
 type Space = 'base' | 'sac' | 'box';
+/** À l'arsenal, l'effet d'un clic : utile au doigt, qui n'a pas de clic droit. */
+type Geste = 'ranger' | 'equiper' | 'main2';
 /** Toutes les fenêtres. render() reconstruit le HTML du panneau ouvert ; les actions passent par data-a. */
 const PERIOD = { jour: 'Corvée du jour', quinzaine: 'Contrat, renouvelé tous les deux jours', semaine: 'Chasse de la semaine' } as const;
 export class Panels {
@@ -38,6 +40,7 @@ export class Panels {
   private pose: BarSlot | null = null /* saisi pour la barre */; private skill = ''; private tree: TreeId | '' = ''; private raz = false /* réinitialisation à confirmer */; private pick = ''; private grade = 0; private by: '' | 'moi' | 'lui' = '' /* qui fabrique ; vide : le joueur s'il est à l'atelier, sinon un villageois */; private tab = 'parler'; private topic = -1; private line = 0; private qsel = ''; private map = { x: 0, y: 0, z: 120 }; private mtab: 'partie' | 'parametres' | 'touches' | 'manette' = 'partie'; private ptab: 'stats' | 'pratiques' = 'stats'; private bind: { id: string; i: number } | null = null /* touche en cours de saisie */; saisie: Saisie | null = null /* combinaison de manette en cours de saisie */;
   /** Liste des recettes affichée : gardée telle quelle tant qu'elle ne change pas, ses images sont longues à relire. */ private recipes: { h: string; el: HTMLElement | null } = { h: '', el: null };
   private naming: { sid: number; at: string /* titre ou cadre */ } | null = null /* coffre en cours de renommage */; private tap = { at: '', t: 0 };
+  private geste: Geste = 'ranger';
   constructor(private app: App) {
     this.rec = new Recycler(app);
     const r = this.root; this.renaming();
@@ -54,7 +57,7 @@ export class Panels {
     r.addEventListener('wheel', e => { if ((e.target as HTMLElement).id === 'grandecarte') { e.preventDefault(); this.zoomMap(e.deltaY > 0 ? 1.15 : 1 / 1.15); } }, { passive: false });
   }
   open(p: PanelId | null, id = -1, station?: StationId) {
-    this.endName(true); this.cq = ''; this.only = { base: '', sac: '', box: '' };
+    this.endName(true); this.geste = 'ranger'; this.cq = ''; this.only = { base: '', sac: '', box: '' };
     this.cur = p; this.id = id; this.sel = null; this.pose = null; this.bind = null; this.saisie = null; this.raz = false; this.topic = -1; this.tab = 'parler'; this.qty = 1; this.rec.reset(); this.root.hidden = !p;
     if (p === 'perso') this.ptab = 'stats';
     if (p === 'artisanat') { this.station = station ?? 'tout'; this.rsel = ''; this.by = ''; }
@@ -125,7 +128,7 @@ export class Panels {
     if (onWin) $('.fenetre', this.root).focus({ preventScroll: true });
     if (typed >= 0) { const f = $<HTMLInputElement>('#filtre', this.root); f?.focus({ preventScroll: true }); f?.setSelectionRange(typed, typed); }
     if (this.cur === 'carte') this.drawBig(); if (this.cur === 'domaine') this.drawFlag(); this.sift();
-    if (this.cur === 'inventaire') this.doll('#poupee', 240);
+    this.doll('#poupee', 240);
     if (npc) { const c = $<HTMLCanvasElement>('#pnj-img', this.root); if (c && g.content.npcs[npc.def].board) { const x = c.getContext('2d')!; x.save(); x.translate(120, 205); x.scale(125, 125); drawBoard(x); x.restore(); } else if (c) drawCharacter(c.getContext('2d')!, g.content.npcs[npc.def].look, 240, { dir: Math.PI / 2 }); }
   }
   private doll(s: string, z: number) { const g = this.app.game, p = g.state.player, c = $<HTMLCanvasElement>(s, this.root); if (c) drawCharacter(c.getContext('2d')!, p.look, z, { dir: Math.PI / 2, pack: p.equip.dos ? g.content.items[p.equip.dos.id].icon : undefined, weapon: p.equip.arme ? g.content.items[p.equip.arme.id].icon : undefined, shield: p.equip.bouclier && g.content.items[p.equip.bouclier.id].cat === 'bouclier' ? g.content.items[p.equip.bouclier.id].icon : undefined, off: p.equip.bouclier && g.content.items[p.equip.bouclier.id].weapon ? g.content.items[p.equip.bouclier.id].icon : undefined }); }
@@ -193,12 +196,14 @@ export class Panels {
   /** Poids porté, en petit dans l'en-tête : le trait se remplit jusqu'au seuil de surcharge. */
   private gauge() { const p = this.app.game.state.player, c = p.derived.carry, trop = p.weight > c; return `<span class="poids ${trop ? 'trop' : ''}" title="Poids porté. Au-delà de ${n0(c)}, tu ralentis.${trop ? ' Tu es surchargé.' : ''}">${img({ shape: 'backpack', color: '#c08d58', color2: '#5e3f22' })}<b>${n1(p.weight)}</b> / ${n0(c)}<i style="width:${Math.min(100, 100 * p.weight / c)}%"></i></span>`; }
 
+  /** Ce que le joueur porte : silhouette, emplacements, outils. */
+  private porte(): string { const g = this.app.game, p = g.state.player; return `<canvas id="poupee" width="240" height="240"></canvas><div class="grille eq">${(Object.keys(SLOT) as EquipSlot[]).map(k => k === 'bouclier' && !p.equip.bouclier && p.equip.arme && g.content.items[p.equip.arme.id].weapon?.twoHanded ? `<div class="slot prise" title="Ton arme à deux mains occupe aussi la main 2">${img(g.content.items[p.equip.arme.id].icon)}</div>` : slotHtml(g, p.equip[k], 'eq', k, { ghost: SLOT[k], sel: this.sel?.k === 'eq' && this.sel.i === k })).join('')}</div><h3>Outils</h3><div class="grille eq outils">${TOOL_KINDS.map(k => slotHtml(g, p.tools[k], 'eq', k, { ghost: TOOL_SLOT[k], ghostIcon: Object.values(g.content.items).find(d => d.tool?.kind === k)?.icon, sel: this.sel?.k === 'eq' && this.sel.i === k, on: !!p.held && p.tools[k]?.id === p.held })).join('')}</div>`; }
   private inventaire(): string {
     const g = this.app.game, p = g.state.player, s = this.sel ? this.stackAt(this.sel.k, this.sel.i) : null, d = s && g.content.items[s.id];
     let a = '';
     if (s && d && this.sel!.k === 'inv') a = [d.equip && (d.weapon && !d.weapon.twoHanded ? b('equiper', 'Main 1', 'fort') + b('equiper2', 'Main 2', 'fort') : b('equiper', d.weapon ? 'Équiper à deux mains' : d.cat === 'bouclier' ? 'Main 2' : 'Équiper', 'fort')), d.tool && b('equiper', 'Équiper', 'fort'), (d.use || d.seed) && !d.equip && b('utiliser', d.cat === 'nourriture' ? 'Consommer' : 'Utiliser', 'fort'), d.durability && (s.dur ?? d.durability) < d.durability && b('reparer', 'Réparer'), s.qty > 1 && b('diviser', 'Diviser'), (d.equip || d.tool) && d.cat !== 'quete' && garde(s), (d.equip || d.tool) && d.cat !== 'quete' && !s.lock && b('demonter', 'Démanteler'), !s.lock && b('jeter', 'Jeter')].filter(Boolean).join('');
     else if (s && this.sel!.k === 'eq') a = b('desequiper', 'Retirer', 'fort') + (this.sel!.i === 'arme' || this.sel!.i === 'bouclier' ? b('changer-main', 'Changer de main') : '') + (d?.durability && (s.dur ?? d.durability) < d.durability ? b('reparer', 'Réparer') : '') + garde(s);
-    return `<div class="col equipement"><canvas id="poupee" width="240" height="240"></canvas><div class="grille eq">${(Object.keys(SLOT) as EquipSlot[]).map(k => k === 'bouclier' && !p.equip.bouclier && p.equip.arme && g.content.items[p.equip.arme.id].weapon?.twoHanded ? `<div class="slot prise" title="Ton arme à deux mains occupe aussi la main 2">${img(g.content.items[p.equip.arme.id].icon)}</div>` : slotHtml(g, p.equip[k], 'eq', k, { ghost: SLOT[k], sel: this.sel?.k === 'eq' && this.sel.i === k })).join('')}</div><h3>Outils</h3><div class="grille eq outils">${TOOL_KINDS.map(k => slotHtml(g, p.tools[k], 'eq', k, { ghost: TOOL_SLOT[k], ghostIcon: Object.values(g.content.items).find(d => d.tool?.kind === k)?.icon, sel: this.sel?.k === 'eq' && this.sel.i === k, on: !!p.held && p.tools[k]?.id === p.held })).join('')}</div><p class="sous">${esc(keyName('outil'))} : changer d'outil</p></div>
+    return `<div class="col equipement">${this.porte()}<p class="sous">${esc(keyName('outil'))} : changer d'outil</p></div>
     <div class="col def">${this.spaces()}<div class="rang"><button data-a="trier" title="Regroupe et range par type l'inventaire de base et le sac ensemble">Trier tout</button></div><p class="sous">${padOn() ? `${esc(keyName('f-second'))} équipe ou utilise. ${esc(keyName('f-saisir'))} prend un objet, à déposer sur une autre case, sur Main 1 ou Main 2, ou dans la barre rapide.` : "Glisse un objet pour le déplacer, ou vers la barre rapide. Double-clic pour l'équiper ou l'utiliser. Une arme à une main se glisse sur Main 1 ou Main 2."}</p></div>
     <aside class="col detail lat">${fiche(s ? itemHtml(g, s, '', true) : '<p class="sous">Choisis un objet pour voir ses propriétés.</p>', a)}${this.keyboard()}</aside>`;
   }
@@ -214,8 +219,9 @@ export class Panels {
     const q = plat(this.cq), tete = `<div class="onglets">${tab('rangement', 'Rangement')}${tab('fusion', 'Fusion')}${fus ? '' : `<input id="filtre" type="search" placeholder="Chercher dans l'arsenal et le sac" aria-label="Chercher dans l'arsenal et le sac" value="${esc(this.cq)}"><span id="trouves" role="status"></span>`}<button data-a="tout-deposer" title="Tout l'équipement et les outils de ton sac. Ce que tu portes sur toi ne bouge pas." ${g.state.player.inv.some(s => s && I[s.id]?.cat !== 'quete' && pieceOf(I[s.id])) ? '' : 'disabled'}>Déposer les équipements</button>${this.versPoste()}</div>`;
     if (fus) return `${tete}${who ? this.rec.fusion(this.vendeur, on, filtres) : `<div class="col def large"><h3>Il manque un armurier</h3><p>${(w => w ? `${esc(w.name)} n'a pas reçu sa solde et ne fusionne rien aujourd'hui. Il faut ${n0(g.wage())} deniers dans ta bourse demain matin.` : 'Affecte un villageois à l\'arsenal : il deviendra ton armurier. De trois pièces du même genre, il tente d\'en tirer une meilleure.')(g.state.world.villagers.find(v => v.job === st.sid))}</p></div>`}`;
     const vu = L.filter(({ s }) => passes(I[s.id], on) && (!q || this.trouve(s, q))), libres: number[] = []; for (let i = 0; i < all.length && libres.length < 10 + (10 - vu.length % 10) % 10; i++) if (!all[i]) libres.push(i);
-    return `${tete}<div class="col def"><section class="espace"><h3>${this.chestName(st, 'cadre')} <span>${n0(L.length)}/${n0(all.length)}</span></h3>${filtres}${vu.length || !L.length ? '' : '<p class="sous">Aucune pièce de ce genre.</p>'}<div class="grille">${[...vu.map(x => slotHtml(g, x.s, 'box', x.i)), ...libres.map(i => slotHtml(g, null, 'box', i))].join('')}</div></section></div>
-    <div class="col def"><h3>Ton sac</h3>${this.spaces()}<p class="sous">${padOn() ? `${esc(keyName('f-valider'))} : déposer ou reprendre une pièce.` : 'Clic sur une pièce : la déposer ou la reprendre.'} L'arsenal prend armes, armures, bijoux, sacs et outils, une pièce par case. Ce que tu portes sur toi ne bouge pas.</p></div>`;
+    const geste = (k: Geste, l: string, t: string) => `<button data-a="geste" data-id="${k}" class="${this.geste === k ? 'sel' : ''}" aria-pressed="${this.geste === k}" title="${t}">${l}</button>`, porte = `<div class="col def equipement">${this.porte()}<div class="geste" role="group" aria-label="Effet du clic sur une pièce"><span>Clic sur une pièce :</span>${geste('ranger', 'Ranger', "L'envoie du sac à l'arsenal, ou de l'arsenal au sac")}${geste('equiper', 'Équiper', "L'équipe ; ce qu'elle remplace prend sa place")}${geste('main2', 'Main 2', "Équipe une arme à une main en main 2")}</div></div>`;
+    return `${tete}${porte}<div class="col def"><section class="espace"><h3>${this.chestName(st, 'cadre')} <span>${n0(L.length)}/${n0(all.length)}</span></h3>${filtres}${vu.length || !L.length ? '' : '<p class="sous">Aucune pièce de ce genre.</p>'}<div class="grille">${[...vu.map(x => slotHtml(g, x.s, 'box', x.i)), ...libres.map(i => slotHtml(g, null, 'box', i))].join('')}</div></section></div>
+    <div class="col def"><h3>Ton sac</h3>${this.spaces()}<p class="sous">${padOn() ? `${esc(keyName('f-second'))} sur une pièce : l'équiper.` : document.body.classList.contains('tactile') ? 'Choisis « Équiper », puis touche une pièce.' : 'Clic droit sur une pièce, ou la glisser sur toi : l\'équiper.'} Ce qu'elle remplace prend sa place. Une pièce portée, choisie, part à l'arsenal. L'arsenal prend armes, armures, bijoux, sacs et outils, une pièce par case.</p></div>`;
   }
   /** La recherche porte sur le nom de la pièce, celui de sa base et sa catégorie. */
   private trouve(s: ItemStack, q: string) { const g = this.app.game, d = g.content.items[s.id]; return plat(`${g.itemName(s)} ${d.name} ${CAT[d.cat]}`).includes(q); }
@@ -507,10 +513,15 @@ export class Panels {
     e.onclick = v => { const b = (v.target as HTMLElement).closest('button'); if (v.target === e || b?.dataset.non !== undefined) end(); else if (b?.dataset.n) put(+b.dataset.n); }; e.querySelector('form')!.onsubmit = v => { v.preventDefault(); put(+n.value); const q = +n.value; end(); go(q); this.render(); };
     document.body.append(e); n.focus(); n.select();
   }
-  /** Clic droit dans un échange : une seule unité. */
-  one(k: string, i: number) { if (this.cur !== 'coffre' || (k !== 'inv' && k !== 'box')) return; this.app.act(this.app.game.transfer(this.id, k === 'inv' ? 'versCoffre' : 'versSac', i, 1)); this.render(); }
+  /** Vrai devant un arsenal : on s'y équipe sans passer par le Sac. */
+  enArsenal() { const g = this.app.game; return this.cur === 'coffre' && !!g.content.builds[g.state.map.structs.find(s => s.sid === this.id)?.def ?? '']?.arsenal; }
+  /** Équipe une pièce du sac ou de l'arsenal. Faux si l'objet ne s'équipe pas. */
+  revet(k: string, i: number, hand: 1 | 2 = 1): boolean { const g = this.app.game, s = this.stackAt(k, i), d = s && g.content.items[s.id]; if (!d || !d.equip && !d.tool) return false; this.app.act(g.equipItem(i, hand, k === 'box' ? this.id : undefined)); this.render(); return true; }
+  /** Clic droit dans un échange : une seule unité ; à l'arsenal, équiper. */
+  one(k: string, i: number) { if (this.cur !== 'coffre' || (k !== 'inv' && k !== 'box')) return; if (this.enArsenal() && this.revet(k, i)) return; this.app.act(this.app.game.transfer(this.id, k === 'inv' ? 'versCoffre' : 'versSac', i, 1)); this.render(); }
   slotClick(k: string, i: number | string) {
     const a = this.app, g = a.game;
+    if (this.enArsenal()) { if (k === 'eq') { if (this.stackAt(k, i)) a.act(g.unequip(i as WornSlot, this.id)); this.render(); return; } if (this.geste !== 'ranger' && this.revet(k, +i, this.geste === 'main2' ? 2 : 1)) return; }
     if (this.cur === 'coffre') { if (k === 'inv') a.act(g.transfer(this.id, 'versCoffre', +i)); else if (k === 'box') a.act(g.transfer(this.id, 'versSac', +i)); this.render(); return; }
     this.select(k, i);
   }
@@ -523,7 +534,7 @@ export class Panels {
       case 'desequiper': if (A.act(g.unequip(this.sel!.i as WornSlot))) this.sel = null; break; case 'trier': g.sortInv(); this.sel = null; break;
       case 'placer': this.toKey(+d.i!); break;
       case 'ptab': this.ptab = id as 'stats'; break; case 'mtab': this.mtab = id as 'partie'; break; case 'lier': this.bind = { id, i: +d.i! }; break; case 'touches-origine': resetBinds(); A.saveOptions(); A.toast("Touches d'origine remises.", 'bon'); break; case 'lier-m': this.saisie = new Saisie(id, +d.i!, performance.now()); break; case 'manette-origine': resetPad(); A.saveOptions(); A.toast("Commandes d'origine remises.", 'bon'); break; case 'plein-ecran': this.fullscreen(); return;
-      case 'tout-prendre': A.act(g.transferAll(this.id, 'versSac')); break; case 'tout-deposer': A.act(g.transferAll(this.id, 'versCoffre')); break;
+      case 'geste': this.geste = id as Geste; break; case 'tout-prendre': A.act(g.transferAll(this.id, 'versSac')); break; case 'tout-deposer': A.act(g.transferAll(this.id, 'versCoffre')); break;
       case 'tout-ranger': g.state.player.inv.forEach((s, k) => { if (s && ['ressource', 'composant'].includes(g.content.items[s.id].cat)) g.transfer(this.id, 'versCoffre', k); }); break;
       case 'attr': A.act(g.spendAttr(d.k as AttrKey)); break; case 'don': this.skill = id; this.pose = null; break; case 'raccourcis': A.options.clavierReplie = !A.options.clavierReplie; A.saveOptions(); this.pose = null; break; case 'saisir': this.pose = { k: d.k as BarSlot['k'], id }; break; case 'apprendre': { let r = g.learnSkill(this.skill); for (let n = +(d.q ?? 1); n > 1 && r.ok; n--) r = g.learnSkill(this.skill); A.act(r); break; } case 'raz': this.raz = true; break; case 'raz-non': this.raz = false; break; case 'raz-oui': this.raz = false; this.pose = null; if (id) this.tree = id as TreeId; if (A.act(g.respecSkills((id || undefined) as TreeId | undefined))) A.save(false); break;
       case 'arbre': this.tree = id as TreeId; this.skill = ''; break; case 'choisir': A.open('choix'); return; case 'viser': this.pick = id; break;
