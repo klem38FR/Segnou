@@ -67,11 +67,12 @@ export function drawMap(canvas: HTMLCanvasElement, game: IGame, opts: { cx: numb
     c.save(); c.translate(x, y); c.rotate(home.a); poly(c, [11 * d, 0, d, -6 * d, d, 6 * d], DYE.guede); c.restore(); ell(c, x, y, 4.6 * d, 4.6 * d, DYE.guede); ell(c, x, y, 1.9 * d, 1.9 * d, '#f0e2bc', 0);
   }
   // Repères de quête : étoile sur place, ou flèche au bord si le but est hors champ
+  const poses: [number, number, number][] = []; // libellés déjà écrits : un nouveau se décale d'une ligne plutôt que d'en couvrir un
   for (const { t, x, y, a, out } of goals) {
     const col = QUEST_COLOR[t.kind]; const k = (big ? 9 : 7) * d;
     if (out) { c.save(); c.translate(x, y); c.rotate(a); poly(c, [k, 0, -k * 0.7, -k * 0.8, -k * 0.25, 0, -k * 0.7, k * 0.8], col, 1.4); c.restore(); }
     else { const pts: number[] = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? k * 0.45 : k; pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } poly(c, pts, col, 1.4); }
-    if (big) { c.font = `700 ${12 * d}px ${FONT}`; c.textBaseline = 'middle'; const w = c.measureText(t.label).width / 2 + 6 * d; c.textAlign = 'center'; const tx = Math.max(w, Math.min(W - w, x)), ty = y > H - 34 * d ? y - 18 * d : y + 18 * d; c.lineJoin = 'round'; c.strokeStyle = 'rgba(43,33,26,.92)'; c.lineWidth = 4 * d; c.strokeText(t.label, tx, ty); c.fillStyle = col; c.fillText(t.label, tx, ty); }
+    if (big) { c.font = `700 ${12 * d}px ${FONT}`; c.textBaseline = 'middle'; const w = c.measureText(t.label).width / 2 + 6 * d; c.textAlign = 'center'; const tx = Math.max(w, Math.min(W - w, x)), bas = y > H - 34 * d; let ty = bas ? y - 18 * d : y + 18 * d; for (let i = 0; i < 12 && poses.some(([px, py, pw]) => Math.abs(px - tx) < pw + w && Math.abs(py - ty) < 15 * d); i++) ty += (bas || y > H / 2 ? -15 : 15) * d; poses.push([tx, ty, w]); c.lineJoin = 'round'; c.strokeStyle = 'rgba(43,33,26,.92)'; c.lineWidth = 4 * d; c.strokeText(t.label, tx, ty); c.fillStyle = col; c.fillText(t.label, tx, ty); }
   }
   const p = st.player, a = p.dir, r = (big ? 8 : 6.5) * d; c.save(); c.translate(X(p.x), Y(p.y)); c.rotate(a); poly(c, [r, 0, -r * 0.8, -r * 0.72, -r * 0.4, 0, -r * 0.8, r * 0.72], '#fff4d8', 1.3); poly(c, [r * 0.8, 0, -r * 0.6, r * 0.52, -r * 0.32, 0], DYE.garance, 0); c.restore();
   // voile de vieux papier sur les bords

@@ -4,18 +4,17 @@ import type { Sim } from './game';
 import { altarMid } from './autel';
 import { bossPlace, cluePlace, isOpen, nextStory, questDef, questKind } from './quests';
 
-/** Où aller, jamais quoi ramasser : un personnage, un lieu ou l'antre des bêtes à chasser. Récolte, fabrication et construction n'ont pas de repère, le journal suffit. */
+/** Un repère par étape ouverte, un seul par bourg ou par lieu (30 cases) pour que la carte reste lisible. Où aller, jamais quoi ramasser : un personnage, un lieu ou l'antre des bêtes à chasser. Récolte, fabrication et construction n'ont pas de repère, le journal suffit. */
 export function questTargets(g: Sim): QuestTarget[] {
   const out: QuestTarget[] = [], s = g.state, W = s.world; const npc = (id: string) => W.npcs.find(n => n.def === id), place = (id: string) => W.places.find(q => q.id === id);
   for (const q of Object.values(s.quests)) {
-    if (q.status === 'finie') continue; const d = questDef(g, q.id); if (!d) continue; const main = d.kind === 'principale', add = (label: string, at: { x: number; y: number } | undefined | null) => { if (at) out.push({ quest: q.id, name: d.name, label, x: at.x, y: at.y, main, kind: questKind(g, d) }); };
+    if (q.status === 'finie') continue; const d = questDef(g, q.id); if (!d) continue; const main = d.kind === 'principale', from = out.length, add = (label: string, at: { x: number; y: number } | undefined | null) => { if (at && !out.slice(from).some(t => Math.hypot(t.x - at.x, t.y - at.y) < 30)) out.push({ quest: q.id, name: d.name, label, x: at.x, y: at.y, main, kind: questKind(g, d) }); };
     if (q.status === 'prete' && d.citizen) { add(`Voir ${d.citizen.name}`, W.villagers.find(v => v.id === d.citizen!.id)); continue; }
     if (q.status === 'prete') { const id = d.turnIn ?? d.giver; add(`Voir ${g.content.npcs[id]?.name ?? ''}`, npc(id)); continue; }
     for (let i = 0; i < d.objectives.length; i++) {
-      const o = d.objectives[i], need = 'qty' in o ? o.qty : 1; if ((q.counts[i] ?? 0) >= need || !isOpen(d, q.counts, i)) continue; const hit = out.length;
+      const o = d.objectives[i], need = 'qty' in o ? o.qty : 1; if ((q.counts[i] ?? 0) >= need || !isOpen(d, q.counts, i)) continue;
       if (o.type === 'visit') add(o.text, place(o.place)); else if (o.type === 'talk') add(o.text, npc(o.npc)); else if (o.type === 'boss') add(o.text, place(bossPlace(g, o.id) ?? '')); else if (o.type === 'assaut' && q.autel) add(o.text, altarMid(q.autel)); else if (o.type === 'veille' || o.type === 'assaut' || o.type === 'purge') add(o.text, place(o.place)); else if (o.type === 'fouille') add(o.text, place(cluePlace(g, o.node) ?? '')); else if (o.type === 'livrer') add(o.text, npc(o.npc));
       else if (o.type === 'kill') { const lairs = g.content.caves.filter(k => k.enemies.some(e => g.content.enemies[e.id]?.family === o.family)); add(o.text, place((lairs.find(k => place(k.id)?.known) ?? (main ? lairs[0] : undefined))?.id ?? '')); }
-      if (out.length > hit) break; // un seul repère par quête : la prochaine étape
     }
     if (q.id === 'q01') add('Mahaut, au Gué-Perdu', npc(d.giver)); // la toute première quête, où tout se fabrique, dit déjà vers qui aller
   }

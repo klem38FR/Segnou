@@ -124,6 +124,7 @@ Trois maisons, un poêle, et le vent. Après, il n'y a plus que Malebalme.
 - Une voix par personnage : Gontran compte ses mots, Firmin crie, Ysolde vouvoie et ironise, Ulric parle au vent, Ferréol n'entend rien.
 - Le narrateur et les villageois tutoient. Les notables vouvoient.
 - Une quête se relit après des jours sans jouer. Le journal montre le récit du donneur (`intro`), la consigne (`progress`) et ce que chaque étape a appris (`say`, `note`). La consigne nomme les lieux et les gens tels que la carte les écrit, jamais « d'ici ».
+- Les étapes d'une quête se font dans l'ordre que veut le joueur. Une étape n'en attend une autre (`after`, posé par `apres` dans `story.ts`) que si le récit l'impose : un objet à trouver avant de le remettre, un témoignage à recueillir avant de le raconter. La consigne ne dit « puis » ou « ensuite » que dans ce cas.
 - Un objet du récit que le sac ne contient pas (caisse, charte, linceul) : dire d'où il vient, pour qui il est, et que le joueur l'a déjà. L'objectif nomme ce qui se compte, avec sa quantité.
 - La dernière réplique d'une quête dit vers qui aller quand la suite est ailleurs.
 - Pas de faux patois, pas de cadratin, pas d'explication que le décor donne déjà.
