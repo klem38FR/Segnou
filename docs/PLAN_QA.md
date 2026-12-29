@@ -129,6 +129,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-27 | Acheter et vendre à l'étal, puis sans colporteur, sans solde, de loin, après démolition | Échange au prix affiché ; sinon refus motivé, rien de perdu | A | P1 |
 | VIL-28 | Travailler dans chaque bâtiment de production, deux fois le même jour, sans matières, fatigué | Une journée de production dans le sac, une fois par jour ; refus motivés | A | P1 |
 | VIL-29 | Suspendre chaque cloche dans la chapelle, la remplacer, la décrocher, démolir la chapelle | Soins 1,5, 2 puis 3 % ; récoltes, humeur et prestige en hausse ; l'ancienne cloche revient au sac, ou tombe au sol à la démolition | A | P1 |
+| VIL-30 | Bâtir un arsenal au rang 1 puis 2, y verser équipement puis ressources, 1000 pièces, filtrer, fusionner sans armurier, avec, puis solde impayée | Refusé au rang 1 ; équipement seul accepté ; filtres exacts ; fusion réservée à l'armurier payé, résultat rangé sur place | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |

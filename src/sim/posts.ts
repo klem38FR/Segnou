@@ -10,8 +10,8 @@ import { countIn, makeStack, rectGap, store, takeFrom } from './inventory';
 import { seasonOf } from './survival';
 import { wage, workRate } from './villagers';
 
-/** Rangements du monde, le plus proche d'abord. */
-export const stores = (g: Sim, near?: { x: number; y: number }) => { const l = g.state.world.structs.filter(s => s.items); return near ? l.sort((a, b) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b.x - near.x, b.y - near.y)) : l; };
+/** Rangements du monde où les villageois puisent et déposent, le plus proche d'abord. Un arsenal ne garde rien pour eux. */
+export const stores = (g: Sim, near?: { x: number; y: number }) => { const l = g.state.world.structs.filter(s => s.items && !g.content.builds[s.def].arsenal); return near ? l.sort((a, b) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b.x - near.x, b.y - near.y)) : l; };
 /** Où un villageois dépose ce qu'il produit : l'entrepôt le plus proche de son poste, bord à bord, puis les suivants, puis les coffres. */
 export const depots = (g: Sim, st: StructState) => { const B = g.content.builds, a = B[st.def], l = stores(g, st), far = (s: StructState) => rectGap(st.x, st.y, a.w, a.h, s.x, s.y, B[s.def].w, B[s.def].h), big = (s: StructState) => !!B[s.def].pile; return [...l.filter(big).sort((x, y) => far(x) - far(y)), ...l.filter(s => !big(s))]; };
 export const stock = (chests: StructState[], id: string) => chests.reduce((n, c) => n + countIn(c.items!, id), 0);
@@ -94,6 +94,10 @@ function info(g: Sim, st: StructState, d: BuildDef, f: Field | null, h: Help | n
   if (j.heal) { // rien à ranger : ni coffre ni production
     const rate = worker ? workRate(worker) : 1; if (worker && !meals(g, chests)) blocks.push('Aucune nourriture dans tes coffres : son humeur va baisser.'); if (rate < 1) blocks.push(`Humeur basse : ses soins ne valent que ${Math.round(rate * 100)} % de leur force.`);
     return { sid: st.sid, job: j.name, place: d.name, worker, rate, task: '', tasks: [], perDay: [], needs: [], crops: [], blocks, heal: healOf(g, st) };
+  }
+  if (j.fuses) { // il ne travaille qu'à la demande du joueur, avec les pièces de l'arsenal
+    if (worker && !meals(g, chests)) blocks.push('Aucune nourriture dans tes coffres : son humeur va baisser.');
+    return { sid: st.sid, job: j.name, place: d.name, worker, rate: 1, task: '', tasks: [], perDay: [], needs: [], crops: [], blocks, fuses: true };
   }
   if (!chests.length) blocks.push(j.haul ? 'Il faut un coffre où prendre les matériaux.' : 'Il faut un coffre ou un entrepôt pour déposer la production.');
   if (j.haul) return hauler(g, st, d, worker, chests, blocks, h);

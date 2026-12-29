@@ -176,6 +176,40 @@ def entrepot(k):
     return vie
 
 
+@bat('arsenal', 5, 3, 2.0, n=24, d=2.4)
+def arsenal(k):
+    A, G, S, ARD = 2.5, '#a39d93', '#cfd6da', '#5d6b7a'; k.pierres(0.05, 4.95, 2.8, 0, 0.14, shade(G, -0.12), 2, 0.14, 2.0)
+    k.box(0.2, 0.4, 0.1, 4.8, 2.3, 1.2, '#2a1c1e', mat='abri')
+    for a, b in ((0.18, A - 0.5), (A + 0.5, 4.82)): k.pierres(a, b, 2.62, 0.12, 1.4, G, 5, 0.2)
+    k.pierres(A - 0.52, A + 0.52, 2.6, 1.16, 1.4, G, 9, 0.2)
+    for x in (0.2, 1.62, 3.38, 4.8): k.pierres(x - 0.16, x + 0.16, 2.76, 0, 1.06, shade(G, 0.1), 11, 0.2, 0.2, 0.3); k.box(x - 0.18, 2.55, 1.04, x + 0.18, 2.78, 1.12, shade(G, 0.2), 0.03)
+    k.porte(A, 2.6, 0.12, 0.84, 0.98, '#7a4a2e'); [k.box(A - 0.4, 2.62, z, A + 0.4, 2.66, z + 0.06, CHARBON, 0.005) for z in (0.36, 0.82)]; k.box(A - 0.6, 2.7, 0, A + 0.6, 2.98, 0.08, shade(G, 0.12))
+    k.toit(-0.08, 5.08, 0.05, 2.8, 1.36, 2.42, 'tuile', ARD, 5)
+    # fronton, son écu et ses épées croisées
+    fronton(k, A, 0.72, 2.72, 1.4, 2.32, shade(G, 0.06)); pignon(k, A, 0.86, 1.3, 2.82, 1.36, 2.4, 'tuile', ARD, 12, SOMBRE)
+    k.facade([(A - 0.2, 1.98), (A + 0.2, 1.98), (A + 0.2, 1.72), (A, 1.48), (A - 0.2, 1.72)], 2.78, 0.05, GARANCE, 0.02); epees(k, A, 2.82, 1.76, 0.85)
+    # râteliers : épées à gauche, lances et bouclier à droite
+    for a, b in ((0.48, 1.36), (3.64, 4.52)): [k.poutre((a, 2.74, z), (b, 2.74, z), 0.07, SOMBRE) for z in (0.4, 0.86)]
+    for i in range(4):
+        x = 0.58 + i * 0.225; k.poutre((x, 2.82, 0.2), (x, 2.8, 1.04), 0.062, S, mat='abri'); k.box(x - 0.09, 2.8, 0.82, x + 0.09, 2.86, 0.87, LAITON, 0.005, 'abri'); k.tube((x, 2.83, 0.87), (x, 2.83, 1.02), 0.03, SOMBRE)
+    for x in (3.72, 3.92): k.tube((x, 2.84, 0.1), (x, 2.8, 1.1), 0.026, '#b98a55'); k.facade([(x - 0.07, 1.08), (x + 0.07, 1.08), (x, 1.32)], 2.83, 0.03, S, mat='abri')
+    k.disque(4.28, 2.86, 0.62, 0.24, 0.06, GUEDE); k.disque(4.28, 2.88, 0.62, 0.17, 0.06, shade(GUEDE, 0.25)); k.disque(4.28, 2.92, 0.62, 0.07, 0.06, LAITON)
+    # devant : caisse d'armes, et le bâti de la meule
+    k.caisse(0.16, 3.0, 0, 0.56, 0.34, 0.3); [k.poutre((0.26 + i * 0.13, 2.9, 0.26), (0.36 + i * 0.13, 2.8, 0.62), 0.045, S, mat='abri') for i in range(3)]
+    X = 3.42
+    for x in (X - 0.24, X + 0.24): k.poutre((x, 3.0, 0), (x, 3.0, 0.4), 0.07, CHENE)
+    k.poutre((X - 0.3, 3.0, 0.37), (X + 0.3, 3.0, 0.37), 0.06, CHENE)
+    k.poutre((4.86, 2.66, 1.2), (4.86, 2.98, 1.2), 0.05, CHENE)
+
+    def vie(k, t):  # la meule tourne et mord l'acier, la lanterne balance
+        k.disque(X, 3.06, 0.4, 0.22, 0.09, '#9a938a'); k.disque(X, 3.09, 0.4, 0.05, 0.09, CHARBON)
+        for i in range(4): a = -t * TAU + i * TAU / 4; k.poutre((X + cos(a) * 0.09, 3.1, 0.4 + sin(a) * 0.09), (X + cos(a) * 0.19, 3.1, 0.4 + sin(a) * 0.19), 0.03, '#6f6962')
+        k.poutre((X + 0.1, 3.1, 0.66), (X + 0.56, 3.1, 0.78), 0.05, S, mat='abri')
+        for i in range(6): u = (t * 3 + i / 6) % 1; k.boule((X + 0.12 - u * 0.42, 3.12, 0.64 + u * 0.3 * (1 if i % 2 else 0.5) - u * u * 0.42), 0.022 * (1.1 - u), '#ffd66a', mat='feu', cerne=False)
+        k.lanterne(4.86 + 0.02 * sin(t * TAU), 2.98, 1.18, 1.1)
+    return vie
+
+
 @bat('autel', 2, 2, 1.7, n=16, d=1.2, lueur='#9fdcf0')
 def autel(k):
     P = PIERRE; k.pierres(0.05, 1.95, 1.94, 0, 0.18, P, 1, 0.18, 1.5); k.box(0.05, 0.55, 0.1, 1.95, 1.86, 0.2, shade(P, 0.14), 0.03); k.pierres(0.26, 1.74, 1.66, 0.2, 0.36, shade(P, 0.05), 2, 0.16, 1.0); k.box(0.26, 0.7, 0.3, 1.74, 1.6, 0.38, shade(P, 0.18), 0.03)

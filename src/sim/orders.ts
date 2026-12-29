@@ -25,8 +25,8 @@ const suits = (g: Sim, st: StructState, r: RecipeDef) => suitsDef(g.content.buil
 const gap = (g: Sim, a: StructState, b: StructState) => { const A = g.content.builds[a.def], B = g.content.builds[b.def]; return rectGap(a.x, a.y, A.w, A.h, b.x, b.y, B.w, B.h); };
 /** Rangements du monde à 50 cases au plus de son atelier, le plus proche d'abord. */
 const reach = (g: Sim, st: StructState) => g.state.world.structs.filter(s => s.items).map(s => ({ s, d: gap(g, st, s) })).filter(q => q.d <= ORDER_RADIUS).sort((a, b) => a.d - b.d);
-/** Où ranger cet objet : l'entrepôt le plus proche s'il le prend, puis les coffres, du plus proche au plus loin ; les cases des ateliers, son établi compris, en dernier recours. */
-const depots = (g: Sim, st: StructState, id: string) => { const l = reach(g, st).map(q => q.s).filter(s => accepts(g, s, id)), rang = (s: StructState) => { const d = g.content.builds[s.def]; return d.pile ? 0 : d.station ? 2 : 1; }; return l.sort((a, b) => rang(a) - rang(b)); };
+/** Où ranger cet objet : l'entrepôt le plus proche s'il le prend, l'arsenal pour un équipement ou un outil, puis les coffres, du plus proche au plus loin ; les cases des ateliers, son établi compris, en dernier recours. */
+const depots = (g: Sim, st: StructState, id: string) => { const l = reach(g, st).map(q => q.s).filter(s => accepts(g, s, id)), rang = (s: StructState) => { const d = g.content.builds[s.def]; return d.pile || d.arsenal ? 0 : d.station ? 2 : 1; }; return l.sort((a, b) => rang(a) - rang(b)); };
 const have = (l: { s: StructState }[], id: string) => l.reduce((n, q) => n + countIn(q.s.items!, id), 0);
 /** Pour le maçon : les artisans en état de prendre cette recette, et ce que leurs coffres ont d'un matériau. */
 export const crafters = (g: Sim, r: RecipeDef) => g.state.world.structs.flatMap(st => { const v = suits(g, st, r) ? workerOf(g, st) : null; return v && !v.unpaid && !v.down ? [{ st, v }] : []; });

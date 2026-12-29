@@ -1,14 +1,14 @@
 /**
  * Que faire des pièces trop faibles : les protéger, les vendre en lot, les démanteler en matériaux,
- * les fondre en lingots au fourneau, ou en fusionner trois en une seule chez un artisan.
+ * les fondre en lingots au fourneau, ou en fusionner trois en une seule, chez un artisan ou à l'arsenal.
  */
 import { GEAR_LEVEL } from '../core/types';
-import type { FuseKeep, FusePlan, ItemDef, ItemStack, MeltInfo, ModKey, Rarity, RecipeDef, Result, SalvageInfo, WeakItem, WornSlot } from '../core/types';
+import type { FuseKeep, FusePlan, ItemDef, ItemStack, MeltInfo, ModKey, Rarity, RecipeDef, Result, SalvageInfo, StructState, VillagerState, WeakItem, WornSlot } from '../core/types';
 import { RARITIES, RARITY, affinity, lineOf, rank } from '../core/rarity';
 import { familyOf } from '../core/skills';
 import type { Sim } from './game';
 import { STN, gradeCost, nearbyStations } from './craft';
-import { addAffixes, affixFor, climb, give, itemName, makeStack, slotOf, stackValue, worn } from './inventory';
+import { addAffixes, affixFor, climb, give, isArsenal, itemName, makeStack, slotOf, stackValue, worn } from './inventory';
 import { growth, reqLevel, setItemLevel } from './itemlevel';
 import { questDef } from './quests';
 import { Rng, strSeed } from './rng';
@@ -41,9 +41,9 @@ export function weakItems(g: Sim): WeakItem[] {
 }
 
 // ---------- Démantèlement ----------
-/** Genre d'une pièce : ce qui peut se fondre ensemble. Une armure garde sa matière, une arme sa forme. */
+/** Genre d'une pièce : ce qui peut se fondre ensemble. Une armure garde sa matière, une arme sa forme, un outil son usage. */
 export function kindOf(g: Sim, d: ItemDef): string {
-  const slot = slotOf(d); if (!slot) return ''; if (d.weapon) return 'arme:' + d.icon.shape; if (!['tete', 'torse', 'jambes', 'pieds'].includes(slot)) return slot;
+  if (d.tool) return 'outil:' + d.tool.kind; const slot = slotOf(d); if (!slot) return ''; if (d.weapon) return 'arme:' + d.icon.shape; if (!['tete', 'torse', 'jambes', 'pieds'].includes(slot)) return slot;
   return `${slot}:${lineOf(d) ?? (g.content.recipes.find(r => r.out.id === d.id)?.station === 'metier' ? 'int' : 'dex')}`; // les premières pièces n'ont pas de lignée : la toile suit le tissu, le reste le cuir
 }
 /** Recette d'un objet, ou à défaut celle d'un objet du même genre et du même palier. */
@@ -71,8 +71,8 @@ const EPS = 1e-9;
 export function salvageYield(g: Sim, list: number[], melting = false): { id: string; min: number; max: number }[] {
   const l = list.map(i => g.state.player.inv[i]).filter((s): s is ItemStack => !!s && isGear(g.content.items[s.id])); return [...yields(g, l, melting)].map(([id, n]) => ({ id, min: Math.floor(n + EPS), max: Math.ceil(n - EPS) }));
 }
-/** Lot d'indices du sac, sans doublon ; null si l'un d'eux est vide. */
-function pick(g: Sim, list: number[]): ItemStack[] | null { const l = list.map(i => g.state.player.inv[i]); return new Set(list).size === list.length && l.every(s => !!s) ? l as ItemStack[] : null; }
+/** Lot d'indices du sac ou d'un autre rangement, sans doublon ; null si l'un d'eux est vide. */
+function pick(g: Sim, list: number[], bag: (ItemStack | null)[] = g.state.player.inv): ItemStack[] | null { const l = list.map(i => bag[i]); return new Set(list).size === list.length && l.every(s => !!s) ? l as ItemStack[] : null; }
 export function salvage(g: Sim, list: number[]): Result {
   const p = g.state.player, l = pick(g, list); if (!list.length) return g.fail('Choisis au moins un objet.'); if (!l) return g.fail('Emplacement vide.');
   for (const s of l) { const w = salvageInfo(g, s).why; if (w) return g.fail(`${itemName(g, s)} : ${w}`); }
@@ -115,19 +115,26 @@ export const FUSE_N = 3;
 const EPIC = [1 / 3, 5 / 9, 7 / 9, 1];
 /** Artisan qui travaille ce genre de pièce. */
 const fuseProf = (kind: string) => (kind === 'dos' || /^(tete|torse|jambes|pieds):(dex|int)$/.test(kind) ? 'couture' : 'forge');
-/** Pourquoi cet artisan refuse la pièce ; null s'il la prend. */
+// Partout ci-dessous, `npc` désigne l'artisan, qui prend dans le sac du joueur ; négatif, c'est moins le numéro d'un arsenal, dont l'armurier prend dans ses cases.
+/** L'armurier de cet arsenal. Sans solde, il ne fusionne rien. */
+export const armorer = (g: Sim, st: StructState | undefined): VillagerState | null => (st && isArsenal(g, st) ? g.state.world.villagers.find(v => v.job === st.sid && !v.unpaid) ?? null : null);
+const arsenalAt = (g: Sim, npc: number): StructState | undefined => { const st = npc < 0 ? g.state.map.structs.find(s => s.sid === -npc) : undefined; return isArsenal(g, st) ? st : undefined; };
+const NOBODY = "Personne ne tient l'arsenal : affectes-y un villageois.";
+/** Cases où l'artisan prend les pièces, et où il pose la nouvelle. */
+const bench = (g: Sim, npc: number): (ItemStack | null)[] => (npc < 0 ? arsenalAt(g, npc)?.items ?? [] : g.state.player.inv);
+/** Pourquoi cet artisan refuse la pièce ; null s'il la prend. Un armurier travaille tous les genres, outils compris. */
 export function fuseRefusal(g: Sim, npc: number, s: ItemStack): string | null {
-  const n = g.state.map.npcs[npc], prof = n && g.content.npcs[n.def]?.fuses, d = g.content.items[s.id]; if (!prof) return "Cette personne n'est pas artisane.";
-  if (!isGear(d) || !slotOf(d)) return "Cet objet ne se fusionne pas."; if (fuseProf(kindOf(g, d)) !== prof) return 'Ce n\'est pas son métier.';
-  if (s.lock) return 'Objet protégé.'; if (s.rarity === 'unique') return 'Un objet unique ne se fusionne pas.'; if (reqLevel(g, s) > g.state.player.level) return `Niveau ${reqLevel(g, s)} requis.`; return null;
+  const n = g.state.map.npcs[npc], mine = npc < 0, prof = n && g.content.npcs[n.def]?.fuses, d = g.content.items[s.id]; if (mine ? !armorer(g, arsenalAt(g, npc)) : !prof) return mine ? NOBODY : "Cette personne n'est pas artisane.";
+  if (!isGear(d) || !mine && !slotOf(d)) return "Cet objet ne se fusionne pas."; if (!mine && fuseProf(kindOf(g, d)) !== prof) return 'Ce n\'est pas son métier.';
+  if (s.lock) return 'Objet protégé.'; if (s.rarity === 'unique') return 'Un objet unique ne se fusionne pas.'; const need = d.req?.level ?? reqLevel(g, s); if (need > g.state.player.level) return `Niveau ${need} requis.`; return null;
 }
 const root = (id: string) => id.replace(/_\d+$/, '');
 /** Base de la pièce obtenue : au plus un palier au-dessus de la moyenne, jamais au-delà du niveau du joueur. La première pièce donne la forme. */
 function fuseBase(g: Sim, l: ItemStack[]): ItemDef {
-  const D = l.map(s => g.content.items[s.id]), kind = kindOf(g, D[0]), all = Object.values(g.content.items).filter(d => isGear(d) && !!slotOf(d) && kindOf(g, d) === kind); let t = 0; while (t + 1 < GEAR_LEVEL.length && GEAR_LEVEL[t + 1] <= g.state.player.level) t++;
+  const D = l.map(s => g.content.items[s.id]), kind = kindOf(g, D[0]), all = Object.values(g.content.items).filter(d => isGear(d) && kindOf(g, d) === kind); let t = 0; while (t + 1 < GEAR_LEVEL.length && (D[0].tool /* son propre niveau requis suffit, plus bas */ || GEAR_LEVEL[t + 1] <= g.state.player.level)) t++;
   t = Math.min(t, Math.floor(D.reduce((n, d) => n + d.tier, 0) / D.length) + 1);
   const fit = (d: ItemDef) => (root(d.id) === root(D[0].id) ? 0 : 4) + (d.loot ? 2 : 0) + (d.icon.form === D[0].icon.form ? 0 : 1);
-  for (; t >= 0; t--) { const c = all.filter(d => d.tier === t && (d.equip?.reqLevel ?? 1) <= g.state.player.level).sort((a, b) => fit(a) - fit(b) || (a.id < b.id ? -1 : 1)); if (c.length) return c[0]; }
+  for (; t >= 0; t--) { const c = all.filter(d => d.tier === t && (d.equip?.reqLevel ?? d.req?.level ?? 1) <= g.state.player.level).sort((a, b) => fit(a) - fit(b) || (a.id < b.id ? -1 : 1)); if (c.length) return c[0]; }
   return D[0];
 }
 /** Un cran au-dessus de la plus faible des trois, rare au plus ; à partir de trois rares, une chance d'épique. */
@@ -142,7 +149,7 @@ function strength(g: Sim, s: ItemStack, mod: ModKey): number {
 let memo: { k: string; v: FusePlan } | null = null;
 /** Ce que donnerait la fusion : base, raretés possibles, fourchette de puissance, prix, bonus à garder. Rien n'est modifié. */
 export function fusePlan(g: Sim, npc: number, list: number[], keep: FuseKeep = {}): FusePlan | null {
-  const l = pick(g, list); if (!l || l.length !== FUSE_N || l.some(s => fuseRefusal(g, npc, s)) || new Set(l.map(s => kindOf(g, g.content.items[s.id]))).size > 1) return null; const p = g.state.player;
+  const l = pick(g, list, bench(g, npc)); if (!l || l.length !== FUSE_N || l.some(s => fuseRefusal(g, npc, s)) || new Set(l.map(s => kindOf(g, g.content.items[s.id]))).size > 1) return null; const p = g.state.player;
   const base = fuseBase(g, l), rar = fuseRarities(l, base.tier), up = climb(base.tier, p.level), quality = Math.round(Math.max(0.85, Math.min(1.25 + 0.12 * up, l.reduce((n, s) => n + (s.quality ?? 1), 0) / l.length + 0.05)) * 100) / 100;
   const mods = [...new Set(l.flatMap(s => Object.keys(s.mods ?? {}) as ModKey[]))].filter(m => !!affixFor(g, base, m) && affinity(base, m) > 0).map(mod => ({ mod, f: Math.max(...l.map(s => strength(g, s, mod))) })).filter(o => o.f > 0);
   const powers = rar.every(r => RARITY[r.rarity].powers > 0) ? [...new Set(l.flatMap(s => s.powers ?? []))].filter(id => !!g.content.powers[id]?.slots.includes(slotOf(base)!)) : [];
@@ -167,12 +174,14 @@ function forge(g: Sim, d: ItemDef, quality: number, rarity: Rarity, kept: Kept, 
 }
 /** Fond trois pièces du même genre en une, à la puissance annoncée par `fusePlan`. */
 export function fuse(g: Sim, npc: number, list: number[], keep: FuseKeep = {}): Result & { item?: ItemStack } {
-  const a = g.npcAt(npc); if (!a.ok) return a; if (!a.def.fuses) return g.fail("Cette personne n'est pas artisane."); const p = g.state.player, l = pick(g, list); if (list.length !== FUSE_N) return g.fail(`Il faut ${FUSE_N} pièces.`); if (!l) return g.fail('Emplacement vide.');
+  const st = arsenalAt(g, npc), a = npc < 0 ? null : g.npcAt(npc), p = g.state.player, bag = bench(g, npc);
+  if (a) { if (!a.ok) return a; if (!a.def.fuses) return g.fail("Cette personne n'est pas artisane."); } else if (!st || g.distStruct(st) > 6) return g.fail("L'arsenal est trop loin."); else if (!armorer(g, st)) return g.fail(NOBODY);
+  const l = pick(g, list, bag); if (list.length !== FUSE_N) return g.fail(`Il faut ${FUSE_N} pièces.`); if (!l) return g.fail('Emplacement vide.');
   for (const s of l) { const w = fuseRefusal(g, npc, s); if (w) return g.fail(`${itemName(g, s)} : ${w}`); }
   const plan = fusePlan(g, npc, list, keep); if (!plan) return g.fail('Il faut trois pièces du même genre.'); if (p.gold < plan.cost) return g.fail(`Il te faut ${plan.cost} deniers.`);
   if (keep.mod !== plan.keep.mod || keep.power !== plan.keep.power) return g.fail('Ce bonus ne peut pas être gardé.');
   const d = g.content.items[plan.id], m = plan.keep.mod, kept: Kept = m ? { mod: { mod: m, f: Math.max(...l.map(s => strength(g, s, m))) } } : { power: plan.keep.power }; let roll = g.rng.next(), r = plan.rarities[plan.rarities.length - 1]; for (const x of plan.rarities) { if (roll < x.chance) { r = x; break; } roll -= x.chance; }
   let item = forge(g, d, plan.quality, r.rarity, kept, g.rng); for (let k = 0; k < 200; k++) { const n = itemScore(g, item); if (n >= r.min && n <= r.max) break; item = forge(g, d, plan.quality, r.rarity, kept, g.rng); } // la fourchette annoncée est tenue
   if (l.some(s => s.bought)) item.bought = true;
-  p.gold -= plan.cost; for (const i of list) p.inv[i] = null; item.got = g.nextId(); p.inv[Math.min(...list)] = item; g.addRep(a.settlement, plan.cost / 250, true); g.sfx('craft'); g.invChanged(); return { ok: true, msg: `Obtenu : ${itemName(g, item)}, puissance ${itemScore(g, item)}.`, item };
+  p.gold -= plan.cost; for (const i of list) bag[i] = null; item.got = g.nextId(); bag[Math.min(...list)] = item; if (a?.ok) g.addRep(a.settlement, plan.cost / 250, true); g.sfx('craft'); g.invChanged(); return { ok: true, msg: `Obtenu : ${itemName(g, item)}, puissance ${itemScore(g, item)}.`, item };
 }
