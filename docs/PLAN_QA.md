@@ -44,11 +44,11 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 ### Survie
 | Id | Préparation et action | Attendu | Mode | Prio |
 |---|---|---|---|---|
-| SUR-01 | Laisser passer plusieurs heures de jeu | Faim, soif et énergie baissent et restent entre 0 et 100 | A | P1 |
+| SUR-01 | Laisser passer plusieurs heures de jeu | Faim et soif baissent et restent entre 0 et 100 | A | P1 |
 | SUR-02 | Consommer nourriture puis eau | Jauges relevées selon `use`, plafonnées à 100, une unité retirée | A | P1 |
 | SUR-03 | Maintenir une jauge à 0 | Pénalité voir GDD, jamais de valeur `NaN` ni négative | A | P1 |
 | SUR-04 | Neige ou nuit, avec puis sans source de chaleur et équipement chaud | La chaleur évolue dans le sens attendu | A | P1 |
-| SUR-05 | `wait` puis `sleepInn` | Temps avancé, énergie et autres besoins cohérents, or débité pour l'auberge | A | P2 |
+| SUR-05 | `wait` puis `sleepInn` | Temps avancé, besoins cohérents, or débité pour l'auberge | A | P2 |
 | SUR-06 | Mourir puis `respawn` | Événement `death`, retour au point `respawn`, `deaths` augmenté d'une unité, jeu contrôlable ; pertes voir GDD | A+M | P1 |
 
 ### Récolte
@@ -106,6 +106,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-05 | Privations prolongées | Humeur entre 0 et 100, effet voir GDD | A | P2 |
 | VIL-06 | Affecter un villageois à une parcelle, passer plusieurs jours | Six parcelles semées, arrosées, récoltées et ressemées ; graines et récolte dans les coffres | A | P1 |
 | VIL-07 | Sans graines, sans coffre, coffres pleins, hors saison | Le motif s'affiche sur la fiche du poste, aucune récolte perdue | A | P1 |
+| VIL-07b | Culture demandée hors saison ou sans graines, puis de nouveau possible | Une autre culture de saison prend les parcelles libres, la fiche dit pourquoi ; la demande reprend à la récolte suivante | A | P1 |
 | VIL-08 | Changer la production d'un atelier, sauvegarder, recharger | Choix gardé, matières prises, sortie conforme | A | P1 |
 | VIL-09 | Laisser tourner un domaine 32 jours | Un cultivateur nourrit trois bouches, pas quatre | A | P2 |
 | VIL-10 | Reprendre une partie d'avant avec villageois et cultures | Postes, humeurs, cultures et productions identiques | A | P1 |
@@ -127,9 +128,10 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-25 | Bâtir deux entrepôts, y verser ressources puis équipement, laisser travailler bûcheron et cultivateur, les remplir | Piles de 250, équipement et outils refusés ; dépôt au plus proche, puis au suivant, puis aux coffres | A | P1 |
 | VIL-26 | Chaumière, maison longue et manoir, six villageois ; attendre la nuit, démolir une maison, recharger, reprendre une partie d'avant | Un lit chacun, répartis entre les maisons, jamais plus que de couchages ; relogés après démolition ; lits gardés | A | P1 |
 | VIL-27 | Acheter et vendre à l'étal, puis sans colporteur, sans solde, de loin, après démolition | Échange au prix affiché ; sinon refus motivé, rien de perdu | A | P1 |
-| VIL-28 | Travailler dans chaque bâtiment de production, deux fois le même jour, sans matières, fatigué | Une journée de production dans le sac, une fois par jour ; refus motivés | A | P1 |
+| VIL-28 | Travailler dans chaque bâtiment de production, deux fois le même jour, sans matières, affamé | Une journée de production dans le sac, une fois par jour ; refus motivés | A | P1 |
 | VIL-29 | Suspendre chaque cloche dans la chapelle, la remplacer, la décrocher, démolir la chapelle | Soins 1,5, 2 puis 3 % ; récoltes, humeur et prestige en hausse ; l'ancienne cloche revient au sac, ou tombe au sol à la démolition | A | P1 |
 | VIL-30 | Bâtir un arsenal au rang 1 puis 2, y verser équipement puis ressources, 1000 pièces, filtrer, fusionner sans armurier, avec, puis solde impayée | Refusé au rang 1 ; équipement seul accepté ; filtres exacts ; fusion réservée à l'armurier payé, résultat rangé sur place | A | P1 |
+| VIL-31 | À l'arsenal : équiper par clic droit, glisser et mode « Équiper », deux mains, outil, sac trop petit, arsenal et sac pleins ; ranger une pièce portée ; de loin | Pièce remplacée rendue à la même place, aucune perte ni copie, refus motivés ; fenêtre lisible sur téléphone | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |

@@ -184,21 +184,24 @@ export function sortSpace(g: Sim, space: 'base' | 'sac' | number, by: SortKey): 
   g.invChanged(); return { ok: true };
 }
 const ATTR_NAME: Record<string, string> = { str: 'de Force', dex: 'de Dextérité', int: "d'Intelligence", vit: 'de Vitalité', spi: "d'Esprit" };
-/** Équipe un objet du sac. Une arme à une main va en main 1, ou en main 2 si on le demande ; un bouclier, toujours en main 2. */
-export function equipItem(g: Sim, i: number, hand: 1 | 2 = 1): Result {
-  const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); const d = g.content.items[s.id]; let slot = slotOf(d);
-  if (d?.tool) { const k = d.tool.kind, lock = toolLock(g, s.id), old = p.tools[k] ?? null; if (lock) return g.fail(`${d.name} : il te faut ${lock}.`); p.tools[k] = s; p.inv[i] = old; if (old && p.held === old.id) p.held = s.id; g.sfx('open'); g.invChanged(); return { ok: true }; }
+/** L'arsenal `sid`, s'il est à portée ; sinon, la raison. */
+function arsenalNear(g: Sim, sid: number): StructState | string { const st = g.state.map.structs.find(s => s.sid === sid); return !st?.items || !isArsenal(g, st) ? "Ce n'est pas un arsenal." : g.distStruct(st) > 6 ? "L'arsenal est trop loin." : st; }
+/** Équipe un objet du sac, ou de l'arsenal `sid` : ce qu'il remplace retourne d'où il vient. Une arme à une main va en main 1, ou en main 2 si on le demande ; un bouclier, toujours en main 2. */
+export function equipItem(g: Sim, i: number, hand: 1 | 2 = 1, sid?: number): Result {
+  const at = sid === undefined ? null : arsenalNear(g, sid); if (typeof at === 'string') return g.fail(at);
+  const p = g.state.player, src = at ? at.items! : p.inv, s = src[i], back = (o: ItemStack) => { if (at && !store(g, at, o)) return; give(g, o, true, true); }; if (!s) return g.fail('Emplacement vide.'); const d = g.content.items[s.id]; let slot = slotOf(d);
+  if (d?.tool) { const k = d.tool.kind, lock = toolLock(g, s.id), old = p.tools[k] ?? null; if (lock) return g.fail(`${d.name} : il te faut ${lock}.`); p.tools[k] = s; src[i] = old; if (at && old) old.got = g.nextId(); if (old && p.held === old.id) p.held = s.id; g.sfx('open'); g.invChanged(); return { ok: true }; }
   if (!d || !slot) return g.fail("Cet objet ne s'équipe pas.");
   if (d.equip && p.level < reqLevel(g, s)) return g.fail(`Niveau ${reqLevel(g, s)} requis.`);
   for (const k in d.equip?.reqAttr) { const need = d.equip!.reqAttr![k as 'str']!; if (p.derived[k as 'str'] < need) return g.fail(`Il faut ${need} points ${ATTR_NAME[k]}.`); }
   if (slot === 'arme' && hand === 2) { if (d.weapon?.twoHanded) return g.fail(`${d.name} se tient à deux mains : elle va en main 1 et occupe aussi la main 2.`); slot = 'bouclier'; }
   const w = p.equip.arme; if (slot === 'bouclier' && w && g.content.items[w.id]?.weapon?.twoHanded) return g.fail(`${itemName(g, w)} occupe tes deux mains : la main 2 n'est pas disponible.`);
   const other: EquipSlot | null = slot === 'arme' && d.weapon?.twoHanded && p.equip.bouclier ? 'bouclier' : null;
-  if (other && p.equip[slot] && !p.inv.includes(null)) return g.fail('Ton sac est plein.');
-  if (slot === 'dos') { const n = INV_SIZE + Math.floor((itemMods(d, s).sac ?? 0) + bagBonus(g)) - p.inv.filter(Boolean).length + (p.equip.dos ? 0 : 1); if (n < 0) return g.fail(`${itemName(g, s)} : trop petit pour tout reprendre. Libère d'abord ${-n} case${n < -1 ? 's' : ''}.`); }
+  if (other && p.equip[slot] && !src.includes(null)) return g.fail(at ? "L'arsenal est plein." : 'Ton sac est plein.');
+  if (slot === 'dos') { const n = INV_SIZE + Math.floor((itemMods(d, s).sac ?? 0) + bagBonus(g)) - p.inv.filter(Boolean).length + (at || p.equip.dos ? 0 : 1); if (n < 0) return g.fail(`${itemName(g, s)} : trop petit pour tout reprendre. Libère d'abord ${-n} case${n < -1 ? 's' : ''}.`); }
   const old = p.equip[slot] ?? null; p.equip[slot] = s.qty > 1 ? { ...s, qty: 1 } : s;
-  if (s.qty > 1) { s.qty--; if (old) give(g, old, true, true); } else p.inv[i] = old;
-  if (other) { const o = p.equip[other]!; delete p.equip[other]; give(g, o, true, true); }
+  if (s.qty > 1) { s.qty--; if (old) back(old); } else { src[i] = old; if (at && old) old.got = g.nextId(); }
+  if (other) { const o = p.equip[other]!; delete p.equip[other]; back(o); }
   if (slotOf(d) === 'arme' || slot === 'bouclier') p.held = null; // l'arme choisie se voit en main à la place de l'outil
   g.sfx('open'); g.invChanged(); return { ok: true };
 }
@@ -211,9 +214,11 @@ export function swapHands(g: Sim): Result {
 const bagBonus = (g: Sim) => { const p = g.state.player, s = p.equip.dos; return Math.floor(p.derived.sac - (s ? itemMods(g.content.items[s.id], s).sac ?? 0 : 0)); };
 const isTool = (k: WornSlot): k is ToolKind => (TOOL_KINDS as readonly string[]).includes(k);
 export const worn = (g: Sim, k: WornSlot) => { const p = g.state.player; return isTool(k) ? p.tools[k] : p.equip[k]; };
-export function unequip(g: Sim, slot: WornSlot): Result {
-  const p = g.state.player, s = worn(g, slot); if (!s) return g.fail('Rien à retirer.'); if (slot === 'dos') { const n = p.inv.filter(Boolean).length + 1 - INV_SIZE - bagBonus(g); if (n > 0) return g.fail(`Sans ce sac, tout ne tient pas : libère d'abord ${n} case${n > 1 ? 's' : ''}.`); } const f = p.inv.indexOf(null); if (f < 0) return g.fail('Ton sac est plein.');
-  p.inv[f] = s; if (isTool(slot)) delete p.tools[slot]; else delete p.equip[slot]; g.invChanged(); return { ok: true };
+/** Retire une pièce portée : vers le sac, ou droit dans l'arsenal `sid`. */
+export function unequip(g: Sim, slot: WornSlot, sid?: number): Result {
+  const at = sid === undefined ? null : arsenalNear(g, sid); if (typeof at === 'string') return g.fail(at);
+  const p = g.state.player, s = worn(g, slot); if (!s) return g.fail('Rien à retirer.'); if (slot === 'dos') { const n = p.inv.filter(Boolean).length + (at ? 0 : 1) - INV_SIZE - bagBonus(g); if (n > 0) return g.fail(`Sans ce sac, tout ne tient pas : libère d'abord ${n} case${n > 1 ? 's' : ''}.`); } if (at) { if (store(g, at, s)) return g.fail("L'arsenal est plein."); } else { const f = p.inv.indexOf(null); if (f < 0) return g.fail('Ton sac est plein.'); p.inv[f] = s; }
+  if (isTool(slot)) delete p.tools[slot]; else delete p.equip[slot]; g.invChanged(); return { ok: true };
 }
 export function useItem(g: Sim, i: number): Result {
   const p = g.state.player, s = p.inv[i]; if (!s) return g.fail('Emplacement vide.'); const d = g.content.items[s.id]; if (!d) return g.fail('Objet inconnu.');
@@ -222,14 +227,14 @@ export function useItem(g: Sim, i: number): Result {
   if (d.tool) return hold(g, s.id);
   if (d.seed) return plantSeed(g, d.id);
   const u = d.use; if (!u) return g.fail("Cet objet ne s'utilise pas directement.");
-  const rien = !u.xp && !u.learnRecipe && !u.buff && !(['hunger', 'thirst', 'energy', 'warmth'] as const).some(k => (u[k] ?? 0) > 0 && p[k] < 99.5) && !((u.hp ?? 0) > 0 && p.hp < p.hpMax - 0.5) && !((u.mana ?? 0) > 0 && p.mana < p.derived.manaMax - 0.5) && !((u.stamina ?? 0) > 0 && p.stamina < p.derived.staMax - 0.5) && !u.cure?.some(c => p.statuses.some(t => t.id === c));
+  const rien = !u.xp && !u.learnRecipe && !u.buff && !(['hunger', 'thirst', 'warmth'] as const).some(k => (u[k] ?? 0) > 0 && p[k] < 99.5) && !((u.hp ?? 0) > 0 && p.hp < p.hpMax - 0.5) && !((u.mana ?? 0) > 0 && p.mana < p.derived.manaMax - 0.5) && !((u.stamina ?? 0) > 0 && p.stamina < p.derived.staMax - 0.5) && !u.cure?.some(c => p.statuses.some(t => t.id === c));
   if (rien) return g.fail(u.hp && !u.hunger ? `Tu es en pleine vie : garde ${d.name.toLowerCase()} pour plus tard.` : `${d.name} : tu n'en as pas besoin pour l'instant.`);
   if (u.learnRecipe) {
     if (p.recipes.includes(u.learnRecipe)) return g.fail('Tu connais déjà cette recette.');
     g.learnRecipe(u.learnRecipe);
   }
-  const up = (k: 'hunger' | 'thirst' | 'energy' | 'warmth', v?: number) => { if (v) p[k] = Math.max(0, Math.min(100, p[k] + v)); };
-  up('hunger', u.hunger); up('thirst', u.thirst); up('energy', u.energy); up('warmth', u.warmth);
+  const up = (k: 'hunger' | 'thirst' | 'warmth', v?: number) => { if (v) p[k] = Math.max(0, Math.min(100, p[k] + v)); };
+  up('hunger', u.hunger); up('thirst', u.thirst); up('warmth', u.warmth);
   if (u.hp) g.healPlayer(u.hp); if (u.mana) p.mana = Math.max(0, Math.min(p.derived.manaMax, p.mana + u.mana)); if (u.stamina) p.stamina = Math.max(0, Math.min(p.derived.staMax, p.stamina + u.stamina));
   if (u.cure) p.statuses = p.statuses.filter(t => !u.cure!.includes(t.id));
   if (u.buff) g.addBuff({ name: u.buff.name, t: u.buff.duration, duration: u.buff.duration, mods: u.buff.mods });

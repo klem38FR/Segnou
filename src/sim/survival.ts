@@ -34,13 +34,13 @@ export function warmthTarget(g: Sim): number {
 export function updateNeeds(g: Sim, dt: number, rate = 1) {
   const s = g.state, p = s.player, d = p.derived, h = (dt / SEC_PER_HOUR) * NEED[s.difficulty] * rate; const moving = Math.hypot(p.vx, p.vy) > d.moveSpeed * 1.15 ? 1.6 : 1;
   const k = (v: number) => Math.max(0.2, 1 + v / 100), c = (v: number) => Math.max(0, Math.min(100, v));
-  p.hunger = c(p.hunger - 2.7 * h * k(d.hungerPct) * moving); p.thirst = c(p.thirst - 3.8 * h * k(d.thirstPct) * moving); p.energy = c(p.energy - 3.6 * h * (moving > 1 ? 1.3 : 1));
+  p.hunger = c(p.hunger - 2.7 * h * k(d.hungerPct) * moving); p.thirst = c(p.thirst - 3.8 * h * k(d.thirstPct) * moving);
   p.warmth = c(p.warmth + (warmthTarget(g) - p.warmth) * (1 - Math.exp(-dt / 45)));
   // à zéro : lente perte de vie, jamais de mort subite
-  const n = (p.hunger <= 0 ? 1 : 0) + (p.thirst <= 0 ? 1.4 : 0) + (p.warmth <= 3 ? 1.2 : 0) + (p.energy <= 0 ? 0.4 : 0);
+  const n = (p.hunger <= 0 ? 1 : 0) + (p.thirst <= 0 ? 1.4 : 0) + (p.warmth <= 3 ? 1.2 : 0);
   if (n > 0 && !s.over) hurtRaw(g, p.hpMax * 0.0035 * n * dt * (s.difficulty === 'paisible' ? 0.5 : 1), 'privation');
 }
-const WARN: ['hunger' | 'thirst' | 'energy' | 'warmth', string, string][] = [['hunger', 'Tu as faim.', 'Tu meurs de faim !'], ['thirst', 'Tu as soif.', 'Tu meurs de soif !'], ['energy', 'La fatigue te gagne : dors.', 'Tu tombes de sommeil !'], ['warmth', 'Tu as froid : cherche un feu.', 'Tu gèles sur place !']];
+const WARN: ['hunger' | 'thirst' | 'warmth', string, string][] = [['hunger', 'Tu as faim : tes forces baissent.', 'Tu meurs de faim !'], ['thirst', 'Tu as soif : tes forces baissent.', 'Tu meurs de soif !'], ['warmth', 'Tu as froid : cherche un feu.', 'Tu gèles sur place !']];
 export function warnNeeds(g: Sim) {
   const p = g.state.player; for (const [k, a, b] of WARN) { const l = p[k] <= 4 ? 2 : p[k] < 25 ? 1 : 0, o = g.warned[k] ?? 0; if (l > o) g.toast(l === 2 ? b : a, 'mauvais'); if (l !== o) { g.warned[k] = l; g.dirtyStats = true; } }
 }
@@ -76,12 +76,14 @@ export function advance(g: Sim, dt: number) {
 
 export function threat(g: Sim): boolean { const p = g.state.player; return g.state.raidActive || g.state.map.creatures.some(c => c.hp > 0 && !c.ally && (c.aiState === 'chase' || c.boss) && Math.hypot(c.x - p.x, c.y - p.y) < 14); }
 
+/** Part de la vie maximale rendue par heure de sommeil. */
+const HEAL = 0.12;
 /** Saute des heures (sommeil, attente, voyage) par pas de 6 minutes de jeu. Renvoie les heures réellement passées. */
 export function skip(g: Sim, hours: number, mode: 'sommeil' | 'attente' | 'voyage'): number {
   const p = g.state.player; let left = hours, done = 0; const step = 0.1; p.vx = p.vy = 0;
   while (left > 1e-6) {
     const h = Math.min(step, left), dt = h * SEC_PER_HOUR; left -= h; done += h;
-    updateNeeds(g, dt, mode === 'sommeil' ? 0.45 : 1); if (mode === 'sommeil') { p.energy = Math.min(100, p.energy + 11.5 * h + 0.45 * 3.6 * h * 1.3); if (p.hunger > 0 && p.thirst > 0) p.hp = Math.min(p.hpMax, p.hp + p.hpMax * 0.12 * h); }
+    updateNeeds(g, dt, mode === 'sommeil' ? 0.45 : 1); if (mode === 'sommeil' && p.hunger > 0 && p.thirst > 0) p.hp = Math.min(p.hpMax, p.hp + p.hpMax * HEAL * h);
     p.mana = Math.min(p.derived.manaMax, p.mana + p.derived.manaMax * 0.2 * h); p.stamina = p.derived.staMax; for (const b of p.buffs) b.t -= dt; for (const k in p.cooldowns) p.cooldowns[k] = 0;
     updateCraft(g, dt); advance(g, dt);
     if (g.state.over) break; if (g.state.raidActive) { g.toast('Le cor te tire de ta torpeur !', 'mauvais'); break; }
@@ -89,14 +91,14 @@ export function skip(g: Sim, hours: number, mode: 'sommeil' | 'attente' | 'voyag
   }
   p.buffs = p.buffs.filter(b => b.t > 0); g.dirtyStats = true; g.changed(); return done;
 }
-/** Dort en (x, y) dans la couche dont le centre est `bed`. Le retour est fixé même de jour ; le repère de carte ne bouge que si l'on dort vraiment. */
+/** Dort en (x, y) dans la couche dont le centre est `bed` : la nuit jusqu'au matin, le jour seulement pour se soigner. Le retour est toujours fixé ; le repère de carte ne bouge que si l'on dort vraiment. */
 export function sleep(g: Sim, x: number, y: number, bed: { x: number; y: number }): Result {
   const p = g.state.player; if (threat(g)) return g.fail('Impossible de dormir : le danger rôde.');
   if (g.state.map === g.state.logis) { const d = g.logisDoor(); if (d) { ({ x, y } = d.front); bed = d.center; } else { ({ x, y } = p.respawn); bed = p.bed ?? p.respawn; } } // couche du logis : on revient devant sa porte
   p.respawn = { x, y };
-  const h = g.hour(), night = h >= 18.5 || h < 6; if (!night && p.energy > 45) return { ok: true, msg: 'Point de retour fixé. Il est trop tôt pour dormir.' };
+  const h = g.hour(), night = h >= 18.5 || h < 6; if (!night && p.hp >= p.hpMax * 0.9) return { ok: true, msg: 'Point de retour fixé. De jour, on ne dort que pour soigner ses blessures.' };
   p.bed = { ...bed }; g.emit({ type: 'map' });
-  const until = night ? (h >= 18.5 ? 30.5 - h : 6.5 - h) : Math.min(8, (100 - p.energy) / 12);
+  const until = night ? (h >= 18.5 ? 30.5 - h : 6.5 - h) : Math.min(8, (1 - p.hp / p.hpMax) / HEAL);
   const n = skip(g, Math.max(1, until), 'sommeil'); if (g.state.over) return { ok: true }; p.statuses = []; g.recalc(); g.toast('Repos bien mérité. Pense à sauvegarder.', 'bon'); return { ok: true, msg: `Tu as dormi ${Math.round(n)} h.` };
 }
 export function wait(g: Sim, hours: number): Result {

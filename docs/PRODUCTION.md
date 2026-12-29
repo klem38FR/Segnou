@@ -9,7 +9,7 @@ But : un prototype jouable de bout en bout, en 2D, solo, dans un navigateur, à 
 | Domaine | Dans la v0.1 | Hors v0.1 |
 |---|---|---|
 | Monde | Carte extérieure générée par graine, 6 biomes, villes et comptoirs faits main, grottes à étages | Monde infini, plusieurs régions chargées à la volée |
-| Survie | Faim, soif, énergie, chaleur, saisons, météo, cycle jour et nuit | Maladies longues, blessures par membre |
+| Survie | Faim, soif, chaleur, saisons, météo, cycle jour et nuit | Maladies longues, blessures par membre |
 | Récolte, artisanat | Outils à puissance requise, ateliers, qualité, 16 pratiques progressant par l'usage | Chaînes automatisées complexes |
 | Construction, domaine | Placement sur grille, stockage, cultures, villageois affectés à un poste, raids, rangs seigneuriaux | Terrassement, étages, diplomatie |
 | Personnage | Arme de prédilection, 8 spécialisations, 28 classes, 5 attributs, arbres de compétences, équipement à affixes et raretés, durabilité | Éditeur de personnage avancé |
