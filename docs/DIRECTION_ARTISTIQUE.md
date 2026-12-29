@@ -1,7 +1,7 @@
 # Direction artistique et sonore de Sègnou
 
 ## 1. Parti pris
-**Vectoriel aplati, cerné d'encre**, entre tapisserie et enluminure. Tout est dessiné par le code, sans aucun fichier externe.
+**Vectoriel aplati, cerné d'encre**, entre tapisserie et enluminure. Tout est dessiné par le code, sauf les bâtiments, ateliers et meubles : des images rendues sous Blender puis ramenées au même style (section 6), embarquées dans le HTML.
 - Un seul cerne brun (`INK #2a1c19`), épaisseur 0,045 tuile.
 - Trois valeurs par matière : ombre, ton, lumière. Pas de dégradé dans les sprites, sauf halos et lumière.
 - Les ombres tirent vers le brun-violet, les lumières vers le crème. Jamais de gris neutre (`shade()`).
@@ -66,7 +66,17 @@ Synthèse Web Audio, sans aucun fichier son. `index.ts` : bruitages, ambiances, 
 
 Nappes : vent, eau, pluie, feu, oiseaux, grillons, chouette, gouttes. Le volume « effets » règle aussi les ambiances ; la réverbération de la musique suit le volume « musique ».
 
-## 6. Préparation Blender
+## 6. Blender
+**Bâtiments : en place.** Les modèles sont écrits en Python dans `tools/blender/` ; rien ne se retouche à la main dans l'image.
+- Matériel : `pip install bpy pillow numpy scipy OpenEXR` (Blender en module Python, Cycles sur processeur). `cd tools/blender && PY=python ./tout.sh "forge moulin"` rend ces bâtiments, une liste vide rend tout. `--vite --apercu /tmp/vue` donne un brouillon dans `/tmp`, sans toucher aux images du jeu.
+- `kit.py` : matières et pièces communes (pierres, planches, toits, portes, étoffes, flammes). `batiments.py` : un modèle par construction, `@bat(id, largeur, profondeur, hauteur, images, durée...)`. `trace.py` : passe du rendu 3D au style du jeu, trois valeurs par matière et cerne d'encre tiré du relief. `rendre.py` : cadre, rend et écrit.
+- Caméra orthographique à 45°, pixels étirés pour qu'un mètre au sol et un mètre de haut fassent chacun une tuile à l'écran : écran = (x, y - z), comme le reste du jeu. Soleil en haut à gauche, 80 px par tuile, origine au coin nord-ouest de l'emprise.
+- Sorties, dans `assets/batiments/` : `<id>.webp` le bâtiment immobile, `<id>-h.webp` la neige posée par-dessus en hiver, `<id>-m.webp` la planche des images de ce qui bouge, avec ses ombres et ses lueurs, `index.json` les ancrages et la durée des boucles. `<id>` est l'identifiant de `src/data`, `<id>_ouvert` l'état ouvert d'un coffre.
+- Branchement : `src/render/maquettes.ts`. Le dessin par code de `structs.ts` reste le repli, le temps que l'image se décode et pour toute construction sans modèle : murs, sols, portes, palissades, parcelles, paillasse, pieux. Le tissu des bannières reste dessiné par le code (teintes et logos au choix).
+- Changer la hauteur d'une cheminée demande de reporter son sommet dans `FUMEE` (`maquettes.ts`).
+
+La suite de cette section prépare les autres familles.
+
 **Conventions**
 - 1 tuile = 1 m = 1 unité Blender. Humain : 1,45 m (proportions stylisées).
 - Origine au sol, au centre des pieds. Pour un bâtiment : coin nord-ouest de l'emprise.
