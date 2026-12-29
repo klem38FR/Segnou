@@ -181,7 +181,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | HIS-00c | Relever les cinq panneaux le même jour, avec des annonces déjà acceptées | Aucune cible, aucun objet demandé deux fois | A | P1 |
 | HIS-01 | Dérouler toute l'histoire, chaque décision | Aucun blocage, victoire à la dernière quête | A | P1 |
 | HIS-02b | Laisser tomber l'autel d'une annonce, puis celui d'une quête de l'histoire | Annonce échouée sans paie ; la quête de l'histoire se retente après s'être éloigné | A | P1 |
-| HIS-02 | Vaincre un maître avant l'heure, fuir un assaut, sauvegarder au milieu | L'étape compte quand elle s'ouvre, la vague repart de zéro ou se retrouve | A | P1 |
+| HIS-02 | Vaincre un maître avant l'heure, fuir un assaut, sauvegarder au milieu | L'étape compte dans n'importe quel ordre, ou dès qu'elle s'ouvre si le récit en impose une autre avant ; la vague repart de zéro ou se retrouve | A | P1 |
 | HIS-03 | Arriver à chaque palier sous le niveau, puis au niveau | Pause annoncée une fois, reprise signalée, donneur indiqué | A | P1 |
 | ANN-02 | Rendre une annonce au panneau, puis au destinataire affiché | Refus, puis paiement ; jamais un personnage de l'histoire | A | P1 |
 | ANN-03 | Doléances sur 24 jours, renvoi du signataire, sauvegarde | Trois par jour, rendues au bon villageois, reprises par un autre | A | P1 |

@@ -247,8 +247,8 @@ export type Objective =
   | { type: 'rank'; rank: number };
 export interface QuestDef {
   id: string; name: string; kind: 'principale' | 'secondaire'; giver: string; turnIn?: string /* défaut giver */; intro: string; progress: string; outro: string;
-  objectives: (Objective & { text: string; say?: string /* réplique du PNJ quand l'étape se fait */; note?: string /* ce que l'étape montre ou apprend, sans interlocuteur : dit sur le moment, gardé au journal */ })[]; requires?: string[]; reqLevel?: number;
-  act?: number /* histoire : acte */; ordered?: boolean /* étapes dans l'ordre */; period?: 'jour' | 'quinzaine' | 'semaine' /* annonces */; floor?: { level: number; rank?: number } /* palier de reprise : ce niveau, ou ce rang de domaine */; citizen?: { id: number; name: string } /* doléance : à rendre à ce villageois du domaine */;
+  objectives: (Objective & { text: string; say?: string /* réplique du PNJ quand l'étape se fait */; note?: string /* ce que l'étape montre ou apprend, sans interlocuteur : dit sur le moment, gardé au journal */; after?: number[] /* étapes à faire avant celle-ci, par leur rang dans la liste ; sans elles, l'étape est ouverte d'emblée */ })[]; requires?: string[]; reqLevel?: number;
+  act?: number /* histoire : acte */; period?: 'jour' | 'quinzaine' | 'semaine' /* annonces */; floor?: { level: number; rank?: number } /* palier de reprise : ce niveau, ou ce rang de domaine */; citizen?: { id: number; name: string } /* doléance : à rendre à ce villageois du domaine */;
   choices?: { id: string; label: string; outro: string; unique?: string; items?: Cost[]; gold?: number; rep?: { place: string; n: number } }[] /* décision à la remise */; when?: { quest: string; choice: string } /* suite d'une décision */;
   rewards: { xp: number; part?: number /* + part de la base du niveau en cours, voir shareXp */; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number; gear?: { level: number /* 0 : ton niveau */; rarity: Rarity }[] /* équipement tiré au sort */ };
 }

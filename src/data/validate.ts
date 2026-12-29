@@ -123,13 +123,14 @@ export function validate(c: Content): string[] {
       } }
     if (!c.npcs[q.giver]) E(`${w} : donneur`); if (q.turnIn && !c.npcs[q.turnIn]) E(`${w} : remise`); if (!givers.has(q.id) && q.id !== 'q01' && q.id !== 'q02') E(`${w} : proposée par personne`);
     for (const r of q.requires ?? []) if (!c.quests[r]) E(`${w} : prérequis ${r}`); if (!q.objectives.length) E(`${w} : sans objectif`);
+    q.objectives.forEach((o, i) => { if (o.after?.some(k => !Number.isInteger(k) || k < 0 || k >= i)) E(`${w} : l'étape ${i + 1} en attend une qui ne la précède pas`); });
     for (const o of q.objectives) switch (o.type) {
       case 'collect': item(o.id, w); break;
       case 'craft': item(o.id, w); if (!c.recipes.some(r => r.out.id === o.id)) E(`${w} : ${o.id} non fabricable`); break;
       case 'build': if (!c.builds[o.id]) E(`${w} : construction ${o.id}`); break;
       case 'kill': if (!families.has(o.family)) E(`${w} : famille ${o.family}`); break;
       case 'visit': if (!places.has(o.place)) E(`${w} : lieu ${o.place}`); break;
-      case 'talk': if (!c.npcs[o.npc]) E(`${w} : PNJ ${o.npc}`); if (q.ordered && !o.say) E(`${w} : ${o.npc} ne répond rien`); break;
+      case 'talk': if (!c.npcs[o.npc]) E(`${w} : PNJ ${o.npc}`); if (o.after && !o.say) E(`${w} : ${o.npc} ne répond rien`); break;
       case 'boss': if (!caveBoss.has(o.id)) E(`${w} : boss ${o.id}`); break;
       case 'livrer': item(o.id, w); if (!c.npcs[o.npc]) E(`${w} : PNJ ${o.npc}`); break;
       case 'fouille': { const n = c.caves.flatMap(k => k.clues ?? []).filter(k => k.node === o.node).reduce((a, k) => a + k.qty, 0); if (n < o.qty) E(`${w} : ${n} indice(s) ${o.node} pour ${o.qty}`); break; }
