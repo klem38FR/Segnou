@@ -3,8 +3,8 @@ import type { CreatureSprite, SpriteLook } from '../core/types';
 import { drawHuman, type HumanOpts, type View } from './characters';
 import { Ctx, DYE, INK, TAU, blob, box, clamp, ell, ink, limb, ln, mix, poly, shade, smooth } from './util';
 
-interface Quad { len: number; h: number /* épaisseur du tronc */; leg: number; lw: number; col: string; belly: string; head: number; snout: number; neck: number /* élévation tête */; ear: 'point' | 'long' | 'rond'; tail: 'touffe' | 'longue' | 'courte' | 'rat'; extra?: (c: Ctx, hx: number, hy: number, back: boolean) => void; paws?: string; eye?: string; mane?: string; hump?: number }
-const quads: Partial<Record<CreatureSprite, Quad>> = {
+export interface Quad { len: number; h: number /* épaisseur du tronc */; leg: number; lw: number; col: string; belly: string; head: number; snout: number; neck: number /* élévation tête */; ear: 'point' | 'long' | 'rond'; tail: 'touffe' | 'longue' | 'courte' | 'rat'; extra?: (c: Ctx, hx: number, hy: number, back: boolean) => void; paws?: string; eye?: string; mane?: string; hump?: number }
+export const quads: Partial<Record<CreatureSprite, Quad>> = {
   rabbit: { len: 0.32, h: 0.24, leg: 0.1, lw: 0.075, col: '#a98a64', belly: '#e0d0ae', head: 0.125, snout: 0.03, neck: 0.12, ear: 'long', tail: 'courte', hump: 0.05 },
   deer: { len: 0.72, h: 0.36, leg: 0.5, lw: 0.075, col: '#a8703f', belly: '#dcbf90', head: 0.15, snout: 0.13, neck: 0.44, ear: 'point', tail: 'courte', paws: '#3d2a22', extra(c, x, y) { for (const [d, col] of [[-0.05, '#8d7550'], [0.03, '#c3a878']] as const) { limb(c, [x - 0.02 + d, y - 0.12, x - 0.18 + d, y - 0.3, x - 0.02 + d, y - 0.52], 0.035, col, 0.7); limb(c, [x - 0.1 + d, y - 0.29, x + 0.06 + d, y - 0.36], 0.03, col, 0.7); limb(c, [x - 0.09 + d, y - 0.4, x - 0.2 + d, y - 0.5], 0.03, col, 0.7); } } },
   boar: { len: 0.72, h: 0.46, leg: 0.2, lw: 0.1, col: '#5d463a', belly: '#7a6152', head: 0.2, snout: 0.17, neck: 0, ear: 'point', tail: 'rat', hump: 0.1, mane: '#33251f', paws: '#2a1c19', extra(c, x, y) { limb(c, [x + 0.17, y + 0.09, x + 0.25, y + 0.08, x + 0.25, y - 0.04], 0.04, '#efe6cc', 0.7); } },
@@ -19,7 +19,7 @@ const quads: Partial<Record<CreatureSprite, Quad>> = {
     for (const [d, col] of [[0.1, '#b8ab8a'], [-0.04, '#efe6cc']] as const) limb(c, [x + d, y - 0.17, x + d + 0.12, y - 0.21, x + d + 0.19, y - 0.28, x + d + 0.2, y - 0.38], 0.055, col, 0.8); c.beginPath(); c.arc(x + 0.31, y + 0.12, 0.05, 0, TAU); c.lineWidth = 0.025; c.strokeStyle = '#d9ad4e'; c.stroke(); } }, // cornes, anneau
   spiritwolf: { len: 0.82, h: 0.36, leg: 0.36, lw: 0.095, col: '#8fd0d6', belly: '#e2fbf4', head: 0.18, snout: 0.18, neck: 0.22, ear: 'point', tail: 'touffe', mane: '#5aa6b8', eye: '#ffffff' },
 };
-function quad(c: Ctx, q: Quad, anim: string, f: number, t?: string) {
+export function quad(c: Ctx, q: Quad, anim: string, f: number, t?: string) {
   const col = t ? mix(q.col, t, 0.55) : q.col, belly = t ? mix(q.belly, t, 0.3) : q.belly, dark = shade(col, -0.2);
   const w = anim === 'walk', ph = f * TAU, lunge = anim === 'attack' ? Math.sin(clamp(f * 1.1, 0, 1) * Math.PI) : 0, br = anim === 'idle' ? Math.sin(ph) * 0.012 : 0;
   const hop = q.ear === 'long' && w ? Math.abs(Math.sin(ph)) * 0.16 : w ? Math.abs(Math.sin(ph)) * 0.03 : 0;
@@ -134,7 +134,7 @@ const OTHER: Partial<Record<CreatureSprite, (c: Ctx, T: (c: string, k?: number) 
   },
 };
 const tint2 = (T: (c: string, k?: number) => string) => T('#e8a23a', 0.35);
-function dracoHead(c: Ctx, x: number, y: number, col: string, be: string, att: number, horn: string, k = 1) {
+export function dracoHead(c: Ctx, x: number, y: number, col: string, be: string, att: number, horn: string, k = 1) {
   c.save(); c.translate(x, y); c.scale(k, k); const o = 0.05 + att * 0.17; for (const d of [0.05, -0.05]) limb(c, [-0.1 + d, -0.14, -0.3 + d, -0.24, -0.38 + d, -0.42], 0.06, horn, 0.8);
   blob(c, [-0.1, 0.1, 0.3, 0.08 + o, 0.42, 0.16 + o, 0.2, 0.24 + o, -0.12, 0.22], shade(col, -0.12)); if (o > 0.1) blob(c, [0, 0.08, 0.36, 0.06, 0.34, 0.12 + o * 0.8, 0.02, 0.17], '#8a2430', 0);
   blob(c, [-0.24, -0.02, -0.1, -0.2, 0.12, -0.17, 0.4, -0.08, 0.5, 0.02, 0.42, 0.12, 0.1, 0.12, -0.18, 0.16], col); for (const q of [0.2, 0.31, 0.41]) poly(c, [q - 0.025, 0.1, q + 0.025, 0.09, q, 0.17], '#fff6dc', 0.4); ell(c, 0.43, -0.015, 0.02, 0.016, INK, 0); ell(c, 0.08, -0.07, 0.05, 0.045, '#f6d04a', 0.7); ln(c, [0.085, -0.1, 0.085, -0.04], 0.022, INK); ln(c, [0, -0.15, 0.16, -0.12], 0.04, shade(col, -0.4)); poly(c, [-0.16, 0.1, -0.34, 0.22, -0.2, 0.0], be, 0.8); c.restore();

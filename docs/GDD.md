@@ -692,11 +692,32 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 Les 14 maîtres de grotte et de donjon. Attaques : `src/data/bossmoves.ts` ; règles : `src/sim/boss.ts` ; vigueur : `bossMight` dans `src/core/scaling.ts`.
 
 - **Deux phases.** La seconde commence à la moitié de la vie, marquée d'un trait sur la barre : autres attaques, plus rapprochées, annoncées un peu plus vite. Un maître rentré chez lui et guéri reprend la première.
-- **2 à 4 attaques annoncées par phase**, jamais deux fois la même de suite. Trois formes, qui se remplissent avant de frapper : cercle (chute, choc au sol), arc (balayage), rectangle (tir, estoc, charge). Certaines s'enchaînent ou visent de nouveau. S'écarter, rouler ou bloquer ; un court répit suit, pour frapper.
+- **2 ou 3 attaques annoncées par phase**, propres à chaque maître, jamais deux fois la même de suite. Quatre formes, qui se remplissent avant de frapper : cercle, anneau (à l'abri au centre), arc, rectangle. Certaines s'enchaînent, visent de nouveau ou laissent le sol brûler. S'écarter, rouler ou bloquer ; un court répit suit, pour frapper. Après certaines charges, le maître reste sonné.
+- **Magiciens** (l'Abbé, l'Abbesse, le Cartographe) : ils se téléportent, jamais pendant une annonce, et se dédoublent en seconde phase. Un reflet n'a pas d'ombre, frappe à 60 %, se dissipe au premier coup reçu ou son attaque finie, sans butin ni expérience. Ils n'appellent pas de renforts.
+- **Renforts** : deux par deux, des bords opposés de la salle, quatre au plus. Contremaître, Gaspard, Fileuse, Connétable, Marquis, Roi Creux ; Guigard en seconde phase seulement.
+- Un maître qui bondit, tombe du plafond ou plonge ne sort pas de sa salle ; au plafond ou sous l'eau, il est hors d'atteinte.
+
+| Maître | Sa marque | Première phase | Seconde phase |
+|---|---|---|---|
+| Vieille-Griffe | bonds ; sa charge aveugle la sonne | Coup de griffes, Bond | Griffes croisées, Bonds en série, Charge aveugle |
+| Le Contremaître | charges de mine en deux temps | Coup de pioche, Éboulement | Charges de mine, Pioche en croix, Plafond qui lâche |
+| Gaspard Main-Courte | disparaît dans la fumée et frappe dans le dos ; trois ruées | Estoc, Lames en éventail | Écran de fumée, Trois ruées, Fioles de poudre |
+| L'Abbé sans visage | téléportation, procession de trois abbés | Trait de cire, Cierges renversés | Procession, Vœu de silence, Croix de cire |
+| Le Grand Drac | plonge et ressort sous les pieds | Mâchoire puis queue, Jet du gouffre | Plongeon, Trois torrents, Tourbillon |
+| Sire Guigard le Creux | grande épée, croix qui ferme la salle | Taille, Fente, Jugement | Tour de lame, Croix du Creux, Charge du suzerain |
+| Le Connétable Sans-Roi | tirs par rangs dans toute la salle | Coup de hampe, Balayage | Tirez par rangs, Charge de relève, Aller et retour |
+| L'Abbesse aux yeux ouverts | téléportation, quatre abbesses ; la paupière se ferme du centre au bord | Regard, Veilleuses brisées | Les yeux ouverts, La paupière, Regard qui tourne |
+| Le Marquis de Haute-Brume | change de cavalier ; les lustres tombent en mesure | Botte secrète, Révérence | Changement de cavalier, Les lustres, Valse |
+| Le Cartographe | quadrille la salle, projections de lui-même | Méridiens, Point sur la carte | Quadrillage, Projections, Rose des vents |
+| Le Roi Creux | la couronne frappe dedans, dehors, puis dedans | Fauchage royal, Coup de sceptre, Poids de la couronne | La couronne, Les quatre marches, Congé |
+| Le Borgne | la poix brûle au sol ; le feu de guet épargne qui se colle à lui | Grand revers, Tonneau de poix | Aller et retour, Tonneaux de poix, Feu de guet |
+| La Fileuse | tombe du plafond, tend ses fils | Jet de soie, Chute du plafond | Trois fils, Toile rayonnante, Chutes en série |
+| La Meunière | les ailes du moulin tournent | Les ailes tournent, Sacs qui tombent | Les grandes ailes, Remous, Farine et pierre |
+
 - **Vie et coups, en plus de l'adaptation au niveau.** Vie : x2 jusqu'au niveau 10, x3 au niveau 30, x4 au niveau 60. Coups : x3, x4,5 au niveau 60. Les cinq grands donjons partaient de plus haut : vie x1,5 (Roi Creux x1,2), coups x2,25. Les saignements et autres effets ne sont pas relevés.
 - **Coups ordinaires** plus forts mais 4,5 fois moins fréquents, préparés 0,6 s : le danger vient surtout des zones.
 - **Salle** de 17 x 13 cases, 19 x 15 dans les grands lieux (15 x 11 au pire), sans obstacle au milieu.
-- Les sous-boss ne changent pas.
+- Les sous-boss ont leur propre dessin, mais se battent comme avant.
 
 ### Équipement
 

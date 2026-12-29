@@ -41,6 +41,7 @@ export class Fx {
         case 'build': this.emit(x, y, 18, ['#d9c9a6', '#b89d74', '#efe6cc'], 2, 1, 0.12, 0.7, 1, 1.5, 0.1, 0.6); this.shake = Math.max(this.shake, 0.04); break;
         case 'levelup': this.shape('ring', x, y, 1.8, 0, 0.9, '#ffd34d'); this.shape('ring', x, y, 1.1, 0, 1.2, '#fff4d8'); this.emit(x, y, 40, ['#ffd34d', '#fff4d8', '#e8963a'], 1.6, 5, 0.075, 1.4, 0, 4, 0.3, 0.5); break;
         case 'summon': this.shape('ring', x, y, 0.9, 0, 0.7, '#a07ad0'); this.emit(x, y, 18, ['#a07ad0', '#5d4a80', '#d9c8f0'], 1, 2.6, 0.08, 0.9, 1, -0.6, 0.1, 0.5); break;
+        case 'blink': { const w = e.dmgType && e.dmgType !== 'physique' ? col : '#b9a6c9'; this.shape('ring', x, y - 0.3, 1.1 * r, 0, 0.45, w); this.emit(x, y, 16, [w, mix(w, '#2b1b2e', 0.6), '#fff6dc'], 0.9, 3, 0.09, 0.7, 1, -0.4, 0.5, 0.45); break; }
         case 'splash': this.shape('ring', x, y, 0.7, 0, 0.5, '#dff0ea'); this.emit(x, y, 12, ['#cfe6ea', '#7fb4c4'], 1.4, 3, 0.055, 0.6, 0, 10, 0.1); break;
         case 'death': this.emit(x, y, 16, ['#5a4a50', '#8a7a78', '#2f2530'], 1.4, 1.6, 0.13, 0.9, 1, -0.4, 0.3, 0.4); break;
         case 'shout': this.shape('ring', x, y - 0.4, r, 0, 0.5, '#ffd97a'); this.shape('ring', x, y - 0.4, r * 0.65, 0, 0.5, '#fff4d8'); break;

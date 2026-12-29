@@ -16,6 +16,7 @@ import { RARITIES, RARITY, rank } from '../src/core/rarity';
 import { growth, reqLevel } from '../src/sim/itemlevel';
 import { PISTE } from '../src/sim/arene';
 import { updatePriests } from '../src/sim/priest';
+import { BOSS_ART } from '../src/render/bosses';
 import { MapIndex } from '../src/sim/grid';
 import { inZone } from '../src/sim/boss';
 import { roomSize } from '../src/sim/bossroom';
@@ -28,7 +29,7 @@ import { ARMES, gripOf, natureCap, natureId, natureLevel, natureRank, opensAt, p
 import { asks, carried, deliver, handIn, lieu, makeContracts, questEvent, storyFoes } from '../src/sim/quests';
 import { npcMark, villagerMark } from '../src/render/marks';
 import { Rng } from '../src/sim/rng';
-import type { DangerZone, GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
+import type { BossMove, DangerZone, GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
 import { BAR_GONE, T, TOOL_KINDS } from '../src/core/types';
 import { effective, multiplier } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
@@ -148,10 +149,47 @@ test('salles des maîtres : assez larges, dégagées, tout reste atteignable', (
     for (const i of g.chests) ok(m.nodes.has(i) && [1, -1, m.w, -m.w].some(o => seen[i + o]), `${w} : coffre isolé`); if (d.donjon) ok([...m.nodes.values()].some(n => n.def === 'coffre_maitre'), `${w} : coffre du maître`); for (const q of d.clues ?? []) for (const n of m.nodes.values()) if (n.def === q.node) ok([1, -1, m.w, -m.w].some(o => seen[n.nid + o]), `${w} : indice isolé`);
   } return `au moins ${min} cases libres`;
 });
-test('maîtres : trois formes de zones, dégâts dans la zone seulement', () => {
+test('maîtres : quatre formes de zones, dégâts dans la zone seulement', () => {
   const base = { x: 10, y: 10, t: 0, max: 1 }, c = { form: 'cercle' as const, r: 2, ...base }, a = { form: 'arc' as const, r: 3, dir: 0, half: Math.PI / 4, ...base }, r = { form: 'rect' as const, len: 6, w: 2, dir: Math.PI / 2, ...base };
   ok(inZone(c, 11.9, 10) && !inZone(c, 12.3, 10), 'cercle'); ok(inZone(a, 12.5, 10) && inZone(a, 11.5, 11.4) && !inZone(a, 8.5, 10) && !inZone(a, 10, 12) && !inZone(a, 13.3, 10), 'arc'); ok(inZone(r, 10, 15.5) && inZone(r, 10.9, 12) && !inZone(r, 11.4, 12) && !inZone(r, 10, 8) && !inZone(r, 10, 16.5), 'rectangle');
-  const formes = new Set<string>(); for (const d of Object.values(C.enemies)) if (d.boss) { for (const l of [d.boss.one, d.boss.two]) { ok(l.length >= 2 && new Set(l.map(m => m.name)).size === l.length, `${d.id} : attaques`); for (const m of l) { ok(m.wind >= 1 && m.zones.some(z => !z.late), `${d.id} : ${m.name}`); m.zones.forEach(z => formes.add(z.form)); } } } ok(formes.size === 3, 'formes');
+  const formes = new Set<string>(); for (const d of Object.values(C.enemies)) if (d.boss) { for (const l of [d.boss.one, d.boss.two]) { ok(l.length >= 2 && new Set(l.map(m => m.name)).size === l.length, `${d.id} : attaques`); for (const m of l) { ok(m.wind >= 1 && m.zones.some(z => !z.late), `${d.id} : ${m.name}`); m.zones.forEach(z => formes.add(z.form)); } } } ok(formes.size === 4, 'formes'); const n = { ...base, form: 'anneau' as const, r0: 2, r: 5 }; ok(inZone(n, 13, 10) && !inZone(n, 11, 10) && !inZone(n, 15.5, 10), 'anneau : à l\'abri au centre et au-delà');
+});
+/** Un maître seul dans sa salle, face à un joueur increvable. `coup` impose la prochaine attaque. */
+function arenaBoss(id: string, seed = 5) {
+  const g = make('guerrier', seed), s = g.state, p = s.player, d = C.caves.find(d => d.boss === id)!, D = C.enemies[id], B = D.boss!; p.attrs.vit = 900; g.recalc(); g.loadCave(d, d.floors, 'haut'); g.arrive(); const b = s.map.creatures.find(c => c.boss)! as ReturnType<Sim['spawn']> & CrInterne, H = { ...b!.home };
+  const coup = (m: BossMove, fury: boolean, f: () => void) => { const sv = [B.one, B.two]; s.map.creatures = [b!]; Object.assign(b!, { x: H.x, y: H.y, hp: b!.hpMax * (fury ? 0.5 : 1), fury, moveT: 0, sumT: 99, atkCd: 99, statuses: [], aiState: 'chase', telegraph: undefined, traces: undefined, rush: undefined, wind: undefined }); B.one = B.two = [m]; try { f(); } finally { [B.one, B.two] = sv; } };
+  return { g, s, p, D, B, H, b: b!, coup };
+}
+type CrInterne = { rush?: unknown; wind?: number };
+const MAITRES = Object.values(C.enemies).filter(d => d.boss);
+test('maîtres : chaque attaque s\'esquive, et punit qui ne bouge pas', () => {
+  let n = 0; for (const D of MAITRES) { const { g, s, p, B, H, b, coup } = arenaBoss(D.id), salle = roomSize(s.map.w), walk = (x: number, y: number) => Math.abs(x - H.x) < salle.w / 2 && Math.abs(y - H.y) < salle.h / 2 && !g.ix.blocked(Math.floor(x), Math.floor(y));
+    for (const [fury, l] of [[false, B.one], [true, B.two]] as const) for (const m of l) { n++; let lu = 0, fixe = 0; for (let k = 0; k < 6; k++) for (const lit of [true, false]) coup(m, fury, () => {
+      const f = g.ix.nearestFree(H.x + Math.cos(k * 2.4) * [1.6, 3, 5][k % 3], H.y + Math.sin(k * 2.4) * [1.6, 3, 5][k % 3]); p.x = f.x; p.y = f.y; p.dodgeT = 0; p.hurtT = 0; let took = 0, seen = false; const off = g.on(e => { if (e.type === 'damage' && e.on === 'joueur') took++; });
+      for (let t = 0; t < 8; t += DT) { p.hp = p.hpMax; p.stamina = p.derived.staMax; fill(g); const on = s.map.creatures.some(c => c.telegraph || c.traces?.length); if (on) seen = true; else if (seen) break; if (seen && !b.telegraph) b.moveT = 99;
+        const Z = s.map.creatures.flatMap(c => [...(c.telegraph?.zones ?? []), ...(c.traces ?? []).map(z => ({ ...z, t: 0.5, max: 0.9 }))]); let mx = 0, my = 0, dodge = false;
+        if (lit && Z.some(z => z.t > 0.3 && inZone(z, p.x, p.y, 0.3))) { let best = 1e9; for (let a = 0; a < 24; a++) for (const r of [0.4, 0.8, 1.2, 1.6, 2, 2.5, 3, 4, 5]) { const u = Math.cos(a * Math.PI / 12), v = Math.sin(a * Math.PI / 12); if (r < best && walk(p.x + u * r, p.y + v * r) && !Z.some(z => inZone(z, p.x + u * r, p.y + v * r, 0.3))) { best = r; mx = u; my = v; } } dodge = Z.some(z => z.max - z.t < 0.18 && inZone(z, p.x, p.y)); }
+        g.update(DT, I({ mx, my, aimX: b.x, aimY: b.y, dodge })); }
+      off?.(); if (lit) lu += took; else fixe += took; }); ok(lu <= 1, `${D.id}, ${m.name} : ${lu} coups reçus sur 6 en s'écartant`); ok(fixe >= 1, `${D.id}, ${m.name} : sans danger`); } }
+  return `${n} attaques, 6 places chacune`;
+});
+test('maîtres magiciens : téléportation, reflets sans butin ni expérience, dissipés avec leur maître', () => {
+  const mages = MAITRES.filter(d => [...d.boss!.one, ...d.boss!.two].some(m => m.doubles)); ok(mages.map(d => d.id).sort().join() === 'abbe_creux,abbesse,cartographe', 'magiciens'); 
+  for (const D of mages) { const { g, s, p, B, H, b, coup } = arenaBoss(D.id), m = B.two.find(m => m.doubles)!; ok([...B.one, ...B.two].filter(m => m.tp).length >= 3 && !B.summons, `${D.id} : se téléporte, sans renforts`);
+    const pret = (f: (r: typeof s.map.creatures) => void) => coup(m, true, () => { p.x = H.x + 1; p.y = H.y; const x = b.x, y = b.y; for (let t = 0; t < 2 && !b.telegraph; t += DT) g.update(DT, I()); ok(Math.hypot(b.x - x, b.y - y) > 3, `${D.id} : n'a pas bougé`); f(s.map.creatures.filter(c => c.leurre === b.eid && c.hp > 0)); });
+    pret(r => { ok(r.length === m.doubles && r.every(c => c.telegraph && Math.abs(c.k!.dmg / b.k!.dmg - 0.6) < 0.01), `${D.id} : reflets`); const butin = () => JSON.stringify([p.xp, p.level, p.gold, p.inv, s.map.drops, s.flags]), av = butin(); hurtCreature(g, r[0], { dmg: 1, type: 'physique' }); ok(r[0].hp <= 0 && b.hp > 0, 'un coup le dissipe'); g.update(DT, I()); ok(butin() === av, `${D.id} : un reflet a donné quelque chose`); run(g, 2); ok(!s.map.creatures.some(c => c.leurre && c.hp > 0) && b.hp > 0, 'attaque finie, reflets partis'); });
+    pret(r => { const h = loadGame(C, g.save()) as Sim; ok(!h.state.map.creatures.some(c => c.leurre), 'reflets sauvés'); hurtCreature(g, b, { dmg: b.hp * 1e4, type: 'physique' }); ok(b.hp <= 0 && r.every(c => c.hp <= 0), `${D.id} : reflets orphelins`); }); }
+});
+test('maîtres : les renforts entrent par les bords de la salle, quatre au plus', () => {
+  const l = MAITRES.filter(d => d.boss!.summons); ok(l.length === 7 && l.every(d => d.boss!.appel), 'sept maîtres appellent'); let pres = 99;
+  for (const D of l) { const { g, s, p, H, b, B } = arenaBoss(D.id); s.map.creatures = [b]; Object.assign(b, { fury: true, hp: b.hpMax * 0.45, moveT: 99, atkCd: 99, sumT: 0.1, aiState: 'chase' }); p.x = H.x + 2; p.y = H.y; run(g, 0.3); const v = s.map.creatures.filter(c => c.def === B.summons); ok(v.length === 2, `${D.id} : ${v.length} renforts`);
+    for (const c of v) { const q = Math.hypot(c.x - H.x, c.y - H.y); pres = Math.min(pres, q); ok(q > 4.5 && Math.hypot(c.x - p.x, c.y - p.y) > 3, `${D.id} : à ${q.toFixed(1)} cases du centre`); } for (let k = 0; k < 4; k++) { b.sumT = 0; b.moveT = 99; b.atkCd = 99; p.hp = p.hpMax; run(g, 0.2); } ok(s.map.creatures.filter(c => c.def === B.summons && c.hp > 0).length <= 4, `${D.id} : trop de renforts`); }
+  { const { g, s, p, H, b } = arenaBoss('sire_guigard'); s.map.creatures = [b]; b.sumT = 0; b.moveT = 99; b.aiState = 'chase'; p.x = H.x + 2; p.y = H.y; run(g, 0.5); ok(s.map.creatures.length === 1, 'Guigard : seconde phase seulement'); }
+  return `au plus près : ${pres.toFixed(1)} cases du centre`;
+});
+test('maîtres et sous-boss : chacun a son dessin et ses attaques, aucun partagé', () => {
+  const l = new Set([...MAITRES.map(d => d.id), ...C.caves.flatMap(c => [c.guard, c.donjon?.guard].filter(x => x !== undefined))]); for (const id of l) ok(!!BOSS_ART[id], `${id} : sans dessin`); ok(new Set(Object.values(BOSS_ART).map(a => a.draw)).size === Object.keys(BOSS_ART).length, 'dessin partagé');
+  const noms = MAITRES.map(d => [...d.boss!.one, ...d.boss!.two].map(m => m.name).sort().join()); ok(new Set(noms).size === MAITRES.length, 'mêmes attaques'); return `${l.size} dessins`;
 });
 test('maîtres : vigueur, seconde phase à la moitié de la vie, remise à zéro, sauvegarde', () => {
   const g = make('guerrier', 31), s = g.state, p = s.player, d = C.caves.find(d => d.id === 'malebalme')!, go = (lvl: number) => { p.level = lvl; p.attrs.vit = 900; g.recalc(); s.map = s.world; g.priv.cave = null; g.priv.caves = {}; g.loadCave(d, d.floors, 'haut'); g.arrive(); const b = s.map.creatures.find(c => c.boss)!; s.map.creatures = [b]; return b; };
