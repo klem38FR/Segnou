@@ -3,7 +3,7 @@ import type { PowerDef } from '../core/types';
 import type { BellDef, IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
 import { drawIcon } from '../render';
 import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, times, plus, typeOf } from '../core/skills';
-import { ARMOR_CAP, MITIG_MAX, reduction } from '../core/damage';
+import { ARMOR_CAP, MITIG_MAX } from '../core/damage';
 import { keyName, slotKey, type Bind } from './touches';
 import type { PadOptions } from './manette';
 import type { BarSlot, ToolKind, SkillMod, SpecId, StatusApply, WeaponFam, WeaponType } from '../core/types';
@@ -75,7 +75,6 @@ export const avail = (g: IGame, id: string, station?: StationId): number => g.av
 const dur = (s: number) => s >= 60 ? `${n1(s / 60)} min` : `${n1(s)} s`;
 
 const statusText = (l: StatusApply[]) => l.map(x => ` ${STATUS[x.id]} : ${Math.round(x.chance * 100)} % de chances pendant ${n1(x.duration)} s${x.dps ? `, ${n1(x.dps)} dégâts par seconde` : ''}.`).join('');
-export { reduction };
 export function effectText(e: ActiveEffect, rank: number, g?: IGame): string {
   const r = Math.max(1, rank) - 1, pc = (m: number, p: number) => { const k = m + p * r; if (!g || !('dmgType' in e)) return Math.round(k * 100) + ' %'; const [a, b] = g.hitRange(k, e.dmgType); return `<b>${n0(a)} à ${n0(b)}</b> dégâts (${Math.round(k * 100)} %)`; }, st = 'status' in e ? statusText(statusList(e.status)) : '';
   switch (e.type) {
@@ -163,7 +162,7 @@ export function verdict(g: IGame, s: ItemStack): string {
   return `<svg class="verdict ${n ? (up ? 'v-haut' : 'v-bas') : 'v-egal'} ${u.ready ? '' : 'pas-encore'}" data-pas="${u.step}" viewBox="0 0 12 12" role="img" aria-label="${t}"><path class="bord" d="${d}"/><path d="${d}"/></svg>`;
 }
 /** Dit pourquoi l'armure d'une pièce compte moins que ce qu'elle affiche. */
-const PLAFOND = `Armure au plafond (-${MITIG_MAX} % de dégâts) : au-delà de ${ARMOR_CAP}, elle ne compte plus`;
+const PLAFOND = `Armure au plafond (-${MITIG_MAX} % de dégâts physiques) : au-delà de ${ARMOR_CAP}, elle ne compte plus`;
 /** Totaux d'un objet : base, bonus et capacités passives. Une passive déjà donnée par un autre objet porté ne compte que pour ce qu'elle ajoute. */
 function totals(g: IGame, s: ItemStack, others: ItemStack[]): StatMods {
   let m = g.itemMods(s); const rang = (o: ItemStack) => powerRank(g.content, o);

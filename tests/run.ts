@@ -31,7 +31,7 @@ import { npcMark, villagerMark } from '../src/render/marks';
 import { Rng } from '../src/sim/rng';
 import type { BossMove, DangerZone, GameEvent, ItemStack, QuestDef, SpecId, WeaponFam, InputState, MapState, Result } from '../src/core/types';
 import { BAR_GONE, T, TOOL_KINDS } from '../src/core/types';
-import { ARMOR_CAP, effective, multiplier, reduction, taken } from '../src/core/damage';
+import { ARMOR_CAP, avoided, effective, multiplier, reduction, taken } from '../src/core/damage';
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
 import { Saves } from '../src/ui/saves';
 import { parse } from '../src/sim/save';
@@ -1001,7 +1001,7 @@ test('score de puissance : poids complets, paliers croissants, verdict selon ce 
 });
 test('plafond : armure et résistances retirent 80 % au plus, au joueur et dans les comparatifs', () => {
   const nu = { armor: 0, resFeu: 0, resGivre: 0, resPoison: 0 }, near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
-  ok(ARMOR_CAP === 400 && near(taken('physique', { ...nu, armor: 400 }), 0.2) && near(taken('physique', { ...nu, armor: 1025.8 }), 0.2) && near(taken('physique', { ...nu, armor: 300 }), 0.25) && near(taken('feu', { ...nu, armor: 1000, resFeu: 50 }), 1 / 1.5) && near(taken('poison', { ...nu, armor: 1000, resPoison: 900 }), 0.2) && near(taken('givre', { ...nu, armor: 1000 }), 1), 'part reçue'); ok(reduction(1025.8) === 80 && reduction(300) === 75, 'fiche');
+  ok(ARMOR_CAP === 400 && near(taken('physique', { ...nu, armor: 400 }), 0.2) && near(taken('physique', { ...nu, armor: 1025.8 }), 0.2) && near(taken('physique', { ...nu, armor: 300 }), 0.25) && near(taken('feu', { ...nu, armor: 1000, resFeu: 50 }), 0.6 / 1.5) && near(taken('poison', { ...nu, armor: 1000, resPoison: 900 }), 0.12) && near(taken('givre', { ...nu, armor: 100 }), 0.75) && near(taken('sacre', { ...nu, armor: 1000 }), 0.6) && avoided('feu', { ...nu, armor: 1025.8, resFeu: 83.3 }) === 67.3, 'part reçue'); ok(reduction(1025.8) === 80 && reduction(300) === 75, 'fiche');
   const g = make('guerrier', 8), p = g.state.player; calm(g); p.level = 60; for (const a of ['str', 'dex', 'int', 'vit', 'spi'] as const) p.attrs[a] = 80; p.equip = {}; p.tools = {}; g.recalc(); const S = (id: string, x = {}): ItemStack => ({ id, qty: 1, ...x });
   p.hpMax = p.hp = 1e6; p.derived.armor = 1025.8; p.derived.dodgePct = p.derived.blockPct = 0; g.state.difficulty = 'normal'; const hp = p.hp; ok(hurtPlayer(g, 1000, 'physique', { x: p.x + 1, y: p.y }) && hp - p.hp === 200, `coup de 1000 : ${hp - p.hp}`); g.recalc();
   const a = S('plaque_torse_5'), plus = (n: number) => ({ ...a, mods: { armor: n } }); p.equip.torse = a; g.recalc(); const libre = g.upgrade(plus(50))!; ok(!libre.cap && libre.mine - libre.worn === 20 && libre.vs[0].armor === 50 && libre.mine === g.itemScore(plus(50)), 'sous le plafond : rien ne change');

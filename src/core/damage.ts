@@ -15,9 +15,15 @@ export function effective(r: number, o: { shred?: number; penPct?: number; pen?:
 export const MITIG_MAX = 80;
 /** Total d'armure et de résistance où ce plafond est atteint : au-delà, rien de plus. */
 export const ARMOR_CAP = Math.round(100 * MITIG_MAX / (100 - MITIG_MAX));
-/** Part d'un coup reçu par le joueur ou un garde. L'armure ne protège que du physique ; le feu, le givre et le poison ont chacun leur résistance, avec le même plafond. Rien ne protège du sacré. */
-export function taken(type: DamageType, m: { armor: number; resFeu: number; resGivre: number; resPoison: number }): number {
-  return multiplier(Math.min(ARMOR_CAP, type === 'physique' ? m.armor : type === 'feu' ? m.resFeu : type === 'givre' ? m.resGivre : type === 'poison' ? m.resPoison : 0));
+/** Ce que l'armure retire aux coups élémentaires et sacrés, par rapport à ce qu'elle retire au physique : la moitié, donc 40 % au plus. */
+export const ELEM_SHARE = 0.5;
+type Guard = { armor: number; resFeu: number; resGivre: number; resPoison: number };
+const capped = (r: number) => multiplier(Math.min(ARMOR_CAP, r));
+/** Part d'un coup direct reçu par le joueur ou un garde. Contre les éléments, la part de l'armure et la résistance se multiplient : -40 % et -45 % laissent 0,6 x 0,55 = 33 %. Le sacré n'a pas de résistance. */
+export function taken(type: DamageType, m: Guard): number {
+  const a = capped(m.armor); return type === 'physique' ? a : (1 - (1 - a) * ELEM_SHARE) * capped(type === 'feu' ? m.resFeu : type === 'givre' ? m.resGivre : type === 'poison' ? m.resPoison : 0);
 }
+/** Part d'un coup direct évitée, en %, plafonds compris. */
+export const avoided = (type: DamageType, m: Guard) => Math.round((1 - taken(type, m)) * 1000) / 10;
 /** Part des dégâts évitée par le joueur, en %, plafond compris. */
 export const reduction = (r: number) => Math.round((1 - multiplier(Math.min(ARMOR_CAP, r))) * 1000) / 10;
