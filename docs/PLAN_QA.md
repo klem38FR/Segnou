@@ -155,6 +155,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | CMP-03 | Apprendre et utiliser les 262 compétences (`npm test`) | Effet conforme au type, mana ou endurance et recharge appliqués | A | P1 |
 | CMP-04 | Relancer pendant la recharge ou sans ressource | Refus motivé, aucun coût | A | P1 |
 | CMP-05 | Passif et amélioration temporaire | `derived` modifié une fois, retour à l'état initial à la fin | A | P1 |
+| PNJ-BARBIER | Se faire refaire chez le barbier, puis envoyer une apparence inconnue | Apparence changée et sauvegardée, refus hors de portée, chez un autre PNJ ou hors des choix | A | P2 |
 | CMP-06 | `respec` | Or débité, points rendus exactement, barre de compétences cohérente | A | P2 |
 | CMP-07 | Réinitialiser une seule colonne (Armes, spécialisation 1 ou 2) | Points de cette colonne rendus exactement, les autres colonnes, auras et cases de barre intactes | A | P1 |
 

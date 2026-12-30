@@ -1,5 +1,5 @@
 import type { SettlementDef } from '../core/types';
-/** Plans : voir LAYOUT dans types.ts. Lettres a à c : panneau et personnages ajoutés plus tard, sans effet sur le tracé des chemins ; w : puits écarté du panneau, même garantie. Chaque palissade est ouverte sur ses 4 côtés, là où passent les chemins. */
+/** Plans : voir LAYOUT dans types.ts. Lettres a à d : panneau et personnages ajoutés plus tard, sans effet sur le tracé des chemins ; w : puits écarté du panneau, même garantie. Chaque palissade est ouverte sur ses 4 côtés, là où passent les chemins. */
 export const settlements: SettlementDef[] = [
   {
     id: 'gue', name: "Le Gué-Perdu", kind: 'comptoir', biome: 'plaine', ring: 0.16, angle: 20,
@@ -33,7 +33,7 @@ export const settlements: SettlementDef[] = [
   {
     id: 'tisseranges', name: "Tisseranges", kind: 'ville', biome: 'plaine', ring: 0.35, angle: 190,
     desc: "La ville des tisserands. On y entend les métiers avant de voir les toits, et les commérages avant les métiers.",
-    npcs: { a: 'panneau_tisseranges', b: 'hermeline', c: 'perpetue', '0': 'ysolde', '1': 'clemence', '2': 'anselme', '3': 'jacquemin', '4': 'bertrade', '5': 'roland', '6': 'firmin' },
+    npcs: { a: 'panneau_tisseranges', b: 'hermeline', c: 'perpetue', d: 'fulbert', '0': 'ysolde', '1': 'clemence', '2': 'anselme', '3': 'jacquemin', '4': 'bertrade', '5': 'roland', '6': 'firmin' },
     layout: [
       ',,,,,,,,,,,,,,,,,,,,==,,,,,,,,,,,,,,,,,,,,',
       ',PPPPPPPPPPPPPPPPPPP==PPPPPPPPPPPPPPPPPPP,',
@@ -51,7 +51,7 @@ export const settlements: SettlementDef[] = [
       ',P,,,,,,,.,,,,..............,,,,,,,,.,,,P,',
       '==============......WW......==============',
       '==============......WW......==============',
-      ',P,,,,,.,,,,,,..............,,,,,,,,,,,,P,',
+      ',P,,,,,.,,,,,,..d...........,,,,,,,,,,,,P,',
       ',P,,FFF.FFFF,,..............,,FFFFFFFFF,P,',
       ',P,,,,,.,,,,,,.T.......b..T.,,,,,T,,,,,,P,',
       ',P,####D####,,..............,,,,,,,,,,,,P,',

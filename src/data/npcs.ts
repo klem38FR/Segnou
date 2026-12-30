@@ -180,6 +180,10 @@ export const npcs = byId<NpcDef>([
   { id: 'perpetue', name: 'Novice Perpétue', title: "Aide à l'hospice", look: L('#e0b48f', '#4a3226', '#d9d2c0', '#a5703a', { dress: true, hat: 'hood' }),
     greeting: ["Parlez bas, il y en a onze qui dorment. Douze, avec sœur Clémence.", "Si c'est pour du sang, à gauche. Si c'est pour pleurer, à droite, il y a un tabouret."],
     topics: [t("Tu veux devenir sœur ?", "Je veux surtout devenir utile. Sœur Clémence dit que c'est la même chose, en plus fatigant.")], quests: ['s07'] },
+  // ===== Le seul barbier du pays : on y refait son apparence =====
+  { id: 'fulbert', name: 'Maître Fulbert', title: 'Barbier, le seul du pays', barber: true, look: L('#e2ae88', '#3a2a22', '#efe6cf', '#8c4a3a', { cut: 'bald', moustache: true, build: 'fat' }),
+    greeting: ["Assieds-toi. Ne bouge plus. Si tu bouges, c'est une autre coupe.", "Ah. Qui t'a fait ça ? Non, ne dis rien. Je préfère ne pas avoir d'ennemis."],
+    topics: [t("Un barbier chauve, c'est rassurant ?", "Très. Ça prouve que je ne garde rien pour moi."), t("Tu peux vraiment tout changer ?", "Les cheveux, la barbe, l'habit, et même la carrure, si tu tiens ton ventre comme je te le montre. Pas ton nom. Ton nom, il faudra le refaire toi-même.")] },
   { id: 'blaise', name: 'Blaise', title: 'Apprenti enlumineur', look: L('#e6bd9b', '#c9a25a', '#7a5b8c', '#d8cdb0'),
     greeting: ["Maître Eudes est occupé à ne pas renverser quelque chose. Je peux aider ?", "Attention, la page sèche. Celle-là aussi. Et votre manche, maintenant."],
     topics: [t("Que fait un apprenti enlumineur ?", "Les bords. Le maître fait le milieu, moi les bords. On ne sait pas tout ce qui se passe, dans les bords.")], quests: ['s11'] },

@@ -1,7 +1,7 @@
 /** Cœur de la simulation : état, boucle, interactions, changement de carte. Implémente IGame sans DOM. */
 import type { SortKey } from '../core/tri';
 import type { BannerLook } from '../core/banner';
-import type { TreeId, MapState, AttrKey, BiomeId, CaveDef, Content, Derived, EnemyDef, EquipSlot, GameEvent, GameState, IGame, InputState, InteractTarget, ItemStack, NewGameOpts, NodeState, NpcDef, PlayerState, ProfId, QuestDef, RecipeDef, Result, SeasonId, SfxId, StationId, StructState, Buff } from '../core/types';
+import type { TreeId, MapState, AttrKey, BiomeId, CaveDef, Content, Derived, EnemyDef, EquipSlot, GameEvent, GameState, IGame, InputState, InteractTarget, ItemStack, NewGameOpts, NodeState, NpcDef, PlayerState, ProfId, QuestDef, RecipeDef, Result, SeasonId, SfxId, SpriteLook, StationId, StructState, Buff } from '../core/types';
 import { T } from '../core/types';
 import { Rng } from './rng';
 import { Flow, MapIndex, type Cr, type Dr, type Npc } from './grid';
@@ -408,6 +408,7 @@ export class Sim implements IGame {
   sleepInn(n: number) { return Np.sleepInn(this, n); }
   respecSkills(t?: TreeId) { return Pg.respecSkills(this, t); } skillsPlaced(t?: TreeId) { return Pg.placed(this, t); }
   respec(n: number) { return Np.respec(this, n); }
+  restyle(n: number, l: SpriteLook) { return Np.restyle(this, n, l); }
   recruit(n: number) { return Vi.recruit(this, n); }
   recruitPrice() { return Vi.recruitPrice(this); }
   wage() { return Vi.wage(this); }
