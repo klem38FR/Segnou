@@ -41,7 +41,7 @@ export type ModKey =
 export type StatMods = Partial<Record<ModKey, number>>;
 
 /** Statistiques finales calculées par la simulation (base + attributs + équipement + passifs + buffs). */
-export interface Derived extends Record<ModKey, number> { minDmg: number; maxDmg: number; atkInterval: number; range: number; moveSpeed: number; off?: { minDmg: number; maxDmg: number; atkInterval: number; range: number } /* arme en main 2 */ }
+export interface Derived extends Record<ModKey, number> { minDmg: number; maxDmg: number; atkInterval: number; range: number; moveSpeed: number; off?: { minDmg: number; maxDmg: number; atkInterval: number; range: number } /* arme en main 2 */; intact?: Derived /* arme ou bouclier hors d'usage en main : ce que vaudraient les bonus s'ils étaient en état, pour la puissance des compétences */ }
 
 export type StatusId = 'brulure' | 'gel' | 'poison' | 'saignement' | 'etourdi';
 export interface StatusApply { id: StatusId; chance: number; duration: number; dps?: number }

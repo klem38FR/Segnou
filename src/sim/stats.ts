@@ -49,6 +49,14 @@ export function activeWeapon(g: Sim, hand: 1 | 2 = g.hand): { def: ItemDef | nul
   return { def: null, stack: null, w: FIST };
 }
 
+/** Calcule comme si ce que tiennent les mains était en état : l'usure n'affaiblit que les coups de l'arme et les compétences qui lui sont rattachées. L'armure garde son état réel. */
+export function asIntact<T>(g: Sim, fn: () => T): T {
+  const p = g.state.player, eq = p.equip, worn = (['arme', 'bouclier'] as const).filter(k => { const s = eq[k]; return s && s.dur !== undefined && s.dur <= 0; }); if (!worn.length) return fn();
+  p.equip = { ...eq }; for (const k of worn) p.equip[k] = { ...eq[k]!, dur: undefined }; try { return fn(); } finally { p.equip = eq; }
+}
+/** Bonus qui comptent pour la puissance d'une compétence. */
+export const skillStats = (g: Sim): Derived => g.state.player.derived.intact ?? g.state.player.derived;
+
 /** Bonus de dégâts de la page Armes pour le type de l'arme tenue, en %. Il ne vaut que pour la main qui la tient. */
 export const typePct = (g: Sim, { def, w }: { def: ItemDef | null; w: NonNullable<ItemDef['weapon']> }): number => { const id = `type_${typeOf(w)}`; return def ? (g.content.skills[id]?.pct ?? 0) * (g.state.player.skills[id] ?? 0) : 0; };
 
@@ -103,7 +111,7 @@ export function recalc(g: Sim) {
   p.inv.forEach((s, i) => { if (s) w += (g.content.items[s.id]?.weight ?? 0) * s.qty * (i < INV_SIZE ? 1 : part); });
   for (const s of [...Object.values(p.equip), ...Object.values(p.tools)]) if (s) w += (g.content.items[s.id]?.weight ?? 0) * 0.5;
   p.weight = Math.round(w * 10) / 10;
-  p.derived = computeDerived(g); const d = p.derived, old = p.hpMax; fitInv(p.inv, INV_SIZE + Math.floor(d.sac));
+  p.derived = computeDerived(g); const whole = asIntact(g, () => p.equip), d = p.derived; if (whole !== p.equip) d.intact = asIntact(g, () => computeDerived(g)); const old = p.hpMax; fitInv(p.inv, INV_SIZE + Math.floor(d.sac));
   p.hpMax = d.hpMax; if (old > 0 && d.hpMax > old && p.hp > 0) p.hp *= d.hpMax / old;
   if (p.auras.length && d.manaMax <= 0) { p.auras.pop(); recalc(g); return; } // plus assez de mana pour porter toutes les auras
   p.hp = Math.min(p.hp, p.hpMax); p.stamina = Math.min(p.stamina, d.staMax); p.mana = Math.min(p.mana, d.manaMax); syncGrip(g);
