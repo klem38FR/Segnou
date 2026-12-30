@@ -12,7 +12,7 @@ import { assaultKill, questEvent, surplus } from './quests';
 import { RARES, groupLevel, tensHp, tensTaken, wildGap } from '../core/scaling';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
 import { familyOf, isWeaponTree, statusList } from '../core/skills';
-import { effective, multiplier } from '../core/damage';
+import { effective, multiplier, taken } from '../core/damage';
 import { onBar } from './bar';
 import { guardsUp, hurtGuard } from './guards';
 import { armActive, handOf, resolved, toggleAura, treeActive } from './progress';
@@ -37,7 +37,7 @@ export function hurtPlayer(g: Sim, base: number, type: DamageType, from: { x: nu
   const p = g.state.player, d = p.derived; if (g.state.over || p.dodgeT > 0 || base <= 0) return false;
   if (g.rng.chance(d.dodgePct / 100)) { g.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: 'Esquive', color: '#bfe3ff' }); return false; }
   let n = base * (g.state.difficulty === 'paisible' ? 0.6 : g.state.difficulty === 'rude' ? 1.25 : 1);
-  n *= multiplier(type === 'physique' ? d.armor : d.armor * 0.3 + (type === 'feu' ? d.resFeu : type === 'givre' ? d.resGivre : type === 'poison' ? d.resPoison : 0));
+  n *= taken(type, d);
   let parry = false;
   if (p.blocking && angDiff(Math.atan2(from.y - p.y, from.x - p.x), p.dir) < 1.25) {
     const cost = 6 + n * 0.35; if (p.stamina >= cost * 0.5) { n *= 1 - Math.min(0.9, 0.45 + d.blockPct / 100); p.stamina = Math.max(0, p.stamina - cost); g.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: 'Paré', color: '#d8d8d8' }); wear(g, shieldOf(g) ?? p.equip.arme); status = undefined; parry = true; }

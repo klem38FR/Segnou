@@ -630,6 +630,8 @@ Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâ
 
 Quand une arme est hors d'usage, seuls perdent en puissance les coups de cette arme, qui retombent sur les poings, et les compétences qui lui sont rattachées : celles de sa famille (page Armes), son coup spécial et sa capacité, indisponibles jusqu'à la réparation. Toutes les autres compétences, magiques ou physiques, gardent la fourchette et les bonus qu'aurait l'arme en état, dans l'une ou l'autre main : dégâts, critique, pénétration, soins, invocations, effets sur la durée. Celles qui demandent un arc ou un bouclier se lancent encore avec un arc ou un bouclier usé en main. Les autres bonus de l'arme (mana, vie, recharge) reviennent avec la réparation.
 
+**Plafond de réduction** (`MITIG_MAX`, `src/core/damage.ts`). L'armure ne protège que des dégâts physiques ; contre le feu, le givre et le poison, seule compte la résistance correspondante. Chacune retire au plus 80 % d'un coup reçu par le joueur ou un de ses gardes, quels que soient le coup et l'adversaire. Le plafond est atteint à 400 : au-delà, un point de plus n'apporte rien. Parade, blocage et esquive viennent en plus. Brûlure et poison qui durent ne comptent que la résistance ; saignement et privation ignorent tout. Les créatures n'ont pas de plafond, et leur armure compte toujours pour 40 % contre les éléments.
+
 Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et un bonus sacré contre les morts.
 
  Coups annoncés au sol pour les boss (voir « Maîtres de l'histoire »). Blocage, esquive et pause active sont accessibles à toutes les classes.
@@ -793,6 +795,8 @@ Survoler ou choisir un objet d'équipement le met à côté de celui qu'il rempl
 ### Score de puissance
 
 Chaque pièce d'équipement a un score (`src/sim/score.ts`) : somme pondérée de sa base, de ses bonus et de ses capacités. Un point vaut environ 1 % de dégâts ou de résistance pour un personnage de milieu de partie. Il ne dépend que de l'objet.
+
+Les comparaisons (chevrons, puissance et écarts du comparatif, pièces trop faibles) tiennent compte du plafond d'armure : seule compte la part d'armure qui, ajoutée aux autres pièces portées, reste sous 400. L'écart d'armure affiche cette part utile, et une ligne dit que le plafond est atteint. Les effets passagers n'y entrent pas. Les tris et la fonte gardent le score de l'objet seul.
 
 | Caractéristique | Points |
 |---|---|
