@@ -230,7 +230,7 @@ export interface SettlementDef {
   angle: number /* degrés, direction depuis le départ, 0 = est, 90 = sud */; layout: string[] /* plan ASCII, voir LAYOUT ci-dessous */; gate?: { level: number; prestige: number; guard: string /* id de NpcDef */ } /* portes gardées : niveau OU prestige */; npcs: Record<string, string> /* chiffre ou lettre minuscule du plan -> id de NpcDef */;
 }
 /** LAYOUT : '#' mur, 'r' toit plein (non praticable), '_' plancher, '.' pavé, ',' herbe, '=' chemin, '~' eau, 'D' porte (praticable), 'P' palissade (mur), 'F' champ, 'T' torche décor sur pavé, 'W' puits, 'w' puits décalé après coup d'une case vers la gauche (les chemins le croient encore à droite, pour ne pas changer les mondes déjà commencés), '0'-'9' PNJ sur pavé, relié aux chemins, 'a'-'c' panneau ou PNJ ajouté après coup, sans effet sur les chemins des mondes déjà commencés. Autres lettres interdites. */
-export type SpriteLook = { skin: string; hair: string; cloth: string; cloth2: string; hat?: 'none' | 'hood' | 'helm' | 'straw' | 'crown' | 'mitre'; beard?: boolean; dress?: boolean };
+export type SpriteLook = { skin: string; hair: string; cloth: string; cloth2: string; hat?: 'none' | 'hood' | 'helm' | 'straw' | 'crown' | 'mitre'; beard?: boolean; dress?: boolean; woman?: boolean /* traits du visage et de la silhouette */; moustache?: boolean; cut?: 'short' | 'long' | 'bald' /* absent : long avec une robe, court sinon */; build?: 'thin' | 'fat' /* absent : moyen */ };
 export interface NpcDef {
   id: string; name: string; title: string; look: SpriteLook; greeting: string[]; topics?: { label: string; text: string }[];
   shop?: Shop;
