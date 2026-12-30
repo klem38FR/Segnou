@@ -2,10 +2,10 @@ import type { Content, Difficulty, NewGameOpts, SpriteLook } from '../core/types
 import { $, esc, lireVolume, readFile, volumeHtml } from './dom';
 import type { Options } from './dom';
 import { drawCharacter } from '../render';
+import { LOOK_BASE, fullLook } from '../core/look';
+import { allureClic, allureHtml } from './allure';
 import { MAX_MONDES, MAX_PERSOS, mondeDe, type Duree, type Saves } from './saves';
-const SKIN = ['#f0cfae', '#dcae84', '#b98258', '#7d5236'], HAIR = ['#2c211b', '#5d3a20', '#9a5a2b', '#c9a35a', '#8d8a85'], CLOTH = ['#8e3b2e', '#355f73', '#5f6b36', '#8a6a3a', '#5b4560', '#4a4640'];
-const st = { name: '', skin: 1, hair: 1, cloth: 0, woman: false, build: 'medium', cut: 'short', beard: false, moustache: false, dress: false, diff: 'normal' as Difficulty, seed: '', monde: '' /* emplacement choisi, vide pour un monde neuf */, nom: '' };
-const look = (): SpriteLook => ({ skin: SKIN[st.skin], hair: HAIR[st.hair], cloth: CLOTH[st.cloth], cloth2: '#3a2c20', beard: st.beard, moustache: st.moustache, dress: st.dress, woman: st.woman, cut: st.cut as SpriteLook['cut'], ...(st.build === 'medium' ? {} : { build: st.build as SpriteLook['build'] }), hat: 'none' });
+const st = { name: '', look: fullLook(LOOK_BASE), diff: 'normal' as Difficulty, seed: '', monde: '' /* emplacement choisi, vide pour un monde neuf */, nom: '' };
 const SAISON: Record<string, string> = { printemps: 'printemps', ete: 'été', automne: 'automne', hiver: 'hiver' };
 /** « Temps de jeu : 3 h 05 », et d'où part le compte pour une partie commencée avant lui. */
 const temps = (d: Duree | null, quoi: string) => { if (!d) return 'Temps de jeu : compté dès la prochaine partie'; const m = Math.floor(d.s / 60), h = Math.floor(m / 60); return `Temps de jeu : ${h ? `${h} h ${String(m % 60).padStart(2, '0')}` : m ? `${m} min` : "moins d'une minute"}${d.depuis ? `, compté depuis le ${quoi} ${d.depuis}` : ''}`; };
@@ -63,30 +63,26 @@ export function showTitle(content: Content, saves: Saves, anciens: string[], cb:
     root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Un autre monde</h2></header><p>La graine décide du relief et de la place des villages. Leurs habitants, eux, sont partout les mêmes. Coffres, maîtres et ressources t'y attendent, au complet.</p>${mondeForm()}<p id="err-choix" class="neg" role="status"></p><footer><button type="button" id="retour">Retour</button><button class="fort">Créer ce monde</button></footer></form>`;
     scene($<HTMLCanvasElement>('#decor')); const f = $<HTMLFormElement>('.creation');
     f.onclick = e => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.type === 'submit') return; keep(); if (b.id === 'retour') return choose(); if (b.dataset.diff) { st.diff = b.dataset.diff as Difficulty; world(); } };
-    f.onsubmit = e => { e.preventDefault(); keep(); const id = cb.addMonde({ nom: st.nom.trim() || saves.libre('Nouveau monde'), seed: graine(st.seed), difficulty: st.diff }, look()); if (!id) { $('#err-choix').textContent = "Ce navigateur n'a plus de place pour un monde de plus."; return; } st.nom = st.seed = ''; monde = id; choose(); };
+    f.onsubmit = e => { e.preventDefault(); keep(); const id = cb.addMonde({ nom: st.nom.trim() || saves.libre('Nouveau monde'), seed: graine(st.seed), difficulty: st.diff }, st.look); if (!id) { $('#err-choix').textContent = "Ce navigateur n'a plus de place pour un monde de plus."; return; } st.nom = st.seed = ''; monde = id; choose(); };
   };
   const create = (back: () => void) => {
-    const ms = saves.mondes(), sw = (l: string, k: 'skin' | 'hair' | 'cloth', a: string[], fin = '') => `<div class="ligne" role="group" aria-label="${l}"><span>${l}</span>${a.map((x, i) => `<button type="button" class="nuance ${st[k] === i ? 'sel' : ''}" style="background:${x}" data-k="${k}" data-v="${i}" aria-label="${l} ${i + 1}" aria-pressed="${st[k] === i}"></button>`).join('')}${fin}</div>`,
-      puce = (on: boolean, data: string, t: string) => `<button type="button" class="puce ${on ? 'sel' : ''}" aria-pressed="${on}" ${data}>${t}</button>`, tog = (k: 'beard' | 'moustache' | 'dress', t: string) => puce(st[k], `data-tog="${k}"`, t), rang = (l: string, h: string) => `<div class="ligne" role="group" aria-label="${l}"><span>${l}</span>${h}</div>`,
-      un = (k: 'build' | 'cut', a: [string, string][]) => a.map(([v, t]) => puce(st[k] === v, `data-un="${k}" data-v="${v}"`, t)).join(''); if (!ms.some(m => m.id === st.monde)) st.monde = '';
+    const ms = saves.mondes(); if (!ms.some(m => m.id === st.monde)) st.monde = '';
     root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
       <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>Un couteau, des sabots, un baluchon. Personne ne t'a rien appris : une femme du premier village te donnera ton arme, ta voie viendra en chemin.</p><p class="sous">Arme de prédilection au premier village, spécialisations aux niveaux 3 et 10. Les deux ensemble donnent ta classe.</p></div></div>
       <div class="ligne"><label for="nom">Nom</label><input id="nom" maxlength="18" value="${esc(st.name)}" placeholder="Ton nom" autocomplete="off"></div>
-      ${rang('Traits', puce(!st.woman, 'data-traits="homme"', 'Homme') + puce(st.woman, 'data-traits="femme"', 'Femme'))}${rang('Corpulence', un('build', [['thin', 'Maigre'], ['medium', st.woman ? 'Moyenne' : 'Moyen'], ['fat', st.woman ? 'Grosse' : 'Gros']]))}
-      ${sw('Peau', 'skin', SKIN)}${sw('Cheveux', 'hair', HAIR)}${rang('Coiffure', un('cut', [['short', 'Courts'], ['long', 'Longs'], ['bald', 'Chauve']]))}${rang('Visage', tog('moustache', 'Moustache') + tog('beard', 'Barbe'))}
-      ${sw('Habit', 'cloth', CLOTH, tog('dress', 'Robe longue'))}
+      ${allureHtml(st.look)}
       ${ms.length ? `<div class="ligne"><label for="monde">Monde</label><select id="monde">${ms.length < MAX_MONDES ? '<option value="">Un monde neuf</option>' : ''}${ms.map(m => `<option value="${m.id}" ${m.id === st.monde ? 'selected' : ''}>${esc(m.nom)}, jour ${m.jour}</option>`).join('')}</select></div>` : ''}${st.monde ? '' : mondeForm()}
       <footer><button type="button" id="retour">Retour</button><button class="fort">Commencer</button></footer></form>`;
     scene($<HTMLCanvasElement>('#decor'));
     const x = $<HTMLCanvasElement>('#perso').getContext('2d')!; const w = content.start.equip.map(i => content.items[i]).find(i => i?.weapon);
-    drawCharacter(x, look(), 320, { dir: Math.PI / 2, weapon: w?.icon });
+    drawCharacter(x, st.look, 320, { dir: Math.PI / 2, weapon: w?.icon });
     const f = $<HTMLFormElement>('.creation'), again = () => { const top = f.scrollTop; create(back); $('.creation').scrollTop = top; }, sel = $<HTMLSelectElement>('#monde'); if (sel) sel.onchange = () => { keep(); st.monde = sel.value; again(); };
     f.onclick = e => {
       const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.type === 'submit') return; keep(); const d = b.dataset;
       if (b.id === 'retour') return back();
-      if (d.k) st[d.k as 'skin'] = +d.v!; if (d.tog) st[d.tog as 'beard'] = !st[d.tog as 'beard']; if (d.un) st[d.un as 'cut'] = d.v!; if (d.traits) st.woman = d.traits === 'femme'; if (d.diff) st.diff = d.diff as Difficulty; again();
+      st.look = allureClic(st.look, d); if (d.diff) st.diff = d.diff as Difficulty; again();
     };
-    f.onsubmit = e => { e.preventDefault(); keep(); const name = st.name.trim() || 'Sans-Terre', o = { name, look: look(), difficulty: st.diff, seed: graine(st.seed), monde: st.nom.trim() || saves.libre(mondeDe(name)) }, m = st.monde || undefined; st.name = st.nom = st.seed = st.monde = ''; cb.create(o, m); };
+    f.onsubmit = e => { e.preventDefault(); keep(); const name = st.name.trim() || 'Sans-Terre', o = { name, look: st.look, difficulty: st.diff, seed: graine(st.seed), monde: st.nom.trim() || saves.libre(mondeDe(name)) }, m = st.monde || undefined; st.name = st.nom = st.seed = st.monde = ''; cb.create(o, m); };
   };
   home();
 }

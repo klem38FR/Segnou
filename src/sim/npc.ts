@@ -1,7 +1,8 @@
 /** Commerce, entraînement, auberge, voyage, réputation. */
 import { GEAR_LEVEL } from '../core/types';
 import { gateOpen } from './gates';
-import type { ItemStack, ProfId, Result, Shop } from '../core/types';
+import { fullLook, lookOk } from '../core/look';
+import type { ItemStack, ProfId, Result, Shop, SpriteLook } from '../core/types';
 import type { Sim } from './game';
 import { resetPoints } from './progress';
 import { addTo, genGear, itemName, makeStack, slotOf, stackValue } from './inventory';
@@ -69,6 +70,10 @@ export function sleepInn(g: Sim, npc: number): Result {
 export function respec(g: Sim, npc: number): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const p = g.state.player, r = a.def.respec; if (!r) return g.fail('Personne ici ne peut te défaire de tes habitudes.'); if (p.gold < r.price) return g.fail(`Il te faut ${r.price} deniers.`);
   p.gold -= r.price; resetPoints(g); g.sfx('holy'); g.invChanged(); return { ok: true, msg: 'Tes points d\'attribut et de compétence sont rendus. Tes spécialisations restent.' };
+}
+export function restyle(g: Sim, npc: number, look: SpriteLook): Result {
+  const a = g.npcAt(npc); if (!a.ok) return a; const p = g.state.player; if (!a.def.barber) return g.fail('Personne ici ne manie les ciseaux.'); if (!lookOk(look, p.look)) return g.fail("Cette allure n'existe pas.");
+  p.look = fullLook(look); g.sfx('craft'); g.changed(); return { ok: true, msg: 'Te voilà refait à neuf.' };
 }
 export function travelOptions(g: Sim, npc: number): { id: string; name: string; price: number; closed?: string }[] {
   const n = g.state.map.npcs[npc]; if (!n || !g.content.npcs[n.def]?.travel) return []; const p = g.state.player;

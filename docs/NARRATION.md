@@ -71,6 +71,7 @@ La ville des tisserands. On y entend les métiers avant de voir les toits, et le
 | Capitaine Roland | Maître du guet | « Garde haute ! Voilà. Bonjour. » |
 | Firmin | Crieur public et loueur de charrettes | « OYEZ ! Pardon. L'habitude. Oyez. » |
 | Sergente Hermeline | Guet de Tisseranges | « Le capitaine pense, moi je marche. On se complète. » |
+| Maître Fulbert | Barbier, le seul du pays | « Assieds-toi. Ne bouge plus. Si tu bouges, c'est une autre coupe. » |
 | Novice Perpétue | Aide à l'hospice | « Parlez bas, il y en a onze qui dorment. Douze, avec sœur Clémence. » |
 
 ### Roselières

@@ -6,8 +6,8 @@ import { gripOf } from '../core/skills';
 import { CONTENT } from './index';
 import { boards, lessons, wants } from './boards';
 
-const LAYOUT_OK = /^[#r_.,=~DPFTWw0-9a-c]+$/;
-const WALK = /[_.,=DF0-9a-c]/;
+const LAYOUT_OK = /^[#r_.,=~DPFTWw0-9a-d]+$/;
+const WALK = /[_.,=DF0-9a-d]/;
 
 /** Vérifie la cohérence du contenu. Retourne la liste des erreurs, vide si tout va bien. */
 export function validate(c: Content): string[] {
@@ -90,9 +90,9 @@ export function validate(c: Content): string[] {
     const found = new Set<string>();
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const ch = L[y][x];
-      if (/[0-9a-c]/.test(ch)) { if (found.has(ch)) E(`lieu ${s.id} : repère ${ch} en double`); found.add(ch); if (!s.npcs[ch]) E(`lieu ${s.id} : repère ${ch} sans PNJ`); if (!seen[y][x]) E(`lieu ${s.id} : PNJ ${s.npcs[ch]} inatteignable`); }
+      if (/[0-9a-d]/.test(ch)) { if (found.has(ch)) E(`lieu ${s.id} : repère ${ch} en double`); found.add(ch); if (!s.npcs[ch]) E(`lieu ${s.id} : repère ${ch} sans PNJ`); if (!seen[y][x]) E(`lieu ${s.id} : PNJ ${s.npcs[ch]} inatteignable`); }
       if (ch === 'D' && !seen[y][x]) E(`lieu ${s.id} : porte murée en ${x},${y}`);
-      if (ch === '_') for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = L[y + dy]?.[x + dx]; if (!o || !/[#_D0-9a-c]/.test(o)) E(`lieu ${s.id} : bâtiment ouvert en ${x},${y}`); }
+      if (ch === '_') for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = L[y + dy]?.[x + dx]; if (!o || !/[#_D0-9a-d]/.test(o)) E(`lieu ${s.id} : bâtiment ouvert en ${x},${y}`); }
     }
     const col = (x: number) => L.map(r => r[x]).join(''); // palissade à une case du bord
     for (const [side, line] of [['nord', L[1]], ['sud', L[h - 2]], ['ouest', col(1)], ['est', col(w - 2)]] as const) { const in_ = line.slice(2, -2); if (!in_.includes('P')) E(`lieu ${s.id} : palissade ${side} absente`); if (!WALK.test(in_)) E(`lieu ${s.id} : pas d'ouverture ${side}`); }

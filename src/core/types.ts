@@ -229,13 +229,13 @@ export interface SettlementDef {
   id: string; name: string; kind: 'ville' | 'comptoir'; desc: string; biome: BiomeId; ring: number /* 0 = proche du départ, 1 = loin de tout ; distance normalisée souhaitée */;
   angle: number /* degrés, direction depuis le départ, 0 = est, 90 = sud */; layout: string[] /* plan ASCII, voir LAYOUT ci-dessous */; gate?: { level: number; prestige: number; guard: string /* id de NpcDef */ } /* portes gardées : niveau OU prestige */; npcs: Record<string, string> /* chiffre ou lettre minuscule du plan -> id de NpcDef */;
 }
-/** LAYOUT : '#' mur, 'r' toit plein (non praticable), '_' plancher, '.' pavé, ',' herbe, '=' chemin, '~' eau, 'D' porte (praticable), 'P' palissade (mur), 'F' champ, 'T' torche décor sur pavé, 'W' puits, 'w' puits décalé après coup d'une case vers la gauche (les chemins le croient encore à droite, pour ne pas changer les mondes déjà commencés), '0'-'9' PNJ sur pavé, relié aux chemins, 'a'-'c' panneau ou PNJ ajouté après coup, sans effet sur les chemins des mondes déjà commencés. Autres lettres interdites. */
+/** LAYOUT : '#' mur, 'r' toit plein (non praticable), '_' plancher, '.' pavé, ',' herbe, '=' chemin, '~' eau, 'D' porte (praticable), 'P' palissade (mur), 'F' champ, 'T' torche décor sur pavé, 'W' puits, 'w' puits décalé après coup d'une case vers la gauche (les chemins le croient encore à droite, pour ne pas changer les mondes déjà commencés), '0'-'9' PNJ sur pavé, relié aux chemins, 'a'-'d' panneau ou PNJ ajouté après coup, sans effet sur les chemins des mondes déjà commencés. Autres lettres interdites. */
 export type SpriteLook = { skin: string; hair: string; cloth: string; cloth2: string; hat?: 'none' | 'hood' | 'helm' | 'straw' | 'crown' | 'mitre'; beard?: boolean; dress?: boolean; woman?: boolean /* traits du visage et de la silhouette */; moustache?: boolean; cut?: 'short' | 'long' | 'bald' /* absent : long avec une robe, court sinon */; build?: 'thin' | 'fat' /* absent : moyen */ };
 export interface NpcDef {
   id: string; name: string; title: string; look: SpriteLook; greeting: string[]; topics?: { label: string; text: string }[];
   shop?: Shop;
   trains?: { prof: ProfId; max: number; pricePerLevel: number }[]; quests?: string[]; board?: boolean /* panneau de quêtes : un objet, pas une personne */; role?: 'principal' | 'secondaire' /* calculé, voir data/index.ts */; away?: { from: string; place: string } /* a quitté son village ; vit devant ce lieu */; inn?: { price: number };
-  recruits?: boolean; travel?: boolean; respec?: { price: number }; fuses?: 'forge' | 'couture' /* fond trois pièces en une, voir sim/recycle.ts */;
+  recruits?: boolean; travel?: boolean; respec?: { price: number }; barber?: boolean /* refait l'apparence du joueur, sans frais */; fuses?: 'forge' | 'couture' /* fond trois pièces en une, voir sim/recycle.ts */;
 }
 export type Objective =
   | { type: 'collect'; id: string; qty: number } // posséder ; consommé à la remise
@@ -402,7 +402,7 @@ export interface IGame {
   /** Fusion. `npc` : l'artisan, et les pièces sont celles du sac ; ou moins le numéro d'un arsenal, et ce sont celles de ses cases. */
   armorer(sid: number): VillagerState | null /* qui fusionne à cet arsenal ; null sans villageois, ou solde impayée */;
   fuseRefusal(npc: number, s: ItemStack): string | null; fuseKind(s: ItemStack): string; fusePlan(npc: number, list: number[], keep?: FuseKeep): FusePlan | null; fuse(npc: number, list: number[], keep?: FuseKeep): Result & { item?: ItemStack };
-  train(npc: number, prof: ProfId): Result; trainPrice(npc: number, prof: ProfId): number | null; sleepInn(npc: number): Result; respec(npc: number): Result; recruit(npc: number): Result; recruitPrice(): number; wage(): number /* solde d'un villageois, par jour */; travelOptions(npc: number): { id: string; name: string; price: number; closed?: string /* pourquoi la porte est fermée */ }[]; gateOpen(place: string): boolean; travel(npc: number, place: string): Result;
+  train(npc: number, prof: ProfId): Result; trainPrice(npc: number, prof: ProfId): number | null; sleepInn(npc: number): Result; respec(npc: number): Result; restyle(npc: number, look: SpriteLook): Result /* chez le barbier */; recruit(npc: number): Result; recruitPrice(): number; wage(): number /* solde d'un villageois, par jour */; travelOptions(npc: number): { id: string; name: string; price: number; closed?: string /* pourquoi la porte est fermée */ }[]; gateOpen(place: string): boolean; travel(npc: number, place: string): Result;
   // quêtes
   /** Doléances du jour, et celles à rendre à un villageois. */
   doleances(): QuestDef[]; citizenQuests(id: number): { active: QuestDef[]; ready: QuestDef[] }; acceptDoleance(sid: number, id: string): Result; turnInCitizen(villager: number, id: string): Result;

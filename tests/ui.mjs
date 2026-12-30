@@ -52,6 +52,14 @@ await test('création : traits, corpulence, coiffure, moustache et robe se chois
   ok(await E(() => { const c = document.querySelector('.creation'), f = c.querySelector('.fiche'); c.scrollTop = 9999; return c.scrollTop > 0 && f.getBoundingClientRect().top >= c.getBoundingClientRect().top - 1; }), "l'aperçu sort de l'écran quand on descend");
   await p.click('.creation footer .fort'); await p.click('#passer'); const L = await E(() => JSON.parse(SEGNOU.game.save()).player.look); ok(L.woman && L.build === 'fat' && L.cut === 'bald' && L.moustache && L.beard && L.dress, 'apparence non sauvegardée : ' + JSON.stringify(L));
 });
+await test('barbier : on essaie, on annule, on garde, et le héros change', async () => {
+  for (const o of [{}, { viewport: { width: 390, height: 844 } }]) {
+    await open(o); await neuf('novice'); await E(() => { const g = SEGNOU.game, P = g.state.player, n = g.state.world.npcs.find(n => n.def === 'fulbert'); g.state.quests = {}; P.x = n.x; P.y = n.y + 1; P.dir = -Math.PI / 2; g.arrive(); g.state.map.creatures = []; }); await w(300); await p.keyboard.press('KeyE'); await p.waitForSelector('.repliques'); await clic('.repliques [data-id=allure]');
+    const vue = () => E(() => document.querySelector('#allure-img').toDataURL()), look = () => E(() => JSON.stringify(SEGNOU.game.state.player.look)), a = await vue(), l = await look(); ok(await p.isVisible('#allure-img'), 'aperçu masqué'); ok(await p.isDisabled('[data-a=allure-garder]'), 'rien à garder');
+    await clic('.allure [data-tog=beard]'); await clic('.allure [data-v=fat]'); ok(await vue() !== a && await look() === l, "l'essai ne doit changer que l'aperçu"); await clic('[data-a=allure-annuler]'); ok(await vue() === a, 'annuler');
+    await clic('.allure [data-traits=femme]'); await clic('.allure [data-v=long]'); await p.screenshot({ path: `${OUT}/barbier-${o.viewport ? 'tel' : 'ordi'}.png` }); await clic('[data-a=allure-garder]'); const L = JSON.parse(await look()); ok(L.woman && L.cut === 'long' && !L.beard && !L.build, 'apparence gardée : ' + JSON.stringify(L)); ok(await p.isDisabled('[data-a=allure-garder]'), 'gardée');
+  }
+});
 await test('tapis : à plat sous les pieds, on marche dessus sans passer derrière', async () => {
   await open(); await neuf('novice'); /* sans arme choisie : pas d'étincelles devant le buste */ await E(() => { plaine(); const g = SEGNOU.game; g.state.quests = {}; g.state.world.npcs = []; g.setPaused(true); });
   // buste du héros : part des pixels qui changent quand on pose un tapis dessous ; à côté du héros, le tapis doit bien se voir
