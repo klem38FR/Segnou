@@ -19,10 +19,10 @@ export const GROUPS: { name: string; actions: ActionDef[] }[] = [
   { name: 'Se déplacer', actions: [A('haut', 'Vers le haut', 'KeyW', 'ArrowUp'), A('bas', 'Vers le bas', 'KeyS', 'ArrowDown'), A('gauche', 'Vers la gauche', 'KeyA', 'ArrowLeft'), A('droite', 'Vers la droite', 'KeyD', 'ArrowRight'), A('courir', 'Courir', 'ShiftLeft', 'ShiftRight'), A('roulade', "Roulade d'esquive", 'ControlLeft', '@v')] },
   { name: 'Combattre et agir', actions: [A('main1', 'Main 1 : frapper, récolter', 'Mouse0'), A('main2', 'Main 2, ou case de combat', 'Mouse2'), A('outil', "Changer d'équipement en main", 'KeyR'), A('garde', 'Se garder, même sans bouclier', '@f'), A('interagir', 'Interagir, boire, ramasser', '@e'), A('gerer', 'Villageois : poste du bâtiment proche', '@g'), A('pouvoir', "Capacité d'un objet porté", '@y'), A('pause', 'Pause active', 'Space'), A('attendre', 'Attendre une heure', '@t')] },
   { name: "Barre d'accès rapide", actions: SLOTS.flatMap((c, i) => (c ? [A(`case${i + 1}`, slotName(i + 1), c)] : [])) },
-  { name: 'Fenêtres et vue', actions: [A('inventaire', 'Sac', '@i', 'Tab'), A('perso', 'Personnage', '@p'), A('competences', 'Compétences', '@k'), A('construction', 'Construction', '@b'), A('artisanat', 'Artisanat', '@o'), A('quetes', 'Quêtes', '@j'), A('domaine', 'Domaine', '@l'), A('carte', 'Carte', '@m'), A('menu', 'Menu', 'Escape'), A('zoomPlus', 'Rapprocher la vue', 'WheelUp'), A('zoomMoins', 'Éloigner la vue', 'WheelDown')] },
+  { name: 'Fenêtres et vue', actions: [A('inventaire', 'Sac', '@i', 'Tab'), A('perso', 'Personnage', '@p'), A('competences', 'Compétences', '@k'), A('construction', 'Construction', '@b'), A('artisanat', 'Artisanat', '@o'), A('quetes', 'Quêtes', '@j'), A('historique', 'Messages passés', '@h'), A('domaine', 'Domaine', '@l'), A('carte', 'Carte', '@m'), A('menu', 'Menu', 'Escape'), A('zoomPlus', 'Rapprocher la vue', 'WheelUp'), A('zoomMoins', 'Éloigner la vue', 'WheelDown')] },
 ];
 const DEFS = new Map(GROUPS.flatMap(g => g.actions).map(a => [a.id, a]));
-export const PANELS = new Set<string>(['inventaire', 'perso', 'competences', 'construction', 'artisanat', 'quetes', 'domaine', 'carte', 'menu'] satisfies PanelId[]);
+export const PANELS = new Set<string>(['inventaire', 'perso', 'competences', 'construction', 'artisanat', 'quetes', 'historique', 'domaine', 'carte', 'menu'] satisfies PanelId[]);
 export const actionLabel = (id: string) => DEFS.get(id)?.label ?? id;
 /** Numéro de case d'une action, ou 0. */
 export const slotOfAction = (id: string) => (id.startsWith('case') ? +id.slice(4) : 0);
@@ -37,7 +37,7 @@ const okBind = (v: unknown): v is Bind => Array.isArray(v) && v.length === 2 && 
 /** Reprend les réglages enregistrés ; ce qui est illisible garde la touche d'origine. */
 export function loadBinds(o: unknown) { fresh(); if (o && typeof o === 'object') for (const [id, v] of Object.entries(o)) if (DEFS.has(id) && okBind(v)) binds.set(id, [v[0], v[1]]);
   // une action ajoutée depuis ne prend pas une touche que le joueur a déjà donnée
-  const own = o && typeof o === 'object' ? Object.keys(o).filter(id => DEFS.has(id)) : [], used = new Set(own.flatMap(id => binds.get(id)!)); for (const [id, b] of binds) if (!own.includes(id)) for (const j of [0, 1]) if (b[j] && used.has(b[j])) b[j] = null; }
+  const own = o && typeof o === 'object' ? Object.keys(o).filter(id => DEFS.has(id)) : [], used = new Set(own.flatMap(id => binds.get(id)!).flatMap(c => (c && c[0] !== '@' ? [c, '@' + codeName(c).toLowerCase()] : [c]))); for (const [id, b] of binds) if (!own.includes(id)) for (const j of [0, 1]) if (b[j] && used.has(b[j])) b[j] = null; }
 /** Seules les actions modifiées sont enregistrées. */
 export function savedBinds(): Record<string, Bind> { const o: Record<string, Bind> = {}; for (const [id, b] of binds) { const d = DEFS.get(id)!.def; if (b[0] !== d[0] || b[1] !== d[1]) o[id] = [b[0], b[1]]; } return o; }
 export const resetBinds = fresh;
@@ -85,10 +85,10 @@ export const KEYBOARD: [string, number][][] = [
 /** Action d'une touche physique, qu'elle soit réglée par sa position ou par sa lettre. */
 export const actionOfCode = (c: string) => actionOf([c, '@' + codeName(c).toLowerCase()]);
 /** Textes du jeu qui citent une touche (« touche O ») : la lettre d'origine devient celle du joueur. */
-const CITED: Record<string, string> = { R: 'outil', I: 'inventaire', P: 'perso', K: 'competences', B: 'construction', O: 'artisanat', J: 'quetes', L: 'domaine', M: 'carte', E: 'interagir', Y: 'pouvoir', G: 'gerer' };
+const CITED: Record<string, string> = { R: 'outil', I: 'inventaire', P: 'perso', K: 'competences', B: 'construction', O: 'artisanat', J: 'quetes', H: 'historique', L: 'domaine', M: 'carte', E: 'interagir', Y: 'pouvoir', G: 'gerer' };
 /** Au doigt, sans manette : aucune touche à citer, les boutons portent le nom des fenêtres. */
 const auDoigt = () => document.body.classList.contains('tactile') && !padOn();
-export const withKeys = (s: string) => auDoigt() ? s.replace(/^Espace met/, 'Le bouton Pause met').replace(/,? touche [IPKBOJLMEYGR](?=\))/gu, '').replace(/ \(touche [IPKBOJLMEYGR]\)/gu, '').replace('presse la touche G', 'appuie sur son bouton, au-dessus de la barre,') : s.replace(/^Espace met/, () => `${keyName('pause')} met`).replace(/\btouche ([IPKBOJLMEYGR])(?![\p{L}\d])/gu, (_, l: string) => 'touche ' + keyName(CITED[l]));
+export const withKeys = (s: string) => auDoigt() ? s.replace(/^Espace met/, 'Le bouton Pause met').replace(/,? touche [IPKBOJHLMEYGR](?=\))/gu, '').replace(/ \(touche [IPKBOJHLMEYGR]\)/gu, '').replace('presse la touche G', 'appuie sur son bouton, au-dessus de la barre,') : s.replace(/^Espace met/, () => `${keyName('pause')} met`).replace(/\btouche ([IPKBOJHLMEYGR])(?![\p{L}\d])/gu, (_, l: string) => 'touche ' + keyName(CITED[l]));
 
 const learn = (code: string, key: string) => { if (!/^(Key|Digit|Minus|Equal|Semicolon|Comma|Period|Slash|Quote|Back|Bracket|Intl)/.test(code) || code === 'Backspace' || [...key].length !== 1 || !key.trim()) return; const v = /\p{L}/u.test(key) && !code.startsWith('Digit') && code !== 'Quote' ? key.toUpperCase() : key; if (codeName(code) !== v) { printed[code] = v; revision++; } };
 (navigator as unknown as { keyboard?: { getLayoutMap?(): Promise<Map<string, string>> } }).keyboard?.getLayoutMap?.().then(m => m.forEach((k, c) => learn(c, k))).catch(() => { /* clavier inconnu : étiquettes AZERTY */ });

@@ -7,7 +7,7 @@ import type { Pris } from './navigation';
 
 const COURT: Record<string, string> = { courir: 'Courir', roulade: 'Roulade', main1: 'Main 1', main2: 'Main 2', outil: "Changer d'outil", garde: 'Se garder', interagir: 'Interagir', gerer: 'Poste proche', pouvoir: "Capacité d'objet", pause: 'Pause active', attendre: 'Attendre 1 h', zoomPlus: 'Rapprocher', zoomMoins: 'Éloigner' };
 /** Déjà écrites sur la barre et sur les boutons du bas. */
-const AILLEURS = /^(case|inventaire|perso|competences|construction|artisanat|quetes|domaine|menu)/;
+const AILLEURS = /^(case|inventaire|perso|competences|construction|artisanat|quetes|historique|domaine|menu)/;
 const joy = (gauche: boolean) => `<i class="bt b-J">J${gauche !== reglages.inverse ? 'G' : 'D'}</i>`, ligne = (k: string, l: string, cls = '') => `<li class="${cls}"><span>${k}</span>${l}</li>`;
 
 export function aideJeu(g: IGame, tenus: string[]): string {
@@ -20,5 +20,5 @@ export function aideFenetre(cur: string | null, pris: Pris | null, onglets = tru
   const L = (ids: string[], t: string) => { const k = ids.map(padHtml).join(''); return k && ligne(k, t); };
   if (pris) return `<ul>${L(['f-valider'], 'Déposer ici')}${L(['f-retour'], 'Annuler')}</ul>`;
   if (!cur) return `<ul>${FENETRE.slice(0, 2).map(f => L([f.id], f.court)).join('')}${ligne(joy(true), 'Se déplacer')}</ul>`;
-  return `<ul>${cur === 'carte' ? '' : L(['f-valider'], cur === 'coffre' ? 'Toute la pile' : 'Choisir')}${L(['f-retour'], 'Fermer')}${{ inventaire: L(['f-second'], 'Équiper, utiliser') + L(['f-saisir'], 'Déplacer'), arsenal: L(['f-second'], 'Équiper'), coffre: L(['f-second'], 'Une unité') + L(['f-saisir'], 'Quantité'), competences: L(['f-second'], 'Apprendre') + L(['f-saisir'], 'Mettre dans la barre'), artisanat: L(['f-second'], 'Fabriquer'), construction: L(['f-second'], 'Poser'), pnj: L(['f-second'], 'Acheter, vendre'), marche: L(['f-second'], 'Acheter, vendre') }[cur] ?? ''}${cur !== 'carte' && !onglets ? '' : L(['f-tabG', 'f-tabD'], cur === 'carte' ? 'Zoom' : 'Onglets')}${['coffre', 'arsenal', 'pnj', 'doleances', 'marche', 'ouvrage', 'choix'].includes(cur) ? '' : L(['f-menuG', 'f-menuD'], 'Menus')}${ligne(joy(false), cur === 'carte' ? 'Glisser' : 'Défiler')}</ul>`;
+  return `<ul>${cur === 'carte' || cur === 'historique' ? '' : L(['f-valider'], cur === 'coffre' ? 'Toute la pile' : 'Choisir')}${L(['f-retour'], 'Fermer')}${{ inventaire: L(['f-second'], 'Équiper, utiliser') + L(['f-saisir'], 'Déplacer'), arsenal: L(['f-second'], 'Équiper'), coffre: L(['f-second'], 'Une unité') + L(['f-saisir'], 'Quantité'), competences: L(['f-second'], 'Apprendre') + L(['f-saisir'], 'Mettre dans la barre'), artisanat: L(['f-second'], 'Fabriquer'), construction: L(['f-second'], 'Poser'), pnj: L(['f-second'], 'Acheter, vendre'), marche: L(['f-second'], 'Acheter, vendre') }[cur] ?? ''}${cur !== 'carte' && !onglets ? '' : L(['f-tabG', 'f-tabD'], cur === 'carte' ? 'Zoom' : 'Onglets')}${['coffre', 'arsenal', 'pnj', 'doleances', 'marche', 'ouvrage', 'choix'].includes(cur) ? '' : L(['f-menuG', 'f-menuD'], 'Menus')}${ligne(joy(false), cur === 'carte' ? 'Glisser' : 'Défiler')}</ul>`;
 }

@@ -16,7 +16,7 @@ import { npcMark } from '../render/marks';
 import { drawBoard } from '../render/props';
 import { Recycler } from './recycler';
 
-const TITRE: Record<PanelId, string> = { inventaire: 'Sac', perso: 'Personnage', competences: 'Compétences', artisanat: 'Artisanat', construction: 'Construction', quetes: 'Quêtes', carte: 'Carte', coffre: 'Coffre', pnj: '', domaine: 'Domaine', doleances: 'Maison des doléances', marche: 'Étal de marché', ouvrage: '', menu: 'Menu', choix: '', arene: 'Arène', chapelle: 'Chapelle' };
+const TITRE: Record<PanelId, string> = { inventaire: 'Sac', perso: 'Personnage', competences: 'Compétences', artisanat: 'Artisanat', construction: 'Construction', quetes: 'Quêtes', historique: 'Messages', carte: 'Carte', coffre: 'Coffre', pnj: '', domaine: 'Domaine', doleances: 'Maison des doléances', marche: 'Étal de marché', ouvrage: '', menu: 'Menu', choix: '', arene: 'Arène', chapelle: 'Chapelle' };
 const BCAT: Record<BuildCat, string> = { survie: 'Survie', atelier: 'Ateliers', village: 'Village', production: 'Production', defense: 'Défense', decor: 'Décor' };
 /** Fiche Personnage, onglet Statistiques : trois colonnes de blocs. « Vie courante » recueille toute caractéristique non classée ailleurs. */
 const STATS: [string, ModKey[]][][] = [
@@ -355,6 +355,12 @@ export class Panels {
     const part = (k: QuestKind, t: string, none = '') => { const l = act.filter(q => g.questKind(g.questDef(q.id)) === k).map(li).join('') + (k === 'principale' && next && act.length ? none : ''); return l || none ? `<h3 class="famille k-${k}">${t}</h3><ul class="liste">${l || none}</ul>` : ''; };
     return `<div class="col def">${part('principale', 'Histoire', this.pause() ? '' : `<li class="sous">${next ? `Pour la suite, va voir ${esc(g.whoWhere(next.giver))}. Un losange orange le montre.` : "L'histoire n'a plus rien à te demander."}</li>`)}${this.pause()}${part('unique', 'Quêtes uniques')}${part('annonce', 'Annonces et doléances')}${act.length ? '' : '<p class="sous">Les panneaux des comptoirs et des villes ont toujours du travail.</p>'}${fin.length ? `<h3>Accomplies</h3><ul class="liste">${fin.map(li).join('')}</ul>` : ''}</div>
     <aside class="col def detail">${D ? `${this.kind(D)}<h3>${esc(D.name)}</h3>${cur!.perdue ? '<p class="neg">L\'autel est tombé : annonce échouée, sans paie. Les panneaux en proposeront d\'autres.</p>' : cur!.status === 'finie' ? `<p>${esc(D.choices?.find(c => c.id === cur!.choice)?.outro ?? D.outro)}</p>` : `<p>${esc(cur!.status === 'prete' ? `C'est fait. Va voir ${D.citizen?.name ?? g.whoWhere(D.turnIn ?? D.giver)}.` : withKeys(D.progress))}</p>`}${this.objs(D, cur!.status === 'finie' && !cur!.perdue ? D.objectives.map(() => 1e9) : cur!.counts)}${cur!.status === 'finie' ? '' : this.receiver(D) + this.origin(D)}<h3>Récompense</h3>${this.rewards(D)}${cur!.status !== 'finie' && D.kind !== 'principale' ? '<div class="rang"><button data-a="abandon" data-id="' + esc(cur!.id) + '">Abandonner</button></div>' : ''}` : ''}</aside>`;
+  }
+  /** Les messages du bas de l'écran, le plus récent en tête, rangés par jour de jeu. */
+  private historique(): string {
+    const L = this.app.notes; let day = -1, h = '';
+    for (let i = L.length - 1; i >= 0; i--) { const q = L[i], m = Math.floor(q.hour % 1 * 60), t = `${String(Math.floor(q.hour)).padStart(2, '0')} h ${String(m).padStart(2, '0')}`; if (q.day !== day) { h += `${h && '</ul>'}<h3>Jour ${q.day}</h3><ul class="notes">`; day = q.day; } h += `<li class="${q.tone}"><time>${t}</time><span>${esc(q.msg)}${q.n > 1 ? ` (x${q.n})` : ''}${q.mark && ' ' + q.mark}</span></li>`; }
+    return `<div class="col def">${h ? h + '</ul>' : '<p class="sous">Aucun message pour l\'instant. Ceux qui passent en bas de l\'écran resteront ici.</p>'}</div>`;
   }
   private carte(): string { return `<div class="col carte-c"><canvas id="grandecarte"></canvas><div class="rang"><button data-a="zoom" data-id="-">Rapprocher</button><button data-a="zoom" data-id="+">Éloigner</button><button data-a="recentrer">Me retrouver</button></div></div>`; }
   private zoomMap(f: number) { this.map.z = Math.max(30, Math.min(300, this.map.z * f)); this.drawBig(); }

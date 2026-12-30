@@ -4,7 +4,7 @@ import { $, App, esc } from './dom';
 import type { Panels } from './panels';
 
 /** Fenêtres que les gâchettes font défiler, dans l'ordre du bas de l'écran. */
-export const TOUR: PanelId[] = ['inventaire', 'perso', 'competences', 'construction', 'artisanat', 'quetes', 'domaine', 'carte', 'menu'];
+export const TOUR: PanelId[] = ['inventaire', 'perso', 'competences', 'construction', 'artisanat', 'quetes', 'historique', 'domaine', 'carte', 'menu'];
 export type Dir = 'haut' | 'bas' | 'gauche' | 'droite';
 export interface Pris { k: string; i: string; win: boolean }
 const CIBLES = 'button,input,select,textarea', CADRES = '.def,.lat,.corps,.creation,.liste-manette', RAPIDE = ['fabriquer', 'commander', 'apprendre', 'poser', 'acheter', 'vendre'];

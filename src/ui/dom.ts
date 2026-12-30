@@ -8,11 +8,14 @@ import { keyName, slotKey, type Bind } from './touches';
 import type { PadOptions } from './manette';
 import type { BarSlot, ToolKind, SkillMod, SpecId, StatusApply, WeaponFam, WeaponType } from '../core/types';
 
+/** Message affiché en bas à gauche, gardé pour la fenêtre Messages avec son heure de jeu. `mark` : pictogramme SVG de confiance. */
+export interface Note { msg: string; tone: string; mark: string; n: number; day: number; hour: number }
 /** Contexte partagé par tous les écrans. */
 export interface App {
   game: IGame; renderer: IRenderer; audio: IAudio;
   open(p: PanelId | null, id?: number, station?: StationId): void;
   toast(msg: string, tone?: 'info' | 'bon' | 'mauvais' | 'quete'): void;
+  /** Du plus ancien au plus récent, pour la partie en cours. */ notes: Note[];
   act(r: Result): boolean;
   busy(): boolean /* fenêtre ouverte, pose ou outil en cours */; refresh(): void;
   startPlacing(def: string): void; startTool(t: 'demolir' | 'reparer' | 'tourner'): void;

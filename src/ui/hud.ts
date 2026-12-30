@@ -9,7 +9,7 @@ import { carried, isOpen, target } from '../sim/quests';
 import { BAR_SLOTS, keyName, keyTag, rev, slotAction, withKeys } from './touches';
 
 /** Fenêtres de la barre du bas, dans leur ordre à l'écran ; sur téléphone, la moitié se range sous « Plus ». */
-const NAV = [['inventaire', 'Sac'], ['perso', 'Perso'], ['competences', 'Compétences'], ['construction', 'Construire'], ['artisanat', 'Artisanat'], ['quetes', 'Quêtes'], ['domaine', 'Domaine'], ['menu', 'Menu']] as const;
+const NAV = [['inventaire', 'Sac'], ['perso', 'Perso'], ['competences', 'Compétences'], ['construction', 'Construire'], ['artisanat', 'Artisanat'], ['quetes', 'Quêtes'], ['historique', 'Messages'], ['domaine', 'Domaine'], ['menu', 'Menu']] as const;
 const nav = (ids: string[]) => ids.map(p => { const i = NAV.findIndex(x => x[0] === p); return `<button data-a="panel" data-p="${p}" style="order:${i}"><span>${NAV[i][1]}</span><kbd></kbd></button>`; }).join('');
 /** Affichage permanent en jeu. Construit une fois, puis seules les valeurs changent. */
 export class Hud {
@@ -30,7 +30,7 @@ export class Hud {
     <section class="bas">
       <div class="xp"><i id="b-xp"></i></div>
       <button id="choix-b" class="fort" data-a="panel" data-p="choix" hidden></button><button id="poste-b" hidden></button><div id="barres"></div>
-      <nav id="nav">${nav(['inventaire', 'construction', 'artisanat', 'quetes'])}<div class="suite-n">${nav(['perso', 'competences', 'domaine', 'menu'])}</div><button id="plus" aria-expanded="false"><span>Plus</span></button></nav>
+      <nav id="nav">${nav(['inventaire', 'construction', 'artisanat', 'quetes'])}<div class="suite-n">${nav(['perso', 'competences', 'historique', 'domaine', 'menu'])}</div><button id="plus" aria-expanded="false"><span>Plus</span></button></nav>
     </section>
     <div id="tactile"><button data-t="pause" class="rond" aria-label="Pause"><i></i></button><div id="manche"><i></i></div><div class="tb"><button data-t="outil" class="rond">Outil</button><button data-t="block" class="rond"><i id="t-main2"></i>Main 2</button><button data-t="dodge" class="rond">Esquive</button><button data-t="inter" class="rond">Agir</button><button data-t="attack" class="rond gros"><i id="t-main1"></i>Frapper</button></div></div>`;
   }
