@@ -46,6 +46,12 @@ await test('création : couleurs, allure et difficulté changent sans lancer la 
   for (const [k, v] of [['skin', 3], ['hair', 3], ['cloth', 1], ['cloth', 4]]) { const a = await vue(); await clic(`.nuance[data-k=${k}][data-v="${v}"]`); ok(await p.isVisible('.creation') && await E(() => !document.body.classList.contains('enjeu')), `${k} lance la partie`); ok(await vue() !== a, `${k} ne change pas l'aperçu`); ok(await p.$eval(`.nuance[data-k=${k}][data-v="${v}"]`, e => e.classList.contains('sel')), `${k} non retenu`); }
   await clic('[data-tog=beard]'); await clic('[data-diff=rude]'); ok(await p.inputValue('#nom') === 'Aubin', 'nom perdu'); await p.click('.creation footer .fort'); await p.click('#passer'); ok(await E(() => { const P = SEGNOU.game.state.player; return P.look.cloth === '#5b4560' && P.look.skin === '#7d5236' && P.look.beard && SEGNOU.game.state.difficulty === 'rude'; }), 'apparence non reprise en jeu');
 });
+await test('création : traits, corpulence, coiffure, moustache et robe se choisissent à part et suivent en jeu', async () => {
+  await open(); await p.click('#neuf'); const vue = () => E(() => document.querySelector('#perso').toDataURL());
+  for (const s of ['[data-traits=femme]', '[data-un=build][data-v=thin]', '[data-un=build][data-v=fat]', '[data-un=cut][data-v=long]', '[data-un=cut][data-v=bald]', '[data-tog=moustache]', '[data-tog=beard]', '[data-tog=dress]']) { const a = await vue(); await clic(s); ok(await vue() !== a, `${s} ne change pas l'aperçu`); ok(await p.getAttribute(s, 'aria-pressed') === 'true', `${s} non retenu`); }
+  ok(await E(() => { const c = document.querySelector('.creation'), f = c.querySelector('.fiche'); c.scrollTop = 9999; return c.scrollTop > 0 && f.getBoundingClientRect().top >= c.getBoundingClientRect().top - 1; }), "l'aperçu sort de l'écran quand on descend");
+  await p.click('.creation footer .fort'); await p.click('#passer'); const L = await E(() => JSON.parse(SEGNOU.game.save()).player.look); ok(L.woman && L.build === 'fat' && L.cut === 'bald' && L.moustache && L.beard && L.dress, 'apparence non sauvegardée : ' + JSON.stringify(L));
+});
 await test('tapis : à plat sous les pieds, on marche dessus sans passer derrière', async () => {
   await open(); await neuf('novice'); /* sans arme choisie : pas d'étincelles devant le buste */ await E(() => { plaine(); const g = SEGNOU.game; g.state.quests = {}; g.state.world.npcs = []; g.setPaused(true); });
   // buste du héros : part des pixels qui changent quand on pose un tapis dessous ; à côté du héros, le tapis doit bien se voir
