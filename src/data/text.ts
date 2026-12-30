@@ -37,6 +37,7 @@ export const tips = [
   "Losange orange : l'histoire. Rond jaune : une quête unique. Carré jaune pâle : une annonce. Rien : pas de quête pour l'instant.",
   "Un panneau dit toujours à qui rendre l'annonce. Parfois, il faut marcher.",
   "L'étoile sur la carte et la flèche à l'écran montrent un lieu ou quelqu'un à voir. Pour ce qui se ramasse ou se fabrique, relis le journal.",
+  "Un message est passé trop vite ? Tous se relisent dans la fenêtre Messages (touche H).",
   "Passe la souris sur une créature pour connaître son niveau avant de la provoquer.",
   "L'onglet « Nouvelle arme » des compétences ouvre l'arbre d'une autre arme contre trois points.",
   "Avec de la pratique, tu fabriques des armes de meilleure facture : plus de dégâts, plus d'attributs.",
