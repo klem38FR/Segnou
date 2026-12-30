@@ -1,7 +1,7 @@
 /** Humains (joueur, PNJ, villageois, brigands, squelettes...) en trois vues : face, dos, profil droit (miroir pour la gauche). */
 import type { IconSpec, SpriteLook } from '../core/types';
 import { drawHeld, drawShieldShape } from './icons';
-import { Ctx, DYE, INK, blob, box, clamp, ell, ink, lerp, limb, lineW, ln, poly, setLine, shade, smooth, TAU } from './util';
+import { Ctx, DYE, INK, blob, box, clamp, ell, ink, lerp, limb, lineW, ln, mix, poly, setLine, shade, smooth, TAU } from './util';
 
 export type View = 'front' | 'back' | 'side';
 export interface HumanOpts {
@@ -20,12 +20,14 @@ export function viewOf(dir: number): { view: View; flip: boolean } {
   if (Math.abs(cx) >= Math.abs(cy) * 0.9) return { view: 'side', flip: cx < 0 };
   return { view: cy > 0 ? 'front' : 'back', flip: false };
 }
+/** Corpulence : largeur du corps, du visage, puis écart des mains. */
+const BUILD = { thin: [0.76, 0.93, 0.9], fat: [1.32, 1.08, 1.2] } as const;
 const SHOOT = new Set(['bow', 'crossbow', 'handbow']), THRUST = new Set(['spear', 'fishingrod']), CAST = new Set(['staff', 'wand', 'tome']);
 
 /** Pied en (0,0), 1 unité = 1 tuile, hauteur ~1,45. */
 export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
   const view = o.view ?? 'front', anim = o.anim ?? 'idle', f = o.f ?? 0, side = view === 'side', back = view === 'back';
-  const bone = o.kind === 'skeleton', ghoul = o.kind === 'ghoul', bulk = o.bulk ?? 1;
+  const bone = o.kind === 'skeleton', ghoul = o.kind === 'ghoul', bulk = o.bulk ?? (L.build ? BUILD[L.build][0] : 1);
   const walk = anim === 'walk' ? Math.sin(f * TAU) : 0, att = anim === 'attack', hurt = anim === 'hurt';
   if (anim === 'roll') o = { ...o, weapon: undefined, shield: undefined, off: undefined }; // l'arme reste contre soi
   const bob = anim === 'walk' ? Math.abs(walk) * 0.045 : anim === 'idle' ? Math.sin(f * TAU) * 0.012 : 0;
@@ -41,7 +43,7 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
   const skin = L.skin, sw = 0.5 * bulk, art = o.art, P: Pose = { side, back, anim, ph: f * TAU, walk, att: att ? Math.sin(f * Math.PI) : 0 };
 
   // cape, carquois et arme de dos passent derrière
-  const hand = armPose(view, f, anim, o, walk);
+  const hand = armPose(view, f, anim, o, walk); if (L.build && !side) { hand.rx *= BUILD[L.build][2]; hand.lx *= BUILD[L.build][2]; }
   const weapon = () => { if (!o.weapon) return; c.save(); c.translate(hand.rx, hand.ry - bob); c.rotate(hand.w); const s = hand.squash; c.scale(s, 1); if (art?.arme) art.arme(c, P); else drawHeld(c, o.weapon, f * 2); c.restore(); };
   const cape = () => { if (!o.cape) return; const s = walk * 0.05; if (side) blob(c, [-0.02, -0.96, -0.2, -0.86, -0.34 - Math.abs(s), -0.2 + s, -0.12, -0.12, 0.04, -0.4], o.cape); else blob(c, [-0.2, -0.95, 0.2, -0.95, 0.33 + s, -0.1, 0, -0.05, -0.33 + s, -0.1], o.cape); };
   if (!back) { cape(); art?.dos?.(c, P); }
@@ -76,15 +78,15 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
     limb(c, [0, -0.92, 0, -0.42], 0.07, DYE.os); for (let i = 0; i < 3; i++) limb(c, side ? [-0.07, -0.86 + i * 0.12, 0.06, -0.9 + i * 0.12, 0.12, -0.82 + i * 0.12] : [-0.17 + i * 0.02, -0.84 + i * 0.12, 0, -0.78 + i * 0.12, 0.17 - i * 0.02, -0.84 + i * 0.12], 0.055, DYE.os, 0.9);
     poly(c, [-0.17, -0.5, 0.17, -0.5, 0.2, -0.28, 0.08, -0.34, 0, -0.24, -0.1, -0.34, -0.19, -0.27], cloth); limb(c, [-0.16, -0.49, 0.16, -0.49], 0.05, trim, 0.7);
   } else {
-    const w = side ? sw * 0.68 : sw, hem = robed ? -0.1 : -0.32, hw = w * (robed ? 1.32 : 1.14), sk = walk * 0.03;
-    c.beginPath(); c.moveTo(-w / 2, -0.88); c.quadraticCurveTo(0, -1, w / 2, -0.88); c.lineTo(w * 0.46, -0.56); c.lineTo(hw / 2 + sk, hem); c.quadraticCurveTo(0, hem + 0.06, -hw / 2 + sk, hem); c.lineTo(-w * 0.46, -0.56); c.closePath();
+    const w = side ? sw * 0.68 : sw, hem = robed ? -0.1 : -0.32, hw = w * (robed ? 1.32 : 1.14), sk = walk * 0.03, wa = w * (L.build === 'fat' ? 0.57 : L.woman ? 0.38 : 0.46), sh = w * (L.woman ? 0.46 : 0.5);
+    c.beginPath(); c.moveTo(-sh, -0.88); c.quadraticCurveTo(0, -1, sh, -0.88); c.lineTo(wa, -0.56); c.lineTo(hw / 2 + sk, hem); c.quadraticCurveTo(0, hem + 0.06, -hw / 2 + sk, hem); c.lineTo(-wa, -0.56); c.closePath();
     c.fillStyle = ghoul ? skin : cloth; c.fill(); ink(c);
     c.save(); c.clip(); c.fillStyle = 'rgba(43,27,46,.2)'; c.fillRect(side ? -0.4 : 0.1 * bulk, -1, side ? 0.32 : 0.5, 1); // ombre propre
     if (ghoul) { for (let i = 0; i < 3; i++) ln(c, [-0.12, -0.8 + i * 0.09, 0, -0.76 + i * 0.09, 0.12, -0.8 + i * 0.09], 0.022, shade(skin, -0.4)); c.fillStyle = cloth; c.fillRect(-0.5, -0.5, 1, 0.6); }
     else if (metal) { ln(c, [-0.25, -0.7, 0, -0.62, 0.25, -0.7], 0.025, shade(cloth, -0.45)); if (!back) ln(c, [side ? 0.07 : 0, -0.92, side ? 0.07 : 0, -0.55], 0.025, shade(cloth, -0.4)); ln(c, [-0.17, -0.84, -0.06, -0.88], 0.035, shade(cloth, 0.5)); }
     else if (!back) { if (robed) { c.fillStyle = trim; c.fillRect(side ? 0.08 : -0.055, -0.95, 0.11, 1); } else poly(c, side ? [0.02, -1, 0.2, -1, 0.14, -0.78] : [-0.1, -1, 0.1, -1, 0, -0.76], trim, 0.7); }
     ln(c, [-hw / 2, hem - 0.03, 0, hem + 0.02, hw / 2, hem - 0.03], 0.055, trim); c.restore();
-    limb(c, [-w * 0.45, -0.54, 0, -0.51, w * 0.45, -0.54], 0.065, o.torso ? '#5a3a2a' : shade(trim, -0.35), 0.7); if (!back) box(c, side ? 0.08 : -0.035, -0.565, 0.075, 0.075, DYE.laiton, 0.6);
+    limb(c, [0.01 - wa, -0.54, 0, -0.51, wa - 0.01, -0.54], 0.065, o.torso ? '#5a3a2a' : shade(trim, -0.35), 0.7); if (!back) box(c, side ? 0.08 : -0.035, -0.565, 0.075, 0.075, DYE.laiton, 0.6);
     if (metal && !side) for (const s of [-1, 1]) ell(c, s * 0.24 * bulk, -0.85, o.torso?.form === 2 ? 0.14 : 0.1, o.torso?.form === 2 ? 0.115 : 0.085, shade(cloth, o.torso?.form ? 0.28 : 0.18)); if (metal && o.torso?.form === 2 && !back) ell(c, side ? 0.09 : 0, -0.74, 0.05, 0.055, trim, 0.7);
   }
   if (o.pack && !back) for (const s of side ? [0] : [-1, 1]) limb(c, side ? [0.0, -0.95, 0.1, -0.8, -0.04, -0.62] : [s * 0.15, -0.95, s * 0.17, -0.62], 0.05, shade(o.pack.color, -0.3), 0.7);
@@ -154,7 +156,7 @@ function head(c: Ctx, L: SpriteLook, o: HumanOpts, view: View, shut: boolean, f:
   const x = side ? 0.03 : 0, skin = bone ? DYE.os : L.skin;
   let hat = L.hat ?? 'none', hatCol = L.cloth, hatTrim = L.cloth2;
   if (o.helmet) { hat = o.helmet.shape === 'hood' ? 'hood' : 'helm'; hatCol = o.helmet.color; hatTrim = o.helmet.color2 ?? DYE.laiton; } else if (hat === 'helm') { hatCol = DYE.fer; hatTrim = DYE.laiton; } else if (hat === 'straw') hatCol = '#d8b65e';
-  c.save(); c.translate(x, y);
+  c.save(); c.translate(x, y); if (L.build) c.scale(BUILD[L.build][1], 1);
   if (o.greathelm || (o.helmet?.shape === 'helmet' && o.helmet.form === 2)) {
     const m = hatCol; box(c, -0.25, -0.27, 0.5, 0.53, m, 1, 0.12); c.fillStyle = 'rgba(43,27,46,.22)'; c.beginPath(); c.roundRect(side ? -0.23 : 0.06, -0.25, 0.17, 0.49, 0.08); c.fill();
     if (!back) { limb(c, side ? [0.02, -0.02, 0.24, -0.02] : [-0.18, -0.02, 0.18, -0.02], 0.055, '#1c1413', 0); if (o.eyes) for (const ex of side ? [0.14] : [-0.09, 0.09]) ell(c, ex, -0.02, 0.03, 0.022, o.eyes, 0); ln(c, side ? [0.14, 0.05, 0.14, 0.24] : [0, -0.24, 0, 0.24], 0.035, hatTrim); for (let i = 0; i < 3; i++) ell(c, (side ? 0.05 : 0.08) + (i % 2) * 0.05, 0.1 + i * 0.045, 0.012, 0.012, '#1c1413', 0); }
@@ -162,7 +164,9 @@ function head(c: Ctx, L: SpriteLook, o: HumanOpts, view: View, shut: boolean, f:
     c.restore(); return;
   }
   // chevelure longue derrière
-  if (!bone && !ghoul && L.dress && hat !== 'hood') blob(c, back ? [-0.27, -0.12, 0.27, -0.12, 0.27, 0.26, 0, 0.34, -0.27, 0.26] : side ? [-0.24, -0.18, 0.05, -0.2, 0, 0.18, -0.16, 0.3, -0.31, 0.2] : [-0.28, -0.12, 0.28, -0.12, 0.3, 0.24, 0, 0.18, -0.3, 0.24], L.hair);
+  if (L.cut === 'long' && hat !== 'hood') { // tombe sur les épaules et dans le dos
+    blob(c, back ? [-0.28, -0.1, 0.28, -0.1, 0.29, 0.3, 0.19, 0.5, 0, 0.54, -0.19, 0.5, -0.29, 0.3] : side ? [-0.22, -0.18, 0.06, -0.16, 0.02, 0.2, -0.1, 0.46, -0.27, 0.48, -0.33, 0.2] : [-0.28, -0.1, 0.28, -0.1, 0.31, 0.2, 0.27, 0.44, 0.16, 0.4, 0.15, 0.17, -0.15, 0.17, -0.16, 0.4, -0.27, 0.44, -0.31, 0.2], L.hair);
+  } else if (!bone && !ghoul && !L.cut && L.dress && hat !== 'hood') blob(c, back ? [-0.27, -0.12, 0.27, -0.12, 0.27, 0.26, 0, 0.34, -0.27, 0.26] : side ? [-0.24, -0.18, 0.05, -0.2, 0, 0.18, -0.16, 0.3, -0.31, 0.2] : [-0.28, -0.12, 0.28, -0.12, 0.3, 0.24, 0, 0.18, -0.3, 0.24], L.hair);
   ell(c, 0, 0, r, r * 0.98, skin);
   if (side && !bone) ell(c, r * 0.98, 0.05, 0.035, 0.035, skin, 0.7);
   if (!back) {
@@ -172,16 +176,18 @@ function head(c: Ctx, L: SpriteLook, o: HumanOpts, view: View, shut: boolean, f:
       for (const e of ex) { ell(c, e, 0.02, 0.07, 0.08, '#241816', 0); if (o.eyes) ell(c, e, 0.02, 0.026, 0.03, o.eyes, 0); } if (!side) poly(c, [0, 0.08, 0.025, 0.13, -0.025, 0.13], '#241816', 0);
     } else {
       if (!side && !ghoul) for (const s of [-1, 1]) ell(c, s * 0.16, 0.1, 0.045, 0.03, 'rgba(190,80,60,.28)', 0);
-      for (const e of ex) { if (shut || (anim === 'idle' && f > 0.93)) ln(c, [e - 0.04, 0.03, e + 0.04, 0.03], 0.028, INK); else { ell(c, e, 0.02, o.eyes ? 0.04 : 0.033, 0.055, eye, 0); if (!o.eyes) ell(c, e + 0.012, 0, 0.012, 0.014, '#fff', 0); } if (!ghoul) ln(c, [e - 0.045, -0.075, e + 0.045, -0.08], 0.026, shade(L.hair, -0.3)); }
+      for (const e of ex) { if (shut || (anim === 'idle' && f > 0.93)) ln(c, [e - 0.04, 0.03, e + 0.04, 0.03], 0.028, INK); else { ell(c, e, 0.02, o.eyes ? 0.04 : 0.033, 0.055, eye, 0); if (!o.eyes) ell(c, e + 0.012, 0, 0.012, 0.014, '#fff', 0); } if (L.woman) { const d = side || e > 0 ? 1 : -1; ln(c, [e - 0.036 * d, -0.02, e, -0.044, e + 0.04 * d, -0.022], 0.022, INK); ln(c, [e + 0.03 * d, -0.026, e + 0.066 * d, -0.03], 0.018, INK); } if (!ghoul) ln(c, L.woman ? [e - 0.04, -0.095, e, -0.108, e + 0.04, -0.095] : [e - 0.045, -0.075, e + 0.045, -0.08], L.woman ? 0.018 : 0.026, shade(L.hair, -0.3)); }
       if (ghoul) { ln(c, side ? [0.06, 0.16, 0.2, 0.14] : [-0.11, 0.14, 0, 0.17, 0.11, 0.14], 0.04, '#2b1216'); for (const q of side ? [0.12] : [-0.05, 0.05]) poly(c, [q - 0.02, 0.14, q + 0.02, 0.14, q, 0.2], '#efe6c8', 0); }
       if (L.beard) blob(c, side ? [0, 0.08, 0.16, 0.12, 0.27, 0.12, 0.24, 0.34, 0.08, 0.36, -0.05, 0.2] : [-0.22, 0.05, -0.1, 0.12, 0.1, 0.12, 0.22, 0.05, 0.19, 0.28, 0, 0.4, -0.19, 0.28], L.hair, 0.9);
+      if (L.moustache) blob(c, side ? [0.09, 0.13, 0.2, 0.085, 0.27, 0.11, 0.24, 0.165, 0.14, 0.175] : [0, 0.09, 0.09, 0.095, 0.17, 0.17, 0.08, 0.175, 0, 0.145, -0.08, 0.175, -0.17, 0.17, -0.09, 0.095], shade(L.hair, L.beard ? 0.14 : 0), 0.8);
       if (o.mask) { c.beginPath(); c.rect(side ? 0 : -0.24, 0.08, side ? 0.27 : 0.48, 0.17); c.save(); c.beginPath(); c.arc(0, 0, r * 0.97, 0, TAU); c.clip(); c.fillStyle = o.mask; c.fillRect(-0.3, 0.09, 0.6, 0.3); c.restore(); ln(c, side ? [-0.2, 0.09, 0.25, 0.09] : [-0.24, 0.09, 0.24, 0.09], 0.03, INK); }
-      else if (!L.beard && !ghoul && !side) ln(c, [-0.03, 0.15, 0.03, 0.15], 0.022, shade(skin, -0.45));
+      else if (L.woman && !L.beard && !L.moustache) ln(c, side ? [0.17, 0.145, 0.22, 0.14] : [-0.034, 0.145, 0, 0.155, 0.034, 0.145], 0.034, mix(skin, '#a03a34', 0.6)); else if (!L.beard && !L.moustache && !ghoul && !side) ln(c, [-0.03, 0.15, 0.03, 0.15], 0.022, shade(skin, -0.45));
     }
   }
   // cheveux et coiffes
   const cap = (h: number) => { c.beginPath(); if (side) { c.moveTo(0.2, -0.17); c.quadraticCurveTo(0.08, -0.1, 0.04, -0.12); c.quadraticCurveTo(0.0, 0.05, -0.1, 0.16 + h); c.quadraticCurveTo(-0.3, 0.1, -0.28, -0.05); c.bezierCurveTo(-0.27, -0.36, 0.17, -0.36, 0.22, -0.15); } else if (back) { c.moveTo(-0.27, 0.02); c.bezierCurveTo(-0.32, -0.38, 0.32, -0.38, 0.27, 0.02); c.quadraticCurveTo(0.2, 0.26 + h, 0, 0.24 + h); c.quadraticCurveTo(-0.2, 0.26 + h, -0.27, 0.02); } else { c.moveTo(-0.27, 0.06); c.bezierCurveTo(-0.33, -0.38, 0.33, -0.38, 0.27, 0.06); c.quadraticCurveTo(0.24, -0.06, 0.17, -0.13); c.quadraticCurveTo(0, -0.05, -0.12, -0.15); c.quadraticCurveTo(-0.24, -0.06, -0.27, 0.06); } c.closePath(); };
-  if (!bone && !ghoul && hat !== 'hood') { cap(0); c.fillStyle = L.hair; c.fill(); ink(c); ln(c, side ? [-0.12, -0.2, 0.02, -0.24] : [-0.13, -0.19, -0.02, -0.235], 0.035, shade(L.hair, 0.25)); }
+  if (L.cut === 'bald' && (hat === 'none' || hat === 'crown')) ln(c, side ? [-0.1, -0.19, 0.02, -0.215] : [-0.13, -0.17, -0.03, -0.21], 0.04, shade(skin, 0.4));
+  if (!bone && !ghoul && hat !== 'hood' && L.cut !== 'bald') { cap(0); c.fillStyle = L.hair; c.fill(); ink(c); ln(c, side ? [-0.12, -0.2, 0.02, -0.24] : [-0.13, -0.19, -0.02, -0.235], 0.035, shade(L.hair, 0.25)); if (L.cut === 'long' && back) for (const q of [-0.12, 0, 0.12]) ln(c, [q * 0.8, 0.1, q, 0.42], 0.022, shade(L.hair, -0.3)); }
   if (ghoul) for (const s of [-1, 0, 1]) ln(c, [s * 0.08, -0.25, s * 0.13 + 0.03, -0.35], 0.03, shade(L.hair, -0.2));
   if (hat === 'hood') {
     c.beginPath();

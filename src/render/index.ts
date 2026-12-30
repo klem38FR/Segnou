@@ -73,7 +73,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   }
   /** Habit du prêtre : il le passe sur sa mise de tous les jours. */
   const ROBE = { cloth: '#ece4d0', cloth2: '#d9ad4e', hat: 'none', dress: true } as const;
-  const lookKey = (l: SpriteLook) => `${l.skin}${l.hair}${l.cloth}${l.cloth2}${l.hat ?? ''}${l.beard ? 1 : 0}${l.dress ? 1 : 0}`;
+  const lookKey = (l: SpriteLook) => `${l.skin}${l.hair}${l.cloth}${l.cloth2}${l.hat ?? ''}${l.beard ? 1 : 0}${l.dress ? 1 : 0}${l.woman ? 1 : 0}${l.moustache ? 1 : 0}${l.cut ?? ''}${l.build ?? ''}`;
   const spec = (s?: ItemStack) => s ? game!.content.items[s.id]?.icon : undefined;
   function player() {
     const p = game!.state.player, it = game!.content.items, e = p.equip, hd = p.held ? it[p.held] : undefined; let weapon = spec(e.arme);

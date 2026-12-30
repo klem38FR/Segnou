@@ -390,6 +390,8 @@ Une seule source suffit à chaque ligne : adversaires ou chênes, pas les deux.
 
 Aucune classe à la création. Tous les personnages commencent avec 6 dans chaque attribut, une dague simple, des sabots et un baluchon.
 
+**Apparence**, choisie à la création et sans effet sur le jeu : traits (homme, femme), corpulence (maigre, moyen, gros), couleur de peau, de cheveux et d'habit, coiffure (courts, longs, chauve), moustache, barbe, robe longue. Tout se combine librement.
+
 ### Étapes
 
 | Moment | Choix | Effet |
