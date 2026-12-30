@@ -940,7 +940,8 @@ Bâtiment de 5x5 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 c
 - **Fin de vague.** Vie, mana et endurance reviennent, puis le joueur relance ou sort. Il peut fermer la fenêtre pour s'équiper : la porte au sud la rouvre. Sortir en plein combat n'abandonne que la vague en cours.
 - **Récompenses** au sac à chaque vague remportée, rien sur les corps : deniers, deux à quatre lots de matériaux, une chance sur quatre d'une pièce d'équipement au niveau du joueur. Un champion en laisse toujours une, rare au moins, et une matière rare dès le niveau 18.
 - **Expérience** : un quart de ce que donnerait le même adversaire dehors. Ces combats ne comptent pour aucune quête.
-- **Tomber ne coûte rien** : ni matériaux, ni deniers, ni récompense déjà gagnée ; on se relève devant la porte, en pleine forme. L'usure et les munitions tirées restent celles de tout combat.
+- **Tomber ne coûte rien** : ni matériaux, ni deniers, ni récompense déjà gagnée ; on se relève devant la porte, en pleine forme. Les munitions tirées sont dépensées comme dans tout combat.
+- **Aucune usure** sur la piste : armes, bouclier et armure gardent leur solidité, qu'on frappe, tire, pare ou encaisse. Une pièce déjà hors d'usage le reste. L'endurance du personnage se dépense comme ailleurs.
 - Pas d'entrée pendant un raid. Une partie sauvegardée sur la piste reprend devant la porte.
 
 ### Mise à l'échelle des instances

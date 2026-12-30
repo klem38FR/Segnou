@@ -263,6 +263,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | LOG-02 | Perdre le Logis, le rebâtir | Contenu gardé, inaccessible entre-temps | A | P1 |
 | ARE-01 | Bâtir l'arène, enchaîner douze vagues, changer de niveau entre deux | 5x5, dès Tenancier ; nombre et niveau montent, niveau relu à chaque vague, champion toutes les cinq | A | P1 |
 | ARE-04 | Dix vagues aux niveaux 2, 10, 25, 45 et 60, trois tirages | Troupe et genre renouvelés, toutes les espèces d'une troupe présentes, loups, ours et hommes en lice à haut niveau | A | P1 |
+| ARE-05 | Frapper, tirer, parer, encaisser et lancer une compétence dans l'arène, puis dehors | Aucune solidité perdue sur la piste, usure habituelle dehors, endurance du personnage dépensée dans les deux cas | A | P1 |
 | ARE-02 | Tomber, puis sortir en plein combat avec un objet posé sur la piste | Rien de perdu, retour devant la porte, objet retrouvé dehors | A | P1 |
 | ARE-03 | Sauvegarder sur la piste, debout puis à terre, depuis le domaine et le Logis | Reprise devant la porte, sans perte ni doublon | A | P1 |
 | SAV-06 | Partie longue, stockage plein ou interdit | Message, la partie continue | M | P2 |
