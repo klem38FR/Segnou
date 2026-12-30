@@ -3,7 +3,7 @@ import type { PowerDef } from '../core/types';
 import type { BellDef, IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
 import { drawIcon } from '../render';
 import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, times, plus, typeOf } from '../core/skills';
-import { reduction } from '../core/damage';
+import { ARMOR_CAP, MITIG_MAX } from '../core/damage';
 import { keyName, slotKey, type Bind } from './touches';
 import type { PadOptions } from './manette';
 import type { BarSlot, ToolKind, SkillMod, SpecId, StatusApply, WeaponFam, WeaponType } from '../core/types';
@@ -78,7 +78,6 @@ export const avail = (g: IGame, id: string, station?: StationId): number => g.av
 const dur = (s: number) => s >= 60 ? `${n1(s / 60)} min` : `${n1(s)} s`;
 
 const statusText = (l: StatusApply[]) => l.map(x => ` ${STATUS[x.id]} : ${Math.round(x.chance * 100)} % de chances pendant ${n1(x.duration)} s${x.dps ? `, ${n1(x.dps)} dégâts par seconde` : ''}.`).join('');
-export { reduction };
 export function effectText(e: ActiveEffect, rank: number, g?: IGame): string {
   const r = Math.max(1, rank) - 1, pc = (m: number, p: number) => { const k = m + p * r; if (!g || !('dmgType' in e)) return Math.round(k * 100) + ' %'; const [a, b] = g.hitRange(k, e.dmgType); return `<b>${n0(a)} à ${n0(b)}</b> dégâts (${Math.round(k * 100)} %)`; }, st = 'status' in e ? statusText(statusList(e.status)) : '';
   switch (e.type) {
@@ -165,6 +164,8 @@ export function verdict(g: IGame, s: ItemStack): string {
   const lines = !n ? ['M2 4H10', 'M2 8H10'] : (n > 1 ? [2.5, 7] : [4.5]).map(y => up ? `M2 ${y + 3}L6 ${y - 1}L10 ${y + 3}` : `M2 ${y - 1}L6 ${y + 3}L10 ${y - 1}`), d = lines.join('');
   return `<svg class="verdict ${n ? (up ? 'v-haut' : 'v-bas') : 'v-egal'} ${u.ready ? '' : 'pas-encore'}" data-pas="${u.step}" viewBox="0 0 12 12" role="img" aria-label="${t}"><path class="bord" d="${d}"/><path d="${d}"/></svg>`;
 }
+/** Dit pourquoi l'armure d'une pièce compte moins que ce qu'elle affiche. */
+const PLAFOND = `Armure au plafond (-${MITIG_MAX} % de dégâts physiques) : au-delà de ${ARMOR_CAP}, elle ne compte plus`;
 /** Totaux d'un objet : base, bonus et capacités passives. Une passive déjà donnée par un autre objet porté ne compte que pour ce qu'elle ajoute. */
 function totals(g: IGame, s: ItemStack, others: ItemStack[]): StatMods {
   let m = g.itemMods(s); const rang = (o: ItemStack) => powerRank(g.content, o);
@@ -174,26 +175,28 @@ function totals(g: IGame, s: ItemStack, others: ItemStack[]): StatMods {
 function lines(g: IGame, s: ItemStack, others: ItemStack[]): Map<string, Ligne> {
   const L = new Map<string, Ligne>(), d = g.content.items[s.id], w = g.weaponDamage(s), k = d.weapon, put = (id: string, v: number, txt: string, nom: string, sens: 1 | -1 = 1, pct = false) => { if (v) L.set(id, { v, txt, nom, sens, pct }); };
   if (w && k) { const n = k.hits ?? 1, moy = (w[0] + w[1]) / 2 * n; put('degats', moy, `<b class="degats">${n0(w[0])} à ${n0(w[1])}</b> dégâts ${DMG[k.dmgType ?? 'physique']}${n > 1 ? `, ${n} coups` : ''}`, 'dégâts'); put('dps', moy / k.interval, `${n1(moy / k.interval)} dégâts par seconde`, 'dégâts par seconde'); put('vitesse', 1 / k.interval, `${n1(1 / k.interval)} attaque${1 / k.interval >= 2 ? 's' : ''} par seconde`, 'attaque par seconde'); put('portee', k.range, `Portée ${n1(k.range)} m`, 'portée'); put('arc', k.arc ?? 0, `Ouverture ${k.arc}°`, 'ouverture'); put('aoe', k.aoe ?? 0, `Explose sur ${n1(k.aoe ?? 0)} m`, 'explosion'); put('shred', k.shred ?? 0, `Entame l'armure : -${k.shred} %`, 'armure entamée', 1, true); }
-  const pts = g.itemScore(s); if (pts) L.set('puissance', { v: pts, txt: `<b class="puissance">Puissance ${pts}</b>`, nom: 'puissance', sens: 1 });
+  const pts = g.power(s).v; if (pts) L.set('puissance', { v: pts, txt: `<b class="puissance">Puissance ${pts}</b>`, nom: 'puissance', sens: 1 });
   if (d.tool) put('outil', d.tool.power, `Efficacité ${d.tool.power}`, 'efficacité');
   const m = totals(g, s, others); for (const q of Object.keys(m) as ModKey[]) put(q, m[q]!, modText(q, m[q]!), MOD[q], q === 'hungerPct' || q === 'thirstPct' ? -1 : 1, isPct(q));
   put('solidite', d.durability ?? 0, `Solidité ${d.durability}${s.dur !== undefined && s.dur < d.durability! ? ` (reste ${n0(s.dur)})` : ''}`, 'solidité'); put('poids', d.weight, `Poids ${n1(d.weight)}`, 'poids', -1); return L;
 }
 /** Écart du ciblé, signe compris ; vert s'il gagne au change, rouge s'il y perd. */
 const gap = (v: number, sens: number, pct?: boolean) => { const e = Math.round(v * 10) / 10; return e ? `<b class="${e * sens > 0 ? 'mieux' : 'pire'}">${e > 0 ? '+' : ''}${n1(e)}${pct ? ' %' : ''}</b>` : '<b class="pareil">=</b>'; };
+const power = (L: Map<string, Ligne>, v: number) => { if (L.has('puissance')) L.set('puissance', { v, txt: `<b class="puissance">Puissance ${v}</b>`, nom: 'puissance', sens: 1 }); };
 function duelHtml(g: IGame, s: ItemStack, d: ItemDef, vs: Rival[]): string {
   const two = !!d.weapon?.twoHanded && vs.length > 1, worn = Object.values(g.state.player.equip), hors = (l: ItemStack[]) => d.tool ? [] : worn.filter(x => !l.includes(x));
   // à deux mains, les deux objets partent ensemble : un seul écart, contre leur somme (l'attaque se compare à la main 1)
   const groups = two ? [vs] : vs.map(v => [v]), mine = groups.map(q => lines(g, s, hors(q.map(v => v.s)))), his = vs.map((v, i) => lines(g, v.s, hors(two ? vs.map(x => x.s) : [vs[i].s])));
   const keys = [...new Set([...mine.flatMap(m => [...m.keys()]), ...his.flatMap(m => [...m.keys()])])], tail = ['solidite', 'poids'], order = ['puissance', ...keys.filter(k => k !== 'puissance' && !tail.includes(k)), ...tail.filter(k => keys.includes(k))], fight = ['degats', 'dps', 'vitesse', 'portee', 'arc', 'aoe', 'shred', 'solidite'];
+  const u = g.upgrade(s); if (u) { groups.forEach((_, i) => power(mine[i], u.vs[i].mine)); his.forEach((h, i) => power(h, two ? u.vs[0].worn[i] : u.vs[i].worn[0])); }
   const row = (k: string) => {
     const a = mine[0].get(k), any = a ?? his.map(h => h.get(k)).find(x => x)!;
-    const e = groups.map((_, i) => { const old = two ? k === 'puissance' ? g.upgrade(s)?.worn ?? 0 : (fight.includes(k) ? his[0].get(k)?.v ?? 0 : his.reduce((n, h) => n + (h.get(k)?.v ?? 0), 0)) : his[i].get(k)?.v ?? 0; return gap((mine[i].get(k)?.v ?? 0) - old, any.sens, any.pct); }).join('');
+    const e = groups.map((_, i) => { const old = two ? k === 'puissance' ? u?.worn ?? 0 : (fight.includes(k) ? his[0].get(k)?.v ?? 0 : his.reduce((n, h) => n + (h.get(k)?.v ?? 0), 0)) : his[i].get(k)?.v ?? 0; return gap(k === 'armor' && u ? u.vs[i].armor : (mine[i].get(k)?.v ?? 0) - old, any.sens, any.pct); }).join('');
     return `<li><span class="${a ? '' : 'sans'}">${a ? a.txt : any.nom.charAt(0).toUpperCase() + any.nom.slice(1)}</span><span class="ecarts">${e}</span>${his.map(h => `<span class="${h.get(k) ? '' : 'sans'}">${h.get(k)?.txt ?? '-'}</span>`).join('')}</li>`;
   };
   const cell = (x: ItemStack, tag: string) => `<div><p class="etiq">${tag}</p><h3 class="r-${x.rarity ?? 'commun'}">${esc(g.itemName(x))}</h3>${subHtml(g, x)}${x.dur !== undefined && x.dur <= 0 ? '<p class="neg">Hors d\'usage</p>' : ''}<div class="dem">${reqHtml(g, x)}</div></div>`;
   const pow = [s, ...vs.map(v => v.s)].map(x => powersHtml(g, x)), fam = (x: ItemStack) => { const t = g.content.items[x.id], f = t.weapon && Object.values(g.content.weapons).find(f => f.shapes.includes(t.icon.shape)); return f ? `<p class="special">Coup spécial : <b>${esc(f.special.name)}</b></p>${t.weapon!.twoHanded ? '<p class="sous">À deux mains</p>' : ''}${t.weapon!.status ? `<p>${statusText([t.weapon!.status]).trim()}</p>` : ''}` : ''; }, ex = [s, ...vs.map(v => v.s)].map((x, i) => fam(x) + pow[i]);
-  return `<div class="duel" style="--n:${vs.length};--e:${groups.length}"><div class="tetes">${cell(s, `Ciblé ${verdict(g, s)}`)}<span></span>${vs.map(v => cell(v.s, `Équipé${v.slot ? `, ${v.slot.toLowerCase()}` : ''}`)).join('')}</div>${groups.length > 1 ? `<div class="contre"><span></span><span class="ecarts">${vs.map(v => `<b>${v.slot}</b>`).join('')}</span></div>` : ''}<ul>${order.map(row).join('')}</ul>${ex.some(Boolean) ? `<div class="tetes textes"><div>${ex[0]}</div>${ex.slice(1).map(x => `<div>${x}</div>`).join('')}</div>` : ''}<p class="sous">${two ? 'À deux mains : les deux objets portés sont retirés. ' : ''}${esc(d.desc)} Valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}.</p></div>`;
+  return `<div class="duel" style="--n:${vs.length};--e:${groups.length}"><div class="tetes">${cell(s, `Ciblé ${verdict(g, s)}`)}<span></span>${vs.map(v => cell(v.s, `Équipé${v.slot ? `, ${v.slot.toLowerCase()}` : ''}`)).join('')}</div>${groups.length > 1 ? `<div class="contre"><span></span><span class="ecarts">${vs.map(v => `<b>${v.slot}</b>`).join('')}</span></div>` : ''}<ul>${order.map(row).join('')}</ul>${ex.some(Boolean) ? `<div class="tetes textes"><div>${ex[0]}</div>${ex.slice(1).map(x => `<div>${x}</div>`).join('')}</div>` : ''}${u?.cap ? `<p class="sous">${PLAFOND}.</p>` : ''}<p class="sous">${two ? 'À deux mains : les deux objets portés sont retirés. ' : ''}${esc(d.desc)} Valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}.</p></div>`;
 }
 /** Ce que donne une cloche de chapelle : soins du prêtre, puis village. */
 export const bellFacts = (b: BellDef) => [`Soins du prêtre : +${n1(b.pct)} % de vie par seconde, +${b.range} cases de portée`, `Village : +${b.prod} % de récolte et de production sans matières`, `Humeur : +${b.mood} de plus chaque matin`, `Prestige : +${b.prestige}`];
@@ -208,7 +211,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
     L.push(k.twoHanded ? 'À deux mains' : 'À une main : main 1 ou main 2'); if (k.shred) L.push(`Entame l'armure : -${k.shred} % pendant 6 s`); if (k.ammo) L.push(`Munition : ${esc(g.content.items[k.ammo]?.name ?? '')}`); if (k.status) L.push(statusText([k.status]).trim());
   }
   if (fam) { L.push(`<span class="special">Coup spécial, ${fam.special.every ? `tous les ${fam.special.every} coups` : 'après une parade'} : <b>${esc(fam.special.name)}</b>. ${effectText('dmgType' in fam.special.effect && fam.special.effect.dmgType !== 'physique' && d.weapon?.dmgType ? { ...fam.special.effect, dmgType: d.weapon.dmgType } : fam.special.effect, 1)}</span>`); }
-  if (d.tool) L.push(`${TOOL[d.tool.kind]}, efficacité ${d.tool.power}`); if (d.tool || d.equip) L.unshift(`<b class="puissance">Puissance ${g.itemScore(s)}</b> ${verdict(g, s)}`);
+  if (d.tool) L.push(`${TOOL[d.tool.kind]}, efficacité ${d.tool.power}`); if (d.tool || d.equip) L.unshift(`<b class="puissance">Puissance ${g.power(s).v}</b> ${verdict(g, s)}`, ...(g.power(s).cap ? [PLAFOND] : []));
   if (d.use) {
     const u = d.use, f = (v: number | undefined, t: string) => v && L.push(`${v > 0 ? '+' : ''}${n0(v)} ${t}`);
     f(u.hunger, 'faim'); f(u.thirst, 'soif'); f(u.warmth, 'chaleur'); f(u.hp, 'vie'); f(u.mana, 'mana'); f(u.stamina, 'endurance'); f(u.xp, 'expérience');

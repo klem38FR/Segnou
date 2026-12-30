@@ -21,7 +21,7 @@ export class Recycler {
   private chosen(inv = this.app.game.state.player.inv): number[] { return [...this.pick ?? []].map(s => inv.indexOf(s)).filter(i => i >= 0); }
   private about(s: ItemStack): string {
     const g = this.app.game, u = g.upgrade(s), m = Object.entries(s.mods ?? {}) as [ModKey, number][];
-    return [`Puissance ${g.itemScore(s)}${u && !u.empty ? `, portée ${u.worn}` : ''}`, ...m.map(([k, v]) => modText(k, v)), ...powersOf(g.content, s).map(id => esc(g.content.powers[id]?.name ?? ''))].join(' · ');
+    return [`Puissance ${g.power(s).v}${u && !u.empty ? `, portée ${u.worn}` : ''}`, ...m.map(([k, v]) => modText(k, v)), ...powersOf(g.content, s).map(id => esc(g.content.powers[id]?.name ?? ''))].join(' · ');
   }
   private row(r: Row): string {
     const g = this.app.game, on = !r.off && !!this.pick?.has(r.s);
@@ -76,7 +76,7 @@ export class Recycler {
     const own = powersOf(g.content, { id: f.id, qty: 1 }).map(id => esc(g.content.powers[id]?.name ?? '')), pct = f.rarities.map(r => Math.round(r.chance * 100)), chip = (label: string, k: FuseKeep) => `<button class="puce ${f.keep.mod === k.mod && f.keep.power === k.power ? 'sel' : ''}" data-a="garder" ${k.mod ? `data-k="${k.mod}"` : ''} ${k.power ? `data-id="${k.power}"` : ''}>${label}</button>`;
     return `<div class="rang">${img(it.icon)}<div><h3>${esc(it.name)}</h3><p class="sous">${it.tool ? 'Solidité neuve' : `Qualité ${Math.round(f.quality * 100)} %, solidité neuve`}${own.length ? `. Compétence : ${own.join(', ')}` : ''}</p></div></div>
     <ul class="faits issues">${f.rarities.map((r, i) => `<li><b class="r-${r.rarity}">${RARITY[r.rarity].label}</b>${f.rarities.length > 1 ? ` <span class="sous">${pct[i]} % de chances</span>` : ''}<b class="puissance">Puissance ${r.min === r.max ? r.min : `${r.min} à ${r.max}`}</b></li>`).join('')}</ul>
-    <p class="sous">Ta meilleure pièce donnée : ${f.best}.${u && !u.empty ? ` Portée à cette place : ${u.worn}.` : ''}</p>${low < f.best ? '<p class="neg">Le résultat peut être plus faible que ta meilleure pièce donnée.</p>' : ''}${miss.length ? `<p class="neg">Pour la porter : ${miss.map(([k, n]) => `${n} ${modText(k, 1).replace(/^\+1 /, '')}`).join(', ')}.</p>` : ''}
+    <p class="sous">Ta meilleure pièce donnée : ${f.best}.${u && !u.empty ? ` Portée à cette place : ${u.full}.${u.cap ? ' Ces puissances comptent toute l\'armure, plafond ignoré.' : ''}` : ''}</p>${low < f.best ? '<p class="neg">Le résultat peut être plus faible que ta meilleure pièce donnée.</p>' : ''}${miss.length ? `<p class="neg">Pour la porter : ${miss.map(([k, n]) => `${n} ${modText(k, 1).replace(/^\+1 /, '')}`).join(', ')}.</p>` : ''}
     ${f.mods.length || f.powers.length ? `<h3>Garder un bonus</h3><div class="rang">${chip('Au hasard', {})}${f.mods.map(m => chip(modText(m.mod, m.min) + (m.max !== m.min ? ` (${modText(m.mod, m.max).split(' ')[0]} en épique)` : ''), { mod: m.mod })).join('')}${f.powers.map(id => chip(esc(g.content.powers[id].name), { power: id })).join('')}</div>` : '<p class="sous">Ces pièces n\'ont pas de bonus à garder.</p>'}
     <div class="rang agir"><button class="fort" data-a="fondre" ${p.gold < f.cost ? 'disabled' : ''}>Fondre pour ${n0(f.cost)} deniers</button></div>${p.gold < f.cost ? `<p class="neg">Il te manque ${n0(f.cost - p.gold)} deniers.</p>` : ''}<p class="sous">Les trois pièces sont détruites. Les autres bonus sont tirés au sort.</p>`;
   }
