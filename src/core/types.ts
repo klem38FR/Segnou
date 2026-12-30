@@ -61,7 +61,7 @@ export const TOOL_KINDS = ['hache', 'pioche', 'faucille', 'canne', 'marteau', 'h
 export type ToolKind = typeof TOOL_KINDS[number];
 export type WornSlot = EquipSlot | ToolKind;
 /** Comparaison de puissance avec ce qui est porté. step : -2 à 2 ; ready : le personnage remplit niveau et attributs ; empty : rien à cet emplacement. */
-export interface Upgrade { mine: number; worn: number; step: -2 | -1 | 0 | 1 | 2; ready: boolean; empty: boolean }
+export interface Upgrade { mine: number; worn: number; step: -2 | -1 | 0 | 1 | 2; ready: boolean; empty: boolean; cap: boolean /* de l'armure passe le plafond de réduction : elle n'est pas comptée */; full: number /* `worn`, plafond ignoré */; vs: { mine: number; worn: number[]; armor: number }[] /* face à chaque objet remplacé (aux deux ensemble pour une arme à deux mains) : puissances, et écart d'armure utile */ }
 export type Rarity = 'commun' | 'magique' | 'rare' | 'epique' | 'unique'; // règles : core/rarity.ts
 export type WeaponStyle = 'melee' | 'tir' | 'magie';
 export interface ItemDef {
@@ -376,7 +376,7 @@ export interface IGame {
   count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2, sid?: number /* case de cet arsenal, au lieu du sac */): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: WornSlot, sid?: number /* vers cet arsenal */): Result; sortInv(): void /* tout, par type */; sortSpace(space: 'base' | 'sac' | number /* rangement */, by: SortKey): Result;
   setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; nextHand(): Result /* passe de l'arme à chaque outil porté, puis à l'arme */; twoHanded(): boolean /* arme à deux mains : le clic droit lance la case 0 */; repairItem(i: number | WornSlot): Result /* établi/forge à proximité, coûte des matériaux */;
   itemName(s: ItemStack): string; itemMods(s: ItemStack): StatMods /* base × qualité + affixes */; weaponDamage(s: ItemStack): [number, number] | null;
-  itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
+  itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; power(s: ItemStack): { v: number; cap: boolean } /* puissance pour ce personnage : sans l'armure qui passe le plafond */; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
   // conteneurs
   transfer(sid: number, dir: 'versCoffre' | 'versSac', index: number, qty?: number): Result; transferAll(sid: number, dir: 'versCoffre' | 'versSac'): Result; canRename(st: StructState): boolean /* coffre ou grand coffre */; structName(st: StructState): string; renameChest(sid: number, name: string): Result /* vide : nom d'origine */;
   // chapelle

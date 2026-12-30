@@ -330,6 +330,7 @@ export class Sim implements IGame {
   itemName(s: ItemStack) { return Inv.itemName(this, s); }
   itemMods(s: ItemStack) { return St.itemMods(this.content.items[s.id], s); }
   itemScore(s: ItemStack) { return Sc.itemScore(this, s); }
+  power(s: ItemStack) { return Sc.power(this, s); }
   upgrade(s: ItemStack) { return Sc.upgrade(this, s); }
   rivals(s: ItemStack) { return Sc.rivals(this, s); }
   weaponDamage(s: ItemStack) { return St.weaponDamage(this.content.items[s.id], s); }
