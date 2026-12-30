@@ -71,7 +71,7 @@ const tp = (g: Sim, x: number, y: number) => { const f = g.ix.nearestFree(x, y);
 const fill = (g: Sim) => { const p = g.state.player; p.hunger = p.thirst = 100; p.warmth = Math.max(p.warmth, 70); };
 function sane(g: Sim) {
   const p = g.state.player; for (const k of ['x', 'y', 'hp', 'hpMax', 'stamina', 'mana', 'hunger', 'thirst', 'warmth', 'gold', 'xp', 'weight'] as const) ok(Number.isFinite(p[k]), `joueur.${k} = ${p[k]}`);
-  for (const k in p.derived) ok(Number.isFinite(p.derived[k as 'str']), `derived.${k}`); for (const c of g.state.map.creatures) ok(Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.hp), `créature ${c.def}`);
+  const nombres = (d: object, o: string) => { for (const [k, v] of Object.entries(d)) if (v && typeof v === 'object') nombres(v, `${o}.${k}`); else ok(Number.isFinite(v), `${o}.${k}`); }; nombres(p.derived, 'derived'); for (const c of g.state.map.creatures) ok(Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.hp), `créature ${c.def}`);
   ok(p.gold >= 0, 'or négatif'); for (const s of p.inv) ok(!s || (s.qty > 0 && C.items[s.id]), 'case de sac invalide'); ok(!g.ix.box(Math.floor(p.x), Math.floor(p.y), 'joueur'), `joueur dans un mur en ${p.x},${p.y}`);
 }
 function flood(m: MapState, ix: MapIndex, x: number, y: number): Uint8Array { const seen = new Uint8Array(m.w * m.h), q = [Math.floor(y) * m.w + Math.floor(x)]; seen[q[0]] = 1; for (let k = 0; k < q.length; k++) for (const d of [1, -1, m.w, -m.w]) { const n = q[k] + d; if (!seen[n] && !ix.blocked(n % m.w, Math.floor(n / m.w))) { seen[n] = 1; q.push(n); } } return seen; }
@@ -275,6 +275,23 @@ test('dégâts : multiplicateur de League of Legends, pénétration, fourchettes
   eq(effective(100, { shred: 20, penPct: 25, pen: 10 }), 50, 'ordre : réduction %, pénétration %, plate'); eq(effective(8, { pen: 30 }), 0, 'la pénétration ne passe pas sous 0'); eq(effective(-20, { pen: 30 }), -20, 'armure négative intacte');
   const g = make('guerrier', 4), p = g.state.player; p.derived.critPct = 0; const [lo, hi] = g.hitRange(1, 'physique'); const c = g.spawn('loup', p.x + 1, p.y, 2)!; const arm = C.enemies.loup.armor; let a = 1e9, b = 0; for (let k = 0; k < 400; k++) { c.hp = 1e6; const r = rollHit(g, 1, 'physique', true), n = hurtCreature(g, c, { dmg: r.dmg, type: 'physique', player: true }); a = Math.min(a, n); b = Math.max(b, n); }
   ok(a >= Math.floor(lo * multiplier(arm)) && b <= Math.ceil(hi * multiplier(arm)) && b > a, `fourchette ${a} à ${b} pour ${lo} à ${hi}, armure ${arm}`); for (const d of Object.values(C.items)) if (d.weapon) ok(d.weapon.max > d.weapon.min, `${d.id} sans fourchette`); return `${a} à ${b}`;
+});
+test('arme hors d\'usage : seuls les coups et compétences de l\'arme faiblissent', () => {
+  const near = (a: [number, number], b: [number, number], m: string) => ok(Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9, `${m} : ${a} au lieu de ${b}`), out: string[] = [];
+  for (const [id, hand] of [['epee_fer', 'arme'], ['baton_resine', 'arme'], ['arc_composite', 'arme'], ['epee_fer', 'bouclier']] as const) {
+    const g = make('guerrier', 5), p = g.state.player; calm(g); p.level = 12; p.skills.trait_feu = 1; p.skills.type_magie = 4; delete p.equip.bouclier; if (hand === 'bouclier') p.equip.arme = makeStack(g, 'dague_fer' in C.items ? 'dague_fer' : 'epee_fer');
+    const s = p.equip[hand] = makeStack(g, id, 1, 1); s.mods = { spellPct: 20, feuPct: 15, dmgPct: 10, critPct: 5, penMagPct: 12, penPct: 12, letalite: 9, int: 6 }; g.recalc();
+    const types = ['physique', 'feu', 'givre', 'poison', 'sacre'] as const, avant = types.map(t => g.hitRange(1, t)), coup = hand === 'arme' ? p.derived.maxDmg : p.derived.off!.maxDmg;
+    const tire = () => { calm(g); g.state.map.projectiles = []; p.cooldowns = {}; p.mana = 999; p.atkCd = 0; g.aim = { x: p.x + 4, y: p.y }; g.rng = new Rng(77); good(g.castSkill('trait_feu'), 'trait de feu'); return g.state.map.projectiles[0].dmg; }, d0 = tire();
+    const frappe = (type: 'feu' | 'physique', arme = false) => { const c = g.spawn('loup', p.x + 1, p.y, 2)!; c.hp = c.hpMax = 1e6; return hurtCreature(g, c, { dmg: 1000, type, player: true, arme }); }, f0 = frappe('feu'), f1 = frappe('physique');
+    s.dur = 0; g.recalc(); types.forEach((t, i) => near(g.hitRange(1, t), avant[i], `${id} (${hand}) ${t}`)); ok(Math.abs(tire() - d0) < 1e-9, `${id} : trait de feu`); ok(frappe('feu') === f0 && frappe('physique') === f1, `${id} : pénétration`); ok(frappe('physique', true) < f1, `${id} : un coup d'arme perd la pénétration`); ok(p.equip[hand] === s && s.dur === 0, 'pièce intacte');
+    ok(hand === 'arme' ? p.derived.maxDmg < 0.6 * coup : !p.derived.off, `${id} : coup de ${p.derived.maxDmg} contre ${coup}`); ok(p.derived.spellPct < p.derived.intact!.spellPct, 'la fiche montre le bonus perdu');
+    s.dur = 10; g.recalc(); ok(!p.derived.intact && (hand === 'arme' ? p.derived.maxDmg : p.derived.off!.maxDmg) === coup, 'réparée'); near(g.hitRange(1, 'feu'), avant[1], 'sort après réparation'); out.push(`${id} ${Math.round(avant[0][0])} à ${Math.round(avant[0][1])}`);
+  }
+  const lance = (g: Sim, id: string) => { const p = g.state.player; p.cooldowns = {}; p.mana = p.stamina = 999; g.aim = { x: p.x + 4, y: p.y }; return g.castSkill(id); };
+  const r = make('rodeur', 5), q = r.state.player, tir = C.skills.tir_ajuste; calm(r); q.skills[tir.id] = 1; has(r, 'fleche', 20); q.equip.arme!.dur = 0; r.recalc(); const n0 = r.count('fleche'); good(lance(r, tir.id), `${tir.id}, arc usé`); ok(r.count('fleche') < n0, 'une flèche dépensée'); delete q.equip.arme; r.recalc(); ok(!lance(r, tir.id).ok, 'sans arc');
+  const g = make('guerrier', 5), p = g.state.player; calm(g); const bou = Object.values(C.skills).find(s => s.shield && s.effect)!; p.skills[bou.id] = 1; p.equip.bouclier!.dur = 0; g.recalc(); good(lance(g, bou.id), `${bou.id}, bouclier usé`); p.equip.arme!.dur = 0; g.recalc(); const own = Object.values(C.skills).find(s => s.tree === 'epee' && s.effect); if (own) { p.skills[own.id] = 1; ok(!lance(g, own.id).ok, `${own.id}, épée usée`); } ok(!g.itemPowers().some(k => k.def.grip === 'epee'), "capacité de l'épée");
+  delete p.equip.arme; g.recalc(); ok(g.hitRange(1, 'feu')[1] < 8, 'à mains nues, rien ne change'); return out.join(', ');
 });
 test('armes : 16 familles, sept paliers, coup spécial de chacune, griffes doubles, armure entamée', () => {
   const out: string[] = []; for (const f of Object.values(C.weapons)) {

@@ -145,6 +145,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | COM-07 | Tuer une créature | Expérience, or et butin une seule fois, compteur de quête augmenté | A | P1 |
 | COM-08 | Même combat à pas de 1/30 s et de 1/120 s | Résultats comparables, pas de dépendance nette à la fréquence d'images | A | P2 |
 | COM-09 | Attirer un ennemi loin de son point d'attache | Il abandonne ou revient, sans rester coincé | A+M | P2 |
+| COM-10 | Frapper, lancer une compétence de spécialisation (magique, physique, au tir, au bouclier) et une compétence de l'arme, avec une arme en état, hors d'usage, puis réparée | Compétence de spécialisation identique dans les trois cas ; coups réduits aux poings et compétence de l'arme refusée tant qu'elle est hors d'usage | A | P1 |
 
 ### Compétences et progression
 | Id | Préparation et action | Attendu | Mode | Prio |
