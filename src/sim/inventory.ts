@@ -258,8 +258,9 @@ export function repairCost(g: Sim, s: ItemStack): { id: string; qty: number }[] 
   return alt ? [{ id: alt.in[0].id, qty: Math.max(1, Math.floor(alt.in[0].qty * 0.5 * miss)) }] : [];
 }
 /** Use un objet équipé ou un outil ; prévient quand il casse. */
+/** Toute usure passe ici. Dans l'arène, rien ne s'use. */
 export function wear(g: Sim, s: ItemStack | null | undefined, n = 1) {
-  if (!s || s.dur === undefined || s.dur <= 0) return; s.dur = Math.max(0, s.dur - n);
+  if (g.arena || !s || s.dur === undefined || s.dur <= 0) return; s.dur = Math.max(0, s.dur - n);
   if (s.dur <= 0) { g.toast(`${itemName(g, s)} : hors d'usage. Répare à l'établi ou à la forge.`, 'mauvais'); g.sfx('break'); g.dirtyStats = true; g.changed(); }
 }
 /** Seuls le coffre et le grand coffre se renomment, pas les ateliers ni les autres rangements. */
