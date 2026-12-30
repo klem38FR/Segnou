@@ -333,7 +333,7 @@ export interface PostInfo {
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
 export interface InputState { mx: number; my: number /* -1..1 */; aimX: number; aimY: number /* tuiles */; attack: boolean /* main 1 */; attack2?: boolean /* main 2 : coup, ou garde avec un bouclier ou une main libre */; sprint: boolean; block: boolean; dodge: boolean /* impulsion */ }
 export type Result = { ok: true; msg?: string } | { ok: false; msg: string };
-export type PanelId = 'inventaire' | 'perso' | 'competences' | 'artisanat' | 'construction' | 'quetes' | 'carte' | 'coffre' | 'pnj' | 'domaine' | 'doleances' | 'marche' | 'ouvrage' | 'menu' | 'choix' | 'arene' | 'chapelle';
+export type PanelId = 'inventaire' | 'perso' | 'competences' | 'artisanat' | 'construction' | 'quetes' | 'historique' | 'carte' | 'coffre' | 'pnj' | 'domaine' | 'doleances' | 'marche' | 'ouvrage' | 'menu' | 'choix' | 'arene' | 'chapelle';
 export type InteractTarget = { kind: 'npc' | 'struct' | 'plan' | 'node' | 'portal' | 'drop' | 'water' | 'villager'; id: number; x: number; y: number; label: string };
 export type GameEvent =
   | { type: 'toast'; msg: string; tone: 'info' | 'bon' | 'mauvais' | 'quete'; item?: ItemStack /* pièce reçue : l'interface y joint son verdict de puissance */ }
