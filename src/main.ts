@@ -4,7 +4,7 @@ import { CONTENT } from './data';
 import { newGame, loadGame } from './sim';
 import { createRenderer } from './render';
 import { createAudio } from './audio';
-import { App, Options, $, esc, itemHtml, powerHtml, skillHtml, verdict } from './ui/dom';
+import { App, Note, Options, $, esc, itemHtml, powerHtml, skillHtml, verdict } from './ui/dom';
 import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
 import { showTitle, hideTitle } from './ui/title';
@@ -16,7 +16,7 @@ import { aideFenetre, aideJeu } from './ui/aide';
 import { PANELS, actionOf, keyName, loadBinds, savedBinds, slotOfAction, tokensOf, withKeys } from './ui/touches';
 
 const store = { get(k: string) { try { return localStorage.getItem(k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k: string) { try { localStorage.removeItem(k); } catch { /* stockage refusé */ } }, keys() { try { return Object.keys(localStorage); } catch { return []; } } };
-const OPT = 'segnou.options', LIVE: PanelId[] = ['artisanat', 'construction', 'coffre'];
+const NOTES = 200 /* messages gardés */, OPT = 'segnou.options', LIVE: PanelId[] = ['artisanat', 'construction', 'coffre'];
 function readOptions(): Partial<Options> { try { const o = JSON.parse(store.get(OPT) ?? '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } }
 const cv = $<HTMLCanvasElement>('#vue'), renderer = createRenderer(cv), audio = createAudio();
 const options: Options = { musique: .5, effets: .7, pauseAuto: true, zoom: 44, ...readOptions() }; loadBinds(options.touches); loadPad(options.manette);
@@ -32,7 +32,7 @@ let pause = false, dead = false, story = false, orders: { slot: number; x: numbe
 const app: App = {
   get game() { return game!; }, renderer, audio, options,
   open(p: PanelId | null, id?: number, station?: StationId) { if (!game || dead || story) return; if (p === 'choix' && game.pendingChoice() === 'arme' && !nearMahaut()) return toast('Mahaut a ton arme : va la voir au Gué-Perdu.', 'quete'); if (p) { stopMode(); audio.play('open'); } else if (panels!.cur) audio.play('close'); hideTip(); panels!.open(p, id, station); document.body.classList.toggle('panneau-ouvert', !!p); held.clear(); mouse.down = false; syncPause(); if (!p) cv.focus(); },
-  toast, act(r) { if (r.msg) toast(r.msg, r.ok ? 'bon' : 'mauvais'); if (!r.ok) audio.play('error'); return r.ok; },
+  toast, notes: [], act(r) { if (r.msg) toast(r.msg, r.ok ? 'bon' : 'mauvais'); if (!r.ok) audio.play('error'); return r.ok; },
   busy: () => !!panels?.cur || !!placing || !!tool, refresh() { panels?.invalidate(); }, startPlacing(d) { app.open(null); placing = d; lastPlace = ''; devant(); }, startTool(t) { app.open(null); tool = t; devant(); },
   save(manual) { if (!game || dead) return false; let ok = false; try { ok = saves.write(game.save(), manual); } catch (e) { console.error(e); } if (manual || !ok) toast(ok ? 'Partie sauvegardée.' : "Ce navigateur refuse d'enregistrer. Télécharge la sauvegarde depuis le menu.", ok ? 'bon' : 'mauvais'); return ok; },
   quit() { end(); title(); }, loadText(t) { return start(() => loadGame(CONTENT, t)); }, saveOptions() { options.touches = savedBinds(); options.manette = savedPad(); store.set(OPT, JSON.stringify(options)); },
@@ -43,9 +43,16 @@ const nearMahaut = () => { const s = game!.state; return s.map.npcs.some(n => n.
 /** `mark` : pictogramme ajouté au bout du message (SVG de confiance, jamais du texte du jeu). */
 function toast(msg: string, tone = 'info', mark = '') {
   msg = withKeys(msg); const key = msg + mark, put = (e: HTMLElement, t: string) => { e.textContent = t; if (mark) e.insertAdjacentHTML('beforeend', ' ' + mark); };
+  if (game) note(msg, tone, mark);
   const box = $('#messages'), last = box.lastElementChild as HTMLElement | null;
   if (last && last.dataset.m === key) { const n = +(last.dataset.n ?? 1) + 1; last.dataset.n = '' + n; put(last, `${msg} (x${n})`); return; }
   const d = document.createElement('p'); d.className = tone; d.dataset.m = key; put(d, msg); box.append(d); while (box.children.length > 5) box.firstElementChild!.remove(); setTimeout(() => d.classList.add('part'), tone === 'quete' ? 6500 : 3800); setTimeout(() => d.remove(), tone === 'quete' ? 7000 : 4300);
+}
+/** Garde le message pour la fenêtre Messages ; le même à la suite ne prend qu'une ligne, à l'heure du dernier. */
+function note(msg: string, tone: string, mark: string) {
+  const L = app.notes, at = { day: game!.day(), hour: game!.hour() }, z: Note | undefined = L[L.length - 1];
+  if (z && z.msg === msg && z.mark === mark) Object.assign(z, at, { n: z.n + 1 }); else { L.push({ msg, tone, mark, n: 1, ...at }); if (L.length > NOTES) L.shift(); }
+  if (panels?.cur === 'historique') panels.invalidate();
 }
 function syncPause() { game?.setPaused(pause || dead || story || (!!panels?.cur && (options.pauseAuto && !LIVE.includes(panels.cur) || panels.cur === 'menu'))); }
 function stopMode() { placing = null; tool = null; renderer.setGhost(null); }
@@ -68,7 +75,7 @@ function title() {
 function end() { off?.(); game = null; panels?.open(null); $('#hud').hidden = true; stopMode(); pause = dead = story = false; }
 function start(make: () => IGame): boolean {
   let g: IGame; try { g = make(); } catch (e) { console.error(e); return false; }
-  off?.(); game = g; dead = pause = story = false; orders = []; autosave = 0; hideTitle(); document.body.classList.add('enjeu'); $('#hud').hidden = false;
+  off?.(); game = g; app.notes.length = 0; dead = pause = story = false; orders = []; autosave = 0; hideTitle(); document.body.classList.add('enjeu'); $('#hud').hidden = false;
   if (!hud) { hud = new Hud(app); panels = new Panels(app); bindHud(); } hud.reset(); panels!.open(null);
   off = g.on(onEvent); renderer.attach(g); renderer.zoom = options.zoom; audio.attach(g); audio.setMood('auto'); resize(); syncPause(); cv.focus(); return true;
 }

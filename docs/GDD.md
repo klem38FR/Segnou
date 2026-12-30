@@ -1051,6 +1051,8 @@ Roulade : 0,4 s, environ 4 m, 16 d'endurance, aucun dégât reçu pendant la rou
 
 Dans Compétences et dans le Sac, le bouton « Raccourcis » ouvre et replie le clavier dessiné ; ce choix est retenu. Le titre et les actions de la fiche restent en tête, son texte se met en deux colonnes quand la place le permet.
 
+Messages (touche H, « Plus » au téléphone) : les 200 derniers messages affichés en bas à gauche, le plus récent en tête, rangés par jour avec leur heure de jeu. Un message répété à la suite ne prend qu'une ligne. La liste ne fait pas partie de la sauvegarde : elle repart vide à chaque chargement.
+
 Personnage a deux onglets, chacun sur une page sans défiler sur un écran d'ordinateur. Statistiques : attributs à gauche, puis les caractéristiques par thème (Corps, Défense, Armes, Charge, Magie et éléments, Vie courante). Pratiques : Récolte, Artisanat, Combat et négoce, avec le gain par niveau. Le nom, le niveau et l'expérience restent visibles dans les deux.
 
 En haut à gauche : faim, soif, chaleur, et le poids en pourcentage. 100 % est le seuil exact de la surcharge, au-delà duquel le pas ralentit.
@@ -1073,7 +1075,7 @@ Ctrl et W ensemble ferment l'onglet, et une page ne peut pas l'empêcher dans un
 | Roulade d'esquive | Ctrl gauche ou V |
 | Pause active | Espace |
 | Attendre une heure | T |
-| Panneaux | I inventaire, P personnage, K compétences, B construction, O artisanat, J quêtes, L domaine, M carte |
+| Panneaux | I inventaire, P personnage, K compétences, B construction, O artisanat, J quêtes, H messages passés, L domaine, M carte |
 
 ### Manette
 
@@ -1102,7 +1104,7 @@ Le jeu se joue en entier à la manette, écran de titre compris ; seul un texte 
 | Rapprocher, éloigner la vue | LB + RB + haut, bas |
 | Attendre une heure | LB + RB + B |
 
-Dans les fenêtres : croix ou joystick gauche pour aller d'un bouton à l'autre, A choisit, B ferme ou annule, X agit tout de suite (équiper, utiliser, fabriquer, apprendre, acheter, une unité au coffre), Y prend un objet pour le déposer ailleurs ou demande la quantité au coffre, LB et RB changent d'onglet (ou zooment la carte), LT et RT passent d'un menu à l'autre, joystick droit pour défiler. X ne valide jamais seul un choix définitif ni une fusion. Pour poser une construction : joystick droit ou croix, A pose, B arrête.
+Dans les fenêtres : croix ou joystick gauche pour aller d'un bouton à l'autre, A choisit, B ferme ou annule, X agit tout de suite (équiper, utiliser, fabriquer, apprendre, acheter, une unité au coffre), Y prend un objet pour le déposer ailleurs ou demande la quantité au coffre, LB et RB changent d'onglet (ou zooment la carte), LT et RT passent d'un menu à l'autre (Messages entre Quêtes et Domaine), joystick droit pour défiler. X ne valide jamais seul un choix définitif ni une fusion. Pour poser une construction : joystick droit ou croix, A pose, B arrête.
 
 Règles des combinaisons : une à trois touches, la dernière pressée déclenche, les autres se tiennent. La plus longue l'emporte. Une touche qui sert aussi à en tenir d'autres n'agit qu'au relâchement, si rien d'autre n'est parti. Joystick de visée au repos, compétences et coups visent l'ennemi le plus proche à moins de 8 m.
 

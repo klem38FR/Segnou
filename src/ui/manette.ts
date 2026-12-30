@@ -12,7 +12,7 @@ const JEU: Defs = {
   main1: [null, null], main2: ['RB', null], outil: ['Y', null], garde: ['B', null], interagir: ['A', null], gerer: ['LB+B', null], pouvoir: ['R3', null], pause: ['LB+RT', null], attendre: ['LB+RB+B', null],
   case1: ['HAUT', null], case2: ['DROITE', null], case3: ['BAS', null], case4: ['GAUCHE', null], case5: ['LT+A', null], case6: ['LT+B', null], case7: ['LT+X', null], case8: ['LT+Y', null],
   case9: ['LT+HAUT', null], case10: ['LT+DROITE', null], case11: ['LT+BAS', null], case12: ['LT+GAUCHE', null], case13: ['RT', null], case15: ['LT+RT', null], case16: ['LT+RB', null], case17: ['LT+LB', null],
-  inventaire: ['SELECT', null], perso: ['LB+Y', null], competences: ['LB+X', null], construction: ['LB+GAUCHE', null], artisanat: ['LB+A', null], quetes: ['LB+DROITE', null], domaine: ['LB+BAS', null], carte: ['LB+HAUT', null], menu: ['START', null],
+  inventaire: ['SELECT', null], perso: ['LB+Y', null], competences: ['LB+X', null], construction: ['LB+GAUCHE', null], artisanat: ['LB+A', null], quetes: ['LB+DROITE', null], historique: [null, null] /* à la gâchette, entre Quêtes et Domaine */, domaine: ['LB+BAS', null], carte: ['LB+HAUT', null], menu: ['START', null],
   zoomPlus: ['LB+RB+HAUT', null], zoomMoins: ['LB+RB+BAS', null],
 };
 /** Dans les fenêtres, l'écran de titre et la pose d'une construction. */
