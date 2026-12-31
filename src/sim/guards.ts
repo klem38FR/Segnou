@@ -1,7 +1,7 @@
 /** Gardes du domaine : places aux tours et au poste de garde, équipement confié par le joueur, combat, mise hors de combat jusqu'au matin. */
 import type { CreatureState, DamageType, GuardInfo, GuardKit, GuardPost, GuardSlot, ItemStack, ModKey, Result, StatusApply, StructState, VillagerState } from '../core/types';
 import { GUARD_SLOTS, HAND2 } from '../core/types';
-import { multiplier, taken } from '../core/damage';
+import { ease, multiplier, taken } from '../core/damage';
 import { tensHp } from '../core/scaling';
 import type { Sim } from './game';
 import { hitR, hurtCreature, shoot } from './combat';
@@ -98,7 +98,7 @@ export const guardsUp = (g: Sim): Vg[] => (g.state.map === g.state.world ? g.sta
 export function hurtGuard(g: Sim, v: Vg, base: number, type: DamageType, from?: CreatureState | null, status?: StatusApply) {
   const st = guardPostOf(g, v); if (!st || !onDuty(g, v) || base <= 0) return; const { m, shield } = statsOf(g, v, st); fightOf(v).calm = 0;
   if (g.rng.chance(Math.min(45, m.dodgePct) / 100)) { g.emit({ type: 'text', x: v.x, y: v.y - 0.8, msg: 'Esquive', color: '#bfe3ff' }); return; }
-  let n = base * (g.state.difficulty === 'paisible' ? 0.6 : g.state.difficulty === 'rude' ? 1.25 : 1) * taken(type, m);
+  let n = base * (g.state.difficulty === 'paisible' ? 0.6 : g.state.difficulty === 'rude' ? 1.25 : 1) * taken(type, m) * ease(type, g.state.player.level);
   if (shield && g.rng.chance(Math.min(70, m.blockPct) / 100)) { n *= 0.5; g.emit({ type: 'text', x: v.x, y: v.y - 0.8, msg: 'Paré', color: '#d8d8d8' }); }
   lose(g, v, Math.max(1, Math.round(n)), type);
   if (status && !v.down && g.rng.chance(status.chance)) { const o = v.statuses.find(s => s.id === status.id); if (o) { o.t = Math.max(o.t, status.duration); o.dps = Math.max(o.dps, status.dps ?? 0); } else v.statuses.push({ id: status.id, t: status.duration, dps: status.dps ?? 0 }); }

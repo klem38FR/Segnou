@@ -27,3 +27,13 @@ export function taken(type: DamageType, m: Guard): number {
 }
 /** Part d'un coup direct évitée, en %, plafonds compris. */
 export const avoided = (type: DamageType, m: Guard) => Math.round((1 - taken(type, m)) * 1000) / 10;
+/**
+ * Coups des ennemis adoucis selon le niveau du joueur : l'armure en millièmes protège peu tant que l'équipement n'est pas complet.
+ * [niveau, part du coup physique gardée], en ligne droite entre deux points. Le creux couvre les niveaux 20 à 40 ; la part remonte ensuite, car les bonnes tenues approchent du plafond.
+ */
+export const EASE: [number, number][] = [[1, 0.85], [10, 0.65], [20, 0.55], [40, 0.5], [60, 0.8]];
+/** Part gardée d'un coup direct. Les coups élémentaires et sacrés, où l'armure compte moitié moins, sont adoucis moitié moins. */
+export function ease(type: DamageType, level: number): number {
+  const l = Math.max(EASE[0][0], Math.min(EASE[EASE.length - 1][0], level)), i = Math.max(1, EASE.findIndex(q => l <= q[0])), [a, u] = EASE[i - 1], [b, v] = EASE[i], k = u + (v - u) * (l - a) / (b - a);
+  return type === 'physique' ? k : 1 - (1 - k) * ELEM_SHARE;
+}
