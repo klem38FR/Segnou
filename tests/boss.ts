@@ -1,6 +1,6 @@
 /**
  * Banc des maîtres : `npm run equilibrage:boss`. Combat complet dans la vraie salle, au niveau conseillé, avec cinq potions de soin. Argument facultatif : filtre sur l'identifiant du lieu.
- * Trois personnages, chacun en équipement commun du palier puis en tenue soignée (épiques à toutes les places ; `soin` en second argument : elles seules), et le Boutefeu de niveau 60 relevé en jeu avant la baisse des dégâts. Chacun joue de deux façons :
+ * Trois personnages, chacun en équipement commun du palier puis en tenue soignée (épiques à toutes les places ; `soin` ou `commun` en second argument : une seule des deux), et le Boutefeu de niveau 60 relevé en jeu avant la baisse des dégâts. Chacun joue de deux façons :
  * « lit » s'écarte des zones annoncées après 0,3 s de réaction et, à l'épée à deux mains, lève la garde quand le coup part ; « ignore » frappe sans bouger. Donne un ordre de grandeur, pas une vérité.
  */
 import { CONTENT as C } from '../src/data/index';
@@ -12,7 +12,7 @@ import { addAffixes, makeStack } from '../src/sim/inventory';
 import { Rng } from '../src/sim/rng';
 import { tierFor, type InputState, type SpecId, type WeaponFam } from '../src/core/types';
 declare const process: { argv: string[] };
-const DT = 1 / 30, N = 4, MAX = 300, look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' }, only = process.argv[2] ?? '', SOIN = process.argv[3] === 'soin' /* tenues soignées seules */;
+const DT = 1 / 30, N = 4, MAX = 300, look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' }, only = process.argv[2] ?? '', SOIN = process.argv[3] === 'soin', COMMUN = process.argv[3] === 'commun' /* une seule des deux tenues */;
 type Kit = { spec: SpecId; fam: WeaponFam; at: 'str' | 'dex' | 'int'; plaque?: boolean; klem?: boolean; soin?: boolean };
 const KITS: Record<string, Kit> = { guerre: { spec: 'guerre', fam: 'espadon', at: 'str', plaque: true }, chasse: { spec: 'chasse', fam: 'arc', at: 'dex' }, givre: { spec: 'givre', fam: 'baton', at: 'int' } }, KLEM: Kit = { spec: 'guerre', fam: 'epee', at: 'str', klem: true };
 
@@ -47,5 +47,5 @@ function ligne(cave: string, L: number, nom: string, k: Kit) {
   const out = [true, false].map(lit => { const r = Array.from({ length: N }, (_, i) => duel(cave, L, k, lit, i + 1)), w = r.filter(q => q.win).length; return `${w}/${N} en ${Math.round(moy(r.map(q => q.t)))} s, boss à ${pc(moy(r.map(q => q.left)))}, perte ${(moy(r.map(q => q.perte)) * 100).toFixed(1)} %/s, pire coup ${pc(Math.max(...r.map(q => q.coup)))}, zones prises ${r.reduce((a, q) => a + q.touche, 0)}/${r.reduce((a, q) => a + q.zones, 0)}`; });
   console.log(`${cave} niv. ${L} ${nom}`.padEnd(34), '| lit :', out[0].padEnd(88), '| ignore :', out[1]);
 }
-for (const [cave, L] of ESSAI) { if (!cave.includes(only)) continue; for (const nom in KITS) { if (!SOIN) ligne(cave, L, nom, KITS[nom]); ligne(cave, L, `${nom} soignée`, { ...KITS[nom], soin: true }); } }
-for (const cave of ['malebalme', 'bastion_sans_roi', 'manoir_haute_brume', 'tour_cartographe', 'citadelle_creuse']) if (!SOIN && cave.includes(only)) ligne(cave, 60, 'Boutefeu relevé', KLEM);
+for (const [cave, L] of ESSAI) { if (!cave.includes(only)) continue; for (const nom in KITS) { if (!SOIN) ligne(cave, L, nom, KITS[nom]); if (!COMMUN) ligne(cave, L, `${nom} soignée`, { ...KITS[nom], soin: true }); } }
+for (const cave of ['malebalme', 'bastion_sans_roi', 'manoir_haute_brume', 'tour_cartographe', 'citadelle_creuse']) if (!SOIN && !COMMUN && cave.includes(only)) ligne(cave, 60, 'Boutefeu relevé', KLEM);
