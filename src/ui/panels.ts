@@ -153,7 +153,7 @@ export class Panels {
     const g = this.app.game, C = g.content, l: BarSlot[] = [];
     if (this.cur === 'inventaire') {
       const s = this.sel && this.stackAt(this.sel.k, this.sel.i), d = s && C.items[s.id];
-      if (s && d) { if (d.tool || d.weapon || d.use || d.seed || d.light) l.push({ k: 'objet', id: s.id }); const w = powersOf(C, s).filter(id => C.powers[id]?.kind === 'actif').map((id): BarSlot => ({ k: 'pouvoir', id })); if (this.sel!.k === 'eq') l.unshift(...w); else l.push(...w); }
+      if (s && d) { if (d.tool || d.weapon || d.use || d.seed || d.light || d.shot) l.push({ k: 'objet', id: s.id }); const w = powersOf(C, s).filter(id => C.powers[id]?.kind === 'actif').map((id): BarSlot => ({ k: 'pouvoir', id })); if (this.sel!.k === 'eq') l.unshift(...w); else l.push(...w); }
     } else { const k = C.skills[this.skill]; if (k && (k.kind === 'actif' || k.kind === 'aura') && g.state.player.skills[k.id]) l.push({ k: 'don', id: k.id }); }
     const own = l.length; for (const q of g.itemPowers()) if (q.def.kind === 'actif' && !l.some(b => b.k === 'pouvoir' && b.id === q.def.id)) l.push({ k: 'pouvoir', id: q.def.id });
     return { own, list: l };
@@ -176,7 +176,7 @@ export class Panels {
       const b = B[i], me = is(b, a), o = b && slotLook(g, b), t = `${label} : ${o ? o.name : 'case libre'}`;
       return `<button class="${cls} ${me ? 'sel' : b ? 'pris' : ''} ${b?.k === 'pouvoir' ? 'capa' : ''}" ${style} data-a="placer" data-slot="bar" data-i="${i}" aria-pressed="${me}" aria-label="${esc(t)}" ${o ? '' : `title="${esc(t)}"`}>${pad ? keyTag(slotAction(i)) : `<kbd>${esc(label)}</kbd>`}${o ? img(o.icon) : ''}</button>`;
     };
-    const right = g.twoHanded() || !!B[0], pad = padOn(), keys = pad ? '' : KEYBOARD.map(r => `<div>${r.map(([code, w]) => {
+    const right = g.rightBar() || !g.twoHanded() && !!B[0], pad = padOn(), keys = pad ? '' : KEYBOARD.map(r => `<div>${r.map(([code, w]) => {
       const x = actionOfCode(code), i = x === 'main2' && right ? 0 : x ? slotOfAction(x) || -1 : -1, label = codeName(code, true), style = `style="--l:${w}"`;
       if (i >= 0) { shown.add(i); return place(i, label, 'touche', style); }
       return `<span class="touche ${x ? 'grise' : 'nue'}" ${style} data-slot="prise" title="${esc(x ? `${label} : ${actionLabel(x)}` : `${label} : aucune commande`)}"><kbd>${esc(label)}</kbd></span>`;
@@ -461,7 +461,7 @@ export class Panels {
       return `<div class="place"><div class="reglages"><label>${q.guards.length > 1 ? `Garde ${i + 1}` : 'Garde'}<select data-c="garde" data-id="${q.sid}" data-i="${i}"><option value="">Personne</option>${V.map(v => this.candidat(v, x.worker)).join('')}</select></label></div>
       <div class="kit">${GUARD_SLOTS.map(k => slotHtml(g, x.kit[k], 'garde', `${q.sid}:${i}:${k}`, { sel: at === k, ghost: KIT[k] })).join('')}</div>
       <p>Vie ${n0(x.hpMax)}, armure ${n0(x.armor)}, ${n0(x.min)} à ${n0(x.max)} dégâts toutes les ${n1(x.interval)} s.</p>${x.blocks.map(b => `<p class="neg">${esc(b)}</p>`).join('')}${at ? this.confier(q, i, at) : ''}</div>`; }).join('')}
-    <p class="sous">${q.near ? 'Choisis une case pour confier une pièce de ton sac.' : 'Approche-toi pour toucher à l\'équipement.'} Rien ne s'use, les tirs ne consomment pas de munitions, et aucune pièce ne peut dépasser ton niveau. Un garde vaincu se relève au matin.</p>${V.length ? '' : '<p class="sous">Personne ne vit encore ici : construis un lit libre, puis cherche un recruteur dans une ville ou un comptoir.</p>'}</section>`;
+    <p class="sous">${q.near ? 'Choisis une case pour confier une pièce de ton sac.' : 'Approche-toi pour toucher à l\'équipement.'} Rien ne s'use, et aucune pièce ne peut dépasser ton niveau. Un garde vaincu se relève au matin.</p>${V.length ? '' : '<p class="sous">Personne ne vit encore ici : construis un lit libre, puis cherche un recruteur dans une ville ou un comptoir.</p>'}</section>`;
   }
   /** Pièces du sac pour une case de garde, la plus puissante d'abord ; celles qu'il ne peut pas porter disent pourquoi. */
   private confier(q: GuardPost, place: number, slot: GuardSlot): string {

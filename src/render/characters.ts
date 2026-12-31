@@ -103,7 +103,7 @@ export function drawHuman(c: Ctx, L: SpriteLook, o: HumanOpts = {}) {
 }
 
 function armPose(view: View, f: number, anim: string, o: HumanOpts, walk: number) {
-  const shape = o.weapon?.shape ?? '', hb = shape === 'handbow', left = anim === 'attack' && o.swing === 2 && !!o.off, att = anim === 'attack' && !left, two = shape === 'greatsword' || shape === 'warhammer' || shape === 'greataxe' || shape === 'scythe' || shape === 'bow' || shape === 'crossbow';
+  const shape = o.weapon?.shape ?? '', hb = shape === 'handbow', coup = shape === 'staff' && o.swing === 2 && !o.off /* coup de bâton : il frappe comme une lame */, left = anim === 'attack' && o.swing === 2 && !!o.off, att = anim === 'attack' && !left, two = shape === 'greatsword' || shape === 'warhammer' || shape === 'greataxe' || shape === 'scythe' || shape === 'bow' || shape === 'crossbow';
   let rx: number, ry: number, lx: number, ly: number, w = 0, squash = 1;
   const k = smooth(clamp(f * 1.35 - 0.12, 0, 1)); // armement bref, frappe franche, retour
   if (view === 'side') {
@@ -113,7 +113,7 @@ function armPose(view: View, f: number, anim: string, o: HumanOpts, walk: number
     if (att) {
       if (hb) { th = Math.PI / 2 + Math.sin(f * Math.PI) * 0.22; w = th; } else if (SHOOT.has(shape)) { th = Math.PI / 2; w = shape === 'bow' ? 0 : Math.PI / 2; lx = 0.33 - Math.sin(Math.min(1, f * 1.6) * Math.PI) * 0.26; ly = -0.83; }
       else if (THRUST.has(shape)) { th = 1.35; w = Math.PI / 2 - 0.05; }
-      else if (CAST.has(shape)) { th = 1.2 + Math.sin(f * Math.PI) * 0.9; w = 0.25; }
+      else if (CAST.has(shape) && !coup) { th = 1.2 + Math.sin(f * Math.PI) * 0.9; w = 0.25; }
       else { th = lerp(2.9, 0.75, k); w = Math.PI - th + lerp(-1.1, 0.15, k); }
     } else if (o.blocking) { lx = 0.26; ly = -0.66; }
     const r = 0.37; rx = -0.02 + Math.sin(th) * r + (att && THRUST.has(shape) ? Math.sin(f * Math.PI) * 0.22 - 0.12 : 0); ry = -0.83 + Math.cos(th) * r;
@@ -125,7 +125,7 @@ function armPose(view: View, f: number, anim: string, o: HumanOpts, walk: number
     if (att) {
       if (hb) { rx = -0.16; ry = -0.6 - Math.sin(f * Math.PI) * 0.06; w = Math.PI; } else if (SHOOT.has(shape)) { rx = -0.05; ry = -0.6; lx = 0.1; ly = -0.7; w = shape === 'bow' ? Math.PI / 2 : Math.PI; }
       else if (THRUST.has(shape)) { rx = -0.12; ry = -0.62 + Math.sin(f * Math.PI) * 0.22; w = Math.PI; squash = 1; }
-      else if (CAST.has(shape)) { ry = -0.6 - Math.sin(f * Math.PI) * 0.3; w = -0.15; }
+      else if (CAST.has(shape) && !coup) { ry = -0.6 - Math.sin(f * Math.PI) * 0.3; w = -0.15; }
       else if (!o.weapon) { rx = -0.12; ry = -0.62 + Math.sin(f * Math.PI) * 0.26; }
       else { rx = lerp(-0.36, 0.08, k); ry = lerp(-0.98, -0.42, k); w = lerp(-0.5, -3.7, k); }
     }
@@ -136,7 +136,7 @@ function armPose(view: View, f: number, anim: string, o: HumanOpts, walk: number
     if (att) {
       if (hb) { rx = 0.2; ry = -0.9 - Math.sin(f * Math.PI) * 0.06; w = 0; } else if (SHOOT.has(shape)) { rx = 0.08; ry = -0.9; w = shape === 'bow' ? -Math.PI / 2 : 0; }
       else if (THRUST.has(shape)) { rx = 0.16; ry = -0.8 - Math.sin(f * Math.PI) * 0.25; w = 0; }
-      else if (CAST.has(shape)) { ry = -0.7 - Math.sin(f * Math.PI) * 0.25; w = 0.1; }
+      else if (CAST.has(shape) && !coup) { ry = -0.7 - Math.sin(f * Math.PI) * 0.25; w = 0.1; }
       else { rx = lerp(0.38, -0.05, k); ry = lerp(-0.7, -0.95, k); w = lerp(1.7, -1.2, k); }
     }
   }
