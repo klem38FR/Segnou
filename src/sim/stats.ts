@@ -118,7 +118,7 @@ export function recalc(g: Sim) {
 }
 
 export function gainXp(g: Sim, n: number) {
-  const p = g.state.player; if (n <= 0 || p.level >= LEVEL_MAX) return;
+  const p = g.state.player; if (n <= 0 || p.level >= LEVEL_MAX || g.arena /* aucune expérience sur la piste, d'où qu'elle vienne */) return;
   const v = Math.max(1, Math.round(n * (1 + p.derived.xpPct / 100))); p.xp += v;
   if (v >= 4) g.emit({ type: 'gain', n: v, label: 'XP', color: '#c9a3ff' });
   while (p.xp >= p.xpNext && p.level < LEVEL_MAX) {

@@ -131,9 +131,9 @@ export function spawnWild(g: Sim, near = 23, far = 30, calm = false) {
     const a = g.rng.next() * Math.PI * 2, r = g.rng.range(near, far), x = Math.floor(p.x + Math.cos(a) * r), y = Math.floor(p.y + Math.sin(a) * r); if (x < 6 || y < 6 || x > m.w - 7 || y > m.h - 7 || g.wix.blocked(x, y, 'creature')) continue;
     const t = m.tiles[y * m.w + x]; if (t === T.BRIDGE || t === T.COBBLE || t === T.WATER) continue; if (m.places.some(q => q.kind !== 'cave' && Math.hypot(q.x - x, q.y - y) < q.r * (q.kind === 'depart' ? 1 : 1.45) + 4)) continue;
     if (g.wix.lights.some(l => Math.hypot(l.x - x, l.y - y) < l.r + 8) || m.structs.some(st => Math.abs(st.x - x) < 11 && Math.abs(st.y - y) < 11)) continue;
-    const far0 = Math.hypot(x - m.w / 2, y - m.h / 2), debut = far0 < 45 && p.level < 5, maxL = Math.min(2 + far0 * 0.115, ref + (debut ? 0 : 6)); const b = g.content.biomes[g.biomeAt(x, y)]; if (!b) continue;
+    const far0 = Math.hypot(x - m.w / 2, y - m.h / 2), debut = far0 < (s.gen < 3 ? 45 : 65) /* jusqu'aux abords du premier village */ && p.level < 5, maxL = Math.min(2 + far0 * 0.115, ref + (debut ? 0 : 6)); const b = g.content.biomes[g.biomeAt(x, y)]; if (!b) continue;
     const e = g.rng.weighted(b.spawns.filter(q => { const d = g.content.enemies[q.id]; return d && d.family !== 'allie' && (!q.night || night) && d.level <= maxL && (!calm || d.ai === 'fuyard') && !(debut && crowd && (d.ai === 'agressif' || d.ai === 'tireur')) && !(far0 < 30 && d.ai === 'agressif' && !night && g.day() < 2); })); if (!e) continue;
-    const d = g.content.enemies[e.id], n = d.pack ? Math.min(g.rng.int(d.pack[0], d.pack[1]), s.difficulty === 'paisible' ? 2 : 9, far0 < 45 ? 2 : 9) : 1; const lv = Math.max(1, ref + wildGap(far0 / 130, g.rng.next())); // l'espèce dépend du lieu, le niveau du joueur
+    const d = g.content.enemies[e.id], n = d.pack ? Math.min(g.rng.int(d.pack[0], d.pack[1]), s.difficulty === 'paisible' ? 2 : 9, far0 < 45 || debut ? 2 : 9) : 1; const lv = Math.max(1, ref + wildGap(far0 / 130, g.rng.next())); // l'espèce dépend du lieu, le niveau du joueur
     for (let i = 0; i < n; i++) { const f = g.wix.nearestFree(x + g.rng.range(-1.5, 1.5), y + g.rng.range(-1.5, 1.5), whoOf(d), 4); g.spawn(e.id, f.x, f.y, lv, false, true); } return;
   }
 }

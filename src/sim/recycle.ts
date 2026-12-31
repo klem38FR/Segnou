@@ -34,7 +34,7 @@ export function weakItems(g: Sim): WeakItem[] {
   for (const s of p.inv) { const f = s && familyOf(C, s.id); if (s && f && f !== held && p.arms.includes(f) && itemScore(g, s) > (best.has(f) ? itemScore(g, best.get(f)!) : -1)) best.set(f, s); }
   p.inv.forEach((s, i) => {
     if (!s || s.lock || !isGear(C.items[s.id])) return; const u = upgrade(g, s); if (!u || u.empty || u.step >= 0) return;
-    const why = asked.has(s.id) ? 'demandé par une quête' : s.rarity === 'unique' ? 'objet unique' : p.bar.some(b => b?.k === 'objet' ? b.id === s.id : b?.k === 'pouvoir' && s.powers?.includes(b.id)) ? 'dans ta barre' : [...best.values()].includes(s) ? 'ta meilleure arme de ce genre' : null;
+    const why = asked.has(s.id) ? 'demandé par une quête' : s.rarity === 'unique' ? 'objet légendaire' : s.eternel ? 'indestructible' : p.bar.some(b => b?.k === 'objet' ? b.id === s.id : b?.k === 'pouvoir' && s.powers?.includes(b.id)) ? 'dans ta barre' : [...best.values()].includes(s) ? 'ta meilleure arme de ce genre' : null;
     out.push({ i, why });
   });
   return out;
@@ -126,7 +126,7 @@ const bench = (g: Sim, npc: number): (ItemStack | null)[] => (npc < 0 ? arsenalA
 export function fuseRefusal(g: Sim, npc: number, s: ItemStack): string | null {
   const n = g.state.map.npcs[npc], mine = npc < 0, prof = n && g.content.npcs[n.def]?.fuses, d = g.content.items[s.id]; if (mine ? !armorer(g, arsenalAt(g, npc)) : !prof) return mine ? NOBODY : "Cette personne n'est pas artisane.";
   if (!isGear(d) || !mine && !slotOf(d)) return "Cet objet ne se fusionne pas."; if (!mine && fuseProf(kindOf(g, d)) !== prof) return 'Ce n\'est pas son métier.';
-  if (s.lock) return 'Objet protégé.'; if (s.rarity === 'unique') return 'Un objet unique ne se fusionne pas.'; const need = d.req?.level ?? reqLevel(g, s); if (need > g.state.player.level) return `Niveau ${need} requis.`; return null;
+  if (s.lock) return 'Objet protégé.'; if (s.rarity === 'unique') return 'Un objet légendaire ne se fusionne pas.'; const need = d.req?.level ?? reqLevel(g, s); if (need > g.state.player.level) return `Niveau ${need} requis.`; return null;
 }
 const root = (id: string) => id.replace(/_\d+$/, '');
 /** Base de la pièce obtenue : au plus un palier au-dessus de la moyenne, jamais au-delà du niveau du joueur. La première pièce donne la forme. */
@@ -158,7 +158,7 @@ export function fusePlan(g: Sim, npc: number, list: number[], keep: FuseKeep = {
   if (!v) {
     const rng = new Rng(strSeed(k)), rarities = rar.map(r => { const sc = Array.from({ length: 60 }, () => itemScore(g, forge(g, base, quality, r.rarity, kept, rng))).sort((a, b) => a - b); return { ...r, min: sc[3], max: sc[56] }; });
     const worth = rar.reduce((n, r) => n + r.chance * stackValue(g, forge(g, base, quality, r.rarity, kept, rng)), 0), sum = l.reduce((n, s) => n + stackValue(g, s), 0);
-    v = { id: base.id, quality, rarities, cost: Math.max(1, Math.ceil(worth * 0.1 + 0.65 * Math.max(0, worth - sum))), best: Math.max(...l.map(s => itemScore(g, s))), mods: mods.map(o => ({ mod: o.mod, ...span(g, base, o, rar) })), powers, keep: kept.mod ? { mod: kept.mod.mod } : kept.power ? { power: kept.power } : {} };
+    v = { id: base.id, quality, rarities, cost: Math.max(1, Math.ceil(worth * 0.1 + 0.65 * Math.max(0, worth - sum))), best: Math.max(...l.map(s => itemScore(g, s))), mods: mods.map(o => ({ mod: o.mod, ...span(g, base, o, rar) })), powers, keep: kept.mod ? { mod: kept.mod.mod } : kept.power ? { power: kept.power } : {}, eternel: l.some(s => s.eternel) };
     memo = { k, v };
   }
   return v;
@@ -182,6 +182,6 @@ export function fuse(g: Sim, npc: number, list: number[], keep: FuseKeep = {}): 
   if (keep.mod !== plan.keep.mod || keep.power !== plan.keep.power) return g.fail('Ce bonus ne peut pas être gardé.');
   const d = g.content.items[plan.id], m = plan.keep.mod, kept: Kept = m ? { mod: { mod: m, f: Math.max(...l.map(s => strength(g, s, m))) } } : { power: plan.keep.power }; let roll = g.rng.next(), r = plan.rarities[plan.rarities.length - 1]; for (const x of plan.rarities) { if (roll < x.chance) { r = x; break; } roll -= x.chance; }
   let item = forge(g, d, plan.quality, r.rarity, kept, g.rng); for (let k = 0; k < 200; k++) { const n = itemScore(g, item); if (n >= r.min && n <= r.max) break; item = forge(g, d, plan.quality, r.rarity, kept, g.rng); } // la fourchette annoncée est tenue
-  if (l.some(s => s.bought)) item.bought = true;
+  if (l.some(s => s.bought)) item.bought = true; if (plan.eternel) item.eternel = true;
   p.gold -= plan.cost; for (const i of list) bag[i] = null; item.got = g.nextId(); bag[Math.min(...list)] = item; if (a?.ok) g.addRep(a.settlement, plan.cost / 250, true); g.sfx('craft'); g.invChanged(); return { ok: true, msg: `Obtenu : ${itemName(g, item)}, puissance ${itemScore(g, item)}.`, item };
 }

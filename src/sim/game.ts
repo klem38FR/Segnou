@@ -131,8 +131,8 @@ export class Sim implements IGame {
       this.aim.x = fin(input.aimX, p.x + Math.cos(p.dir)); this.aim.y = fin(input.aimY, p.y + Math.sin(p.dir));
       this.fPlayer.age += dt; this.fRaid.age += dt; this.fBase.age += dt; this.fAutel.age += dt; this.fLoin.age += dt; if (this.flowDirty) { this.flowDirty = false; this.fPlayer.age = this.fRaid.age = this.fBase.age = this.fLoin.age = 99; }
       this.sec += dt; const second = this.sec >= 1; if (second) this.sec -= 1;
-      const off = !!St.offWeapon(this); if (input.attack2 && !off /* une arme à deux mains dont la case 0 est garnie lance sa compétence : l'interface n'envoie alors pas attack2 */) input = { ...input, block: true };
-      this.movePlayer(dt, input); if (input.attack) Cb.playerAttack(this, this.aim.x, this.aim.y); if (input.attack2 && off) Cb.playerAttack(this, this.aim.x, this.aim.y, 2);
+      const off = !!St.offWeapon(this), bash = !off && !!St.activeWeapon(this).w.bash; if (input.attack2 && !off && !bash /* une arme à deux mains dont la case 0 est garnie lance sa compétence : l'interface n'envoie alors pas attack2 */) input = { ...input, block: true };
+      this.movePlayer(dt, input); if (input.attack2 && bash) Cb.bashAttack(this, this.aim.x, this.aim.y); if (input.attack) Cb.playerAttack(this, this.aim.x, this.aim.y); if (input.attack2 && off) Cb.playerAttack(this, this.aim.x, this.aim.y, 2);
       if (this.note) { this.toast(this.note, 'info'); this.note = ''; }
       Cb.tickStatuses(this, dt, second); if (second && p.auras.length) Cb.pulseAuras(this); if (second) Qu.tickQuests(this); Cb.updateZones(this, dt); Ai.updateCreatures(this, dt); Cb.updateProjectiles(this, dt); Ai.updateTowers(this, dt); if (this.arena && !s.over) Ar.updateArena(this, dt);
       if (s.over) return;
@@ -326,6 +326,7 @@ export class Sim implements IGame {
   useBar(slot: number) { return Br.useBar(this, slot); }
   nextHand() { return Br.nextHand(this); }
   twoHanded() { return Br.twoHanded(this); }
+  rightBar() { return Br.rightBar(this); }
   repairItem(i: number | WornSlot) { return Inv.repairItem(this, i); }
   itemName(s: ItemStack) { return Inv.itemName(this, s); }
   itemMods(s: ItemStack) { return St.itemMods(this.content.items[s.id], s); }
@@ -407,6 +408,7 @@ export class Sim implements IGame {
   train(n: number, p: ProfId) { return Np.train(this, n, p); }
   trainPrice(n: number, p: ProfId) { return Np.trainPrice(this, n, p); }
   sleepInn(n: number) { return Np.sleepInn(this, n); }
+  respecAttrs() { return Pg.respecAttrs(this); } attrsPlaced() { return Pg.attrsPlaced(this); }
   respecSkills(t?: TreeId) { return Pg.respecSkills(this, t); } skillsPlaced(t?: TreeId) { return Pg.placed(this, t); }
   respec(n: number) { return Np.respec(this, n); }
   restyle(n: number, l: SpriteLook) { return Np.restyle(this, n, l); }
@@ -503,12 +505,13 @@ export function loadGame(content: Content, json: string): IGame {
     Br.adoptBar(content, p); const old = !Array.isArray((p as Partial<PlayerState>).specs); if (old) { delete (p as { cls?: unknown }).cls; p.weapon = null; p.arms = []; p.specs = []; p.mastery = {}; p.auras = []; } // avant la v0.2 : les classes de départ n'existent plus
     for (const q of Object.values(p.profs)) { const n = St.profXpFor(q.level); if (q.next !== n) { q.xp = Math.floor((q.xp / Math.max(1, q.next)) * n); q.next = n; } }
     if (p.xpNext !== St.xpFor(p.level)) { p.xp = Math.floor((p.xp / Math.max(1, p.xpNext)) * St.xpFor(p.level)); p.xpNext = St.xpFor(p.level); } // la courbe a changé : même niveau, même part du niveau en cours
-    const { hp, stamina, mana } = p; const arms = !old && d.version < 6 && p.weapon ? Pg.adoptArms(g, d.version) : null; if (d.version < 6) g.grip = ''; if (old) Pg.resetPoints(g); g.recalc(); p.hp = Math.min(hp, p.hpMax); p.stamina = Math.min(stamina, p.derived.staMax); p.mana = Math.min(mana, p.derived.manaMax); if (p.equip.arme && p.equip.bouclier && content.items[p.equip.arme.id]?.weapon?.twoHanded) { const s = p.equip.bouclier; delete p.equip.bouclier; Inv.give(g, s, true); g.recalc(); } // arcs et arbalètes prennent désormais les deux mains
+    const { hp, stamina, mana } = p; const arms = !old && d.version < 6 && p.weapon ? Pg.adoptArms(g, d.version) : null; if (d.version < 6) g.grip = ''; if (old) Pg.resetPoints(g); g.recalc(); p.hp = Math.min(hp, p.hpMax); p.stamina = Math.min(stamina, p.derived.staMax); p.mana = Math.min(mana, p.derived.manaMax); Inv.freeHands(g); // arcs, arbalètes, puis bâtons : ils prennent désormais les deux mains
     if (d.version < 4) { const r = Br.adoptTools(g), c = r && (r.k === 'objet' ? content.items : r.k === 'don' ? content.skills : content.powers)[r.id]; if (c) g.note = [g.note, `La touche R change maintenant l'équipement en main, et ta barre est pleine : ${c.name} n'a plus de case. À replacer depuis le Sac ou les Compétences.`].filter(Boolean).join(' '); g.recalc(); }
     if (arms) { arms.open.forEach(s => Br.toBar(p, 'don', s.id)); p.bar = p.bar.map(b => (b?.k === 'don' && !p.skills[b.id] ? null : b)); g.note = [g.note, `Chaque arme porte maintenant sa propre compétence, et la page « Armes » renforce celles que tu manies. Tes points y sont repris${arms.back ? `, et ${arms.back} te ${arms.back > 1 ? 'sont rendus' : 'est rendu'}` : ''}.`].filter(Boolean).join(' '); }
     Gt.giftGates(g); g.state.flags.niveaux60 = true; g.arrive(); delete g.state.flags.logisOffert; // ancien droit à un logis gratuit : retiré, le logis se paie toujours
     { const n = Qu.cleanBoards(g); if (n) g.note = [g.note, `Les panneaux ne proposent plus les adversaires de l'histoire : ${n > 1 ? `${n} chasses en cours ont été remplacées` : 'ta chasse en cours a été remplacée'}, à voir au journal.`].filter(Boolean).join(' '); }
     if (!g.state.flags.autelDit) { g.state.flags.autelDit = true; if (!domainAltar(g) && map.structs.some(s => ['village', 'production'].includes(content.builds[s.def].cat))) g.note = [g.note, `Ton domaine peut dresser un autel (Construire, onglet Village). Il le faut pour bâtir du neuf en Village et Production ; ce qui est debout le reste.`].filter(Boolean).join(' '); }
+    { const it = Inv.giftMahaut(g); if (it) { g.recalc(); g.note = [g.note, `L'arme de Mahaut ne s'use plus : ${Inv.itemName(g, it)} est remise à neuf, pour toujours.`].filter(Boolean).join(' '); } }
     if (d.arrivee) Qu.resumeStory(g); if (d.perdues) g.note = [g.note, `Te voici dans « ${g.monde} ». Les quêtes en cours sont à reprendre auprès de qui les donne.`].filter(Boolean).join(' ');
     if (typeof g.state.played !== 'number') { g.state.played = 0; g.state.playedFrom = g.day(); } if (typeof p.played !== 'number') { p.played = 0; p.playedFrom = p.level; } // rien n'était compté avant : on dit d'où part le compte, sans rien inventer
     g.state.version = SAVE_VERSION; for (const k of Object.keys(g.state.flags)) if (k.startsWith('choix:')) delete g.state.flags[k]; return g;

@@ -137,7 +137,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | Id | Préparation et action | Attendu | Mode | Prio |
 |---|---|---|---|---|
 | COM-01 | Attaquer dans la portée et l'arc, puis hors portée | Dégâts dans le premier cas seulement, intervalle respecté | A | P1 |
-| COM-02 | Tir avec puis sans munition | Une munition par tir voir GDD, refus sans munition, mur non traversé | A | P1 |
+| COM-02 | Tir simple, puis munition élémentaire | Tir simple sans munition ; élémentaire : une par tir, 1 s de recharge, refus sans la bonne arme ; mur non traversé | A | P1 |
 | COM-03 | Mettre en pause avec ennemis et projectiles en vol | Temps, positions, recharges et états figés ; reprise sans saut | A+M | P1 |
 | COM-04 | Donner un ordre pendant la pause (compétence, objet) | Règle à trancher, voir question 1 de PRODUCTION.md ; un seul effet, un seul coût | A+M | P1 |
 | COM-05 | Esquiver, bloquer, manquer d'endurance | Effet et coût voir GDD, impossible sans ressource | A | P1 |
@@ -159,6 +159,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | PNJ-BARBIER | Se faire refaire chez le barbier, puis envoyer une apparence inconnue | Apparence changée et sauvegardée, refus hors de portée, chez un autre PNJ ou hors des choix | A | P2 |
 | CMP-06 | `respec` | Or débité, points rendus exactement, barre de compétences cohérente | A | P2 |
 | CMP-07 | Réinitialiser une seule colonne (Armes, spécialisation 1 ou 2) | Points de cette colonne rendus exactement, les autres colonnes, auras et cases de barre intactes | A | P1 |
+| CMP-08 | Réinitialiser les attributs dans Personnage, sans puis avec 120 deniers, blessé | Refus motivé puis tous les points rendus, compétences intactes, aucun soin gagné | A | P1 |
 
 ### Grottes
 | Id | Préparation et action | Attendu | Mode | Prio |
@@ -251,6 +252,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | RAI-05 | Mourir ou sauvegarder pendant un raid | État cohérent après retour ou rechargement | A | P1 |
 | RAI-07 | Éclairer un côté du domaine, l'anneau proche, puis tout le tour | Apparition dans le noir seulement ; plus loin si l'anneau ou tout le domaine est éclairé ; les assaillants rejoignent quand même le domaine | A | P1 |
 | RAI-06 | Monter de rang sans puis avec les conditions | Refus motivé puis titre, bonus et plafond de villageois mis à jour | A | P1 |
+| RAI-07 | Prendre chaque rang un niveau trop tôt (5, 20, 35, 35, 50), puis au niveau dit ; reprendre une partie au rang acquis plus bas | Refus motivé puis titre ; rang acquis gardé | A | P1 |
 
 ### Sauvegarde
 | Id | Préparation et action | Attendu | Mode | Prio |
@@ -271,6 +273,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | ARE-05 | Frapper, tirer, parer, encaisser et lancer une compétence dans l'arène, puis dehors | Aucune solidité perdue sur la piste, usure habituelle dehors, endurance du personnage dépensée dans les deux cas | A | P1 |
 | ARE-02 | Tomber, puis sortir en plein combat avec un objet posé sur la piste | Rien de perdu, retour devant la porte, objet retrouvé dehors | A | P1 |
 | ARE-03 | Sauvegarder sur la piste, debout puis à terre, depuis le domaine et le Logis | Reprise devant la porte, sans perte ni doublon | A | P1 |
+| ARE-06 | Remporter une vague, puis lire un livre qui donne de l'expérience sur la piste | Aucune expérience ; livre refusé et gardé | A | P1 |
 | SAV-06 | Partie longue, stockage plein ou interdit | Message, la partie continue | M | P2 |
 
 ### Interface, rendu et son

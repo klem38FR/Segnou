@@ -79,7 +79,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     const p = game!.state.player, it = game!.content.items, e = p.equip, hd = p.held ? it[p.held] : undefined; let weapon = spec(e.arme);
     if (hd && (hd.tool || hd.light) && HELD[hd.icon.shape] && (p.anim !== 'attack' || hd.tool)) weapon = hd.icon; // l'outil actif se voit en main
     const two = e.arme && it[e.arme.id]?.weapon?.twoHanded && weapon === spec(e.arme), o: HumanOpts = { weapon, shield: two || (e.bouclier && it[e.bouclier.id]?.weapon) ? undefined : spec(e.bouclier), off: !two && e.bouclier && it[e.bouclier.id]?.weapon ? spec(e.bouclier) : undefined, swing: p.swing, helmet: spec(e.tete), torso: spec(e.torse), legs: spec(e.jambes), boots: spec(e.pieds), pack: spec(e.dos), blocking: p.blocking };
-    const key = lookKey(p.look) + [o.weapon, o.shield, o.off, o.helmet, o.torso, o.legs, o.boots, o.pack].map(i => i ? i.shape + i.color + (i.color2 ?? '') + (i.form ?? 0) : '-').join() + (o.off ? p.swing ?? 1 : ''); human(p, key, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.anim === 'roll' ? Math.sin(clamp(p.animT / ROLL.time, 0, 1) * Math.PI) * 0.16 : p.dodgeT > 0 ? 0.12 : 0);
+    const key = lookKey(p.look) + [o.weapon, o.shield, o.off, o.helmet, o.torso, o.legs, o.boots, o.pack].map(i => i ? i.shape + i.color + (i.color2 ?? '') + (i.form ?? 0) : '-').join() + (o.off || o.weapon?.shape === 'staff' ? p.swing ?? 1 : ''); human(p, key, p.look, o, clamp((p.derived?.atkInterval ?? 0.7) * 0.7, 0.2, 0.5), p.anim === 'roll' ? Math.sin(clamp(p.animT / ROLL.time, 0, 1) * Math.PI) * 0.16 : p.dodgeT > 0 ? 0.12 : 0);
     if (p.dodgeT > 0 && !calm && Math.random() < 0.5) fx.emit(p.x, p.y, 1, ['#d9cba8'], 0.5, 0.4, 0.09, 0.4, 1, 0, 0.05);
   }
   /** Un garde porte ce qu'on lui a confié. */
@@ -150,6 +150,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     const a = Math.atan2(p.vy, p.vx), y = p.y - 0.55; shadow(p.x, p.y, 0.14, 0.2); ctx.setTransform(S, 0, 0, S, X(p.x), Y(y)); ctx.rotate(a); setLine(LINE);
     if (p.kind === 'arrow' || p.kind === 'bolt') { ctx.rotate(Math.PI / 2); ctx.scale(0.85, p.kind === 'bolt' ? 0.65 : 0.85); drawHeld(ctx, { shape: 'arrow', color: DYE.fer, color2: '#8a6040' }); return; }
     const c = ({ fire: ['#d9532b', '#f0a03a', '#fff0b0'], frost: ['#4f8fb8', '#9fdcf0', '#f2fdff'], poison: ['#54742c', '#a5d052', '#ecf6b0'], holy: ['#c9973a', '#ffe38a', '#fffdf0'] } as Record<string, string[]>)[p.kind] ?? ['#888', '#bbb', '#fff'], r = Math.max(0.14, p.r * 0.6), w = Math.sin(time * 30) * 0.03;
+    if (p.trait) { poly(ctx, [-r * 3.4, w, -r * 0.4, -r * 0.95, -r * 0.4, r * 0.95], rgba(c[0], 0.55), 0); ell(ctx, r * 1.6, 0, r * 1.2, r, rgba(c[1], 0.75), 0); if (Math.random() < 0.4) fx.emit(p.x, p.y, 1, [c[1], c[0]], 0.4, 0.3, 0.06, 0.35, 1, 0, 0.55); ctx.rotate(Math.PI / 2); ctx.scale(0.85, 0.85); drawHeld(ctx, { shape: 'arrow', color: c[1], color2: '#8a6040' }); return; }
     poly(ctx, [-r * 3.4, w, -r * 0.4, -r * 0.95, -r * 0.4, r * 0.95], rgba(c[0], 0.55), 0); if (p.kind === 'frost') poly(ctx, [r * 1.7, 0, 0, -r, -r * 1.4, 0, 0, r], c[1]); else ell(ctx, 0, 0, r * 1.15, r, c[1]); ell(ctx, r * 0.2, 0, r * 0.55, r * 0.5, c[2], 0); if (Math.random() < 0.5) fx.emit(p.x, p.y, 1, [c[1], c[0]], 0.4, 0.3, 0.07, 0.35, 1, 0, 0.55);
   }
   function zone(z: DangerZone, k: number) {

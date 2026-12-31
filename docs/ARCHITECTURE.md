@@ -56,7 +56,7 @@ Ce qui est gardé en mémoire pour ne pas être refait : les coins de la derniè
 
 ## Génération
 
-Relief, humidité et température donnent tuiles et biomes, puis rivières avec gués, mare de départ, lieux posés sur terrain aplani. `ring` donne la distance au départ ; la direction vient de la graine : `seek` compare 28 directions tirées au sort et garde celle dont le terrain ressemble le plus au lieu. `GameState.gen` retient la version du placement : 1 pour les mondes d'avant (angle fixe des fiches, disposition inchangée), 2 pour les nouveaux. Changer ce placement demande une version de plus, jamais une retouche : `tests/anciennes/mondes-v1.json` le vérifie. Un texte ne dit donc jamais « à l'est » en dur, il écrit `{au:gue}` ou `{au:balme_renards:gue}` (depuis un autre lieu). Un Dijkstra unique depuis le départ relie lieux, PNJ et grottes : tout est atteignable par construction, l'eau devient pont, la montagne est percée. Un nœud a pour identifiant sa case (`nid = y * largeur + x`). Les grottes sont refaites à l'identique depuis `graine + id + étage`.
+Relief, humidité et température donnent tuiles et biomes, puis rivières avec gués, mare de départ, lieux posés sur terrain aplani. `ring` donne la distance au départ ; la direction vient de la graine : `seek` compare 28 directions tirées au sort et garde celle dont le terrain ressemble le plus au lieu. `GameState.gen` retient la version du placement : 1 pour les mondes d'avant (angle fixe des fiches, disposition inchangée), 2 pour ceux dont la direction suit la graine, 3 pour les nouveaux, où les villages s'écartent du départ. `tests/anciennes/mondes-v1.json` et `mondes-v2.json` figent les placements 1 et 2. Changer ce placement demande une version de plus, jamais une retouche : `tests/anciennes/mondes-v1.json` le vérifie. Un texte ne dit donc jamais « à l'est » en dur, il écrit `{au:gue}` ou `{au:balme_renards:gue}` (depuis un autre lieu). Un Dijkstra unique depuis le départ relie lieux, PNJ et grottes : tout est atteignable par construction, l'eau devient pont, la montagne est percée. Un nœud a pour identifiant sa case (`nid = y * largeur + x`). Les grottes sont refaites à l'identique depuis `graine + id + étage`.
 
 ## Formules
 
@@ -100,7 +100,7 @@ JSON versionné (`version: 7` ajoute `ids`, `nom`, `gen`, `logis` et `sejours`; 
 
 Un fichier importé peut venir d'un inconnu : `parse` (`save.ts`), seul passage de toutes les sauvegardes, retire `<`, `>` et `"` de toute valeur et écarte les clés qui en contiennent. Seuls restent tels quels les textes écrits par le joueur (son nom, celui du monde, ceux des coffres), que l'interface doit toujours passer par `esc`. Un nouveau texte libre s'ajoute à `LIBRE`.
 
-Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `freeGround` rend constructions, chantiers et contenu au point de départ. Les objets rares et uniques d'avant les capacités en reçoivent une, toujours la même pour un même objet (`giftOld`).
+Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `freeGround` rend constructions, chantiers et contenu au point de départ. Les objets rares et uniques d'avant les capacités en reçoivent une, toujours la même pour un même objet (`giftOld`). `ItemStack.eternel` marque l'arme de Mahaut, que `wear` n'use pas ; `fuse` transmet la marque. Dans une partie d'avant, `giftMahaut` retrouve l'arme (seule de son genre sans qualité ni bonus) ; le drapeau `armeMahaut`, propre au personnage, dit que c'est fait.
 
 ## Images des bâtiments
 

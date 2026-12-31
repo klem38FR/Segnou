@@ -14,8 +14,9 @@ export interface World { map: MapState; biomes: Uint8Array }
 /**
  * Version du placement des lieux. 1 : angles fixes des fiches, d'où la même disposition dans tous les mondes ; gardée pour les mondes déjà commencés.
  * 2 : la distance au départ vient de la fiche, la direction vient de la graine, dans un terrain qui ressemble au lieu.
+ * 3 : comme 2, mais les villages s'écartent du départ : le centre reste libre pour le domaine. Grottes et donjons gardent leurs distances.
  */
-export const GEN = 2;
+export const GEN = 3;
 export function generateWorld(c: Content, seed: number, gen = GEN): World {
   const W = WORLD, H = WORLD, N = W * H, mid = W / 2;
   const tiles = new Uint8Array(N), biomes = new Uint8Array(N);
@@ -105,7 +106,7 @@ export function generateWorld(c: Content, seed: number, gen = GEN): World {
   const targets: number[] = [], guards: Npc[] = [], moved = new Map<number, number>();
   const placeSettlement = (s: SettlementDef) => {
     const lh = s.layout.length, lw = Math.max(...s.layout.map(l => l.length)), r = Math.ceil(Math.hypot(lw, lh) / 2);
-    const p = seek(s.id, s.ring, 34 + r * 0.6, 122 - r * 0.5, r, s.biome) ?? spot(s.ring, s.angle, 34 + r * 0.6, 122 - r * 0.5, r); taken.push({ ...p, r });
+    const [near, far] = gen < 3 ? [34 + r * 0.6, 122 - r * 0.5] : [74, 118], p = seek(s.id, s.ring, near, far, r, s.biome) ?? spot(s.ring, s.angle, near, far, r); taken.push({ ...p, r });
     flatten(p.x, p.y, r, s.biome);
     const x0 = p.x - (lw >> 1), y0 = p.y - (lh >> 1);
     let ci = -1, cd = 1e9;

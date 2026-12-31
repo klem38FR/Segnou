@@ -16,7 +16,7 @@ export const PISTE = { x: 15.5, y: 14.5, r: 7, bord: 7.75 }, ARENE_W = 31, ARENE
 export const HERSES = [{ x: PISTE.x - 7, y: PISTE.y }, { x: PISTE.x, y: PISTE.y - 7 }, { x: PISTE.x + 7, y: PISTE.y }], PORTE = { x: PISTE.x, y: PISTE.y + 7.4 };
 /** Une vague sur cinq est menée par un champion. */
 export const CHEF = 5;
-const ANNONCE = 3, SORTIE = 0.5 /* secondes entre deux arrivées */, FACE = 9 /* adversaires debout en même temps, au plus */, XP = 0.25, CHOIX = 8 /* troupes en lice */, REPOS = 4 /* vagues avant d'en revoir une */;
+const ANNONCE = 3, SORTIE = 0.5 /* secondes entre deux arrivées */, FACE = 9 /* adversaires debout en même temps, au plus */, CHOIX = 8 /* troupes en lice */, REPOS = 4 /* vagues avant d'en revoir une */;
 const RECORD = 'areneRecord';
 
 interface Reward { gold: number; items: ItemStack[] }
@@ -99,8 +99,6 @@ function reward(g: Sim, a: Arena) {
   g.zones = []; s.map.projectiles = []; p.statuses = []; p.hp = p.hpMax; p.mana = p.derived.manaMax; p.stamina = p.derived.staMax;
   if (w > record(g)) s.flags[RECORD] = w; g.toast(`Vague ${w} remportée !`, 'bon'); g.sfx('quest'); g.changed();
 }
-/** Part de l'expérience ordinaire : ici, l'adversaire est moins vigoureux et vient à toi, par groupes et sans trajet. */
-export const arenaXp = (n: number) => Math.max(1, Math.round(n * XP));
 
 export function arenaInfo(g: Sim): ArenaInfo {
   const a = g.arena, wave = a?.wave ?? 0, next = wave + 1, base = { record: record(g), next: { wave: next, level: waveLevel(g, next), count: waveSize(g, next) - (next % CHEF === 0 ? 1 : 0), chief: next % CHEF === 0 } };
