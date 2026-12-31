@@ -38,12 +38,14 @@ const AVANT = { cout: (n: number) => 120 + 15 * n * (n - 1), quete: (q: QuestDef
 type Regles = typeof AVANT;
 interface Etat { L: number; xp: number }
 const gagne = (e: Etat, n: number, R: Regles) => { e.xp += n; while (e.L < 60 && e.xp >= R.cout(e.L)) { e.xp -= R.cout(e.L); e.L++; } };
+/** Niveau exigé par les portes gardées qu'une quête fait passer. */
+export const porte = (q: QuestDef) => { const o = q.objectives as { npc?: string; place?: string }[], n = [q.giver, q.turnIn ?? q.giver, ...o.map(x => x.npc)]; return Math.max(0, ...C.settlements.filter(s => s.gate && (Object.values(s.npcs).some(x => n.includes(x)) || o.some(x => x.place === s.id))).map(s => s.gate!.level)); };
 /** Joue l'histoire. `gestes` : gestes simples de farm libre par quête, jusqu'au Bastion. Aux paliers, `attente` dit d'où vient l'XP qui manque. */
 function joue(R: Regles, gestes: number, uniques: boolean, stop = ''): { id: string; L: number; manque: number }[] {
   const e: Etat = { L: 1, xp: 0 }, out: { id: string; L: number; manque: number }[] = [], reste = [...UNIQUES];
   for (const q of HISTOIRE) {
     if (uniques) for (let hit = true; hit;) { hit = false; const i = reste.findIndex(u => (u.reqLevel ?? 1) <= e.L && (u.requires ?? []).every(r => out.some(o => o.id === r) || !reste.some(o => o.id === r) && UNIQUES.some(o => o.id === r))); if (i >= 0) { const u = reste.splice(i, 1)[0]; gagne(e, R.quete(u, e.L) + impose(u, e.L), R); hit = true; } }
-    let manque = 0; const need = Math.max(q.floor?.level ?? 0, ...q.objectives.map(o => (o.type === 'rank' ? C.ranks[o.rank].needs.level : 0))); if (e.L < need) { for (let l = e.L; l < need; l++) manque += R.cout(l); manque -= e.xp; e.L = need; e.xp = 0; }
+    let manque = 0; const need = Math.max(R === AVANT ? 0 : porte(q), q.floor?.level ?? 0, ...q.objectives.map(o => (o.type === 'rank' ? C.ranks[o.rank].needs.level : 0))); if (e.L < need) { for (let l = e.L; l < need; l++) manque += R.cout(l); manque -= e.xp; e.L = need; e.xp = 0; }
     out.push({ id: q.id, L: Math.round((e.L + e.xp / R.cout(e.L)) * 10) / 10, manque }); if (q.id === stop) break;
     gagne(e, impose(q, e.L), R); if (gestes && q.id !== 'q01' && q.id !== 'q02') for (let k = 0; k < gestes; k++) gagne(e, activityXp(5, 1, e.L), R); gagne(e, R.quete(q, e.L), R);
   } return out;
@@ -58,6 +60,6 @@ if (process.argv[1]?.endsWith('xp.ts')) {
   console.log('niveaux  | coût total | principales : nombre, XP, part | farm imposé, part | uniques : nombre, XP, part | farm imposé, part | reste : annonces, doléances, farm libre');
   for (const t of tranches()) { const r = t.cout - t.principales - t.farmP - t.uniques - t.farmU, un = (t.cout / (t.b - t.a)); console.log(`${t.a} à ${t.b}`.padEnd(8), '|', n0(t.cout).padStart(10), '|', `${t.nP}, ${n0(t.principales)}, ${pc(t.principales / t.cout)}`.padEnd(30), '|', `${n0(t.farmP)}, ${pc(t.farmP / t.cout)}`.padEnd(17), '|', `${t.nU}, ${n0(t.uniques)}, ${pc(t.uniques / t.cout)}`.padEnd(26), '|', `${n0(t.farmU)}, ${pc(t.farmU / t.cout)}`.padEnd(17), '|', `${pc(r / t.cout)}, soit ${r > 0 ? `${(r / un).toFixed(1)} niveau(x) : ${n0(r / foeXp((t.a + t.b) / 2))} adversaires ordinaires, ou ${n0(r / (0.2 * boardXp((t.a + t.b) / 2)))} annonces du jour bien payées, ou ${n0(r / (0.42 * boardXp((t.a + t.b) / 2)))} affaires de la semaine` : 'rien : la tranche est déjà couverte'}`); }
   let F = 0; while (F < 2000 && joue(AVANT, F, false, 's14').pop()!.L < 35) F += 5; console.log(`\nFarm libre calé sur le relevé : ${F} gestes simples par quête de l'histoire, règles d'avant -> niveau ${joue(AVANT, F, false, 's14').pop()!.L} devant le Bastion.`);
-  const A = joue(AVANT, F, false), S = joue(MAINTENANT, 0, false), M = joue(MAINTENANT, F, false), T = joue(MAINTENANT, F, true); console.log("\nquête : niveau en l'abordant | avant, avec farm | histoire seule | histoire et farm | histoire, uniques et farm      (+n : XP à trouver ailleurs pour atteindre le palier)");
+  const A = joue(AVANT, F, false), S = joue(MAINTENANT, 0, false), M = joue(MAINTENANT, F, false), T = joue(MAINTENANT, F, true); console.log("\nquête : niveau en l'abordant | avant, avec farm | histoire seule | histoire et farm | histoire, uniques et farm      (+n : XP à trouver ailleurs pour atteindre le palier ou ouvrir la porte d'une ville)");
   const c = (o: { L: number; manque: number }) => `${o.L}${o.manque > 0 ? ` (+${n0(o.manque)})` : ''}`; HISTOIRE.forEach((q, i) => console.log(`${q.id} ${q.name}`.padEnd(36), '|', c(A[i]).padEnd(16), '|', c(S[i]).padEnd(16), '|', c(M[i]).padEnd(16), '|', c(T[i])));
 }

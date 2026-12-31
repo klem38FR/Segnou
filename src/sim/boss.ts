@@ -5,6 +5,8 @@ import type { Cr } from './grid';
 import { whoOf } from './grid';
 import { roomSize } from './bossroom';
 import { crRadius, hurtCreature, hurtPlayer } from './combat';
+/** Vie et coups des renforts qu'un maître appelle : ils accourent à moitié prêts, sinon on n'atteint plus jamais leur maître. */
+const RENFORT = 0.5, RENFORT_COUPS = 0.7;
 
 /** Secondes entre deux attaques annoncées, par phase ; et part du délai d'annonce gardée en seconde phase. */
 const PAUSE = [4.2, 3], HASTE = 0.92;
@@ -94,7 +96,7 @@ export function updateTraces(g: Sim, c: Cr, d: EnemyDef, dt: number) {
 export function renforts(g: Sim, c: Cr, d: EnemyDef, dt: number) {
   const b = d.boss!, p = g.state.player; if (!b.summons || !b.summonEvery || (b.tard && !c.fury)) return; c.sumT = (c.sumT ?? b.summonEvery * 0.5) - dt; if (c.sumT > 0) return; c.sumT = b.summonEvery;
   if (g.state.map.creatures.filter(o => o.def === b.summons && o.hp > 0 && !o.ally).length >= 4) return; const a0 = Math.atan2(p.y - c.home.y, p.x - c.home.x) + Math.PI / 2;
-  for (let k = 0; k < 2; k++) { const q = bord(g, c, a0 + k * Math.PI + g.rng.range(-0.5, 0.5)), f = g.ix.nearestFree(q.x, q.y, whoOf(g.content.enemies[b.summons]), 6), s = g.spawn(b.summons, f.x, f.y, Math.max(1, c.level - 2), false, !!c.k); if (s) { s.aiState = 'chase'; s.home = { ...c.home }; s.atkCd = 1.2; s.dir = Math.atan2(p.y - s.y, p.x - s.x); g.emit({ type: 'fx', kind: 'summon', x: s.x, y: s.y, r: 1.4 }); } }
+  for (let k = 0; k < 2; k++) { const q = bord(g, c, a0 + k * Math.PI + g.rng.range(-0.5, 0.5)), f = g.ix.nearestFree(q.x, q.y, whoOf(g.content.enemies[b.summons]), 6), s = g.spawn(b.summons, f.x, f.y, Math.max(1, c.level - 2), false, !!c.k); if (s) { s.hp = s.hpMax = Math.round(s.hpMax * RENFORT); if (s.k) s.k.dmg *= RENFORT_COUPS; s.aiState = 'chase'; s.home = { ...c.home }; s.atkCd = 1.2; s.dir = Math.atan2(p.y - s.y, p.x - s.x); g.emit({ type: 'fx', kind: 'summon', x: s.x, y: s.y, r: 1.4 }); } }
   g.toast(b.appel ?? `${d.name} appelle des renforts !`, 'mauvais'); g.sfx('horn');
 }
 function blow(g: Sim, c: Cr, d: EnemyDef, z: DangerZone, m: BossMove) {

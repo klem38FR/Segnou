@@ -22,7 +22,7 @@ export const ALLY_DMG = 0.55;
 // ---------- Adversaires ----------
 /** Durcissement composé au-delà du niveau 10 : vie +0,8 % et coups +0,6 % par niveau. x1,22 et x1,16 au niveau 35, x1,49 et x1,35 au niveau 60. */
 const over = (level: number) => Math.max(0, level - 10);
-/** Un maître a déjà sa vigueur (`bossMight`) : seuls ses coups durcissent. Les espèces du grand air (niveau d'espèce sous 20) gagnent en plus jusqu'à 60 % de vie entre les niveaux 4 et 12 : elles tombaient d'un coup. Celles des cinq grands donjons partent déjà de bien plus haut. */
+/** Un maître a déjà sa vigueur, vie et coups (`bossMight`) : il ne reçoit ni l'un ni l'autre. Les espèces du grand air (niveau d'espèce sous 20) gagnent en plus jusqu'à 60 % de vie entre les niveaux 4 et 12 : elles tombaient d'un coup. Celles des cinq grands donjons partent déjà de bien plus haut. */
 export const WILD_HP = 0.6;
 export const foeHp = (d: Pick<EnemyDef, 'level' | 'ai'>, level: number) => (d.ai === 'boss' ? 1 : 1.008 ** over(level)) * (d.level < 20 && d.ai !== 'boss' && d.ai !== 'fuyard' ? 1 + WILD_HP * Math.max(0, Math.min(1, (level - 4) / 8)) : 1), foeDmg = (level: number) => 1.006 ** over(level);
 /** Mode de jeu. En rude, l'écart se creuse avec le niveau : vie x1,2 à x1,5 et coups x1,25 à x1,5 du niveau 1 au 60. */

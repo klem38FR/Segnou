@@ -206,7 +206,7 @@ export const npcs = byId<NpcDef>([
     topics: [t("Pourquoi être descendue du col ?", "Pour ne plus entendre le vent. Je me suis installée devant un prieuré muet. Au bout d'une semaine, j'avais envie de chanter.")] },
   // ===== Panneaux de quêtes récurrentes : on y prend une annonce, on la rend à la personne écrite dessus =====
   ...([['gue', 'du Gué-Perdu'], ['tisseranges', 'de Tisseranges'], ['roselieres', 'de Roselières'], ['fontforge', 'de Fontforge'], ['col_transi', 'du Col-Transi']] as const).map(([id, de]): NpcDef => ({ id: 'panneau_' + id, name: `Panneau ${de}`, title: 'Quêtes récurrentes', board: true, look: L('#b08250', '#6d4a33', '#efe0b8', '#6d4a33'), greeting: ["Chaque annonce porte le nom de qui la paiera."] })),
-  // ===== Gardes des portes (voir sim/gates.ts : leur réplique dépend du niveau et du prestige) =====
+  // ===== Gardes des portes (voir sim/gates.ts : ce qu'ils répondent est écrit avec leur ville, dans settlements.ts) =====
   { id: 'garde_roselieres', name: 'Passeur de garde', title: 'Garde de Roselières', look: L('#c08a66', '#4a3a2c', '#4f6b5a', '#8a9a7a', { hat: 'helm' }), greeting: ["Les pilotis portent un certain poids. Le tien, on verra."] },
   { id: 'garde_fontforge', name: 'Piquier du haut', title: 'Garde de Fontforge', look: L('#d8a078', '#5a3a26', '#7b4a2b', '#8b9097', { hat: 'helm', beard: true }), greeting: ["Ici on fond du fer, pas des promesses."] },
   { id: 'garde_col', name: 'Veilleur du col', title: 'Garde du Col-Transi', look: L('#e8d2c0', '#8d8a85', '#4a5666', '#c9d6df', { hat: 'hood', beard: true }), greeting: ["Parle court. Les mots gèlent."] },

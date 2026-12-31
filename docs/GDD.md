@@ -391,11 +391,11 @@ Une seule source suffit à chaque ligne : adversaires ou chênes, pas les deux.
 
 | Niveaux | Coût | Histoire | Combats et récoltes qu'elle impose | Quêtes uniques | Combats et récoltes qu'elles imposent | Reste à gagner ailleurs |
 |---|---|---|---|---|---|---|
-| 1 à 5 | 780 | 42 % (5 quêtes) | 67 % | 42 % (6 quêtes) | 81 % | 0 % |
-| 5 à 10 | 4485 | 41 % (6 quêtes) | 49 % | 47 % (10 quêtes) | 51 % | 0 % |
-| 10 à 15 | 15330 | 35 % (4 quêtes) | 45 % | 45 % (9 quêtes) | 42 % | 0 % |
-| 15 à 20 | 36675 | 23 % (4 quêtes) | 15 % | 15 % (3 quêtes) | 5 % | 41 % |
-| 20 à 30 | 196260 | 21 % (4 quêtes) | 6 % | 16 % (3 quêtes) | 5 % | 53 % |
+| 1 à 5 | 780 | 42 % (5 quêtes) | 67 % | 33 % (5 quêtes) | 39 % | 0 % |
+| 5 à 10 | 4485 | 41 % (6 quêtes) | 49 % | 18 % (4 quêtes) | 10 % | 0 % |
+| 10 à 15 | 15330 | 35 % (4 quêtes) | 45 % | 38 % (6 quêtes) | 22 % | 0 % |
+| 15 à 20 | 36675 | 23 % (4 quêtes) | 15 % | 51 % (11 quêtes) | 28 % | 0 % |
+| 20 à 30 | 196260 | 21 % (4 quêtes) | 6 % | 20 % (5 quêtes) | 8 % | 46 % |
 | 30 à 40 | 492015 | 23 % (4 quêtes) | 3 % | 17 % (3 quêtes) | 5 % | 53 % |
 | 40 à 50 | 993270 | 23 % (4 quêtes) | 2 % | 18 % (3 quêtes) | 2 % | 55 % |
 | 50 à 60 | 1754025 | 24 % (5 quêtes) | 2 % | 19 % (3 quêtes) | 3 % | 51 % |
@@ -806,7 +806,7 @@ Les 14 maîtres de grotte et de donjon. Attaques : `src/data/bossmoves.ts` ; rè
 - **Deux phases.** La seconde commence à la moitié de la vie, marquée d'un trait sur la barre : autres attaques, plus rapprochées, annoncées un peu plus vite. Un maître rentré chez lui et guéri reprend la première.
 - **2 ou 3 attaques annoncées par phase**, propres à chaque maître, jamais deux fois la même de suite. Quatre formes, qui se remplissent avant de frapper : cercle, anneau (à l'abri au centre), arc, rectangle. Certaines s'enchaînent, visent de nouveau ou laissent le sol brûler. S'écarter, rouler ou bloquer ; un court répit suit, pour frapper. Après certaines charges, le maître reste sonné.
 - **Magiciens** (l'Abbé, l'Abbesse, le Cartographe) : ils se téléportent, jamais pendant une annonce, et se dédoublent en seconde phase. Un reflet n'a pas d'ombre, frappe à 60 %, se dissipe au premier coup reçu ou son attaque finie, sans butin ni expérience. Ils n'appellent pas de renforts.
-- **Renforts** : deux par deux, des bords opposés de la salle, quatre au plus. Contremaître, Gaspard, Fileuse, Connétable, Marquis, Roi Creux ; Guigard en seconde phase seulement.
+- **Renforts** : moitié de la vie et 70 % des coups d'un adversaire de leur niveau. Deux par deux, des bords opposés de la salle, quatre au plus. Contremaître, Gaspard, Fileuse, Connétable, Marquis, Roi Creux ; Guigard en seconde phase seulement.
 - Un maître qui bondit, tombe du plafond ou plonge ne sort pas de sa salle ; au plafond ou sous l'eau, il est hors d'atteinte.
 
 | Maître | Sa marque | Première phase | Seconde phase |
@@ -826,7 +826,7 @@ Les 14 maîtres de grotte et de donjon. Attaques : `src/data/bossmoves.ts` ; rè
 | La Fileuse | tombe du plafond, tend ses fils | Jet de soie, Chute du plafond | Trois fils, Toile rayonnante, Chutes en série |
 | La Meunière | les ailes du moulin tournent | Les ailes tournent, Sacs qui tombent | Les grandes ailes, Remous, Farine et pierre |
 
-- **Vie et coups, en plus de l'adaptation au niveau.** Vie : x2 jusqu'au niveau 10, x3 au niveau 30, x4 au niveau 60. Coups : x3, x4,5 au niveau 60. Les cinq grands donjons partaient de plus haut : vie x1,5 (Roi Creux x1,2), coups x2,25. Les saignements et autres effets ne sont pas relevés.
+- **Vie et coups, en plus de l'adaptation au niveau.** Vie : x2 jusqu'au niveau 10, x3 au niveau 30, x4 au niveau 60. Coups : x3, x4,5 au niveau 60. Les cinq grands donjons partaient de plus haut : vie x1,5 (Roi Creux x0,8, il est déjà au bout de l'échelle), coups x2,25. Le durcissement composé des autres adversaires ne s'y ajoute pas. Les saignements et autres effets ne sont pas relevés.
 - **Coups ordinaires** plus forts mais 4,5 fois moins fréquents, préparés 0,6 s : le danger vient surtout des zones.
 - **Salle** de 17 x 13 cases, 19 x 15 dans les grands lieux (15 x 11 au pire), sans obstacle au milieu.
 - Les sous-boss ont leur propre dessin, mais se battent comme avant.
@@ -1067,15 +1067,17 @@ Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste f
 
 ### Portes gardées
 
-Le Gué-Perdu et Tisseranges sont ouverts. Les autres ont une porte et un garde à chaque entrée :
+Le Gué-Perdu et Tisseranges sont ouverts. Les autres ont une porte et un garde à chaque entrée. Il faut le niveau **et** le prestige :
 
-| Lieu | Niveau | ou prestige |
-|---|---|---|
-| Roselières | 6 | 60 |
-| Fontforge | 8 | 90 |
-| Le Col-Transi | 12 | 150 |
+| Lieu, dans l'ordre de l'histoire | Niveau | et prestige | Arrivée d'un joueur qui ne fait que l'histoire |
+|---|---|---|---|
+| Le Col-Transi (La main courte) | 10 | 40 | niveau 8,4 |
+| Roselières (Le moulin noyé) | 12 | 60 | niveau 10,3 |
+| Fontforge (Le dernier repas) | 15 | 90 | niveau 14,3 |
 
-L'histoire n'est jamais bloquée : une quête en cours, ou la prochaine quête principale, ouvre la porte du lieu où elle mène. Une porte ouverte le reste. Les rouliers n'emmènent pas dans un lieu fermé. Règles : `src/sim/gates.ts`.
+Aucune quête n'ouvre une porte, pas même l'histoire : qui ne fait qu'elle s'arrête devant chaque ville et doit progresser autrement (quêtes uniques, panneaux du Gué-Perdu et de Tisseranges, chasse, domaine). Les niveaux d'arrivée sont calculés, pas joués, sur la courbe d'expérience du rééquilibrage : à recaler si elle change. Le prestige demandé se bâtit au rang de Tenancier.
+
+Une porte ouverte le reste. Tant qu'elle est fermée, les rouliers n'y emmènent pas, et ni les panneaux ni les doléances ne proposent d'affaire qui y mène. Une annonce déjà acceptée reste au journal. Les gardes rappellent la consigne de leur ville, jamais ce que vaut le joueur. Règles : `src/sim/gates.ts`, seuils et répliques : `src/data/settlements.ts`.
 
 ### Donjons
 
@@ -1124,7 +1126,7 @@ Un personnage de l'histoire garde ses services (commerce, entraînement, soins),
 
 Chaque donjon s'ouvre dans l'histoire dix niveaux sous son niveau minimum (30, 40, 50, 60, 70). L'écart est voulu : tenter tout de suite, ou mettre l'histoire de côté et monter en niveaux.
 
-- **Uniques** : 40 quêtes, dont deux qui dépendent d'une décision. Chacune s'ouvre à un niveau (`SIDE_LEVEL`) : 28 du niveau 1 au 18, puis trois par dizaine du niveau 20 au 60.
+- **Uniques** : 40 quêtes, dont deux qui dépendent d'une décision. Chacune s'ouvre à un niveau (`SIDE_LEVEL`) : 28 du niveau 1 au 22, puis trois par dizaine jusqu'au 60. Celles qui se passent derrière une porte gardée ne s'ouvrent pas avant le niveau de cette porte.
 - **Annonces** : cinq panneaux, un par village, à une case au moins du puits, chacun avec ses préférences. Le destinataire est écrit sur l'annonce avant de l'accepter : un habitant du village dont c'est l'affaire, le destinataire d'un colis, ou, pour une annonce sur dix environ, quelqu'un qui a quitté le village et vit près d'une grotte (paie augmentée d'un quart). Table : `src/data/boards.ts`. Une corvée du jour, trois contrats renouvelés tous les deux jours, une grosse affaire de la semaine : chasse à un sous-boss, grand nettoyage d'un lieu déjà visité, ou grande battue. Un maître ou un sous-boss visé par une quête de l'histoire n'est jamais proposé, que l'étape soit passée, en cours ou à venir (`storyFoes`) : restent le Porion, la Tire-Laine et le Sacristain. Six annonces en cours au plus. Deux annonces affichées ou acceptées au même moment ne demandent jamais la même chose (même proie, même objet, même lieu à vider, même destinataire de colis, même village à surveiller), d'un panneau à l'autre compris : un panneau garde ce qui court encore, ne renouvelle que le reste, et évite tout ce qui est déjà demandé (`asks`, `refreshBoard`).
 - **Doléances** : la Maison des doléances se bâtit à partir du rang de Franc-tenancier. Trois demandes par jour au plus, une par villageois recruté, selon son métier. Chacune se rend au villageois qui l'a signée ; il y gagne 10 d'humeur. S'il quitte le domaine, un autre la reprend. Elles ne comptent pas dans les six annonces. Règles : `src/sim/doleances.ts`.
 

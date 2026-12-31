@@ -9,9 +9,11 @@ export const STORY_LEVEL: Record<string, number> = {
   q01: 1, q02: 1, q03: 2, q04: 3, m01: 4, q05: 5, m02: 6, q06: 6, m03: 7, q07: 8, m04: 9, q08: 10, q09: 12, m05: 13, q10: 14, m06: 15, m11: 16, m12: 17, m13: 18,
   s14: 20, m07: 22, m14: 24, m15: 27, s15: 30, m16: 32, m17: 34, m18: 37, s16: 40, m08: 42, m19: 44, m20: 47, s17: 50, q11: 50, m09: 52, m21: 54, m22: 57, s18: 60, m10: 60,
 };
-/** Quêtes uniques : niveau où elles s'ouvrent. Au moins deux par tranche de cinq niveaux jusqu'à 20, puis trois par dizaine. */
+/** Quêtes uniques : niveau où elles s'ouvrent. Au moins trois par tranche de cinq niveaux jusqu'à 20, puis trois par dizaine au moins. */
 export const SIDE_LEVEL: Record<string, number> = {
-  s01: 1, s02: 1, s05: 2, s03: 3, s04: 4, s23: 4, s07: 5, s22: 5, s06: 6, s28: 6, s08: 7, s09: 7, s19: 8, s20: 8, s25: 9, s21: 9, s10: 10, s24: 10, s31: 11, s29: 11, s13: 12, s11: 12, s32: 10, s27: 13, s12: 14, s26: 15, s33: 16, s30: 18,
+  s01: 1, s02: 1, s05: 2, s03: 3, s04: 4, s07: 5, s06: 6, s28: 7, s29: 9,
+  // derrière une porte gardée, ou qui y mènent : jamais avant le niveau qu'elle exige (Col-Transi 10, Roselières 12, Fontforge 15)
+  s08: 12, s09: 12, s32: 12, s21: 13, s27: 13, s12: 14, s22: 15, s23: 15, s26: 15, s25: 16, s19: 16, s33: 16, s20: 17, s24: 17, s10: 18, s30: 18, s31: 19, s13: 21, s11: 22,
   s34: 20, s35: 23, s36: 26, s37: 30, s38: 33, s39: 36, s40: 40, s41: 43, s42: 46, s43: 50, s44: 53, s45: 56,
 };
 type O = Objective & { text: string; note?: string; say?: string; after?: number[] };

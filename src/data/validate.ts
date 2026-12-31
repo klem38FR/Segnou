@@ -99,7 +99,7 @@ export function validate(c: Content): string[] {
     for (const [side, line] of [['nord', L[1]], ['sud', L[h - 2]], ['ouest', col(1)], ['est', col(w - 2)]] as const) { const in_ = line.slice(2, -2); if (!in_.includes('P')) E(`lieu ${s.id} : palissade ${side} absente`); if (!WALK.test(in_)) E(`lieu ${s.id} : pas d'ouverture ${side}`); }
     for (const [k, id] of Object.entries(s.npcs)) { if (!found.has(k)) E(`lieu ${s.id} : PNJ ${id} absent du plan`); if (!c.npcs[id]) E(`lieu ${s.id} : PNJ inconnu ${id}`); if (placed.has(id)) E(`PNJ ${id} placé deux fois`); placed.set(id, s.id); }
   }
-  for (const s of c.settlements) if (s.gate && (!c.npcs[s.gate.guard] || s.gate.level < 2 || s.gate.prestige < 1)) E(`porte de ${s.id}`);
+  for (const s of c.settlements) if (s.gate && (!c.npcs[s.gate.guard] || s.gate.level < 2 || s.gate.prestige < 1 || !/\{niveau\}.*\{prestige\}/.test(s.gate.halt) || !s.gate.pass)) E(`porte de ${s.id}`);
   for (const n of Object.values(c.npcs)) {
     if (n.away) { if (placed.has(n.id) || !c.caves.some(k => k.id === n.away!.place) || !c.settlements.some(s => s.id === n.away!.from)) E(`PNJ ${n.id} : exil`); } else if (!placed.has(n.id) && !c.settlements.some(s => s.gate?.guard === n.id)) E(`PNJ ${n.id} sans lieu`); if (!n.greeting.length) E(`PNJ ${n.id} muet`);
     for (const x of n.shop?.stock ?? []) { item(x.id, `boutique ${n.id}`); if (c.items[x.id]?.cat === 'quete') E(`boutique ${n.id} : objet de quête`); }

@@ -68,7 +68,10 @@ export const settlements: SettlementDef[] = [
     ],
   },
   {
-    id: 'roselieres', gate: { level: 6, prestige: 60, guard: 'garde_roselieres' }, name: "Roselières", kind: 'comptoir', biome: 'marais', ring: 0.58, angle: 95,
+    id: 'roselieres', gate: { level: 12, prestige: 60, guard: 'garde_roselieres',
+      halt: "Halte. Les pilotis portent un certain poids, et on choisit qui monte dessus. Roselières attend des gens de niveau {niveau}, avec derrière eux un domaine à {prestige} de prestige. L'un sans l'autre, ça coule. Le marais est patient, moi aussi.",
+      pass: "Monte. Marche au milieu des planches, et ne réponds pas à l'eau." },
+    name: "Roselières", kind: 'comptoir', biome: 'marais', ring: 0.58, angle: 95,
     desc: "Un comptoir sur pilotis, entre deux eaux. On y vend du poisson, des simples et des conseils à voix basse.",
     npcs: { a: 'panneau_roselieres', '0': 'nestor', '1': 'guenievre', '2': 'margot', '3': 'colin' },
     layout: [
@@ -97,7 +100,10 @@ export const settlements: SettlementDef[] = [
     ],
   },
   {
-    id: 'fontforge', gate: { level: 8, prestige: 90, guard: 'garde_fontforge' }, name: "Fontforge", kind: 'ville', biome: 'montagne', ring: 0.62, angle: 285,
+    id: 'fontforge', gate: { level: 15, prestige: 90, guard: 'garde_fontforge',
+      halt: "Halte. La consigne est clouée au-dessus de ma tête : niveau {niveau}, et un domaine à {prestige} de prestige. Les deux. Un marteau sans enclume, ça ne forge rien.",
+      pass: "Passe. Attention aux étincelles. Et si on te tend quelque chose avec une pince, ne le prends pas à la main." },
+    name: "Fontforge", kind: 'ville', biome: 'montagne', ring: 0.62, angle: 285,
     desc: "Une ville de marteaux accrochée à la roche rousse. La fumée y sert de beffroi.",
     npcs: { a: 'panneau_fontforge', b: 'blaise', '0': 'ferreol', '1': 'brunehilde', '2': 'thibaud', '3': 'eudes', '4': 'pernelle', '5': 'hugon' },
     layout: [
@@ -132,7 +138,10 @@ export const settlements: SettlementDef[] = [
     ],
   },
   {
-    id: 'col_transi', gate: { level: 12, prestige: 150, guard: 'garde_col' }, name: "Le Col-Transi", kind: 'comptoir', biome: 'neige', ring: 0.88, angle: 325,
+    id: 'col_transi', gate: { level: 10, prestige: 40, guard: 'garde_col',
+      halt: "Halte. Le froid trie. Nous aussi. Niveau {niveau}. Un domaine à {prestige} de prestige. Les deux. ... Le reste de la phrase a gelé.",
+      pass: "Passe. Ferme derrière toi. Le vent n'est pas invité." },
+    name: "Le Col-Transi", kind: 'comptoir', biome: 'neige', ring: 0.88, angle: 325,
     desc: "Trois maisons, un poêle, et le vent. Après, il n'y a plus que Malebalme.",
     npcs: { a: 'panneau_col_transi', '0': 'ulric', '1': 'aldegonde', '2': 'josse', '3': 'sans_nom' },
     layout: [
