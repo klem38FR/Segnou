@@ -9,7 +9,7 @@ export interface Adapt { hp: number; dmg: number; armor: number; gold: number }
 export function adapt(d: Pick<EnemyDef, 'level'> & Partial<Pick<EnemyDef, 'ai'>>, level: number, party = 1, might = 1): Adapt {
   const l = Math.max(1, level), b = d.level, n = Math.max(1, party) - 1;
   const hp = HP(l) / HP(b);
-  return { hp: (d.ai === 'fuyard' ? hp ** 0.6 : hp) /* le gibier reste du gibier */ * (1 + 0.7 * n) * might, dmg: (DMG(l) / DMG(b)) * (1 + 0.1 * n), armor: ((l + 8) / (b + 8)) * might, gold: (l + 2) / (b + 2) };
+  return { hp: (d.ai === 'fuyard' ? hp ** 0.6 : hp) /* le gibier reste du gibier */ * (1 + 0.7 * n) * might, dmg: (DMG(l) / DMG(b)) * (1 + 0.1 * n), armor: (l > b ? 1 + 0.4 * ((l + 8) / (b + 8) - 1) : (l + 8) / (b + 8)) /* au-dessus de son niveau d'espèce, elle monte moins vite : sinon l'acier ne mord plus, et les sorts si */ * might, gold: (l + 2) / (b + 2) };
 }
 /** Occupants en plus pour un groupe : un quart par joueur supplémentaire. */
 export const extraFoes = (party: number) => 0.25 * (Math.max(1, party) - 1);

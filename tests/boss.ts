@@ -1,6 +1,6 @@
 /**
  * Banc des maîtres : `npm run equilibrage:boss`. Combat complet dans la vraie salle, au niveau conseillé, avec cinq potions de soin. Argument facultatif : filtre sur l'identifiant du lieu.
- * Trois personnages ordinaires (équipement commun du palier), et le Boutefeu de niveau 60 relevé en jeu. Chacun joue de deux façons :
+ * Trois personnages, chacun en équipement commun du palier puis en tenue soignée (épiques à toutes les places ; `soin` en second argument : elles seules), et le Boutefeu de niveau 60 relevé en jeu avant la baisse des dégâts. Chacun joue de deux façons :
  * « lit » s'écarte des zones annoncées après 0,3 s de réaction et, à l'épée à deux mains, lève la garde quand le coup part ; « ignore » frappe sans bouger. Donne un ordre de grandeur, pas une vérité.
  */
 import { CONTENT as C } from '../src/data/index';
@@ -8,17 +8,20 @@ import { newGame, Sim } from '../src/sim/index';
 import { inZone } from '../src/sim/boss';
 import { roomSize } from '../src/sim/bossroom';
 import { natureId, typeOf } from '../src/core/skills';
-import { makeStack } from '../src/sim/inventory';
+import { addAffixes, makeStack } from '../src/sim/inventory';
+import { Rng } from '../src/sim/rng';
 import { tierFor, type InputState, type SpecId, type WeaponFam } from '../src/core/types';
 declare const process: { argv: string[] };
-const DT = 1 / 30, N = 4, MAX = 300, look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' }, only = process.argv[2] ?? '';
-type Kit = { spec: SpecId; fam: WeaponFam; at: 'str' | 'dex' | 'int'; plaque?: boolean; klem?: boolean };
+const DT = 1 / 30, N = 4, MAX = 300, look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' }, only = process.argv[2] ?? '', SOIN = process.argv[3] === 'soin' /* tenues soignées seules */;
+type Kit = { spec: SpecId; fam: WeaponFam; at: 'str' | 'dex' | 'int'; plaque?: boolean; klem?: boolean; soin?: boolean };
 const KITS: Record<string, Kit> = { guerre: { spec: 'guerre', fam: 'espadon', at: 'str', plaque: true }, chasse: { spec: 'chasse', fam: 'arc', at: 'dex' }, givre: { spec: 'givre', fam: 'baton', at: 'int' } }, KLEM: Kit = { spec: 'guerre', fam: 'epee', at: 'str', klem: true };
 
 function perso(g: Sim, k: Kit, L: number) {
   const p = g.state.player; g.state.quests.q02 = { id: 'q02', status: 'finie', counts: [1, 1] }; g.chooseWeapon(k.fam); p.level = L; if (L >= 3) g.chooseSpec(k.spec); p.attrs[k.at] += (L - 1) * 1.8; p.attrs.vit += (L - 1) * 1.2; p.skillPoints = (L - 1) * 3; for (let n = 0; n < Math.min(22, L); n++) g.raiseMastery(k.spec);
   const t = tierFor(L - 1), w = C.items[C.weapons[k.fam].start[0].id].weapon!, S = Object.values(C.skills).filter(s => s.tree === k.spec).sort((a, b) => a.row - b.row); for (let r = 0; r < 30 && p.skillPoints > 0; r++) { for (let n = 0; n < 4; n++) g.learnSkill(natureId(k.fam)); for (let n = 0; n < 2; n++) g.learnSkill(`type_${typeOf(w)}`); for (const s of S) g.learnSkill(s.id); }
   const arm = Object.values(C.items).find(i => i.weapon && !i.loot && i.tier === t && C.weapons[k.fam].shapes.includes(i.icon.shape)); if (arm) p.equip.arme = makeStack(g, arm.id); for (const s of ['tete', 'torse', 'jambes', 'pieds'] as const) { const id = Object.values(C.items).find(i => i.equip?.slot === s && i.tier === t && (i.equip.reqAttr?.[k.at] || (t === 0 && !k.plaque)))?.id; if (id) p.equip[s] = makeStack(g, id); }
+  // tenue soignée : épiques du palier à toutes les places, bijoux compris
+  if (k.soin) { const rng = new Rng(3), t2 = tierFor(L); for (const slot of ['anneau', 'amulette', 'dos'] as const) { const id = Object.values(C.items).filter(i => i.equip?.slot === slot && !i.loot && i.tier <= t2).sort((a, b) => b.tier - a.tier)[0]?.id; if (id) p.equip[slot] = makeStack(g, id); } for (const slot of ['arme', 'tete', 'torse', 'jambes', 'pieds', 'anneau', 'amulette', 'dos'] as const) { const q = p.equip[slot]; if (q) p.equip[slot] = addAffixes(g, makeStack(g, q.id, 1, 1.2), t >= 2 ? 'epique' : 'rare', rng, 0.5); } }
   // relevé de la fiche de personnage : les valeurs finales remplacent celles du calcul
   if (k.klem) { p.equip.bouclier = makeStack(g, Object.values(C.items).find(i => i.weapon && i.tier === t && i.icon.shape === 'mace')!.id); const calc = g.recalc.bind(g), fiche = { armor: 764.7, resFeu: 73, resGivre: 17.2, resPoison: 18.2, dodgePct: 9, epines: 39, lifestealPct: 4.2, critPct: 44.4, critDmgPct: 212, letalite: 30, penPct: 33, moveSpeed: 5.2, hpRegen: 4.1, staRegen: 21.8, manaRegen: 6.3, staMax: 442, manaMax: 408, minDmg: 1439, maxDmg: 1844, atkInterval: 1 / 1.9 }; g.recalc = () => { calc(); Object.assign(p.derived, fiche); if (p.derived.off) Object.assign(p.derived.off, { minDmg: 1151, maxDmg: 1427, atkInterval: 1 / 1.9 }); p.hpMax = 2018; p.hp = Math.min(p.hp, 2018); }; }
   p.inv[20] = { id: 'fleche', qty: 900 }; p.inv[21] = { id: L < 13 ? 'potion_soin' : 'potion_soin_forte', qty: 5 }; g.recalc(); p.hp = p.hpMax; p.mana = p.derived.manaMax; p.stamina = p.derived.staMax;
@@ -44,5 +47,5 @@ function ligne(cave: string, L: number, nom: string, k: Kit) {
   const out = [true, false].map(lit => { const r = Array.from({ length: N }, (_, i) => duel(cave, L, k, lit, i + 1)), w = r.filter(q => q.win).length; return `${w}/${N} en ${Math.round(moy(r.map(q => q.t)))} s, boss à ${pc(moy(r.map(q => q.left)))}, perte ${(moy(r.map(q => q.perte)) * 100).toFixed(1)} %/s, pire coup ${pc(Math.max(...r.map(q => q.coup)))}, zones prises ${r.reduce((a, q) => a + q.touche, 0)}/${r.reduce((a, q) => a + q.zones, 0)}`; });
   console.log(`${cave} niv. ${L} ${nom}`.padEnd(34), '| lit :', out[0].padEnd(88), '| ignore :', out[1]);
 }
-for (const [cave, L] of ESSAI) { if (!cave.includes(only)) continue; for (const nom in KITS) ligne(cave, L, nom, KITS[nom]); }
-for (const cave of ['malebalme', 'bastion_sans_roi', 'manoir_haute_brume', 'tour_cartographe', 'citadelle_creuse']) if (cave.includes(only)) ligne(cave, 60, 'Boutefeu relevé', KLEM);
+for (const [cave, L] of ESSAI) { if (!cave.includes(only)) continue; for (const nom in KITS) { if (!SOIN) ligne(cave, L, nom, KITS[nom]); ligne(cave, L, `${nom} soignée`, { ...KITS[nom], soin: true }); } }
+for (const cave of ['malebalme', 'bastion_sans_roi', 'manoir_haute_brume', 'tour_cartographe', 'citadelle_creuse']) if (!SOIN && cave.includes(only)) ligne(cave, 60, 'Boutefeu relevé', KLEM);

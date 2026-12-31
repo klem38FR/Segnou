@@ -47,7 +47,7 @@ const before = (l: number) => 60 * Math.pow(l, 1.55);
 for (const e of Object.values(enemies)) if (e.xp > 0) e.xp = Math.max(1, Math.round((e.xp / before(e.level)) * 20 * foeXp(e.level)));
 for (const q of Object.values(quests)) if (q.rewards.xp > 0 && q.id !== 'q01' && q.id !== 'q02') { q.rewards.part = Math.round(Math.max(0.3, Math.min(0.9, q.rewards.xp / before(q.reqLevel ?? 2))) * 20) / 20; q.rewards.xp = 0; }
 /** Niveau de chaque quête : il fixe sa récompense, et l'ouverture des quêtes uniques. */
-for (const q of Object.values(quests)) { q.level = STORY_LEVEL[q.id] ?? SIDE_LEVEL[q.id]; if (q.kind === 'secondaire') q.reqLevel = q.level; }
+for (const q of Object.values(quests)) { q.level = STORY_LEVEL[q.id] ?? SIDE_LEVEL[q.id]; if (q.kind === 'secondaire') { if (q.when) delete q.reqLevel; /* la suite d'une décision vient aussitôt */ else q.reqLevel = q.level; } }
 /** Les quêtes secondaires d'un certain niveau offrent aussi une pièce d'équipement. */
 for (const q of Object.values(quests)) if (q.kind === 'secondaire' && (q.reqLevel ?? 0) >= 3 && !q.rewards.gear && !q.rewards.unique) q.rewards.gear = [{ level: 0, rarity: 'magique' }];
 /** Chaque atelier (hors feux) offre un rangement ; ses matériaux servent aussi à fabriquer. */

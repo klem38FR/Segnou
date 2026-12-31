@@ -366,26 +366,41 @@ Un autel se dresse hors du bourg dès que l'étape s'ouvre. La vague part quand 
 
 ## 7. Personnage
 
-Niveau maximum : 60. Coût d'un niveau : `U(1) = 120`, puis `U(n+1) = U(n) + 30 n`. Total jusqu'au niveau 60 : 1033680 XP. Par niveau : 3 points d'attribut, 3 points de compétence. Règles : `src/core/xp.ts`.
+Niveau maximum : 60. Coût d'un niveau : `120 + 15 n (n - 1)`, multiplié par `1 + 0,06 (n - 5)` à partir du niveau 6 (x1,3 au niveau 10, x2,5 au niveau 30, x4,24 au niveau 59). Total jusqu'au niveau 60 : 3492840 XP. Par niveau : 3 points d'attribut, 3 points de compétence. Règles : `src/core/xp.ts`.
 
 | Niveau | XP pour le suivant | XP cumulée | Adversaires ordinaires de ton niveau | Chênes abattus |
 |---|---|---|---|---|
 | 1 | 120 | 0 | 25 | 24 |
-| 2 | 150 | 120 | 27 | 29 |
-| 5 | 420 | 780 | 36 | 48 |
-| 10 | 1470 | 4680 | 45 | 76 |
-| 20 | 5820 | 36480 | 56 | 126 |
-| 30 | 13170 | 125280 | 67 | 174 |
-| 40 | 23520 | 301080 | 78 | 223 |
-| 50 | 36870 | 593880 | 88 | 271 |
-| 59 | 51450 | 982230 | 98 | 314 |
+| 2 | 150 | 120 | 27 | 30 |
+| 5 | 420 | 780 | 36 | 47 |
+| 10 | 1911 | 5265 | 58 | 101 |
+| 20 | 11058 | 57270 | 107 | 240 |
+| 30 | 32925 | 253530 | 168 | 433 |
+| 40 | 72912 | 745545 | 241 | 688 |
+| 50 | 136419 | 1738815 | 327 | 1003 |
+| 59 | 218148 | 3274692 | 415 | 1330 |
 
 Une seule source suffit à chaque ligne : adversaires ou chênes, pas les deux.
 
-- Gains calés sur une courbe de référence R plus basse que le coût : `R(1) = 60`, `R(n+1) = R(n) + 10 n`. Le rythme de tout le jeu se règle par `LEVEL_COST` seul (2) : aucun gain ne bouge.
+- Gains calés sur une courbe de référence R plus basse que le coût : `R(1) = 60`, `R(n+1) = R(n) + 10 n`. Le rythme de la partie se règle par `COST_RAISE` seul (0,06) : aucun gain ne bouge.
 - Créatures : un adversaire ordinaire rapporte R divisé par 12 + 0,35 x niveau. Sous-boss et maîtres valent plusieurs adversaires.
 - Récolte, fabrication, construction, culture, découverte : le gain vaut R divisé par 12 + 1,6 x (niveau - 1) gestes simples. Une activité plus avancée vaut plusieurs gestes.
-- Quêtes et annonces : une part de la base B du niveau en cours, soit la moitié de son coût (`shareXp`). Assauts repoussés : 13 à 40 % de B, soit 6,5 à 20 % d'un niveau.
+- Quêtes de l'histoire et uniques : une part de 40 % du coût d'un niveau (`shareXp`), lue au niveau **de la quête** et non du joueur (`src/data/annexes.ts`). Prendre de l'avance ne gonfle donc plus l'histoire.
+- Annonces, doléances et assauts repoussés : une part de la moitié du coût du niveau **du joueur** (`boardXp`), sans changement de poids.
+- Contrôle arithmétique : `npm run equilibrage:xp`. Part du coût des niveaux couverte par chaque source. Hypothèses : 60 % des occupants d'un lieu combattus pour atteindre son maître, deux rencontres par déplacement demandé.
+
+| Niveaux | Coût | Histoire | Combats et récoltes qu'elle impose | Quêtes uniques | Combats et récoltes qu'elles imposent | Reste à gagner ailleurs |
+|---|---|---|---|---|---|---|
+| 1 à 5 | 780 | 42 % (5 quêtes) | 67 % | 42 % (6 quêtes) | 81 % | 0 % |
+| 5 à 10 | 4485 | 41 % (6 quêtes) | 49 % | 47 % (10 quêtes) | 51 % | 0 % |
+| 10 à 15 | 15330 | 35 % (4 quêtes) | 45 % | 45 % (9 quêtes) | 42 % | 0 % |
+| 15 à 20 | 36675 | 23 % (4 quêtes) | 15 % | 15 % (3 quêtes) | 5 % | 41 % |
+| 20 à 30 | 196260 | 21 % (4 quêtes) | 6 % | 16 % (3 quêtes) | 5 % | 53 % |
+| 30 à 40 | 492015 | 23 % (4 quêtes) | 3 % | 17 % (3 quêtes) | 5 % | 53 % |
+| 40 à 50 | 993270 | 23 % (4 quêtes) | 2 % | 18 % (3 quêtes) | 2 % | 55 % |
+| 50 à 60 | 1754025 | 24 % (5 quêtes) | 2 % | 19 % (3 quêtes) | 3 % | 51 % |
+
+Règle à tenir : l'histoire et ce qu'elle impose suffisent jusqu'aux niveaux 10 à 15, puis restent sous 40 % de la progression à partir du niveau 20.
 - Une partie d'avant cette courbe garde son niveau et sa part du niveau en cours.
 
 ### Départ
@@ -440,6 +455,8 @@ Chaque rang de nature améliore d'abord l'usage de l'arme : deux passives monten
 - Leur rang suit la puissance : palier de l'arme, +1 si elle est rare, +2 si elle est épique ou légendaire.
 - Changer d'arme remplace sa compétence dans la même case de la barre. Deux armes en main apportent chacune la leur.
 - Une arme épique trouvée avant cette règle garde ses deux capacités, en plus de la compétence de famille.
+
+Dégâts par palier, en part du palier 2 des anciennes tables : 0,42 (rudimentaire), 0,66 (cuivre), 0,94 (fer), 1,35 (acier), 1,8 (argent), 2,6 (runique), 3,5 (anciens), 4,9 (lunaire), 6,6 (solaire), 8,6 (des rois). Les fourchettes « Fer » du tableau sont la base avant ce facteur ; le fer en garde 94 %.
 
 | Arme | Façon de frapper | Fer : fourchette | Attaques/s | Portée | Mains | Coup spécial |
 |---|---|---|---|---|---|---|
@@ -625,18 +642,77 @@ Coût d'un niveau : `U(1) = 20`, puis `U(n+1) = U(n) + 12 n`, plafond 30. Mêlé
 Le calcul suit la logique de League of Legends.
 
 1. Tirage dans la fourchette de l'arme (minimum à maximum), déplacée par la qualité et la facture.
-2. Bonus en pourcentage, puis multiplicateur de la compétence, critique et bonus d'élément.
+2. Bonus en pourcentage, à rendement décroissant (`softPct`, `src/core/balance.ts`) : pleins jusqu'à +40 %, puis +100 % en donne 87, +200 % en donne 133, +400 % en donne 177. Puis multiplicateur de la compétence, critique et bonus d'élément.
 3. Résistance de la cible, dans cet ordre : armure entamée (%), pénétration (%), létalité (plate). La pénétration ne descend pas sous 0.
 4. Multiplicateur final : 100 / (100 + R) si R est positif ou nul, 2 - 100 / (100 - R) si R est négatif. Cette formule vaut pour les créatures et pour les résistances ; l'armure du joueur et de ses gardes suit la règle ci-dessous.
-5. Renfort par dizaine du niveau de référence (voir « Mise à l'échelle des instances ») : 5 % de dégâts en moins par dizaine, de tous types, brûlure et poison compris. Ni la pénétration ni l'armure entamée ne le réduisent.
+5. Résistance de famille, en % (voir « Résistances des adversaires »). La pénétration l'entame, jamais une faiblesse.
+6. Renfort par dizaine du niveau de référence (voir « Mise à l'échelle des instances ») : 5 % de dégâts en moins par dizaine, de tous types, brûlure et poison compris. Ni la pénétration ni l'armure entamée ne le réduisent.
 
 Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâts de Braise, Givre, Foi et Sylve ont un multiplicateur réduit de 20 %, améliorations et auras comprises. Trait de feu au maximum passe de 295 % à 236 % des dégâts d'arme. Brûlures, soins, invocations et coups de bâton ne changent pas.
 
 Quand une arme est hors d'usage, seuls perdent en puissance les coups de cette arme, qui retombent sur les poings, et les compétences qui lui sont rattachées : celles de sa famille (page Armes), son coup spécial et sa capacité, indisponibles jusqu'à la réparation. Toutes les autres compétences, magiques ou physiques, gardent la fourchette et les bonus qu'aurait l'arme en état, dans l'une ou l'autre main : dégâts, critique, pénétration, soins, invocations, effets sur la durée. Celles qui demandent un arc ou un bouclier se lancent encore avec un arc ou un bouclier usé en main. Les autres bonus de l'arme (mana, vie, recharge) reviennent avec la réparation.
 
+Un point d'attribut donne 0,8 % de dégâts de mêlée (Force) ou à distance (Dextérité), 0,9 % de sorts (Intelligence) ; la Dextérité donne aussi 0,1 % de critique et 0,12 % de vitesse d'attaque. Critique : 60 % au plus. Les gardes suivent les mêmes formules, avec jusqu'à +60 % de dégâts pour que le domaine tienne comme avant (`guardKeep`).
+
+**Résistances des adversaires** (`RES` et `BOSS_RES`, `src/core/balance.ts`). En % des dégâts retirés, après l'armure. Négatif : faiblesse. Les résistances valent la moitié au niveau 1 et leur plein au niveau 20 ; les faiblesses comptent toujours. Elles s'affichent, avec l'armure, sur la fiche de l'adversaire survolé à la souris ou visé à la manette.
+
+| Famille | Physique | Feu | Givre | Poison | Sacré |
+|---|---|---|---|---|---|
+| Loups | - | -20 % | 20 % | - | - |
+| Ours | - | -10 % | 25 % | - | - |
+| Sangliers | 10 % | - | - | - | - |
+| Taureaux | 15 % | -15 % | - | - | - |
+| Lynx | - | -20 % | 20 % | - | - |
+| Vermine | - | -20 % | - | 40 % | - |
+| Araignées | - | -25 % | - | 60 % | - |
+| Brigands | 5 % | - | - | -10 % | - |
+| Déserteurs | - | 15 % | - | -10 % | - |
+| Routiers | 15 % | - | - | -15 % | - |
+| Tueurs à gages | - | - | -15 % | 40 % | - |
+| Belluaires | - | - | -10 % | 25 % | - |
+| Pénitents | - | -15 % | - | 20 % | 30 % |
+| Morts | - | -15 % | 25 % | 60 % | -35 % |
+| Loups spectraux | 25 % | -20 % | 50 % | 60 % | -35 % |
+| Dracs | - | 35 % | 10 % | -15 % | - |
+| Golems | 15 % | 30 % | -20 % | 80 % | - |
+| Trolls | - | -30 % | 30 % | 20 % | - |
+| Wyvernes | 10 % | 40 % | -25 % | - | - |
+| Garnison du Bastion | - | - | 30 % | 60 % | -25 % |
+| Limiers | 15 % | - | - | 60 % | -25 % |
+| Occupants de l'Abbaye | - | -20 % | - | 40 % | 40 % |
+| Gargouilles | 20 % | 30 % | -15 % | 80 % | - |
+| Domestiques du Manoir | - | -20 % | 30 % | 60 % | - |
+| Armures vides | 15 % | -15 % | 20 % | 80 % | - |
+| Arpenteurs | - | 15 % | 25 % | -20 % | - |
+| Garde de la Citadelle | - | 20 % | 25 % | 60 % | -25 % |
+| Vieille-Griffe | - | -10 % | 25 % | - | - |
+| Le Contremaître | - | 20 % | - | 60 % | -20 % |
+| Gaspard Main-Courte | 10 % | - | - | -10 % | - |
+| L'Abbé sans visage | - | - | 25 % | 60 % | -20 % |
+| Le Grand Drac | - | 40 % | 15 % | -15 % | - |
+| Sire Guigard le Creux | - | -15 % | 40 % | 60 % | - |
+| Le Borgne | 10 % | -10 % | - | - | - |
+| La Fileuse | - | -20 % | 20 % | 60 % | - |
+| La Meunière | - | -10 % | 30 % | 60 % | - |
+| Le Connétable Sans-Roi | 15 % | - | 30 % | 60 % | -20 % |
+| L'Abbesse aux yeux ouverts | - | -15 % | 20 % | 60 % | 40 % |
+| Le Marquis de Haute-Brume | - | -15 % | 30 % | 60 % | - |
+| Le Cartographe | - | 25 % | 25 % | -15 % | - |
+| Le Roi Creux | 15 % | 20 % | 30 % | 60 % | -20 % |
+
+**Modes de jeu et durcissement** (`mode`, `foeHp`, `foeDmg`). Au-delà du niveau 10, chaque niveau ajoute 0,8 % de vie et 0,6 % de coups composés aux adversaires, en plus de leur courbe. Les espèces du grand air gagnent jusqu'à 60 % de vie entre les niveaux 4 et 12.
+
+| Mode | Vie des adversaires | Coups reçus |
+|---|---|---|
+| Paisible | x0,7 | x0,6 |
+| Normal | x1 | x1 |
+| Rude | x1,2 au niveau 1, x1,5 au niveau 60 | x1,25 au niveau 1, x1,5 au niveau 60 |
+
+Contrôle : `npm run equilibrage:difficulte [niveaux] [paisible, normal ou rude]`.
+
 **Armure du joueur et de ses gardes** (`ARMOR_SCALE`, `MITIG_MAX`, `src/core/damage.ts`). Chaque point d'armure retire un millième des dégâts physiques : 163 d'armure donnent -16,3 %. Le plafond est de 80 %, atteint à 800 : au-delà, un point de plus n'apporte rien. Pour compenser, les coups directs des ennemis contre le joueur et ses gardes sont adoucis selon le niveau du joueur (`EASE`) : part gardée de 85 % au niveau 1, 65 % au niveau 10, 55 % au niveau 20, 50 % au niveau 40, 80 % au niveau 60 et au-delà ; moitié moins d'adoucissement pour les éléments et le sacré. Chaque résistance garde sa formule, 100 / (100 + R), avec le même plafond de 80 %. Contre les coups directs de feu, de givre, de poison et sacrés, l'armure retire la moitié de ce qu'elle retire au physique, donc 40 % au plus (`ELEM_SHARE`) ; la résistance correspondante s'y multiplie. Exemple : -40 % par l'armure et -45 % de résistance au feu laissent 0,6 x 0,55 = 33 % du coup, soit -67 %. Le sacré n'a pas de résistance. Parade, blocage et esquive viennent en plus. La fiche Personnage affiche la protection totale. Brûlure et poison qui durent ne comptent que la résistance ; saignement et privation ignorent tout. Les créatures n'ont pas de plafond, et leur armure compte toujours pour 40 % contre les éléments.
 
-Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et un bonus sacré contre les morts.
+Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et une résistance en % propre à chaque famille.
 
  Coups annoncés au sol pour les boss (voir « Maîtres de l'histoire »). Blocage, esquive et pause active sont accessibles à toutes les classes.
 
@@ -929,41 +1005,45 @@ Bâtiment de 6x4, sans couchage de villageois, dont la porte ouvre sur l'intéri
 Bâtiment de 5x5 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 cases de rayon, sous des gradins. Règles : `src/sim/arene.ts`, troupes et matériaux : `src/data/arena.ts`.
 
 - **Deux modes à la porte.** Contre les vagues : ouvert. Contre d'autres joueurs : affiché, fermé tant que le jeu est solo.
-- **Vagues sans fin.** Trois secondes d'annonce, puis les adversaires entrent par les trois herses. La première vague en compte 3, la neuvième 9, et ainsi de suite sans plafond ; neuf au plus sont debout à la fois, les autres attendent derrière les herses. Paisible : un quart de moins.
-- **Niveau.** Relu au début de chaque vague sur les joueurs présents (niveau de référence d'un groupe), moins un à la première, puis un de plus par vague. Venant groupés, ils n'ont que la moitié de la vie et des coups d'un adversaire de ce niveau au début ; cette part monte de 5,5 points par vague, atteint l'égalité à la dixième et continue.
-- **Troupes.** Chaque vague tire l'une des huit troupes les plus rudes que son niveau permet, sans revoir les quatre dernières et en changeant de genre (bêtes, hommes, morts) d'une vague à l'autre, tant que le niveau laisse le choix. Toutes les espèces d'une troupe se présentent, à tour de rôle.
+- **Vagues sans fin.** Trois secondes d'annonce, puis les adversaires entrent par les trois herses. Elles viennent par séries de trois : une troupe **du dehors** (bêtes, brigands, squelettes : 4 adversaires, puis 1,5 de plus par série), une troupe **de donjon**, plus résistante (3, puis 1 de plus), puis un **meneur** et sa suite (3 en tout, puis 0,7 de plus). Sans plafond ; neuf au plus sont debout à la fois, les autres attendent derrière les herses. Paisible : un quart de moins.
+- **Niveau.** Relu au début de chaque vague sur les joueurs présents (niveau de référence d'un groupe), moins un pour la première série, puis un de plus toutes les trois vagues. Au niveau 60 : 59, 59, 59, puis 60, 60, 60, puis 61. Venant groupés, ils ont 40 % de la vie et des coups d'un adversaire de ce niveau à la première série ; cette part monte de 15 % composés par série, atteint l'égalité vers la septième et continue.
+- **Troupes.** Chaque vague tire l'une des cinq troupes les plus rudes de son lieu que son niveau permet, sans revoir les quatre dernières tant que le choix existe, et en changeant de genre si possible. Un meneur vient du dehors ou d'un donjon. Toutes les espèces d'une troupe se présentent, à tour de rôle.
 - **Adversaires propres à l'arène**, introuvables ailleurs : même table que les autres créatures (`src/data/enemies.ts`), même vigueur que les troupes de leur tranche.
 
-| Troupe | Niveau des adversaires | Genre | Adversaires | Champion |
-|---|---|---|---|---|
-| La ménagerie | 1 et plus | Bêtes | Gros rat, Loup, Chauve-souris | Ours |
-| La meute | 1 et plus | Bêtes | Loup, Loup affamé | Chef de meute |
-| Les rôdeurs | 1 et plus | Hommes | Détrousseur, Coupe-jarret | Brute à gages |
-| La battue | 3 et plus | Bêtes | Sanglier, Lynx | Taureau de combat |
-| Les coupe-bourses | 4 et plus | Hommes | Détrousseur, Archer brigand, Coupe-jarret | Brute à gages |
-| Les ours de foire | 5 et plus | Bêtes | Ours dressé, Loup affamé | Ours des cavernes |
-| Les mal enterrés | 6 et plus | Morts et choses | Mort debout, Archer sans repos, Goule | Garde creux |
-| Les rampants | 7 et plus | Bêtes | Araignée des balmes, Vipère des paluds | Troll des cols |
-| Les déserteurs | 8 et plus | Hommes | Piquier déserteur, Incendiaire, Détrousseur | Capitaine de bande |
-| Les pénitents | 9 et plus | Morts et choses | Pénitent creux, Spectre, Mort debout | Golem de molasse |
-| Le belluaire et ses fauves | 10 et plus | Bêtes | Loup affamé, Ours dressé, Lynx, Taureau de combat | Belluaire |
-| La meute pâle | 11 et plus | Morts et choses | Loup spectral, Spectre | Troll des cols |
-| Les bêtes des cols | 14 et plus | Bêtes | Drac des eaux, Araignée des balmes | Wyverne |
-| Les Sans-Roi | 20 et plus | Hommes | Garde Sans-Roi, Arbalétrier Sans-Roi, Limier de garnison | Sergent du Bastion |
-| La meute de guerre | 20 et plus | Bêtes | Loup de guerre, Ours de guerre | Ours blanc des cimes |
-| Les routiers | 22 et plus | Hommes | Routier, Arbalétrier routier, Piquier routier | Capitaine des routiers |
-| Les veilleurs | 25 et plus | Morts et choses | Moine veilleur, Ombre du cloître, Gargouille | Chantre sans sommeil |
-| La grande battue | 27 et plus | Bêtes | Taureau noir, Lynx des neiges, Loup de guerre | Aurochs |
-| La maisonnée | 30 et plus | Morts et choses | Valet creux, Armure vide | Majordome |
-| Le nid des balmes | 31 et plus | Bêtes | Araignée géante, Vipère noire | Mère des balmes |
-| Les tueurs à gages | 33 et plus | Hommes | Tueur à gages, Arbalétrier routier | Maître d'armes |
-| Les arpenteurs | 36 et plus | Morts et choses | Apprenti arpenteur, Armure vide | Armure scellée |
-| Le grand belluaire | 38 et plus | Bêtes | Ours de guerre, Lynx des neiges, Loup de guerre, Taureau noir | Grand belluaire |
-| La garde de la Citadelle | 42 et plus | Morts et choses | Champion creux, Arbalétrier creux | Héraut de la Citadelle |
+| Troupe | Lieu | Niveau des adversaires | Genre | Adversaires | Meneur |
+|---|---|---|---|---|---|
+| La ménagerie | Dehors | 1 et plus | Bêtes | Gros rat, Loup, Chauve-souris | Ours |
+| La meute | Dehors | 1 et plus | Bêtes | Loup, Loup affamé | Chef de meute |
+| Les rôdeurs | Dehors | 1 et plus | Hommes | Détrousseur, Coupe-jarret | Brute à gages |
+| Les rampants | Donjon | 1 et plus | Bêtes | Araignée des balmes, Vipère des paluds | Troll des cols |
+| Les mineurs impayés | Donjon | 1 et plus | Morts et choses | Mort debout, Goule | Golem de molasse |
+| La battue | Dehors | 3 et plus | Bêtes | Sanglier, Lynx | Taureau de combat |
+| Les coupe-bourses | Dehors | 4 et plus | Hommes | Détrousseur, Archer brigand, Coupe-jarret | Brute à gages |
+| Les ours de foire | Dehors | 5 et plus | Bêtes | Ours dressé, Loup affamé | Ours des cavernes |
+| Les mal enterrés | Dehors | 6 et plus | Morts et choses | Mort debout, Archer sans repos, Goule | Garde creux |
+| Les pénitents | Donjon | 6 et plus | Morts et choses | Pénitent creux, Spectre, Mort debout | Golem de molasse |
+| Les déserteurs | Dehors | 8 et plus | Hommes | Piquier déserteur, Incendiaire, Détrousseur | Capitaine de bande |
+| Les noyés du gouffre | Donjon | 9 et plus | Bêtes | Drac des eaux, Goule | Troll des cols |
+| Le belluaire et ses fauves | Dehors | 10 et plus | Bêtes | Loup affamé, Ours dressé, Lynx, Taureau de combat | Belluaire |
+| La meute pâle | Dehors | 11 et plus | Morts et choses | Loup spectral, Spectre | Troll des cols |
+| La maison de Guigard | Donjon | 12 et plus | Morts et choses | Garde creux, Spectre | Golem de molasse |
+| Les bêtes des cols | Dehors | 14 et plus | Bêtes | Drac des eaux, Araignée des balmes | Wyverne |
+| Les Sans-Roi | Donjon | 18 et plus | Hommes | Garde Sans-Roi, Arbalétrier Sans-Roi, Limier de garnison | Sergent du Bastion |
+| La meute de guerre | Dehors | 20 et plus | Bêtes | Loup de guerre, Ours de guerre | Ours blanc des cimes |
+| Les routiers | Dehors | 22 et plus | Hommes | Routier, Arbalétrier routier, Piquier routier | Capitaine des routiers |
+| Les veilleurs | Donjon | 22 et plus | Morts et choses | Moine veilleur, Ombre du cloître, Gargouille | Chantre sans sommeil |
+| Les morts en marche | Dehors | 25 et plus | Morts et choses | Mort debout, Archer sans repos, Goule, Garde creux | Garde creux |
+| La grande battue | Dehors | 27 et plus | Bêtes | Taureau noir, Lynx des neiges, Loup de guerre | Aurochs |
+| Le nid des balmes | Donjon | 28 et plus | Bêtes | Araignée géante, Vipère noire | Mère des balmes |
+| La maisonnée | Donjon | 30 et plus | Morts et choses | Valet creux, Armure vide | Majordome |
+| Les tueurs à gages | Dehors | 33 et plus | Hommes | Tueur à gages, Arbalétrier routier | Maître d'armes |
+| Les arpenteurs | Donjon | 36 et plus | Morts et choses | Apprenti arpenteur, Armure vide | Armure scellée |
+| Le grand belluaire | Dehors | 38 et plus | Bêtes | Ours de guerre, Lynx des neiges, Loup de guerre, Taureau noir | Grand belluaire |
+| La garde de la Citadelle | Donjon | 42 et plus | Morts et choses | Champion creux, Arbalétrier creux | Héraut de la Citadelle |
 
-- **Champion** toutes les cinq vagues, un niveau au-dessus, 30 % de vie en plus. Aucun maître de donjon ni personnage de l'histoire.
+- **Meneur** toutes les trois vagues, au niveau de la vague, deux fois plus de vie qu'un adversaire de sa trempe. Aucun maître de donjon ni personnage de l'histoire.
 - **Fin de vague.** Vie, mana et endurance reviennent, puis le joueur relance ou sort. Il peut fermer la fenêtre pour s'équiper : la porte au sud la rouvre. Sortir en plein combat n'abandonne que la vague en cours.
-- **Récompenses** au sac à chaque vague remportée, rien sur les corps : deniers, deux à quatre lots de matériaux, une chance sur quatre d'une pièce d'équipement au niveau du joueur. Un champion en laisse toujours une, rare au moins, et une matière rare dès le niveau 18.
+- **Récompenses** au sac à chaque vague remportée, rien sur les corps : deniers, deux à quatre lots de matériaux, une chance sur quatre d'une pièce d'équipement au niveau du joueur. Un meneur en laisse toujours une, rare au moins, et une matière rare dès le niveau 18.
 - **Expérience** : aucune, d'où qu'elle vienne ; un livre qui en donne ne s'y lit pas. Les pratiques progressent à l'usage, comme ailleurs. Ces combats ne comptent pour aucune quête.
 - **Tomber ne coûte rien** : ni matériaux, ni deniers, ni récompense déjà gagnée ; on se relève devant la porte, en pleine forme. Les munitions élémentaires tirées sont dépensées comme dans tout combat.
 - **Aucune usure** sur la piste : armes, bouclier et armure gardent leur solidité, qu'on frappe, tire, pare ou encaisse. Une pièce déjà hors d'usage le reste. L'endurance du personnage se dépense comme ailleurs.
@@ -1030,7 +1110,7 @@ Ces repères n'apparaissent que si le personnage a une quête disponible, en cou
 
 Un personnage de l'histoire garde ses services (commerce, entraînement, soins), jamais de quête unique ni d'annonce. `validate.ts` le vérifie.
 
-- **Histoire** : 38 quêtes en dix actes, jusqu'au niveau 60. Récompense en part de la base du niveau en cours (la moitié de son coût). Elle marque un temps aux paliers ci-dessous ; entre deux paliers, ses récompenses seules, remises dès le palier atteint, couvrent environ un quart du chemin (39 % du niveau 10 au niveau 15), le reste vient des quêtes uniques, des panneaux, du domaine et du combat.
+- **Histoire** : 38 quêtes en dix actes, jusqu'au niveau 60. Récompense fixée par le niveau de chaque quête (`STORY_LEVEL`, `src/data/annexes.ts`). Elle marque un temps aux paliers ci-dessous ; entre deux paliers, ses récompenses et les combats qu'elle impose couvrent environ un quart du chemin à partir du niveau 20 (table au chapitre 7), le reste vient des quêtes uniques, des panneaux, du domaine et du combat.
 
 | Reprise | Condition |
 |---|---|
@@ -1044,7 +1124,7 @@ Un personnage de l'histoire garde ses services (commerce, entraînement, soins),
 
 Chaque donjon s'ouvre dans l'histoire dix niveaux sous son niveau minimum (30, 40, 50, 60, 70). L'écart est voulu : tenter tout de suite, ou mettre l'histoire de côté et monter en niveaux.
 
-- **Uniques** : 28 quêtes, dont deux qui dépendent d'une décision.
+- **Uniques** : 40 quêtes, dont deux qui dépendent d'une décision. Chacune s'ouvre à un niveau (`SIDE_LEVEL`) : 28 du niveau 1 au 18, puis trois par dizaine du niveau 20 au 60.
 - **Annonces** : cinq panneaux, un par village, à une case au moins du puits, chacun avec ses préférences. Le destinataire est écrit sur l'annonce avant de l'accepter : un habitant du village dont c'est l'affaire, le destinataire d'un colis, ou, pour une annonce sur dix environ, quelqu'un qui a quitté le village et vit près d'une grotte (paie augmentée d'un quart). Table : `src/data/boards.ts`. Une corvée du jour, trois contrats renouvelés tous les deux jours, une grosse affaire de la semaine : chasse à un sous-boss, grand nettoyage d'un lieu déjà visité, ou grande battue. Un maître ou un sous-boss visé par une quête de l'histoire n'est jamais proposé, que l'étape soit passée, en cours ou à venir (`storyFoes`) : restent le Porion, la Tire-Laine et le Sacristain. Six annonces en cours au plus. Deux annonces affichées ou acceptées au même moment ne demandent jamais la même chose (même proie, même objet, même lieu à vider, même destinataire de colis, même village à surveiller), d'un panneau à l'autre compris : un panneau garde ce qui court encore, ne renouvelle que le reste, et évite tout ce qui est déjà demandé (`asks`, `refreshBoard`).
 - **Doléances** : la Maison des doléances se bâtit à partir du rang de Franc-tenancier. Trois demandes par jour au plus, une par villageois recruté, selon son métier. Chacune se rend au villageois qui l'a signée ; il y gagne 10 d'humeur. S'il quitte le domaine, un autre la reprend. Elles ne comptent pas dans les six annonces. Règles : `src/sim/doleances.ts`.
 

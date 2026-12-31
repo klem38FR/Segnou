@@ -22,9 +22,9 @@ export const ALLY_DMG = 0.55;
 // ---------- Adversaires ----------
 /** Durcissement composé au-delà du niveau 10 : vie +0,8 % et coups +0,6 % par niveau. x1,22 et x1,16 au niveau 35, x1,49 et x1,35 au niveau 60. */
 const over = (level: number) => Math.max(0, level - 10);
-/** Les espèces du grand air (niveau d'espèce sous 20) gagnent en plus jusqu'à 60 % de vie entre les niveaux 4 et 12 : elles tombaient d'un coup. Celles des cinq grands donjons partent déjà de bien plus haut. */
+/** Un maître a déjà sa vigueur (`bossMight`) : seuls ses coups durcissent. Les espèces du grand air (niveau d'espèce sous 20) gagnent en plus jusqu'à 60 % de vie entre les niveaux 4 et 12 : elles tombaient d'un coup. Celles des cinq grands donjons partent déjà de bien plus haut. */
 export const WILD_HP = 0.6;
-export const foeHp = (d: Pick<EnemyDef, 'level' | 'ai'>, level: number) => 1.008 ** over(level) * (d.level < 20 && d.ai !== 'boss' && d.ai !== 'fuyard' ? 1 + WILD_HP * Math.max(0, Math.min(1, (level - 4) / 8)) : 1), foeDmg = (level: number) => 1.006 ** over(level);
+export const foeHp = (d: Pick<EnemyDef, 'level' | 'ai'>, level: number) => (d.ai === 'boss' ? 1 : 1.008 ** over(level)) * (d.level < 20 && d.ai !== 'boss' && d.ai !== 'fuyard' ? 1 + WILD_HP * Math.max(0, Math.min(1, (level - 4) / 8)) : 1), foeDmg = (level: number) => 1.006 ** over(level);
 /** Mode de jeu. En rude, l'écart se creuse avec le niveau : vie x1,2 à x1,5 et coups x1,25 à x1,5 du niveau 1 au 60. */
 export function mode(d: Difficulty, level: number): { hp: number; dmg: number } {
   const k = Math.max(0, Math.min(1, (level - 1) / 59)); return d === 'paisible' ? { hp: 0.7, dmg: 0.6 } : d === 'rude' ? { hp: 1.2 + 0.3 * k, dmg: 1.25 + 0.25 * k } : { hp: 1, dmg: 1 };
@@ -39,7 +39,7 @@ export const RES: Record<string, Res> = {
 };
 export const BOSS_RES: Record<string, Res> = {
   vieille_griffe: { givre: 25, feu: -10 }, contremaitre: { poison: 60, feu: 20, sacre: -20 }, gaspard: { physique: 10, poison: -10 }, abbe_creux: { poison: 60, givre: 25, sacre: -20 }, grand_drac: { feu: 40, givre: 15, poison: -15 }, sire_guigard: { givre: 40, poison: 60, feu: -15 }, borgne: { physique: 10, feu: -10 }, fileuse: { poison: 60, givre: 20, feu: -20 }, meuniere: { givre: 30, poison: 60, feu: -10 },
-  connetable: { physique: 15, poison: 60, givre: 30, sacre: -20 }, abbesse: { sacre: 40, poison: 60, givre: 20, feu: -15 }, marquis: { poison: 60, givre: 30, feu: -15 }, cartographe: { feu: 25, givre: 25, poison: -15 }, roi_creux: { physique: 15, poison: 60, givre: 30, feu: 20, sacre: -20 },
+  connetable: { poison: 60, givre: 30, sacre: -20 }, abbesse: { sacre: 40, poison: 60, givre: 20, feu: -15 }, marquis: { poison: 60, givre: 30, feu: -15 }, cartographe: { feu: 25, givre: 25, poison: -15 }, roi_creux: { poison: 60, givre: 30, feu: 20, sacre: -20 },
 };
 /** Résistance d'une créature, en %. Les résistances montent jusqu'au niveau 20 (la moitié au début, pour ne pas punir une arme qu'on n'a pas choisie) ; les faiblesses comptent toujours en plein. */
 export function resist(d: Pick<EnemyDef, 'id' | 'family'>, type: DamageType, level: number): number {

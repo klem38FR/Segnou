@@ -1,6 +1,6 @@
 /**
  * Niveau de chaque quête et quêtes uniques des niveaux 20 à 60. Bible : docs/LORE.md. Contrôle arithmétique : `npm run equilibrage:xp`.
- * L'expérience d'une quête unique ou de l'histoire se lit à SON niveau, pas à celui du joueur : prendre de l'avance ne la gonfle plus. Une quête unique s'ouvre à son niveau ; l'histoire, elle, ne se ferme qu'à ses paliers (champ floor).
+ * L'expérience d'une quête unique ou de l'histoire se lit à SON niveau, pas à celui du joueur : prendre de l'avance ne la gonfle plus. Une quête unique s'ouvre à son niveau, sauf la suite d'une décision, qui vient aussitôt ; l'histoire, elle, ne se ferme qu'à ses paliers (champ floor).
  */
 import type { Objective, QuestDef } from '../core/types';
 import { costs } from './util';
@@ -11,7 +11,7 @@ export const STORY_LEVEL: Record<string, number> = {
 };
 /** Quêtes uniques : niveau où elles s'ouvrent. Au moins deux par tranche de cinq niveaux jusqu'à 20, puis trois par dizaine. */
 export const SIDE_LEVEL: Record<string, number> = {
-  s01: 1, s02: 1, s05: 2, s03: 3, s04: 4, s23: 4, s07: 5, s22: 5, s06: 6, s28: 6, s08: 7, s09: 7, s19: 8, s20: 8, s25: 9, s21: 9, s10: 10, s24: 10, s31: 11, s29: 11, s13: 12, s11: 12, s32: 13, s27: 13, s12: 14, s26: 15, s33: 16, s30: 18,
+  s01: 1, s02: 1, s05: 2, s03: 3, s04: 4, s23: 4, s07: 5, s22: 5, s06: 6, s28: 6, s08: 7, s09: 7, s19: 8, s20: 8, s25: 9, s21: 9, s10: 10, s24: 10, s31: 11, s29: 11, s13: 12, s11: 12, s32: 10, s27: 13, s12: 14, s26: 15, s33: 16, s30: 18,
   s34: 20, s35: 23, s36: 26, s37: 30, s38: 33, s39: 36, s40: 40, s41: 43, s42: 46, s43: 50, s44: 53, s45: 56,
 };
 type O = Objective & { text: string; note?: string; say?: string; after?: number[] };

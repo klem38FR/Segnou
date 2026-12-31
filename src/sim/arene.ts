@@ -49,7 +49,7 @@ export const record = (g: Sim) => Number(g.state.flags[RECORD] ?? 0);
 /** Troupe d'une vague : du lieu voulu (un meneur vient de l'un ou de l'autre), parmi les cinq plus rudes à ce niveau, aucune des quatre dernières, et un autre genre que la précédente. Chaque règle s'efface si elle ne laisse rien. */
 function troupe(g: Sim, a: Arena, level: number, kind: WaveKind): ArenaPack {
   const du = (l: ArenaPack['lieu']) => g.content.arena.packs.filter(q => q.lieu === l && q.min <= level).slice(-CHOIX), ok = kind === 'meneur' ? [...du('dehors'), ...du('donjon')] : du(kind), last = a.seen[a.seen.length - 1], recent = a.seen.slice(-REPOS), other = (l: ArenaPack[]) => l.filter(q => q.kind !== last?.kind), fresh = ok.filter(q => !recent.includes(q));
-  return g.rng.pick([other(fresh), other(ok), fresh, ok].find(l => l.length)!);
+  return g.rng.pick([other(fresh), fresh, other(ok), ok].find(l => l.length)!);
 }
 /** Les `n` adversaires d'une troupe : chaque espèce à tour de rôle, en partant au hasard. */
 const deal = (g: Sim, pack: ArenaPack, n: number) => { const k = g.rng.int(0, pack.foes.length - 1); return Array.from({ length: n }, (_, i) => ({ def: pack.foes[(k + i) % pack.foes.length] })); };

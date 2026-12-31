@@ -143,6 +143,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | COM-05 | Esquiver, bloquer, manquer d'endurance | Effet et coût voir GDD, impossible sans ressource | A | P1 |
 | COM-06 | Appliquer chacun des 5 états | Durée et dégâts corrects, disparition à la fin, mort créditée | A | P1 |
 | COM-07 | Tuer une créature | Expérience, or et butin une seule fois, compteur de quête augmenté | A | P1 |
+| COM-20 | Bonus empilés, résistances de chaque famille, trois modes | Rendement décroissant, aucune immunité, une faiblesse à qui résiste beaucoup, vie paisible < normal < rude, fiche de la cible renseignée | A | P1 |
 | COM-08 | Même combat à pas de 1/30 s et de 1/120 s | Résultats comparables, pas de dépendance nette à la fréquence d'images | A | P2 |
 | COM-09 | Attirer un ennemi loin de son point d'attache | Il abandonne ou revient, sans rester coincé | A+M | P2 |
 | COM-10 | Frapper, lancer une compétence de spécialisation (magique, physique, au tir, au bouclier) et une compétence de l'arme, avec une arme en état, hors d'usage, puis réparée | Compétence de spécialisation identique dans les trois cas ; coups réduits aux poings et compétence de l'arme refusée tant qu'elle est hors d'usage | A | P1 |
@@ -152,6 +153,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | Id | Préparation et action | Attendu | Mode | Prio |
 |---|---|---|---|---|
 | CMP-01 | Gagner assez d'expérience pour plusieurs niveaux d'un coup | Tous les niveaux et points accordés, reliquat conservé | A | P1 |
+| CMP-20 | Contrôle arithmétique de l'expérience (`npm run equilibrage:xp`) | Histoire suffisante jusqu'au niveau 10, 20 à 40 % de la progression après 20, trois quêtes uniques au moins par dizaine | A | P1 |
 | CMP-02 | Apprendre sans points, niveau ou prérequis, ou au-delà de `maxRank` | Refus motivé, points inchangés | A | P1 |
 | CMP-03 | Apprendre et utiliser les 262 compétences (`npm test`) | Effet conforme au type, mana ou endurance et recharge appliqués | A | P1 |
 | CMP-04 | Relancer pendant la recharge ou sans ressource | Refus motivé, aucun coût | A | P1 |
@@ -266,8 +268,8 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | LOG-01 | Bâtir, ranger, cultiver, dormir dans le Logis, puis changer de monde | Même contenu partout, cultures sans recul ni bond | A | P1 |
 | LOG-03 | Reprendre un Logis aménagé dans le premier intérieur, plus grand | Meubles, contenu et cultures replacés, le reste rendu à l'entrée, personnage à l'entrée | A | P1 |
 | LOG-02 | Perdre le Logis, le rebâtir | Contenu gardé, inaccessible entre-temps | A | P1 |
-| ARE-01 | Bâtir l'arène, enchaîner douze vagues, changer de niveau entre deux | 5x5, dès Tenancier ; nombre et niveau montent, niveau relu à chaque vague, champion toutes les cinq | A | P1 |
-| ARE-04 | Dix vagues aux niveaux 2, 10, 25, 45 et 60, trois tirages | Troupe et genre renouvelés, toutes les espèces d'une troupe présentes, loups, ours et hommes en lice à haut niveau | A | P1 |
+| ARE-01 | Bâtir l'arène, enchaîner douze vagues, changer de niveau entre deux | 5x5, dès Tenancier ; nombre et niveau montent, niveau relu à chaque vague, séries dehors, donjon, meneur, +1 niveau par série (59, 59, 59, 60 au niveau 60) | A | P1 |
+| ARE-04 | Dix vagues aux niveaux 2, 10, 25, 45 et 60, trois tirages | Troupes renouvelées, toutes les espèces d'une troupe présentes, loups, ours et hommes en lice à haut niveau | A | P1 |
 | ARE-05 | Frapper, tirer, parer, encaisser et lancer une compétence dans l'arène, puis dehors | Aucune solidité perdue sur la piste, usure habituelle dehors, endurance du personnage dépensée dans les deux cas | A | P1 |
 | ARE-02 | Tomber, puis sortir en plein combat avec un objet posé sur la piste | Rien de perdu, retour devant la porte, objet retrouvé dehors | A | P1 |
 | ARE-03 | Sauvegarder sur la piste, debout puis à terre, depuis le domaine et le Logis | Reprise devant la porte, sans perte ni doublon | A | P1 |
