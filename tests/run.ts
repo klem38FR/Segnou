@@ -35,7 +35,7 @@ import { ARMOR_CAP, avoided, ease, effective, multiplier, taken } from '../src/c
 import { joinSave, newMonde, newPerso, splitSave, type MondeDoc, type PersoDoc } from '../src/sim/docs';
 import { Saves } from '../src/ui/saves';
 import { parse } from '../src/sim/save';
-import { wind } from '../src/sim/words';
+import { localize, wind } from '../src/sim/words';
 import { MORCEAUX, accord, degre, melodie } from '../src/audio/partitions';
 import { Combos, Saisie, idsFenetre, idsJeu, lire, loadPad, padBindOf, rebindPad, resetPad, rulesOf, savedPad, split, stickOf, unbindPad } from '../src/ui/manette';
 import { MATTER, SORTS, matterOf, passes, pieceOf, type SortKey } from '../src/core/tri';
@@ -781,7 +781,7 @@ test('histoire : trois familles séparées, un niveau 60 à portée, un seul rep
 });
 test('panneaux et exilés : à leur place, atteignables, chemins des anciens mondes inchangés', () => {
   const strip = { ...C, settlements: C.settlements.map(s => ({ ...s, layout: s.layout.map(l => l.replace(/[abc]/g, 'x')) })), npcs: Object.fromEntries(Object.entries(C.npcs).filter(([, n]) => !n.away)) }; let diff = 0;
-  for (const seed of [1, 7, 42, 1234, 777]) for (const gen of [1, 2]) { const a = generateWorld(C, seed, gen).map, b = generateWorld(strip, seed, gen).map; let k = 0; for (let i = 0; i < a.tiles.length; i++) if (a.tiles[i] !== b.tiles[i]) k++; ok(k <= 9, `${k} tuiles changées`); diff = Math.max(diff, k); ok([...a.nodes.keys()].join() === [...b.nodes.keys()].join(), 'nœuds déplacés'); }
+  for (const seed of [1, 7, 42, 1234, 777]) for (const gen of [1, 2, 3]) { const a = generateWorld(C, seed, gen).map, b = generateWorld(strip, seed, gen).map; let k = 0; for (let i = 0; i < a.tiles.length; i++) if (a.tiles[i] !== b.tiles[i]) k++; ok(k <= 9, `${k} tuiles changées`); diff = Math.max(diff, k); ok([...a.nodes.keys()].join() === [...b.nodes.keys()].join(), 'nœuds déplacés'); }
   for (const seed of [3, 1234]) { const g = make('guerrier', seed), W = g.state.world; for (const n of W.npcs) { const d = C.npcs[n.def]; if (!d.board && !d.away) continue; ok(!g.isSolid(n.x, n.y), `${n.def} dans un mur`); const pl = W.places.find(p => p.id === (d.away?.place ?? n.settlement))!; ok(Math.hypot(pl.x - n.x, pl.y - n.y) < (d.away ? 6 : 30), `${n.def} loin de son lieu`); const st = [[Math.floor(n.x), Math.floor(n.y)]], seen = new Set<number>(); let near = false; while (st.length && !near && seen.size < 6000) { const [x, y] = st.shift()!, k = y * W.w + x; if (seen.has(k) || g.isSolid(x, y)) continue; seen.add(k); near = x === Math.floor(pl.x) && Math.abs(y - Math.floor(pl.y)) < 3; st.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); } ok(near, `${n.def} inaccessible depuis ${pl.id}`); } }
   return `${diff} tuiles au plus`;
 });
@@ -1173,15 +1173,32 @@ const degage = (g: Sim) => { const w = g.state.world; for (const n of [...w.node
 const entre = (g: Sim) => { const s = g.myLogis()!, d = g.logisDoor()!; g.state.player.x = d.front.x; g.state.player.y = d.front.y; g.state.player.dir = -Math.PI / 2; g.aim = { ...d.center }; const t = g.interactTarget(); ok(t?.kind === 'struct' && t.id === s.sid && t.label === 'Entrer : Logis', `porte du logis : ${t?.label}`); good(g.interact(), 'entrer'); ok(g.state.map === g.state.logis, 'dans le logis'); };
 const sors = (g: Sim) => { g.state.player.x = 5.5; g.state.player.y = 16; g.aim = { x: 5.5, y: 17 }; const t = g.interactTarget(); ok(t?.kind === 'portal' && t.label === 'Sortir du logis', `sortie : ${t?.label}`); good(g.interact(), 'sortir'); ok(g.state.map === g.state.world, 'dehors'); };
 
-test('mondes déjà commencés : le placement 1 des lieux est inchangé, au terrain près', () => {
+test('mondes déjà commencés : les placements 1 et 2 des lieux sont inchangés, au terrain près', () => {
   const hash = (a: Uint8Array) => { let h = 0; for (const v of a) h = (Math.imul(h, 31) + v) | 0; return h >>> 0; };
-  for (const v of JSON.parse(vieux('mondes-v1.json')) as { seed: number; tuiles: number; biomes: number; noeuds: number; lieux: [string, number, number][] }[]) { const m = generateWorld(C, v.seed, 1); ok(hash(m.map.tiles) === v.tuiles && hash(m.biomes) === v.biomes && m.map.nodes.size === v.noeuds, `terrain ${v.seed}`); ok(JSON.stringify(m.map.places.map(q => [q.id, q.x, q.y])) === JSON.stringify(v.lieux), `lieux ${v.seed}`); }
+  for (const gen of [1, 2]) for (const v of JSON.parse(vieux(`mondes-v${gen}.json`)) as { seed: number; tuiles: number; biomes: number; noeuds: number; lieux: [string, number, number][] }[]) { const m = generateWorld(C, v.seed, gen); ok(hash(m.map.tiles) === v.tuiles && hash(m.biomes) === v.biomes && m.map.nodes.size === v.noeuds, `terrain ${v.seed}, placement ${gen}`); ok(JSON.stringify(m.map.places.map(q => [q.id, q.x, q.y])) === JSON.stringify(v.lieux), `lieux ${v.seed}, placement ${gen}`); }
 });
 test('villages : la direction suit la graine, la distance suit la progression, habitants inchangés', () => {
   const dir: Record<string, Set<number>> = {}, dist: Record<string, number[]> = {};
   for (let seed = 1; seed <= 14; seed++) { const m = generateWorld(C, seed * 7919).map, c = m.w / 2; for (const s of C.settlements) { const p = m.places.find(q => q.id === s.id)!; (dir[s.id] ??= new Set()).add(Math.round(Math.atan2(p.y - c, p.x - c) / (Math.PI / 4))); (dist[s.id] ??= []).push(Math.hypot(p.x - c, p.y - c)); } ok(JSON.stringify(m.npcs.map(n => n.def).sort()) === JSON.stringify(generateWorld(C, 1, 1).map.npcs.map(n => n.def).sort()), 'habitants'); }
-  const moy = (id: string) => dist[id].reduce((a, b) => a + b, 0) / dist[id].length; for (const id in dir) ok(dir[id].size >= 3, `${id} toujours du même côté`); ok(moy('gue') < moy('tisseranges') && moy('tisseranges') < moy('roselieres') && moy('roselieres') < moy('col_transi'), 'ordre des distances'); ok(Math.max(...dist.gue) < 70, `le Gué-Perdu trop loin : ${Math.max(...dist.gue)}`);
+  const moy = (id: string) => dist[id].reduce((a, b) => a + b, 0) / dist[id].length; for (const id in dir) ok(dir[id].size >= 3, `${id} toujours du même côté`); ok(moy('gue') < moy('tisseranges') && moy('tisseranges') < moy('roselieres') && moy('roselieres') < moy('col_transi'), 'ordre des distances'); ok(Math.max(...dist.gue) < 88, `le Gué-Perdu trop loin : ${Math.max(...dist.gue)}`);
   return Object.keys(dir).map(k => `${k} ${dir[k].size} directions, ${Math.round(Math.min(...dist[k]))} à ${Math.round(Math.max(...dist[k]))} m`).join(' ; ');
+});
+test('villages : le centre reste libre pour le domaine, sans chevauchement', () => {
+  let libre = 1e9; for (let seed = 1; seed <= 14; seed++) { const m = generateWorld(C, seed * 7919).map, c = m.w / 2, l = m.places.filter(q => q.kind === 'ville' || q.kind === 'comptoir'); for (const p of l) { libre = Math.min(libre, Math.hypot(p.x - c, p.y - c) - p.r); for (const q of m.places) ok(q === p || q.kind === 'depart' || Math.hypot(q.x - p.x, q.y - p.y) > p.r + (q.kind === 'cave' ? 4 : q.r), `graine ${seed * 7919} : ${p.id} touche ${q.id}`); } }
+  ok(libre > 58, `un village à ${Math.round(libre)} m du départ`); return `aucun village à moins de ${Math.floor(libre)} m du départ`;
+});
+test('directions : chaque quête donne la bonne, depuis le repère qu\'elle nomme, dans les trois placements', () => {
+  const NOM = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'], chez = (npc: string) => C.settlements.find(s => Object.values(s.npcs).includes(npc))?.id;
+  const phrases = (q: QuestDef) => [q.intro, q.progress, q.outro, ...q.objectives.flatMap(o => [o.text, o.say ?? '', o.note ?? ''])], jeton = /\{(\w+):([a-z_]+)(?::([a-z_]+))?\}/g; let n = 0;
+  // toute étape qui envoie dans une grotte ou un donjon a sa direction dans le texte
+  for (const q of Object.values(C.quests)) for (const o of q.objectives) { const but = o.type === 'boss' ? C.caves.find(k => k.boss === o.id || k.guard === o.id || k.donjon?.guard === o.id)?.id : 'place' in o ? o.place : undefined; if (but && C.caves.some(k => k.id === but)) ok(phrases(q).some(t => t.includes(`:${but}`)), `${q.id} envoie à ${but} sans direction`); }
+  for (const gen of [1, 2, 3]) for (const seed of [1, 7, 42, 1234, 777]) {
+    const m = generateWorld(C, seed, gen).map, L = localize(C, m).quests, at = (id: string) => m.places.find(p => p.id === id)!;
+    for (const q of Object.values(C.quests)) { const dits = phrases(L[q.id]); phrases(q).forEach((t, i) => { const l = [...t.matchAll(jeton)]; if (!l.length) return;
+      const motif = new RegExp('^' + t.split(/\{[^}]*\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$', 's'), dit = dits[i].match(motif); ok(dit, `${q.id} : texte remanié`);
+      l.forEach(([, , but, de], k) => { const a = at(de ?? 'depart'), b = at(but), cap = (Math.atan2(b.x - a.x, a.y - b.y) * 180 / Math.PI + 360) % 360, mot = dit![k + 1].match(/(nord|sud)(-(est|ouest))?|est|ouest/)![0], ecart = Math.abs(((cap - NOM.indexOf(mot) * 45 + 540) % 360) - 180); ok(ecart <= 22.51, `${q.id}, graine ${seed} : ${but} dit ${mot}, cap ${Math.round(cap)}`); n++;
+        if (de) ok(t.includes(C.settlements.find(s => s.id === de)!.name.replace(/^Le /, '')) || chez(q.giver) === de || /du Gué|du col/.test(t), `${q.id} : repère ${de} non dit`); }); }); }
+  } return `${n} directions vérifiées`;
 });
 test('directions : les quêtes et le récit disent où sont les lieux de ce monde', () => {
   for (const seed of [1, 2, 3, 42]) { const g = neuf(seed), W = g.state.world, gue = W.places.find(q => q.id === 'gue')!, d = wind(gue.x - W.w / 2, gue.y - W.h / 2); ok(g.questDef('q02').intro.includes(d), `q02 dit ${d}`); for (const t of [...Object.values(g.content.quests).flatMap(q => [q.intro, q.progress, q.outro, ...q.objectives.map(o => o.text + (o.say ?? ''))]), ...C.intro.map(t => g.words(t))]) ok(!/[{}]/.test(t), `jeton non traduit : ${t}`); ok(g.state.world.places.length === W.places.length, ''); }
