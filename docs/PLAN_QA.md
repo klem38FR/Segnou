@@ -146,7 +146,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | COM-08 | Même combat à pas de 1/30 s et de 1/120 s | Résultats comparables, pas de dépendance nette à la fréquence d'images | A | P2 |
 | COM-09 | Attirer un ennemi loin de son point d'attache | Il abandonne ou revient, sans rester coincé | A+M | P2 |
 | COM-10 | Frapper, lancer une compétence de spécialisation (magique, physique, au tir, au bouclier) et une compétence de l'arme, avec une arme en état, hors d'usage, puis réparée | Compétence de spécialisation identique dans les trois cas ; coups réduits aux poings et compétence de l'arme refusée tant qu'elle est hors d'usage | A | P1 |
-| COM-11 | Recevoir un coup physique, de feu, de givre et de poison avec 300, 400 puis 1000 d'armure ; viser une pièce plus riche en armure une fois 400 atteints | Physique : -75 %, puis -80 % au plus ; éléments : la moitié de cette part (-40 % au plus), multipliée par la résistance ; comparatif : écart d'armure nul et mention du plafond | A+M | P1 |
+| COM-11 | Recevoir un coup physique, de feu, de givre et de poison avec 163, 800 puis 1000 d'armure ; viser une pièce plus riche en armure une fois 800 atteints | Physique : -16,3 %, puis -80 % au plus, sur un coup déjà adouci selon le niveau ; éléments : la moitié de cette part (-40 % au plus), multipliée par la résistance ; comparatif : écart d'armure nul et mention du plafond | A+M | P1 |
 
 ### Compétences et progression
 | Id | Préparation et action | Attendu | Mode | Prio |
@@ -159,6 +159,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | PNJ-BARBIER | Se faire refaire chez le barbier, puis envoyer une apparence inconnue | Apparence changée et sauvegardée, refus hors de portée, chez un autre PNJ ou hors des choix | A | P2 |
 | CMP-06 | `respec` | Or débité, points rendus exactement, barre de compétences cohérente | A | P2 |
 | CMP-07 | Réinitialiser une seule colonne (Armes, spécialisation 1 ou 2) | Points de cette colonne rendus exactement, les autres colonnes, auras et cases de barre intactes | A | P1 |
+| CMP-08 | Réinitialiser les attributs dans Personnage, sans puis avec 120 deniers, blessé | Refus motivé puis tous les points rendus, compétences intactes, aucun soin gagné | A | P1 |
 
 ### Grottes
 | Id | Préparation et action | Attendu | Mode | Prio |
@@ -249,6 +250,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | RAI-05 | Mourir ou sauvegarder pendant un raid | État cohérent après retour ou rechargement | A | P1 |
 | RAI-07 | Éclairer un côté du domaine, l'anneau proche, puis tout le tour | Apparition dans le noir seulement ; plus loin si l'anneau ou tout le domaine est éclairé ; les assaillants rejoignent quand même le domaine | A | P1 |
 | RAI-06 | Monter de rang sans puis avec les conditions | Refus motivé puis titre, bonus et plafond de villageois mis à jour | A | P1 |
+| RAI-07 | Prendre chaque rang un niveau trop tôt (5, 20, 35, 35, 50), puis au niveau dit ; reprendre une partie au rang acquis plus bas | Refus motivé puis titre ; rang acquis gardé | A | P1 |
 
 ### Sauvegarde
 | Id | Préparation et action | Attendu | Mode | Prio |
@@ -269,6 +271,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | ARE-05 | Frapper, tirer, parer, encaisser et lancer une compétence dans l'arène, puis dehors | Aucune solidité perdue sur la piste, usure habituelle dehors, endurance du personnage dépensée dans les deux cas | A | P1 |
 | ARE-02 | Tomber, puis sortir en plein combat avec un objet posé sur la piste | Rien de perdu, retour devant la porte, objet retrouvé dehors | A | P1 |
 | ARE-03 | Sauvegarder sur la piste, debout puis à terre, depuis le domaine et le Logis | Reprise devant la porte, sans perte ni doublon | A | P1 |
+| ARE-06 | Remporter une vague, puis lire un livre qui donne de l'expérience sur la piste | Aucune expérience ; livre refusé et gardé | A | P1 |
 | SAV-06 | Partie longue, stockage plein ou interdit | Message, la partie continue | M | P2 |
 
 ### Interface, rendu et son

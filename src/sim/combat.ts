@@ -1,6 +1,5 @@
 /** Combat du joueur, récolte par coups, projectiles, compétences, statuts, dégâts et butin. */
 import { altarAt, damageAltar } from './autel';
-import { arenaXp } from './arene';
 import { absent, dissipe, dissipeTous } from './boss';
 import type { PowerDef, ActiveEffect, Actor, DamageType, EnemyDef, ItemStack, NodeState, Result, SkillDef, StatusApply, Statuses, StatusId, ToolKind } from '../core/types';
 import type { Sim } from './game';
@@ -13,7 +12,7 @@ import { SHOT_CD } from '../core/types';
 import { RARES, groupLevel, tensHp, tensTaken, wildGap } from '../core/scaling';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
 import { familyOf, isWeaponTree, statusList } from '../core/skills';
-import { effective, multiplier, taken } from '../core/damage';
+import { ease, effective, multiplier, taken } from '../core/damage';
 import { onBar } from './bar';
 import { guardsUp, hurtGuard } from './guards';
 import { armActive, handOf, resolved, toggleAura, treeActive } from './progress';
@@ -38,7 +37,7 @@ export function hurtPlayer(g: Sim, base: number, type: DamageType, from: { x: nu
   const p = g.state.player, d = p.derived; if (g.state.over || p.dodgeT > 0 || base <= 0) return false;
   if (g.rng.chance(d.dodgePct / 100)) { g.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: 'Esquive', color: '#bfe3ff' }); return false; }
   let n = base * (g.state.difficulty === 'paisible' ? 0.6 : g.state.difficulty === 'rude' ? 1.25 : 1);
-  n *= taken(type, d);
+  n *= taken(type, d) * ease(type, p.level);
   let parry = false;
   if (p.blocking && angDiff(Math.atan2(from.y - p.y, from.x - p.x), p.dir) < 1.25) {
     const cost = 6 + n * 0.35; if (p.stamina >= cost * 0.5) { n *= 1 - Math.min(0.9, 0.45 + d.blockPct / 100); p.stamina = Math.max(0, p.stamina - cost); g.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: 'Paré', color: '#d8d8d8' }); wear(g, shieldOf(g) ?? p.equip.arme); status = undefined; parry = true; }
@@ -104,7 +103,7 @@ export function pulseAuras(g: Sim) {
 function killCreature(g: Sim, c: Cr, byPlayer: boolean) {
   const d = g.content.enemies[c.def], s = g.state, p = s.player; c.hp = 0; c.anim = 'dead'; c.animT = 0; c.telegraph = undefined; g.emit({ type: 'fx', kind: 'death', x: c.x, y: c.y, r: d.scale ?? 1 }); if (c.boss) g.sfx('death');
   if (d.boss) dissipeTous(g, c); if (c.ally) return; const near = Math.hypot(c.x - p.x, c.y - p.y) < 26; if (!byPlayer && !near) return;
-  if (g.arena) { gainXp(g, arenaXp(scaledFoeXp(d.xp, d.level, c.level))); p.kills++; return; } // dans l'arène, la récompense vient à la fin de la vague, et rien ne compte pour une quête
+  if (g.arena) { p.kills++; return; } // dans l'arène, la récompense vient à la fin de la vague : ni expérience, ni quête
   gainXp(g, scaledFoeXp(d.xp, d.level, c.level)); p.kills++;
   const wild = d.family === 'gibier' || d.family === 'sanglier' || d.family === 'loup' || d.family === 'ours'; if (wild) gainProf(g, 'chasse', 3 + d.level * 2);
   const gold = Math.round(g.rng.range(d.gold[0], d.gold[1]) * (c.k?.gold ?? 1) * (1 + p.derived.goldPct / 100)); if (gold > 0) dropAt(g, c.x, c.y, null, false, gold);

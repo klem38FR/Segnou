@@ -328,11 +328,13 @@ Une cloche demande quatre alliages, du cœur de chêne et deux cordes. Les ateli
 | Rang | Titre | Prestige | Niveau | Villageois | Quête | Villageois max. |
 |---|---|---|---|---|---|---|
 | 0 | Sans-terre | 0 | 1 | 0 | - | 0 |
-| 1 | Tenancier | 10 | 2 | 0 | Faire ses preuves | 3 |
-| 2 | Franc-tenancier | 45 | 5 | 2 | Une place au marché | 6 |
-| 3 | Maître du domaine | 100 | 8 | 4 | Les comptes de la Mine Sourde | 10 |
-| 4 | Châtelain | 170 | 11 | 7 | Le serment et la charte | 14 |
-| 5 | Sègnou | 280 | 15 | 10 | Donner congé | 24 |
+| 1 | Tenancier | 10 | 5 | 0 | Faire ses preuves | 3 |
+| 2 | Franc-tenancier | 45 | 20 | 2 | Une place au marché | 6 |
+| 3 | Maître du domaine | 100 | 35 | 4 | Les comptes de la Mine Sourde | 10 |
+| 4 | Châtelain | 170 | 35 | 7 | Le serment et la charte | 14 |
+| 5 | Sègnou | 280 | 50 | 10 | Donner congé | 24 |
+
+Le niveau ne compte qu'au moment de prendre le rang : un rang déjà obtenu se garde.
 
 ### Tenir les abords d'un lieu
 
@@ -396,11 +398,11 @@ Aucune classe à la création. Tous les personnages commencent avec 6 dans chaqu
 
 | Moment | Choix | Effet |
 |---|---|---|
-| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base, qui porte sa propre compétence, et premier rang de sa nature. Toutes les armes restent utilisables ; ce qu'une nature apporte n'agit qu'avec cette arme en main |
+| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base, indestructible, qui porte sa propre compétence, et premier rang de sa nature. Toutes les armes restent utilisables ; ce qu'une nature apporte n'agit qu'avec cette arme en main |
 | Niveau 3 | Première spécialisation, parmi 8 | Barre de maîtrise et arbre complet |
 | Niveau 10 | Seconde spécialisation, parmi les 7 autres | Second arbre, et la paire donne la classe avec son bonus |
 
-Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-tête des Compétences, rend gratuitement les points d'une colonne au choix (Armes, première ou seconde spécialisation) ou de toutes à la fois, points de maîtrise compris ; les autres colonnes, les spécialisations et attributs ne bougent pas. Un maître (Sœur Clémence) rend en plus les points d'attribut, contre des deniers.
+Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-tête des Compétences, rend gratuitement les points d'une colonne au choix (Armes, première ou seconde spécialisation) ou de toutes à la fois, points de maîtrise compris ; les autres colonnes, les spécialisations et attributs ne bougent pas. Dans Personnage, le bouton « Réinitialiser » des attributs rend tous leurs points contre 120 deniers, sans toucher aux compétences. Sœur Clémence rend attributs et compétences ensemble, au même prix.
 
 ### Fonctionnement des arbres
 
@@ -434,8 +436,8 @@ Chaque rang de nature améliore d'abord l'usage de l'arme : deux passives monten
 **Compétences portées par les armes** (`src/data/armskills.ts`), sans point à placer, pour qui tient l'arme :
 
 - Toute arme et tout bouclier porte la compétence de sa famille. Le modèle la change : léger, un coup de 72 % de la force, avec 60 % de la recharge et 65 % du coût ; lourd, 150 % de la force, 160 % de la recharge, 140 % du coût, et une chance d'étourdir.
-- Rare, épique ou unique, elle en porte une seconde. Elle est tirée au sort dans la lignée de l'arme, attirée par les bonus de l'objet (poids 1, plus 5 par bonus qui lui correspond) : feu et Braise vive, vol de vie et Soif de sang, critique et Pas de l'ombre. Celle d'un objet unique est fixe.
-- Leur rang suit la puissance : palier de l'arme, +1 si elle est rare, +2 si elle est épique ou unique.
+- Rare, épique ou légendaire, elle en porte une seconde. Elle est tirée au sort dans la lignée de l'arme, attirée par les bonus de l'objet (poids 1, plus 5 par bonus qui lui correspond) : feu et Braise vive, vol de vie et Soif de sang, critique et Pas de l'ombre. Celle d'un objet légendaire est fixe.
+- Leur rang suit la puissance : palier de l'arme, +1 si elle est rare, +2 si elle est épique ou légendaire.
 - Changer d'arme remplace sa compétence dans la même case de la barre. Deux armes en main apportent chacune la leur.
 - Une arme épique trouvée avant cette règle garde ses deux capacités, en plus de la compétence de famille.
 
@@ -625,14 +627,14 @@ Le calcul suit la logique de League of Legends.
 1. Tirage dans la fourchette de l'arme (minimum à maximum), déplacée par la qualité et la facture.
 2. Bonus en pourcentage, puis multiplicateur de la compétence, critique et bonus d'élément.
 3. Résistance de la cible, dans cet ordre : armure entamée (%), pénétration (%), létalité (plate). La pénétration ne descend pas sous 0.
-4. Multiplicateur final : 100 / (100 + R) si R est positif ou nul, 2 - 100 / (100 - R) si R est négatif. Avec 100 d'armure, les dégâts physiques sont divisés par deux.
+4. Multiplicateur final : 100 / (100 + R) si R est positif ou nul, 2 - 100 / (100 - R) si R est négatif. Cette formule vaut pour les créatures et pour les résistances ; l'armure du joueur et de ses gardes suit la règle ci-dessous.
 5. Renfort par dizaine du niveau de référence (voir « Mise à l'échelle des instances ») : 5 % de dégâts en moins par dizaine, de tous types, brûlure et poison compris. Ni la pénétration ni l'armure entamée ne le réduisent.
 
 Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâts de Braise, Givre, Foi et Sylve ont un multiplicateur réduit de 20 %, améliorations et auras comprises. Trait de feu au maximum passe de 295 % à 236 % des dégâts d'arme. Brûlures, soins, invocations et coups de bâton ne changent pas.
 
 Quand une arme est hors d'usage, seuls perdent en puissance les coups de cette arme, qui retombent sur les poings, et les compétences qui lui sont rattachées : celles de sa famille (page Armes), son coup spécial et sa capacité, indisponibles jusqu'à la réparation. Toutes les autres compétences, magiques ou physiques, gardent la fourchette et les bonus qu'aurait l'arme en état, dans l'une ou l'autre main : dégâts, critique, pénétration, soins, invocations, effets sur la durée. Celles qui demandent un arc ou un bouclier se lancent encore avec un arc ou un bouclier usé en main. Les autres bonus de l'arme (mana, vie, recharge) reviennent avec la réparation.
 
-**Plafond de réduction** (`MITIG_MAX`, `src/core/damage.ts`). L'armure et chaque résistance retirent au plus 80 % d'un coup reçu par le joueur ou un de ses gardes, quels que soient le coup et l'adversaire. Le plafond est atteint à 400 : au-delà, un point de plus n'apporte rien. Contre les coups directs de feu, de givre, de poison et sacrés, l'armure retire la moitié de ce qu'elle retire au physique, donc 40 % au plus (`ELEM_SHARE`) ; la résistance correspondante s'y multiplie. Exemple : -40 % par l'armure et -45 % de résistance au feu laissent 0,6 x 0,55 = 33 % du coup, soit -67 %. Le sacré n'a pas de résistance. Parade, blocage et esquive viennent en plus. La fiche Personnage affiche la protection totale. Brûlure et poison qui durent ne comptent que la résistance ; saignement et privation ignorent tout. Les créatures n'ont pas de plafond, et leur armure compte toujours pour 40 % contre les éléments.
+**Armure du joueur et de ses gardes** (`ARMOR_SCALE`, `MITIG_MAX`, `src/core/damage.ts`). Chaque point d'armure retire un millième des dégâts physiques : 163 d'armure donnent -16,3 %. Le plafond est de 80 %, atteint à 800 : au-delà, un point de plus n'apporte rien. Pour compenser, les coups directs des ennemis contre le joueur et ses gardes sont adoucis selon le niveau du joueur (`EASE`) : part gardée de 85 % au niveau 1, 65 % au niveau 10, 55 % au niveau 20, 50 % au niveau 40, 80 % au niveau 60 et au-delà ; moitié moins d'adoucissement pour les éléments et le sacré. Chaque résistance garde sa formule, 100 / (100 + R), avec le même plafond de 80 %. Contre les coups directs de feu, de givre, de poison et sacrés, l'armure retire la moitié de ce qu'elle retire au physique, donc 40 % au plus (`ELEM_SHARE`) ; la résistance correspondante s'y multiplie. Exemple : -40 % par l'armure et -45 % de résistance au feu laissent 0,6 x 0,55 = 33 % du coup, soit -67 %. Le sacré n'a pas de résistance. Parade, blocage et esquive viennent en plus. La fiche Personnage affiche la protection totale. Brûlure et poison qui durent ne comptent que la résistance ; saignement et privation ignorent tout. Les créatures n'ont pas de plafond, et leur armure compte toujours pour 40 % contre les éléments.
 
 Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et un bonus sacré contre les morts.
 
@@ -640,10 +642,10 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 
 | Armure complète | Armure | Dégâts reçus |
 |---|---|---|
-| Toile | 3 | 89 % |
-| Cuir | 12 | 68 % |
-| Mailles | 27 | 48 % |
-| Acier | 42 | 37 % |
+| Toile | 12 | 98,8 % |
+| Cuir | 48 | 95,2 % |
+| Mailles | 108 | 89,2 % |
+| Acier | 168 | 83,2 % |
 
 | Arme | Style | Palier | Dégâts | Intervalle | DPS moyen | Portée |
 |---|---|---|---|---|---|---|
@@ -773,7 +775,7 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 
 - Le butin suit le niveau de sa source, niveau par niveau : à palier égal, une pièce trouvée au niveau 39 a de meilleurs bonus qu'au niveau 30. Son niveau requis ne dépasse jamais celui de la source, ou celui du palier s'il est plus haut.
 - La fiche dit le détail : « Niveau 37 requis (30 pour la base, +7 pour ses bonus) ».
-- Un unique trouvé au-dessus de son palier d'origine est refondu sur la base du niveau, avec des bonus agrandis : il garde son nom et sa capacité, et ne se démode pas.
+- Un légendaire trouvé au-dessus de son palier d'origine est refondu sur la base du niveau, avec des bonus agrandis : il garde son nom et sa capacité, et ne se démode pas.
 - Matières rares, selon le niveau de l'adversaire et non son espèce : éclat de rune (18), souffle ancien (27), poussière de lune (36), ambre solaire (46), fragment de couronne (55). Un boss en laisse 4 à 6, un sous-boss 2 à 3, les autres 7 à 14 % du temps.
 
 ### Deux mains
@@ -800,7 +802,7 @@ Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajou
 | Grand sac | Force, 2 points de plus | 8, 9, 12, 15, 18, 21, 24, 27, 30 | 3 % à 11 %, 1 point par palier | Vitalité, beaucoup de charge, -2 % de vitesse |
 
 - Allègement : le contenu des cases du sac porté pèse d'autant moins dans le poids du joueur. À 2 %, il compte pour 98 %. L'inventaire de base n'est pas allégé. Ni la rareté ni la qualité ne changent ce chiffre.
-- Rareté : +1 case en magique, +2 en rare, +4 en épique, +5 en unique, plus les bonus « vaste » et « immense ». La qualité ne change pas le nombre de cases.
+- Rareté : +1 case en magique, +2 en rare, +4 en épique, +5 en légendaire, plus les bonus « vaste » et « immense ». La qualité ne change pas le nombre de cases.
 - La besace de peau se coud à la main au niveau 1 (5 peaux, 8 fibres) ; les autres à la tannerie. Tous se trouvent en butin, en récompense et chez les marchands.
 - Un sac ne se retire ni ne s'échange si son contenu ne tient plus : le jeu dit combien de cases libérer. Aucun objet n'est détruit. Un sac ne s'use pas.
 
@@ -812,7 +814,7 @@ Survoler ou choisir un objet d'équipement le met à côté de celui qu'il rempl
 
 Chaque pièce d'équipement a un score (`src/sim/score.ts`) : somme pondérée de sa base, de ses bonus et de ses capacités. Un point vaut environ 1 % de dégâts ou de résistance pour un personnage de milieu de partie. Il ne dépend que de l'objet.
 
-Les comparaisons (chevrons, puissance et écarts du comparatif, pièces trop faibles) tiennent compte du plafond d'armure : seule compte la part d'armure qui, ajoutée aux autres pièces portées, reste sous 400. L'écart d'armure affiche cette part utile, et une ligne dit que le plafond est atteint. Les effets passagers n'y entrent pas. Les tris et la fonte gardent le score de l'objet seul.
+Les comparaisons (chevrons, puissance et écarts du comparatif, pièces trop faibles) tiennent compte du plafond d'armure : seule compte la part d'armure qui, ajoutée aux autres pièces portées, reste sous 800. L'écart d'armure affiche cette part utile, et une ligne dit que le plafond est atteint. Les effets passagers n'y entrent pas. Les tris et la fonte gardent le score de l'objet seul.
 
 | Caractéristique | Points |
 |---|---|
@@ -820,7 +822,7 @@ Les comparaisons (chevrons, puissance et écarts du comparatif, pièces trop fai
 | Dégâts, mêlée, tir, sorts, vitesse d'attaque, esquive (1 %) | 1 |
 | Vol de vie (1 %) | 2 |
 | Force, Dextérité, Intelligence, Vitalité, Esprit | 1,6 ; 1,8 ; 1,8 ; 1,4 ; 0,8, d'après ce qu'ils donnent |
-| Vie, armure | 0,2 ; 0,4 |
+| Vie, armure | 0,2 ; 0,15 |
 | Case de sac, charge portée, allègement (1 %) | 2 ; 0,1 ; 0,5 |
 
 Une capacité passive compte par ses bonus ; une active ou déclenchée par son effet moyen dans la durée. Un outil vaut 10 points par niveau d'efficacité, plus son rendement.
@@ -837,7 +839,7 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 | Magique | x1,05 | 1 à 2 | x1 | 0 | x2,2 |
 | Rare | x1,10 | 3 à 4 | x1,1 | 1 | x4,5 |
 | Épique | x1,16 | 4 à 5 | x1,25 | 2, dont une active sur torse ou amulette ; 1 sur arme et bouclier | x7,5 |
-| Unique | x1,20 | fixes, écrits à la main | - | 1, la sienne | x10 |
+| Légendaire | x1,20 | fixes, écrits à la main | - | 1, la sienne | x10 |
 
 - Un bonus est tiré dans la lignée de l'objet : pas de Force sur un bâton, pas de sorts sur une cuirasse. Sa force suit le palier.
 - Certaines pièces n'ont pas assez de bonus possibles à bas palier pour atteindre le maximum.
@@ -851,15 +853,16 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 Règles dans `src/sim/recycle.ts`, écrans dans `src/ui/recycler.ts`.
 
 - **Protéger** : dans le Sac, une pièce protégée ne se vend, ne se jette, ne se démantèle et ne se fusionne pas.
-- **Vendre en lot** : au Commerce, « Vendre les objets plus faibles » liste les pièces du sac moins puissantes que celles portées à la même place. Ne sont pas cochées d'office : uniques, pièces demandées par une quête, objets de la barre, meilleure arme de chaque autre famille apprise. Mêmes prix qu'à l'unité.
+- **Vendre en lot** : au Commerce, « Vendre les objets plus faibles » liste les pièces du sac moins puissantes que celles portées à la même place. Ne sont pas cochées d'office : légendaires, arme indestructible, pièces demandées par une quête, objets de la barre, meilleure arme de chaque autre famille apprise. Mêmes prix qu'à l'unité.
 - **Démanteler** : onglet de l'Artisanat, à l'atelier où la pièce se fabrique. Rend 20 % des matériaux, plus 20 points au niveau 30 du métier, plus 3 à 10 points selon la rareté ; plafond 50 %, un matériau au moins. Une pièce achetée à un marchand ne se démantèle pas, pour fermer la boucle achat, matière, revente.
 - **Fondre** : onglet de l'Artisanat, près d'un fourneau, un métal à la fois ; aussi depuis la recette du lingot. Armes, boucliers, plaques, bijoux et outils dont la recette contient un lingot ; ni tissu, ni cuir, ni sac. Rend 40 % des lingots, plus 20 points au niveau 30 de la forge, plus 3 à 10 points selon la rareté ; plafond 70 %. Bois, cuir et gemmes sont perdus. Aucun lingot n'est garanti, et une pièce achetée ne se fond pas : fabriquer ou acheter pour fondre fait perdre du métal en moyenne.
-- **Fusionner** : Maître Anselme (Tisseranges : tissu, cuir, sacs) et Maître Ferréol (Fontforge : armes, boucliers, bijoux, plaque) fondent trois pièces du même genre en une. Ni unique, ni outil, ni pièce au-dessus du niveau du joueur. À l'arsenal, l'armurier fait de même avec les pièces rangées, tous genres confondus et outils compris (trois outils du même genre), aux mêmes règles et au même prix ; la pièce obtenue reste à l'arsenal.
+- **Fusionner** : Maître Anselme (Tisseranges : tissu, cuir, sacs) et Maître Ferréol (Fontforge : armes, boucliers, bijoux, plaque) fondent trois pièces du même genre en une. Ni légendaire, ni outil, ni pièce au-dessus du niveau du joueur. À l'arsenal, l'armurier fait de même avec les pièces rangées, tous genres confondus et outils compris (trois outils du même genre), aux mêmes règles et au même prix ; la pièce obtenue reste à l'arsenal.
 
 | Pièce obtenue | Règle |
 |---|---|
 | Palier | un au-dessus de la moyenne des trois, sans dépasser le niveau du joueur |
-| Rareté | un cran au-dessus de la plus faible, rare au plus ; avec trois rares, 1 chance sur 3 d'épique, puis 5 sur 9, 7 sur 9 et 9 sur 9 selon le nombre d'épiques données ; jamais unique |
+| Indestructible | si l'une des trois l'est (l'arme de Mahaut), la pièce obtenue l'est aussi, et ainsi de suite |
+| Rareté | un cran au-dessus de la plus faible, rare au plus ; avec trois rares, 1 chance sur 3 d'épique, puis 5 sur 9, 7 sur 9 et 9 sur 9 selon le nombre d'épiques données ; jamais légendaire |
 | Qualité | moyenne des trois + 0,05, au plus celle du meilleur butin |
 | Compétence d'arme | celle du modèle obtenu (courant, léger ou lourd) : la première pièce choisie donne la forme |
 | Bonus | un bonus ou une capacité au choix, à la même force relative ; le reste est tiré trois fois, le meilleur tirage est gardé |
@@ -869,7 +872,7 @@ L'aperçu donne la puissance pour chaque rareté possible ; la pièce obtenue to
 
 ### Butin
 
-60 affixes et 24 uniques. Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »). Le palier tiré suit le niveau de la source.
+60 affixes et 24 légendaires (`unique` dans le code et les sauvegardes ; plusieurs exemplaires du même peuvent se trouver). Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »). Le palier tiré suit le niveau de la source.
 
 | Source | Équipement |
 |---|---|
@@ -961,7 +964,7 @@ Bâtiment de 5x5 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 c
 - **Champion** toutes les cinq vagues, un niveau au-dessus, 30 % de vie en plus. Aucun maître de donjon ni personnage de l'histoire.
 - **Fin de vague.** Vie, mana et endurance reviennent, puis le joueur relance ou sort. Il peut fermer la fenêtre pour s'équiper : la porte au sud la rouvre. Sortir en plein combat n'abandonne que la vague en cours.
 - **Récompenses** au sac à chaque vague remportée, rien sur les corps : deniers, deux à quatre lots de matériaux, une chance sur quatre d'une pièce d'équipement au niveau du joueur. Un champion en laisse toujours une, rare au moins, et une matière rare dès le niveau 18.
-- **Expérience** : un quart de ce que donnerait le même adversaire dehors. Ces combats ne comptent pour aucune quête.
+- **Expérience** : aucune, d'où qu'elle vienne ; un livre qui en donne ne s'y lit pas. Les pratiques progressent à l'usage, comme ailleurs. Ces combats ne comptent pour aucune quête.
 - **Tomber ne coûte rien** : ni matériaux, ni deniers, ni récompense déjà gagnée ; on se relève devant la porte, en pleine forme. Les munitions élémentaires tirées sont dépensées comme dans tout combat.
 - **Aucune usure** sur la piste : armes, bouclier et armure gardent leur solidité, qu'on frappe, tire, pare ou encaisse. Une pièce déjà hors d'usage le reste. L'endurance du personnage se dépense comme ailleurs.
 - Pas d'entrée pendant un raid. Une partie sauvegardée sur la piste reprend devant la porte.

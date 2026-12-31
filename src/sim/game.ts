@@ -408,6 +408,7 @@ export class Sim implements IGame {
   train(n: number, p: ProfId) { return Np.train(this, n, p); }
   trainPrice(n: number, p: ProfId) { return Np.trainPrice(this, n, p); }
   sleepInn(n: number) { return Np.sleepInn(this, n); }
+  respecAttrs() { return Pg.respecAttrs(this); } attrsPlaced() { return Pg.attrsPlaced(this); }
   respecSkills(t?: TreeId) { return Pg.respecSkills(this, t); } skillsPlaced(t?: TreeId) { return Pg.placed(this, t); }
   respec(n: number) { return Np.respec(this, n); }
   restyle(n: number, l: SpriteLook) { return Np.restyle(this, n, l); }
@@ -510,6 +511,7 @@ export function loadGame(content: Content, json: string): IGame {
     Gt.giftGates(g); g.state.flags.niveaux60 = true; g.arrive(); delete g.state.flags.logisOffert; // ancien droit à un logis gratuit : retiré, le logis se paie toujours
     { const n = Qu.cleanBoards(g); if (n) g.note = [g.note, `Les panneaux ne proposent plus les adversaires de l'histoire : ${n > 1 ? `${n} chasses en cours ont été remplacées` : 'ta chasse en cours a été remplacée'}, à voir au journal.`].filter(Boolean).join(' '); }
     if (!g.state.flags.autelDit) { g.state.flags.autelDit = true; if (!domainAltar(g) && map.structs.some(s => ['village', 'production'].includes(content.builds[s.def].cat))) g.note = [g.note, `Ton domaine peut dresser un autel (Construire, onglet Village). Il le faut pour bâtir du neuf en Village et Production ; ce qui est debout le reste.`].filter(Boolean).join(' '); }
+    { const it = Inv.giftMahaut(g); if (it) { g.recalc(); g.note = [g.note, `L'arme de Mahaut ne s'use plus : ${Inv.itemName(g, it)} est remise à neuf, pour toujours.`].filter(Boolean).join(' '); } }
     if (d.arrivee) Qu.resumeStory(g); if (d.perdues) g.note = [g.note, `Te voici dans « ${g.monde} ». Les quêtes en cours sont à reprendre auprès de qui les donne.`].filter(Boolean).join(' ');
     if (typeof g.state.played !== 'number') { g.state.played = 0; g.state.playedFrom = g.day(); } if (typeof p.played !== 'number') { p.played = 0; p.playedFrom = p.level; } // rien n'était compté avant : on dit d'où part le compte, sans rien inventer
     g.state.version = SAVE_VERSION; for (const k of Object.keys(g.state.flags)) if (k.startsWith('choix:')) delete g.state.flags[k]; return g;
