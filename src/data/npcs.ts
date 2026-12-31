@@ -1,4 +1,5 @@
 import type { NpcDef, SpriteLook } from '../core/types';
+import { RESPEC_PRICE } from '../core/types';
 import { byId, costs } from './util';
 const L = (skin: string, hair: string, cloth: string, cloth2: string, x: Partial<SpriteLook> = {}): SpriteLook => ({ skin, hair, cloth, cloth2, ...x });
 const t = (label: string, text: string) => ({ label, text });
@@ -52,7 +53,7 @@ export const npcs = byId<NpcDef>([
       t("Que soignez-vous le plus ?", "L'orgueil. Il arrive généralement avec une fracture."),
     ],
     shop: { buys: ['potion', 'ressource'], stock: costs('bandage:12 potion_soin:6 potion_mana:6 antidote:4 onguent:4 herbe:10 fleur_lune:6') },
-    trains: [{ prof: 'alchimie', max: 12, pricePerLevel: 30 }, { prof: 'cueillette', max: 10, pricePerLevel: 20 }], respec: { price: 120 } },
+    trains: [{ prof: 'alchimie', max: 12, pricePerLevel: 30 }, { prof: 'cueillette', max: 10, pricePerLevel: 20 }], respec: { price: RESPEC_PRICE } },
   { id: 'anselme', name: 'Maître Anselme', title: 'Tisserand juré', look: L('#d8a47e', '#b8b2a4', '#7f9fcb', '#6d5aa6', { beard: true }),
     greeting: ["Ne tirez pas sur ce fil. Jamais. Sur aucun fil.", "Votre ourlet me fait de la peine."],
     topics: [

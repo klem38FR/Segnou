@@ -407,6 +407,7 @@ export class Sim implements IGame {
   train(n: number, p: ProfId) { return Np.train(this, n, p); }
   trainPrice(n: number, p: ProfId) { return Np.trainPrice(this, n, p); }
   sleepInn(n: number) { return Np.sleepInn(this, n); }
+  respecAttrs() { return Pg.respecAttrs(this); } attrsPlaced() { return Pg.attrsPlaced(this); }
   respecSkills(t?: TreeId) { return Pg.respecSkills(this, t); } skillsPlaced(t?: TreeId) { return Pg.placed(this, t); }
   respec(n: number) { return Np.respec(this, n); }
   restyle(n: number, l: SpriteLook) { return Np.restyle(this, n, l); }

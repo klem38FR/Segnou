@@ -1,6 +1,6 @@
 /** Progression du personnage : arme de prédilection, spécialisations, classe, maîtrise et compétences. */
 import type { Result, SkillDef, SpecId, TreeId, WeaponFam } from '../core/types';
-import { MASTERY_MAX, SKILL_POINTS, SPEC_LEVELS } from '../core/types';
+import { MASTERY_MAX, RESPEC_PRICE, SKILL_POINTS, SPEC_LEVELS } from '../core/types';
 import { ARMES, familyOf, gripOf, isWeaponTree, natureCap, natureId, natureLevel, natureRank, opensAt, resolveSkill } from '../core/skills';
 import type { Sim } from './game';
 import { offWeapon, recalc, shieldOf } from './stats';
@@ -97,7 +97,18 @@ export function respecSkills(g: Sim, tree?: TreeId): Result {
 }
 /** Rend aussi les points d'attribut (maître payant, et reprise des sauvegardes d'avant les spécialisations). */
 export function resetPoints(g: Sim) {
-  const p = g.state.player; resetSkills(g); p.attrs = { ...g.content.start.attrs }; p.attrPoints = (p.level - 1) * 3; recalc(g);
+  resetSkills(g); resetAttrs(g);
+}
+/** Points d'attribut placés depuis le niveau 1. */
+export const attrsPlaced = (g: Sim) => Math.max(0, (g.state.player.level - 1) * 3 - g.state.player.attrPoints);
+/** La part de vie reste la même : sinon, reprendre puis replacer sa Vitalité soignerait. */
+function resetAttrs(g: Sim) {
+  const p = g.state.player, part = p.hpMax > 0 ? Math.min(1, p.hp / p.hpMax) : 1; p.attrs = { ...g.content.start.attrs }; p.attrPoints = (p.level - 1) * 3; recalc(g); p.hp = p.hpMax * part;
+}
+/** Bouton « Réinitialiser » de Personnage : au prix de Sœur Clémence, compétences intactes. */
+export function respecAttrs(g: Sim): Result {
+  const p = g.state.player, n = attrsPlaced(g); if (!n) return g.fail('Aucun point à rendre.'); if (p.gold < RESPEC_PRICE) return g.fail(`Il te faut ${RESPEC_PRICE} deniers.`);
+  p.gold -= RESPEC_PRICE; resetAttrs(g); g.sfx('holy'); g.changed(); return { ok: true, msg: `${n} points d'attribut rendus. Tes compétences restent.` };
 }
 export function toggleAura(g: Sim, s: SkillDef): Result {
   const p = g.state.player; if (p.auras.includes(s.id)) { p.auras = p.auras.filter(a => a !== s.id); recalc(g); g.sfx('close'); g.changed(); return { ok: true, msg: `${s.name} : éteinte.` }; }
