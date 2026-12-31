@@ -1,6 +1,5 @@
 /** Combat du joueur, récolte par coups, projectiles, compétences, statuts, dégâts et butin. */
 import { altarAt, damageAltar } from './autel';
-import { arenaXp } from './arene';
 import { absent, dissipe, dissipeTous } from './boss';
 import type { PowerDef, ActiveEffect, Actor, DamageType, EnemyDef, ItemStack, NodeState, Result, SkillDef, StatusApply, Statuses, StatusId, ToolKind } from '../core/types';
 import type { Sim } from './game';
@@ -103,7 +102,7 @@ export function pulseAuras(g: Sim) {
 function killCreature(g: Sim, c: Cr, byPlayer: boolean) {
   const d = g.content.enemies[c.def], s = g.state, p = s.player; c.hp = 0; c.anim = 'dead'; c.animT = 0; c.telegraph = undefined; g.emit({ type: 'fx', kind: 'death', x: c.x, y: c.y, r: d.scale ?? 1 }); if (c.boss) g.sfx('death');
   if (d.boss) dissipeTous(g, c); if (c.ally) return; const near = Math.hypot(c.x - p.x, c.y - p.y) < 26; if (!byPlayer && !near) return;
-  if (g.arena) { gainXp(g, arenaXp(scaledFoeXp(d.xp, d.level, c.level))); p.kills++; return; } // dans l'arène, la récompense vient à la fin de la vague, et rien ne compte pour une quête
+  if (g.arena) { p.kills++; return; } // dans l'arène, la récompense vient à la fin de la vague : ni expérience, ni quête
   gainXp(g, scaledFoeXp(d.xp, d.level, c.level)); p.kills++;
   const wild = d.family === 'gibier' || d.family === 'sanglier' || d.family === 'loup' || d.family === 'ours'; if (wild) gainProf(g, 'chasse', 3 + d.level * 2);
   const gold = Math.round(g.rng.range(d.gold[0], d.gold[1]) * (c.k?.gold ?? 1) * (1 + p.derived.goldPct / 100)); if (gold > 0) dropAt(g, c.x, c.y, null, false, gold);

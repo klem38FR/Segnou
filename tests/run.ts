@@ -1360,6 +1360,21 @@ test('arène : toute espèce traverse la piste pour venir au contact, même la p
     ok(!!c, `${id} entre`); c!.x = PISTE.x; c!.y = PISTE.y - 6.5; run(g, 12, () => { p.hp = p.hpMax; return I(); }); const d = Math.hypot(c!.x - p.x, c!.y - p.y); ok(d <= C.enemies[id].range + 1, `${id} reste à ${d.toFixed(1)} cases`); }
   return `${ids.length} espèces`;
 });
+test('arène : aucune expérience, ni des vagues ni d\'un livre, dehors oui', () => {
+  const { g, p, st } = arene(); entreArene(g, st); const xp = p.xp, l = p.level, tues = p.kills; vague(g); ok(p.kills > tues && p.xp === xp && p.level === l, `expérience gagnée : ${p.xp - xp}`);
+  p.inv.fill(null); has(g, 'livre_acier'); const i = p.inv.findIndex(s => s?.id === 'livre_acier'); ok(!g.useItem(i).ok && p.inv[i]?.qty === 1 && !p.recipes.includes('lingot_acier'), 'livre gardé'); good(g.leaveArena(), 'sortir'); good(g.useItem(i), 'lire dehors'); ok(p.xp > xp, 'expérience dehors');
+});
+test('rangs : niveau 5, 20, 35, 35 et 50 en plus du reste, rang acquis gardé', () => {
+  const N = [5, 20, 35, 35, 50]; ok(C.ranks.slice(1).map(r => r.needs.level).join() === N.join(), 'niveaux'); const g = make('guerrier', 12), s = g.state, p = s.player; calm(g);
+  for (const r of C.ranks.slice(1)) { s.quests[r.needs.quest!] = { id: r.needs.quest!, status: 'finie', counts: [] }; while (g.prestige() < r.needs.prestige) pose(g, 'banniere', 3); while (s.world.villagers.length < r.needs.villagers) s.world.villagers.push({ ...({ id: g.nextId(), name: 'V', job: null, mood: 50, x: p.x, y: p.y } as unknown as typeof s.world.villagers[0]) });
+    p.level = r.needs.level - 1; const non = g.canRankUp(); ok(!non.ok && non.msg === `Il manque : niveau ${p.level}/${r.needs.level}.`, `${r.title} : ${non.msg}`); p.level++; good(g.rankUp(), r.title); ok(p.rank === r.rank, 'rang'); }
+  s.world.villagers = []; p.rank = 3; p.level = 9; g.recalc(); ok((loadGame(C, g.save()) as Sim).state.player.rank === 3, 'rang gardé');
+});
+test('attributs : repris contre 120 deniers dans Personnage, compétences gardées, aucun soin', () => {
+  const g = make('guerrier', 5), p = g.state.player; ok(!g.respecAttrs().ok, 'rien à rendre'); voies(g, 12, 'guerre', 'foi'); p.attrs = { ...C.start.attrs }; p.attrPoints = 33; for (let i = 0; i < 20; i++) good(g.spendAttr('vit'), 'vit'); const dons = JSON.stringify([p.skills, p.mastery, p.skillPoints]);
+  p.gold = 119; ok(!g.respecAttrs().ok && p.attrPoints === 13 && p.gold === 119, 'trop pauvre'); p.gold = 125; p.hp = p.hpMax / 2; ok(g.attrsPlaced() === 20, 'placés'); good(g.respecAttrs(), 'reprendre');
+  ok(p.gold === 5 && p.attrPoints === 33 && JSON.stringify(p.attrs) === JSON.stringify(C.start.attrs) && JSON.stringify([p.skills, p.mastery, p.skillPoints]) === dons, 'rendus'); for (let i = 0; i < 20; i++) g.spendAttr('vit'); ok(Math.abs(p.hp / p.hpMax - 0.5) < 0.01, `vie ${p.hp}/${p.hpMax}`); sane(g);
+});
 test('arène : tomber ou partir ne coûte rien', () => {
   const { g, p, st } = arene(); has(g, 'pierre', 33); p.gold = 777; entreArene(g, st); vague(g); run(g, 1.5); good(g.nextWave(), 'suite'); run(g, 5); const avant = biens(g), or = p.gold, morts = p.deaths; ok(p.gold > 777, 'première vague payée'); p.hp = 1; g.die(); ok(g.state.over && g.state.map.drops.length === 0, 'rien au sol'); g.respawn(); ok(!g.arena && g.state.map === g.state.world && !g.state.over, 'dehors'); ok(biens(g) === avant && p.gold === or && p.deaths === morts && p.hp === p.hpMax, 'rien de perdu'); ok(Math.hypot(p.x - st.x - 2.5, p.y - st.y - 5.5) < 1.5, 'devant la porte'); sane(g);
   // sortie en plein combat, objet posé sur la piste : il suit

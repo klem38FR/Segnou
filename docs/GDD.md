@@ -328,11 +328,13 @@ Une cloche demande quatre alliages, du cœur de chêne et deux cordes. Les ateli
 | Rang | Titre | Prestige | Niveau | Villageois | Quête | Villageois max. |
 |---|---|---|---|---|---|---|
 | 0 | Sans-terre | 0 | 1 | 0 | - | 0 |
-| 1 | Tenancier | 10 | 2 | 0 | Faire ses preuves | 3 |
-| 2 | Franc-tenancier | 45 | 5 | 2 | Une place au marché | 6 |
-| 3 | Maître du domaine | 100 | 8 | 4 | Les comptes de la Mine Sourde | 10 |
-| 4 | Châtelain | 170 | 11 | 7 | Le serment et la charte | 14 |
-| 5 | Sègnou | 280 | 15 | 10 | Donner congé | 24 |
+| 1 | Tenancier | 10 | 5 | 0 | Faire ses preuves | 3 |
+| 2 | Franc-tenancier | 45 | 20 | 2 | Une place au marché | 6 |
+| 3 | Maître du domaine | 100 | 35 | 4 | Les comptes de la Mine Sourde | 10 |
+| 4 | Châtelain | 170 | 35 | 7 | Le serment et la charte | 14 |
+| 5 | Sègnou | 280 | 50 | 10 | Donner congé | 24 |
+
+Le niveau ne compte qu'au moment de prendre le rang : un rang déjà obtenu se garde.
 
 ### Tenir les abords d'un lieu
 
@@ -400,7 +402,7 @@ Aucune classe à la création. Tous les personnages commencent avec 6 dans chaqu
 | Niveau 3 | Première spécialisation, parmi 8 | Barre de maîtrise et arbre complet |
 | Niveau 10 | Seconde spécialisation, parmi les 7 autres | Second arbre, et la paire donne la classe avec son bonus |
 
-Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-tête des Compétences, rend gratuitement les points d'une colonne au choix (Armes, première ou seconde spécialisation) ou de toutes à la fois, points de maîtrise compris ; les autres colonnes, les spécialisations et attributs ne bougent pas. Un maître (Sœur Clémence) rend en plus les points d'attribut, contre des deniers.
+Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-tête des Compétences, rend gratuitement les points d'une colonne au choix (Armes, première ou seconde spécialisation) ou de toutes à la fois, points de maîtrise compris ; les autres colonnes, les spécialisations et attributs ne bougent pas. Dans Personnage, le bouton « Réinitialiser » des attributs rend tous leurs points contre 120 deniers, sans toucher aux compétences. Sœur Clémence rend attributs et compétences ensemble, au même prix.
 
 ### Fonctionnement des arbres
 
@@ -947,7 +949,7 @@ Bâtiment de 5x5 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 c
 - **Champion** toutes les cinq vagues, un niveau au-dessus, 30 % de vie en plus. Aucun maître de donjon ni personnage de l'histoire.
 - **Fin de vague.** Vie, mana et endurance reviennent, puis le joueur relance ou sort. Il peut fermer la fenêtre pour s'équiper : la porte au sud la rouvre. Sortir en plein combat n'abandonne que la vague en cours.
 - **Récompenses** au sac à chaque vague remportée, rien sur les corps : deniers, deux à quatre lots de matériaux, une chance sur quatre d'une pièce d'équipement au niveau du joueur. Un champion en laisse toujours une, rare au moins, et une matière rare dès le niveau 18.
-- **Expérience** : un quart de ce que donnerait le même adversaire dehors. Ces combats ne comptent pour aucune quête.
+- **Expérience** : aucune, d'où qu'elle vienne ; un livre qui en donne ne s'y lit pas. Les pratiques progressent à l'usage, comme ailleurs. Ces combats ne comptent pour aucune quête.
 - **Tomber ne coûte rien** : ni matériaux, ni deniers, ni récompense déjà gagnée ; on se relève devant la porte, en pleine forme. Les munitions tirées sont dépensées comme dans tout combat.
 - **Aucune usure** sur la piste : armes, bouclier et armure gardent leur solidité, qu'on frappe, tire, pare ou encaisse. Une pièce déjà hors d'usage le reste. L'endurance du personnage se dépense comme ailleurs.
 - Pas d'entrée pendant un raid. Une partie sauvegardée sur la piste reprend devant la porte.
