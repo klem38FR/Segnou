@@ -874,6 +874,8 @@ L'aperçu donne la puissance pour chaque rareté possible ; la pièce obtenue to
 
 Le relief, les biomes et les ressources sont générés à partir d'une graine. Les lieux, personnages et quêtes sont écrits à la main, puis posés à une distance fixe du départ (0 à 1), qui suit la progression. La direction change avec la graine, dans un terrain qui ressemble au lieu ; les textes de quête s'y accordent. Les mondes commencés avant cette règle gardent la disposition du tableau (angle, 0 : est, 90 : sud).
 
+Le centre appartient au joueur : dans un monde neuf, aucun village ne commence à moins de 58 tuiles du départ. Le Gué-Perdu est à 80 tuiles environ, Tisseranges à 90, Roselières et Fontforge à 100, le Col-Transi à 113. Grottes et donjons gardent leurs distances. Pour que le premier trajet reste à la portée d'un débutant, la zone clémente (niveau inférieur à 5) va jusqu'à 65 tuiles au lieu de 45. Un monde déjà commencé ne bouge pas.
+
 ### Personnage et mondes
 Le personnage et le monde se sauvegardent à part. Trois personnages et cinq mondes au plus, choisis à l'écran de titre ; un même monde peut servir à plusieurs personnages.
 
