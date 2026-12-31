@@ -64,7 +64,7 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 - Niveau suivant : `U(1) = 120, U(n+1) = U(n) + 30 n`, dans `core/xp.ts` avec tous les gains ; pratique suivante : `U(1) = 20, U(n+1) = U(n) + 12 n`, plafond 30.
 - Vie `72 + 6 Vit + 8 (niv - 1)`, endurance `78 + 2 Vit`, mana `20 + 4 Int + 2 (niv - 1)`, charge `60 + 3 For`.
 - Bonus de dégâts : mêlée 1,3 % par Force, tir 1,3 % par Dextérité, sorts 1,5 % par Intelligence.
-- Réduction : `100 / (100 + R)`, plafonnée à 80 % pour le joueur et ses gardes (`taken`, `src/core/damage.ts`). Créatures : +10 % vie et +8 % dégâts par niveau au-dessus de leur base.
+- Réduction : armure du joueur et de ses gardes en millièmes, 80 % au plus (`taken`, `src/core/damage.ts`) ; créatures et résistances : `100 / (100 + R)`. Créatures : +10 % vie et +8 % dégâts par niveau au-dessus de leur base.
 - Coup de récolte : `10 x puissance` avec outil, 5 à main nue, x bonus de récolte.
 - Surcharge : vitesse pleine jusqu'à 100 % de la charge, 6 % à 150 %.
 - Prix : achat `valeur x 1,35 x (1 - remise)`, vente `valeur x 0,45 x (1 + remise)`, toujours inférieure à l'achat ; remise max 35 %.
@@ -100,7 +100,7 @@ JSON versionné (`version: 7` ajoute `ids`, `nom`, `gen`, `logis` et `sejours`; 
 
 Un fichier importé peut venir d'un inconnu : `parse` (`save.ts`), seul passage de toutes les sauvegardes, retire `<`, `>` et `"` de toute valeur et écarte les clés qui en contiennent. Seuls restent tels quels les textes écrits par le joueur (son nom, celui du monde, ceux des coffres), que l'interface doit toujours passer par `esc`. Un nouveau texte libre s'ajoute à `LIBRE`.
 
-Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `freeGround` rend constructions, chantiers et contenu au point de départ. Les objets rares et uniques d'avant les capacités en reçoivent une, toujours la même pour un même objet (`giftOld`).
+Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `freeGround` rend constructions, chantiers et contenu au point de départ. Les objets rares et uniques d'avant les capacités en reçoivent une, toujours la même pour un même objet (`giftOld`). `ItemStack.eternel` marque l'arme de Mahaut, que `wear` n'use pas ; `fuse` transmet la marque. Dans une partie d'avant, `giftMahaut` retrouve l'arme (seule de son genre sans qualité ni bonus) ; le drapeau `armeMahaut`, propre au personnage, dit que c'est fait.
 
 ## Images des bâtiments
 

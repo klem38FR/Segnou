@@ -146,7 +146,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | COM-08 | Même combat à pas de 1/30 s et de 1/120 s | Résultats comparables, pas de dépendance nette à la fréquence d'images | A | P2 |
 | COM-09 | Attirer un ennemi loin de son point d'attache | Il abandonne ou revient, sans rester coincé | A+M | P2 |
 | COM-10 | Frapper, lancer une compétence de spécialisation (magique, physique, au tir, au bouclier) et une compétence de l'arme, avec une arme en état, hors d'usage, puis réparée | Compétence de spécialisation identique dans les trois cas ; coups réduits aux poings et compétence de l'arme refusée tant qu'elle est hors d'usage | A | P1 |
-| COM-11 | Recevoir un coup physique, de feu, de givre et de poison avec 300, 400 puis 1000 d'armure ; viser une pièce plus riche en armure une fois 400 atteints | Physique : -75 %, puis -80 % au plus ; éléments : la moitié de cette part (-40 % au plus), multipliée par la résistance ; comparatif : écart d'armure nul et mention du plafond | A+M | P1 |
+| COM-11 | Recevoir un coup physique, de feu, de givre et de poison avec 163, 800 puis 1000 d'armure ; viser une pièce plus riche en armure une fois 800 atteints | Physique : -16,3 %, puis -80 % au plus, sur un coup déjà adouci selon le niveau ; éléments : la moitié de cette part (-40 % au plus), multipliée par la résistance ; comparatif : écart d'armure nul et mention du plafond | A+M | P1 |
 
 ### Compétences et progression
 | Id | Préparation et action | Attendu | Mode | Prio |
