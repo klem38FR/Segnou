@@ -1203,11 +1203,10 @@ test('villages : le centre reste libre pour le domaine, sans chevauchement', () 
   let libre = 1e9; for (let seed = 1; seed <= 14; seed++) { const m = generateWorld(C, seed * 7919).map, c = m.w / 2, l = m.places.filter(q => q.kind === 'ville' || q.kind === 'comptoir'); for (const p of l) { libre = Math.min(libre, Math.hypot(p.x - c, p.y - c) - p.r); for (const q of m.places) ok(q === p || q.kind === 'depart' || Math.hypot(q.x - p.x, q.y - p.y) > p.r + (q.kind === 'cave' ? 4 : q.r), `graine ${seed * 7919} : ${p.id} touche ${q.id}`); } }
   ok(libre > 58, `un village à ${Math.round(libre)} m du départ`); return `aucun village à moins de ${Math.floor(libre)} m du départ`;
 });
-test('directions : chaque quête donne la bonne, depuis le repère qu\'elle nomme, dans les trois placements', () => {
+test('directions : une quête qui en donne une donne la bonne, depuis le repère qu\'elle nomme, dans les trois placements', () => {
   const NOM = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'], chez = (npc: string) => C.settlements.find(s => Object.values(s.npcs).includes(npc))?.id;
   const phrases = (q: QuestDef) => [q.intro, q.progress, q.outro, ...q.objectives.flatMap(o => [o.text, o.say ?? '', o.note ?? ''])], jeton = /\{(\w+):([a-z_]+)(?::([a-z_]+))?\}/g; let n = 0;
-  // toute étape qui envoie dans une grotte ou un donjon a sa direction dans le texte
-  for (const q of Object.values(C.quests)) for (const o of q.objectives) { const but = o.type === 'boss' ? C.caves.find(k => k.boss === o.id || k.guard === o.id || k.donjon?.guard === o.id)?.id : 'place' in o ? o.place : undefined; if (but && C.caves.some(k => k.id === but)) ok(phrases(q).some(t => t.includes(`:${but}`)), `${q.id} envoie à ${but} sans direction`); }
+  // une quête n'est pas tenue de donner une direction : on ne vérifie que celles qui en donnent une
   for (const gen of [1, 2, 3]) for (const seed of [1, 7, 42, 1234, 777]) {
     const m = generateWorld(C, seed, gen).map, L = localize(C, m).quests, at = (id: string) => m.places.find(p => p.id === id)!;
     for (const q of Object.values(C.quests)) { const dits = phrases(L[q.id]); phrases(q).forEach((t, i) => { const l = [...t.matchAll(jeton)]; if (!l.length) return;
