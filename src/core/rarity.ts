@@ -6,7 +6,7 @@ export const RARITIES: RarityDef[] = [
   { id: 'magique', label: 'Magique', color: '#6fa3e8', base: 1.05, affixes: [1, 2], power: 1, powers: 0, value: 2.2 },
   { id: 'rare', label: 'Rare', color: '#f0cc4a', base: 1.1, affixes: [3, 4], power: 1.1, powers: 1, value: 4.5 },
   { id: 'epique', label: 'Épique', color: '#b98af0', base: 1.16, affixes: [4, 5], power: 1.25, powers: 2, value: 7.5 },
-  { id: 'unique', label: 'Unique', color: '#f0823a', base: 1.2, affixes: [0, 0] /* bonus fixes, écrits à la main */, power: 1, powers: 1, value: 10 },
+  { id: 'unique', label: 'Légendaire' /* « runique » est déjà le nom d'un palier de matière */, color: '#f0823a', base: 1.2, affixes: [0, 0] /* bonus fixes, écrits à la main */, power: 1, powers: 1, value: 10 },
 ];
 export const RARITY = Object.fromEntries(RARITIES.map(r => [r.id, r])) as Record<Rarity, RarityDef>;
 export const rank = (r: Rarity | undefined) => RARITIES.findIndex(x => x.id === (r ?? 'commun'));
