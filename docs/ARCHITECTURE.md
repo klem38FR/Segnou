@@ -64,7 +64,7 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 - Niveau suivant : `U(1) = 120, U(n+1) = U(n) + 30 n`, dans `core/xp.ts` avec tous les gains ; pratique suivante : `U(1) = 20, U(n+1) = U(n) + 12 n`, plafond 30.
 - Vie `72 + 6 Vit + 8 (niv - 1)`, endurance `78 + 2 Vit`, mana `20 + 4 Int + 2 (niv - 1)`, charge `60 + 3 For`.
 - Bonus de dégâts : mêlée 1,3 % par Force, tir 1,3 % par Dextérité, sorts 1,5 % par Intelligence.
-- Réduction : `100 / (100 + R)`, plafonnée à 80 % pour le joueur et ses gardes (`taken`, `src/core/damage.ts`). Créatures : +10 % vie et +8 % dégâts par niveau au-dessus de leur base.
+- Réduction : armure du joueur et de ses gardes en millièmes, 80 % au plus (`taken`, `src/core/damage.ts`) ; créatures et résistances : `100 / (100 + R)`. Créatures : +10 % vie et +8 % dégâts par niveau au-dessus de leur base.
 - Coup de récolte : `10 x puissance` avec outil, 5 à main nue, x bonus de récolte.
 - Surcharge : vitesse pleine jusqu'à 100 % de la charge, 6 % à 150 %.
 - Prix : achat `valeur x 1,35 x (1 - remise)`, vente `valeur x 0,45 x (1 + remise)`, toujours inférieure à l'achat ; remise max 35 %.

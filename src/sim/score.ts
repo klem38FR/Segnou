@@ -17,7 +17,7 @@ const BASE: Omit<Record<ModKey, number>, 'str' | 'dex' | 'int' | 'vit' | 'spi'> 
   dmgPct: 1, meleePct: 1, rangedPct: 1, spellPct: 1, atkSpeedPct: 1, dmgFlat: 1.5, critPct: 0.6, critDmgPct: 0.15, cdrPct: 0.8, lifestealPct: 2, letalite: 0.4, penPct: 0.4, penMagPct: 0.4,
   feuPct: 0.4, givrePct: 0.4, poisonPct: 0.4, sacrePct: 0.4, epines: 0.5, invocPct: 0.3, main2Pct: 0.5,
   // défense
-  hpMax: 0.2, armor: 0.4, resFeu: 0.15, resGivre: 0.15, resPoison: 0.15, dodgePct: 1, blockPct: 0.5, hpRegen: 3, soinPct: 0.4,
+  hpMax: 0.2, armor: 0.15, resFeu: 0.15, resGivre: 0.15, resPoison: 0.15, dodgePct: 1, blockPct: 0.5, hpRegen: 3, soinPct: 0.4,
   // ressources et déplacement
   staMax: 0.08, manaMax: 0.08, staRegen: 0.5, manaRegen: 3, moveSpeedPct: 0.8, carry: 0.1, sac: 2, allegePct: 0.5,
   // confort
