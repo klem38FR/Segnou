@@ -396,7 +396,7 @@ Aucune classe à la création. Tous les personnages commencent avec 6 dans chaqu
 
 | Moment | Choix | Effet |
 |---|---|---|
-| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base, qui porte sa propre compétence, et premier rang de sa nature. Toutes les armes restent utilisables ; ce qu'une nature apporte n'agit qu'avec cette arme en main |
+| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base, indestructible, qui porte sa propre compétence, et premier rang de sa nature. Toutes les armes restent utilisables ; ce qu'une nature apporte n'agit qu'avec cette arme en main |
 | Niveau 3 | Première spécialisation, parmi 8 | Barre de maîtrise et arbre complet |
 | Niveau 10 | Seconde spécialisation, parmi les 7 autres | Second arbre, et la paire donne la classe avec son bonus |
 
@@ -434,8 +434,8 @@ Chaque rang de nature améliore d'abord l'usage de l'arme : deux passives monten
 **Compétences portées par les armes** (`src/data/armskills.ts`), sans point à placer, pour qui tient l'arme :
 
 - Toute arme et tout bouclier porte la compétence de sa famille. Le modèle la change : léger, un coup de 72 % de la force, avec 60 % de la recharge et 65 % du coût ; lourd, 150 % de la force, 160 % de la recharge, 140 % du coût, et une chance d'étourdir.
-- Rare, épique ou unique, elle en porte une seconde. Elle est tirée au sort dans la lignée de l'arme, attirée par les bonus de l'objet (poids 1, plus 5 par bonus qui lui correspond) : feu et Braise vive, vol de vie et Soif de sang, critique et Pas de l'ombre. Celle d'un objet unique est fixe.
-- Leur rang suit la puissance : palier de l'arme, +1 si elle est rare, +2 si elle est épique ou unique.
+- Rare, épique ou légendaire, elle en porte une seconde. Elle est tirée au sort dans la lignée de l'arme, attirée par les bonus de l'objet (poids 1, plus 5 par bonus qui lui correspond) : feu et Braise vive, vol de vie et Soif de sang, critique et Pas de l'ombre. Celle d'un objet légendaire est fixe.
+- Leur rang suit la puissance : palier de l'arme, +1 si elle est rare, +2 si elle est épique ou légendaire.
 - Changer d'arme remplace sa compétence dans la même case de la barre. Deux armes en main apportent chacune la leur.
 - Une arme épique trouvée avant cette règle garde ses deux capacités, en plus de la compétence de famille.
 
@@ -760,7 +760,7 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 
 - Le butin suit le niveau de sa source, niveau par niveau : à palier égal, une pièce trouvée au niveau 39 a de meilleurs bonus qu'au niveau 30. Son niveau requis ne dépasse jamais celui de la source, ou celui du palier s'il est plus haut.
 - La fiche dit le détail : « Niveau 37 requis (30 pour la base, +7 pour ses bonus) ».
-- Un unique trouvé au-dessus de son palier d'origine est refondu sur la base du niveau, avec des bonus agrandis : il garde son nom et sa capacité, et ne se démode pas.
+- Un légendaire trouvé au-dessus de son palier d'origine est refondu sur la base du niveau, avec des bonus agrandis : il garde son nom et sa capacité, et ne se démode pas.
 - Matières rares, selon le niveau de l'adversaire et non son espèce : éclat de rune (18), souffle ancien (27), poussière de lune (36), ambre solaire (46), fragment de couronne (55). Un boss en laisse 4 à 6, un sous-boss 2 à 3, les autres 7 à 14 % du temps.
 
 ### Deux mains
@@ -786,7 +786,7 @@ Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajou
 | Grand sac | Force, 2 points de plus | 8, 9, 12, 15, 18, 21, 24, 27, 30 | 3 % à 11 %, 1 point par palier | Vitalité, beaucoup de charge, -2 % de vitesse |
 
 - Allègement : le contenu des cases du sac porté pèse d'autant moins dans le poids du joueur. À 2 %, il compte pour 98 %. L'inventaire de base n'est pas allégé. Ni la rareté ni la qualité ne changent ce chiffre.
-- Rareté : +1 case en magique, +2 en rare, +4 en épique, +5 en unique, plus les bonus « vaste » et « immense ». La qualité ne change pas le nombre de cases.
+- Rareté : +1 case en magique, +2 en rare, +4 en épique, +5 en légendaire, plus les bonus « vaste » et « immense ». La qualité ne change pas le nombre de cases.
 - La besace de peau se coud à la main au niveau 1 (5 peaux, 8 fibres) ; les autres à la tannerie. Tous se trouvent en butin, en récompense et chez les marchands.
 - Un sac ne se retire ni ne s'échange si son contenu ne tient plus : le jeu dit combien de cases libérer. Aucun objet n'est détruit. Un sac ne s'use pas.
 
@@ -823,7 +823,7 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 | Magique | x1,05 | 1 à 2 | x1 | 0 | x2,2 |
 | Rare | x1,10 | 3 à 4 | x1,1 | 1 | x4,5 |
 | Épique | x1,16 | 4 à 5 | x1,25 | 2, dont une active sur torse ou amulette ; 1 sur arme et bouclier | x7,5 |
-| Unique | x1,20 | fixes, écrits à la main | - | 1, la sienne | x10 |
+| Légendaire | x1,20 | fixes, écrits à la main | - | 1, la sienne | x10 |
 
 - Un bonus est tiré dans la lignée de l'objet : pas de Force sur un bâton, pas de sorts sur une cuirasse. Sa force suit le palier.
 - Certaines pièces n'ont pas assez de bonus possibles à bas palier pour atteindre le maximum.
@@ -837,15 +837,16 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 Règles dans `src/sim/recycle.ts`, écrans dans `src/ui/recycler.ts`.
 
 - **Protéger** : dans le Sac, une pièce protégée ne se vend, ne se jette, ne se démantèle et ne se fusionne pas.
-- **Vendre en lot** : au Commerce, « Vendre les objets plus faibles » liste les pièces du sac moins puissantes que celles portées à la même place. Ne sont pas cochées d'office : uniques, pièces demandées par une quête, objets de la barre, meilleure arme de chaque autre famille apprise. Mêmes prix qu'à l'unité.
+- **Vendre en lot** : au Commerce, « Vendre les objets plus faibles » liste les pièces du sac moins puissantes que celles portées à la même place. Ne sont pas cochées d'office : légendaires, arme indestructible, pièces demandées par une quête, objets de la barre, meilleure arme de chaque autre famille apprise. Mêmes prix qu'à l'unité.
 - **Démanteler** : onglet de l'Artisanat, à l'atelier où la pièce se fabrique. Rend 20 % des matériaux, plus 20 points au niveau 30 du métier, plus 3 à 10 points selon la rareté ; plafond 50 %, un matériau au moins. Une pièce achetée à un marchand ne se démantèle pas, pour fermer la boucle achat, matière, revente.
 - **Fondre** : onglet de l'Artisanat, près d'un fourneau, un métal à la fois ; aussi depuis la recette du lingot. Armes, boucliers, plaques, bijoux et outils dont la recette contient un lingot ; ni tissu, ni cuir, ni sac. Rend 40 % des lingots, plus 20 points au niveau 30 de la forge, plus 3 à 10 points selon la rareté ; plafond 70 %. Bois, cuir et gemmes sont perdus. Aucun lingot n'est garanti, et une pièce achetée ne se fond pas : fabriquer ou acheter pour fondre fait perdre du métal en moyenne.
-- **Fusionner** : Maître Anselme (Tisseranges : tissu, cuir, sacs) et Maître Ferréol (Fontforge : armes, boucliers, bijoux, plaque) fondent trois pièces du même genre en une. Ni unique, ni outil, ni pièce au-dessus du niveau du joueur. À l'arsenal, l'armurier fait de même avec les pièces rangées, tous genres confondus et outils compris (trois outils du même genre), aux mêmes règles et au même prix ; la pièce obtenue reste à l'arsenal.
+- **Fusionner** : Maître Anselme (Tisseranges : tissu, cuir, sacs) et Maître Ferréol (Fontforge : armes, boucliers, bijoux, plaque) fondent trois pièces du même genre en une. Ni légendaire, ni outil, ni pièce au-dessus du niveau du joueur. À l'arsenal, l'armurier fait de même avec les pièces rangées, tous genres confondus et outils compris (trois outils du même genre), aux mêmes règles et au même prix ; la pièce obtenue reste à l'arsenal.
 
 | Pièce obtenue | Règle |
 |---|---|
 | Palier | un au-dessus de la moyenne des trois, sans dépasser le niveau du joueur |
-| Rareté | un cran au-dessus de la plus faible, rare au plus ; avec trois rares, 1 chance sur 3 d'épique, puis 5 sur 9, 7 sur 9 et 9 sur 9 selon le nombre d'épiques données ; jamais unique |
+| Indestructible | si l'une des trois l'est (l'arme de Mahaut), la pièce obtenue l'est aussi, et ainsi de suite |
+| Rareté | un cran au-dessus de la plus faible, rare au plus ; avec trois rares, 1 chance sur 3 d'épique, puis 5 sur 9, 7 sur 9 et 9 sur 9 selon le nombre d'épiques données ; jamais légendaire |
 | Qualité | moyenne des trois + 0,05, au plus celle du meilleur butin |
 | Compétence d'arme | celle du modèle obtenu (courant, léger ou lourd) : la première pièce choisie donne la forme |
 | Bonus | un bonus ou une capacité au choix, à la même force relative ; le reste est tiré trois fois, le meilleur tirage est gardé |
@@ -855,7 +856,7 @@ L'aperçu donne la puissance pour chaque rareté possible ; la pièce obtenue to
 
 ### Butin
 
-60 affixes et 24 uniques. Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »). Le palier tiré suit le niveau de la source.
+60 affixes et 24 légendaires (`unique` dans le code et les sauvegardes ; plusieurs exemplaires du même peuvent se trouver). Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »). Le palier tiré suit le niveau de la source.
 
 | Source | Équipement |
 |---|---|

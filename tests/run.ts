@@ -22,7 +22,7 @@ import { inZone } from '../src/sim/boss';
 import { roomSize } from '../src/sim/bossroom';
 import { startRaid } from '../src/sim/raid';
 import { altarSpot, damageAltar } from '../src/sim/autel';
-import { accepts, give, makeStack } from '../src/sim/inventory';
+import { accepts, give, makeStack, wear } from '../src/sim/inventory';
 import { skip } from '../src/sim/survival';
 import { spawnWild } from '../src/sim/ai';
 import { ARMES, gripOf, natureCap, natureId, natureLevel, natureRank, opensAt, powerRank, powersOf } from '../src/core/skills';
@@ -1122,6 +1122,17 @@ test('fusion : jamais mieux que le meilleur butin, niveau respecté, fourchette 
         const worth = f.rarities.reduce((v, x) => v + x.chance * C.items[f.id].value * RARITY[x.rarity].value * f.quality, 0); ok(worth * 0.6075 < sum * 0.6075 + f.cost + 0.01, 'vendre après fusion ne rapporte rien'); n0++; if (sc > f.best) up++; if (rank(s.rarity) === 3) epic++; tried++;
       } } }
   ok(n0 > 300, `${n0} fusions`); return `${n0} fusions, ${Math.round(100 * up / tried)} % dépassent la meilleure pièce donnée, ${epic} épiques`;
+});
+test('arme de Mahaut : ne s\'use jamais, fusions comprises, parties commencées comprises', () => {
+  for (const f of Object.values(C.weapons).filter(f => !f.secondary)) { const g = neuf(3), p = g.state.player; mahaut(g); good(g.chooseWeapon(f.id), f.id); const l = [p.equip.arme, ...p.inv].filter(s => s?.eternel); ok(l.length === 1 && l[0]!.id === f.start[0].id, `${f.id} : ${l.length} arme(s)`); }
+  const { g, p, n } = artisan('ferreol', 25); p.gold = 1e6; const neuve = piece(g, 'epee_fer', { eternel: true }), max = C.items.epee_fer.durability!; wear(g, neuve, 1e6); ok(neuve.dur === max, 'aucune usure'); const autre = piece(g, 'epee_fer'); wear(g, autre, 5); ok(autre.dur === max - 5, 'les autres s\'usent');
+  for (const at of [0, 1, 2]) { p.inv.fill(null); for (let k = 0; k < 3; k++) p.inv[k] = piece(g, 'epee_fer', k === at ? { eternel: true } : {}); ok(g.fusePlan(n, [0, 1, 2])!.eternel, 'aperçu'); good(g.fuse(n, [0, 1, 2]), 'fusion'); ok(p.inv[0]!.eternel, `trait gardé, pièce ${at + 1}`); }
+  p.inv[1] = { ...p.inv[0]!, eternel: undefined }; p.inv[2] = { ...p.inv[1]! }; good(g.fuse(n, [0, 1, 2]), 'seconde fusion'); ok(p.inv[0]!.eternel, 'gardé deux fois'); ok((loadGame(C, g.save()) as Sim).state.player.inv[0]!.eternel, 'gardé au rechargement');
+  p.inv.fill(null); for (let k = 0; k < 3; k++) p.inv[k] = piece(g, 'epee_fer'); ok(!g.fusePlan(n, [0, 1, 2])!.eternel, 'aperçu ordinaire'); good(g.fuse(n, [0, 1, 2]), 'fusion ordinaire'); ok(!p.inv[0]!.eternel, 'jamais donné à d\'autres');
+  // partie d'avant : l'arme est usée, dans un coffre, à côté d'une copie fabriquée
+  const a = make('guerrier', 5), q = a.state.player, id = C.weapons.epee.start[0].id, vieille = { id, qty: 1, dur: 0 }, faite = { id, qty: 1, dur: 7, quality: 1 }; delete a.state.flags.armeMahaut; delete q.equip.arme; q.inv[0] = faite; a.state.world.structs.push({ sid: a.nextId(), def: 'coffre', x: 140, y: 140, hp: 9, hitT: 9, items: [vieille] });
+  const b = loadGame(C, a.save()) as Sim, c = b.state.world.structs.at(-1)!.items!.find(Boolean)!; ok(c.eternel && c.dur === C.items[id].durability && /Mahaut/.test(b.note), 'retrouvée au coffre, remise à neuf'); ok(!b.state.player.inv[0]!.eternel && b.state.player.inv[0]!.dur === 7, 'la copie reste ordinaire');
+  b.state.player.inv[1] = { ...vieille }; const e = loadGame(C, b.save()) as Sim; ok(!e.state.player.inv[1]!.eternel && !/Mahaut/.test(e.note), 'une seule fois'); ok(RARITY.unique.label === 'Légendaire', 'nom de la rareté');
 });
 test('fusion : refus motivés, état intact, bonus imposé vérifié, marque d\'achat transmise', () => {
   const { g, p, n } = artisan('ferreol', 25); const put = (...l: ItemStack[]) => { p.inv.fill(null); l.forEach((s, i) => { p.inv[i] = s; }); }, no = (what: string, l = [0, 1, 2], keep = {}) => { const a = JSON.stringify([p.inv, p.gold]); const x = g.fuse(n, l, keep); ok(!x.ok && x.msg, what); ok(JSON.stringify([p.inv, p.gold]) === a, `${what} : état modifié`); }; const E = () => piece(g, 'epee_fer');

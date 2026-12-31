@@ -141,7 +141,7 @@ export function skillHtml(g: IGame, d: SkillDef, rank = g.state.player.skills[d.
 }
 export const specColor = (g: IGame, t: string) => (g.content.specs[t as SpecId] ?? g.content.weapons[t as 'epee']).color;
 /** Nature d'un objet : catégorie, famille, rareté, qualité. */
-function subHtml(g: IGame, s: ItemStack): string { const d = g.content.items[s.id]; return `<p class="sous">${CAT[d.cat]}${d.weapon || d.cat === 'bouclier' ? ', ' + (Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape))?.name.toLowerCase() ?? '') : d.equip ? ', ' + SLOT[d.equip.slot].toLowerCase() : ''}${s.rarity && s.rarity !== 'commun' ? ', ' + RARITY[s.rarity].label.toLowerCase() : ''}${s.quality && Math.abs(s.quality - 1) > .04 ? `, qualité ${Math.round(s.quality * 100)} %` : ''}</p>`; }
+function subHtml(g: IGame, s: ItemStack): string { const d = g.content.items[s.id]; return `<p class="sous">${CAT[d.cat]}${d.weapon || d.cat === 'bouclier' ? ', ' + (Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape))?.name.toLowerCase() ?? '') : d.equip ? ', ' + SLOT[d.equip.slot].toLowerCase() : ''}${s.rarity && s.rarity !== 'commun' ? ', ' + RARITY[s.rarity].label.toLowerCase() : ''}${s.quality && Math.abs(s.quality - 1) > .04 ? `, qualité ${Math.round(s.quality * 100)} %` : ''}${s.eternel ? ', <b>indestructible</b>' : ''}</p>`; }
 /** Niveau et attributs demandés, en rouge quand le joueur ne les a pas. */
 function reqHtml(g: IGame, s: ItemStack): string {
   const d = g.content.items[s.id]; let h = '';
@@ -172,16 +172,17 @@ function totals(g: IGame, s: ItemStack, others: ItemStack[]): StatMods {
   for (const id of s.powers ?? []) { const q = g.content.powers[id]; if (q?.kind !== 'passif' || !q.mods) continue; const r = rang(s), o = Math.max(0, ...others.filter(x => x.powers?.includes(id)).map(rang)); if (o >= r) continue; m = plus(m, plus(q.mods, q.perRank, r - 1), 1); if (o) m = plus(m, plus(q.mods, q.perRank, o - 1), -1); }
   return m;
 }
+const SANS_FIN = 1e9; // solidité d'un objet indestructible, pour la comparer
 function lines(g: IGame, s: ItemStack, others: ItemStack[]): Map<string, Ligne> {
   const L = new Map<string, Ligne>(), d = g.content.items[s.id], w = g.weaponDamage(s), k = d.weapon, put = (id: string, v: number, txt: string, nom: string, sens: 1 | -1 = 1, pct = false) => { if (v) L.set(id, { v, txt, nom, sens, pct }); };
   if (w && k) { const n = k.hits ?? 1, moy = (w[0] + w[1]) / 2 * n; put('degats', moy, `<b class="degats">${n0(w[0])} à ${n0(w[1])}</b> dégâts ${DMG[k.dmgType ?? 'physique']}${n > 1 ? `, ${n} coups` : ''}`, 'dégâts'); put('dps', moy / k.interval, `${n1(moy / k.interval)} dégâts par seconde`, 'dégâts par seconde'); put('vitesse', 1 / k.interval, `${n1(1 / k.interval)} attaque${1 / k.interval >= 2 ? 's' : ''} par seconde`, 'attaque par seconde'); put('portee', k.range, `Portée ${n1(k.range)} m`, 'portée'); put('arc', k.arc ?? 0, `Ouverture ${k.arc}°`, 'ouverture'); put('aoe', k.aoe ?? 0, `Explose sur ${n1(k.aoe ?? 0)} m`, 'explosion'); put('shred', k.shred ?? 0, `Entame l'armure : -${k.shred} %`, 'armure entamée', 1, true); }
   const pts = g.power(s).v; if (pts) L.set('puissance', { v: pts, txt: `<b class="puissance">Puissance ${pts}</b>`, nom: 'puissance', sens: 1 });
   if (d.tool) put('outil', d.tool.power, `Efficacité ${d.tool.power}`, 'efficacité');
   const m = totals(g, s, others); for (const q of Object.keys(m) as ModKey[]) put(q, m[q]!, modText(q, m[q]!), MOD[q], q === 'hungerPct' || q === 'thirstPct' ? -1 : 1, isPct(q));
-  put('solidite', d.durability ?? 0, `Solidité ${d.durability}${s.dur !== undefined && s.dur < d.durability! ? ` (reste ${n0(s.dur)})` : ''}`, 'solidité'); put('poids', d.weight, `Poids ${n1(d.weight)}`, 'poids', -1); return L;
+  put('solidite', s.eternel ? SANS_FIN : d.durability ?? 0, s.eternel ? 'Indestructible' : `Solidité ${d.durability}${s.dur !== undefined && s.dur < d.durability! ? ` (reste ${n0(s.dur)})` : ''}`, 'solidité'); put('poids', d.weight, `Poids ${n1(d.weight)}`, 'poids', -1); return L;
 }
 /** Écart du ciblé, signe compris ; vert s'il gagne au change, rouge s'il y perd. */
-const gap = (v: number, sens: number, pct?: boolean) => { const e = Math.round(v * 10) / 10; return e ? `<b class="${e * sens > 0 ? 'mieux' : 'pire'}">${e > 0 ? '+' : ''}${n1(e)}${pct ? ' %' : ''}</b>` : '<b class="pareil">=</b>'; };
+const gap = (v: number, sens: number, pct?: boolean) => { const e = Math.round(v * 10) / 10; if (Math.abs(e) > SANS_FIN / 2) return `<b class="${e > 0 ? 'mieux' : 'pire'}">${e > 0 ? '+' : '-'}∞</b>`; return e ? `<b class="${e * sens > 0 ? 'mieux' : 'pire'}">${e > 0 ? '+' : ''}${n1(e)}${pct ? ' %' : ''}</b>` : '<b class="pareil">=</b>'; };
 const power = (L: Map<string, Ligne>, v: number) => { if (L.has('puissance')) L.set('puissance', { v, txt: `<b class="puissance">Puissance ${v}</b>`, nom: 'puissance', sens: 1 }); };
 function duelHtml(g: IGame, s: ItemStack, d: ItemDef, vs: Rival[]): string {
   const two = !!d.weapon?.twoHanded && vs.length > 1, worn = Object.values(g.state.player.equip), hors = (l: ItemStack[]) => d.tool ? [] : worn.filter(x => !l.includes(x));
@@ -228,11 +229,11 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   const bonus = s.mods && Object.keys(s.mods).length ? s.mods : null, base = g.itemMods(bonus ? { ...s, mods: undefined } : s);
   if (Object.keys(base).length) h += (bonus ? '<p class="sous tete">Base</p>' : '') + modsHtml(base, 'mods base'); if (bonus) h += `<p class="sous tete">Bonus${s.rarity && s.rarity !== 'commun' ? ` : ${RARITY[s.rarity].label.toLowerCase()}` : ''}</p>` + modsHtml(bonus);
   h += powersHtml(g, s);
-  h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}${d.durability ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ''}</p>` + extra;
+  h += `<p>${esc(d.desc)}</p><p class="sous">Poids ${n1(d.weight * s.qty)}, valeur ${n0(d.value * RARITY[s.rarity ?? 'commun'].value * (s.quality ?? 1))}${d.durability && !s.eternel ? `, solidité ${n0(s.dur ?? d.durability)}/${d.durability}` : ''}</p>` + extra;
   return h;
 }
 export function slotHtml(g: IGame, s: ItemStack | null | undefined, kind: string, i: number | string, o: { sel?: boolean; ghost?: string; ghostIcon?: IconSpec /* silhouette de l'emplacement vide */; on?: boolean /* en main */; price?: string } = {}): string {
   const d = s && g.content.items[s.id];
-  return `<button class="slot ${s?.rarity ? 'r-' + s.rarity : ''} ${o.sel ? 'sel' : ''} ${o.on ? 'en-main' : ''}" ${o.ghostIcon && !d ? `title="${o.ghost} : emplacement vide"` : ''} data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g.itemName(s!))}, ${s!.qty}"` : `aria-label="${o.ghost ?? 'Case vide'}"`}>${d ? img(d.icon) + (kind === 'eq' || kind === 'garde' ? '' : verdict(g, s!)) + (s!.lock ? '<svg class="garde" viewBox="0 0 12 12" role="img" aria-label="Protégé"><path d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5"/><rect x="2" y="5.5" width="8" height="5.5" rx="1"/></svg>' : '') + (s!.qty > 1 ? `<b>${s!.qty}</b>` : '') + (d.durability ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s!.dur ?? d.durability) / d.durability)}%"></i></i>` : '') : o.ghostIcon ? img(o.ghostIcon, 'ombre') : o.ghost ? `<span>${o.ghost}</span>` : ''}${o.price ? `<em>${o.price}</em>` : ''}</button>`;
+  return `<button class="slot ${s?.rarity ? 'r-' + s.rarity : ''} ${o.sel ? 'sel' : ''} ${o.on ? 'en-main' : ''}" ${o.ghostIcon && !d ? `title="${o.ghost} : emplacement vide"` : ''} data-slot="${kind}" data-i="${i}" ${d ? `aria-label="${esc(g.itemName(s!))}, ${s!.qty}"` : `aria-label="${o.ghost ?? 'Case vide'}"`}>${d ? img(d.icon) + (kind === 'eq' || kind === 'garde' ? '' : verdict(g, s!)) + (s!.lock ? '<svg class="garde" viewBox="0 0 12 12" role="img" aria-label="Protégé"><path d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5"/><rect x="2" y="5.5" width="8" height="5.5" rx="1"/></svg>' : '') + (s!.qty > 1 ? `<b>${s!.qty}</b>` : '') + (d.durability && !s!.eternel ? `<i class="dur"><i style="width:${Math.max(0, 100 * (s!.dur ?? d.durability) / d.durability)}%"></i></i>` : '') : o.ghostIcon ? img(o.ghostIcon, 'ombre') : o.ghost ? `<span>${o.ghost}</span>` : ''}${o.price ? `<em>${o.price}</em>` : ''}</button>`;
 }
 export const bar = (v: number, max: number, cls: string, label = '') => `<div class="barre ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / (max || 1)))}%"></i>${label ? `<span>${label}</span>` : ''}</div>`;
