@@ -27,6 +27,7 @@ export function validate(c: Content): string[] {
   for (const i of Object.values(c.items)) {
     if (i.stack < 1 || i.weight < 0 || i.tier < 0 || i.tier > 9) E(`objet ${i.id} : bornes`);
     if (i.weapon) { if (i.weapon.min > i.weapon.max) E(`arme ${i.id} : min > max`); if (i.equip?.slot !== 'arme') E(`arme ${i.id} : emplacement`); if (i.weapon.ammo && c.items[i.weapon.ammo]?.cat !== 'munition') E(`arme ${i.id} : munition ${i.weapon.ammo}`); }
+    if (i.shot && (i.cat !== 'munition' || !c.items[i.shot.ammo] || !Object.values(c.items).some(w => w.weapon?.ammo === i.shot!.ammo) || !(i.shot.mult > 0) || !c.recipes.some(r => r.out.id === i.id))) E(`munition ${i.id} : incomplète`);
     if (i.equip && i.stack !== 1) E(`équipement ${i.id} empilable`);
     if (i.seed && !c.crops[i.seed.crop]) E(`graine ${i.id} : culture inconnue`);
     if (i.use?.learnRecipe && !recipeIds.has(i.use.learnRecipe)) E(`livre ${i.id} : recette inconnue ${i.use.learnRecipe}`);

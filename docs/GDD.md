@@ -141,7 +141,7 @@ Chaîne de progression : pierre, cuivre (niveau conseillé 2), fer (5), acier (1
 
 ## 5. Artisanat
 
-128 recettes sur 10 stations. La pratique associée fixe le niveau requis et la qualité obtenue (0,6 à 1,6).
+Recettes sur 10 stations. La pratique associée fixe le niveau requis et la qualité obtenue (0,6 à 1,6).
 
 | Station | Bâtiment | Recettes | Exemples |
 |---|---|---|---|
@@ -313,7 +313,7 @@ Une cloche demande quatre alliages, du cœur de chêne et deux cordes. Les ateli
 - **Réglage.** « Demander aux villageois » par défaut, ou « Se contenter des coffres » si le joueur veut garder ses réserves.
 
 **Gardes.** Le poste de garde accueille un villageois, la tour de guet et la tour à baliste deux chacune. Chaque place a son inventaire : main 1, main 2, casque, plastron, jambières, bottes. Le joueur y confie des pièces de son sac, à six tuiles au plus du bâtiment ; elles y restent quand le garde change.
-- Rien ne s'use et les tirs ne consomment pas de munitions. Une pièce au-dessus du niveau du joueur est refusée ; ses attributs ne comptent pas. Si un personnage de plus bas niveau reprend le monde, la pièce reste en place, sans effet.
+- Rien ne s'use. Une pièce au-dessus du niveau du joueur est refusée ; ses attributs ne comptent pas. Si un personnage de plus bas niveau reprend le monde, la pièce reste en place, sans effet.
 - Un garde se bat avec les formules du joueur, à son niveau, sans compétence : armes à une ou deux mains, tir, magie, armure, résistances, parade au bouclier, bonus et capacités passives. Les capacités actives ou déclenchées ne servent pas.
 - Il veille jour et nuit, attaque ce qui menace à 11 tuiles du bâtiment (16 pour un assaut), épargne le gibier et se soigne au calme. Les deux tours tirent toujours seules, garnies ou non.
 - Vaincu, il ne meurt pas : il rentre chez lui et se relève à 6 h, son équipement reste au poste. Sans solde, il ne monte pas la garde. Démolir le bâtiment rend tout.
@@ -328,11 +328,13 @@ Une cloche demande quatre alliages, du cœur de chêne et deux cordes. Les ateli
 | Rang | Titre | Prestige | Niveau | Villageois | Quête | Villageois max. |
 |---|---|---|---|---|---|---|
 | 0 | Sans-terre | 0 | 1 | 0 | - | 0 |
-| 1 | Tenancier | 10 | 2 | 0 | Faire ses preuves | 3 |
-| 2 | Franc-tenancier | 45 | 5 | 2 | Une place au marché | 6 |
-| 3 | Maître du domaine | 100 | 8 | 4 | Les comptes de la Mine Sourde | 10 |
-| 4 | Châtelain | 170 | 11 | 7 | Le serment et la charte | 14 |
-| 5 | Sègnou | 280 | 15 | 10 | Donner congé | 24 |
+| 1 | Tenancier | 10 | 5 | 0 | Faire ses preuves | 3 |
+| 2 | Franc-tenancier | 45 | 20 | 2 | Une place au marché | 6 |
+| 3 | Maître du domaine | 100 | 35 | 4 | Les comptes de la Mine Sourde | 10 |
+| 4 | Châtelain | 170 | 35 | 7 | Le serment et la charte | 14 |
+| 5 | Sègnou | 280 | 50 | 10 | Donner congé | 24 |
+
+Le niveau ne compte qu'au moment de prendre le rang : un rang déjà obtenu se garde.
 
 ### Tenir les abords d'un lieu
 
@@ -396,11 +398,11 @@ Aucune classe à la création. Tous les personnages commencent avec 6 dans chaqu
 
 | Moment | Choix | Effet |
 |---|---|---|
-| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base, qui porte sa propre compétence, et premier rang de sa nature. Toutes les armes restent utilisables ; ce qu'une nature apporte n'agit qu'avec cette arme en main |
+| Rencontre avec Mahaut (« L'autre fumée ») : elle demande quelle arme on préfère, et la donne | Arme de prédilection, parmi 15 | Arme de base, indestructible, qui porte sa propre compétence, et premier rang de sa nature. Toutes les armes restent utilisables ; ce qu'une nature apporte n'agit qu'avec cette arme en main |
 | Niveau 3 | Première spécialisation, parmi 8 | Barre de maîtrise et arbre complet |
 | Niveau 10 | Seconde spécialisation, parmi les 7 autres | Second arbre, et la paire donne la classe avec son bonus |
 
-Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-tête des Compétences, rend gratuitement les points d'une colonne au choix (Armes, première ou seconde spécialisation) ou de toutes à la fois, points de maîtrise compris ; les autres colonnes, les spécialisations et attributs ne bougent pas. Un maître (Sœur Clémence) rend en plus les points d'attribut, contre des deniers.
+Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-tête des Compétences, rend gratuitement les points d'une colonne au choix (Armes, première ou seconde spécialisation) ou de toutes à la fois, points de maîtrise compris ; les autres colonnes, les spécialisations et attributs ne bougent pas. Dans Personnage, le bouton « Réinitialiser » des attributs rend tous leurs points contre 120 deniers, sans toucher aux compétences. Sœur Clémence rend attributs et compétences ensemble, au même prix.
 
 ### Fonctionnement des arbres
 
@@ -434,8 +436,8 @@ Chaque rang de nature améliore d'abord l'usage de l'arme : deux passives monten
 **Compétences portées par les armes** (`src/data/armskills.ts`), sans point à placer, pour qui tient l'arme :
 
 - Toute arme et tout bouclier porte la compétence de sa famille. Le modèle la change : léger, un coup de 72 % de la force, avec 60 % de la recharge et 65 % du coût ; lourd, 150 % de la force, 160 % de la recharge, 140 % du coût, et une chance d'étourdir.
-- Rare, épique ou unique, elle en porte une seconde. Elle est tirée au sort dans la lignée de l'arme, attirée par les bonus de l'objet (poids 1, plus 5 par bonus qui lui correspond) : feu et Braise vive, vol de vie et Soif de sang, critique et Pas de l'ombre. Celle d'un objet unique est fixe.
-- Leur rang suit la puissance : palier de l'arme, +1 si elle est rare, +2 si elle est épique ou unique.
+- Rare, épique ou légendaire, elle en porte une seconde. Elle est tirée au sort dans la lignée de l'arme, attirée par les bonus de l'objet (poids 1, plus 5 par bonus qui lui correspond) : feu et Braise vive, vol de vie et Soif de sang, critique et Pas de l'ombre. Celle d'un objet légendaire est fixe.
+- Leur rang suit la puissance : palier de l'arme, +1 si elle est rare, +2 si elle est épique ou légendaire.
 - Changer d'arme remplace sa compétence dans la même case de la barre. Deux armes en main apportent chacune la leur.
 - Une arme épique trouvée avant cette règle garde ses deux capacités, en plus de la compétence de famille.
 
@@ -452,10 +454,10 @@ Chaque rang de nature améliore d'abord l'usage de l'arme : deux passives monten
 | Hache à deux mains | Lente, fourchette énorme : un coup sur deux est terrible. | 12 à 42 | 0,83 | 1,9 m | 2 | Coup de bûcheron, tous les 4 coups |
 | Faux | Touche tout devant elle à chaque coup, vole de la vie. | 14 à 25 | 0,95 | 2,3 m | 2 | Moisson, tous les 4 coups |
 | Griffes doubles | Deux coups par attaque, très rapide, portée minuscule. | 5 à 8 x2 | 2 | 1,25 m | 2 | Frénésie, tous les 5 coups |
-| Arc | À distance, cadence régulière, demande des flèches. | 13 à 20 | 1,25 | 10 m | 2 | Flèche perçante, tous les 5 coups |
-| Arbalète | Lente à charger, perce l'armure, demande des carreaux. | 20 à 29 | 0,71 | 11 m | 2 | Carreau brisant, tous les 3 coups |
-| Pistolet-arbalète | À une main, rapide, portée moyenne, demande des carreaux. | 8 à 12 | 1,67 | 8 m | 1 | Rafale de carreaux, tous les 6 coups |
-| Bâton de sorcier | Trait magique à distance, gros sorts, à une main. | 12 à 19 | 1,28 | 8 m | 1 | Décharge, tous les 4 coups |
+| Arc | À distance, cadence régulière, sans munitions. Tire aussi des flèches élémentaires. | 13 à 20 | 1,25 | 10 m | 2 | Flèche perçante, tous les 5 coups |
+| Arbalète | Lente à charger, perce l'armure, sans munitions. Tire aussi des carreaux élémentaires. | 20 à 29 | 0,71 | 11 m | 2 | Carreau brisant, tous les 3 coups |
+| Pistolet-arbalète | À une main, rapide, portée moyenne, sans munitions. Tire aussi des carreaux élémentaires. | 8 à 12 | 1,67 | 8 m | 1 | Rafale de carreaux, tous les 6 coups |
+| Bâton de sorcier | Trait magique à distance (clic gauche), coup au corps à corps (clic droit), gros sorts. | 12 à 19 | 1,28 | 8 m | 2 | Décharge, tous les 4 coups |
 | Grimoire | Lent, chaque trait explose sur une petite zone. | 11 à 17 | 1,05 | 6,5 m | 1 | Chapitre final, tous les 4 coups |
 | Baguette | Très rapide, traits légers, à une main. | 6 à 11 | 2,08 | 7,5 m | 1 | Rafale, tous les 5 coups |
 
@@ -672,6 +674,19 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 | Bâton de cristal | magie | 3 | 19-28 | 0.72 s | 32.6 | 8.5 |
 | Sceptre d'argent | magie | 4 | 24-36 | 0.75 s | 40.0 | 8.5 |
 
+### Munitions élémentaires
+
+Arcs, arbalètes et pistolets-arbalètes ne consomment rien, ni pour leurs coups ni pour leurs compétences. Flèches et carreaux simples sont une matière : à l'établi, on en fait dix munitions élémentaires à la fois.
+
+| Munition | Matières (avec 10 flèches ou 10 carreaux) | Menuiserie | Dégâts d'arme, flèche | Carreau | Effet |
+|---|---|---|---|---|---|
+| Enflammée | 1 Torche, 1 Résine | 0 | 110 % feu | 77 % | Explose sur 1,2 m, brûlure 4 s |
+| Empoisonnée | 1 Glande à venin | 2 | 90 % poison | 63 % | Poison 6 s |
+| Bénie | 1 Potion de soin | 4 | 125 % sacré | 88 % | Traverse les cibles |
+| Givrée | 1 Potion d'esprit, 1 Cristal de roche | 6 | 100 % givre | 70 % | Gel 2,5 s, 80 % de chances |
+
+Elles se placent dans la barre rapide et se tirent comme un sort, vers le point visé : une flèche avec un arc, un carreau avec une arbalète ou un pistolet-arbalète, en état, dans l'une ou l'autre main. Un tir en consomme une ; un refus, aucune. Recharge d'une seconde, commune à toutes, que la réduction de recharge n'abrège pas (`SHOT_CD`, `src/core/types.ts`). Portée de l'arme. Les dégâts suivent les bonus de tir, puis ceux de l'élément.
+
 ### Créatures
 
 | Créature | Niveau | PV | Dégâts | Armure | XP | Famille |
@@ -760,7 +775,7 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 
 - Le butin suit le niveau de sa source, niveau par niveau : à palier égal, une pièce trouvée au niveau 39 a de meilleurs bonus qu'au niveau 30. Son niveau requis ne dépasse jamais celui de la source, ou celui du palier s'il est plus haut.
 - La fiche dit le détail : « Niveau 37 requis (30 pour la base, +7 pour ses bonus) ».
-- Un unique trouvé au-dessus de son palier d'origine est refondu sur la base du niveau, avec des bonus agrandis : il garde son nom et sa capacité, et ne se démode pas.
+- Un légendaire trouvé au-dessus de son palier d'origine est refondu sur la base du niveau, avec des bonus agrandis : il garde son nom et sa capacité, et ne se démode pas.
 - Matières rares, selon le niveau de l'adversaire et non son espèce : éclat de rune (18), souffle ancien (27), poussière de lune (36), ambre solaire (46), fragment de couronne (55). Un boss en laisse 4 à 6, un sous-boss 2 à 3, les autres 7 à 14 % du temps.
 
 ### Deux mains
@@ -768,9 +783,10 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 - Main 1 : clic gauche. Main 2 : clic droit. Un bouclier se tient en main 2, et le clic droit lève la garde.
 - Avec une arme à deux mains, le clic droit devient une case de combat : il lance la compétence qu'on y a glissée. Vide, il lève la garde. Cette case est gardée quand on change d'arme, et sa compétence peut aussi occuper une autre case.
 - Une arme à une main va dans l'une ou l'autre : double épée, épée et grimoire, dague et baguette. La main 2 frappe à sa propre cadence, à 50 % des dégâts (jusqu'à 100 % avec Double arme), sans récolter. Les compétences d'une arme agissent quelle que soit la main qui la tient.
-- Une arme à deux mains (épée, marteau, hache à deux mains, faux, griffes, arc, arbalète) occupe les deux : la main 2 n'est plus disponible.
+- Une arme à deux mains (épée, marteau, hache à deux mains, faux, griffes, arc, arbalète, bâton) occupe les deux : la main 2 n'est plus disponible.
 
-- Pistolet-arbalète : tir rapide à une main (0,6 s, 8 cases), carreaux, moins de dégâts qu'un arc ou qu'une arbalète. Il se porte seul, avec un bouclier, un grimoire, une lame, ou par paire. Bâton, grimoire et baguette sont aussi à une main.
+- Pistolet-arbalète : tir rapide à une main (0,6 s, 8 cases), moins de dégâts qu'un arc ou qu'une arbalète. Il se porte seul, avec un bouclier, un grimoire, une lame, ou par paire. Grimoire et baguette sont aussi à une main.
+- **Bâton** : à deux mains. Clic gauche, trait magique à distance ; clic droit, coup de bâton : 120 % des dégâts d'arme, physiques, avec les bonus de sorts, portée 1,9 m, ouverture 110°, et la cible recule. Les deux partagent la même cadence. Le clic droit ne lance donc pas la case de combat avec un bâton ; on se garde avec la touche dédiée. Dans une partie commencée avant, ce que tenait la main 2 (joueur ou garde) revient au sac au chargement (`freeHands`, `src/sim/inventory.ts`).
 - **Double arme**, dans la page Armes des compétences (l'ancienne Ambidextrie) : passive ouverte à tous dès la première arme, un point par rang. La main 2 passe de 50 % à 60, 70, 80, 90 puis 100 % au rang 5. Elle vaut pour les coups et les compétences lancées de la main 2.
 
 ### Sacs
@@ -786,7 +802,7 @@ Emplacement « Sac », dans le dos. L'inventaire compte 40 cases, le sac en ajou
 | Grand sac | Force, 2 points de plus | 8, 9, 12, 15, 18, 21, 24, 27, 30 | 3 % à 11 %, 1 point par palier | Vitalité, beaucoup de charge, -2 % de vitesse |
 
 - Allègement : le contenu des cases du sac porté pèse d'autant moins dans le poids du joueur. À 2 %, il compte pour 98 %. L'inventaire de base n'est pas allégé. Ni la rareté ni la qualité ne changent ce chiffre.
-- Rareté : +1 case en magique, +2 en rare, +4 en épique, +5 en unique, plus les bonus « vaste » et « immense ». La qualité ne change pas le nombre de cases.
+- Rareté : +1 case en magique, +2 en rare, +4 en épique, +5 en légendaire, plus les bonus « vaste » et « immense ». La qualité ne change pas le nombre de cases.
 - La besace de peau se coud à la main au niveau 1 (5 peaux, 8 fibres) ; les autres à la tannerie. Tous se trouvent en butin, en récompense et chez les marchands.
 - Un sac ne se retire ni ne s'échange si son contenu ne tient plus : le jeu dit combien de cases libérer. Aucun objet n'est détruit. Un sac ne s'use pas.
 
@@ -823,7 +839,7 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 | Magique | x1,05 | 1 à 2 | x1 | 0 | x2,2 |
 | Rare | x1,10 | 3 à 4 | x1,1 | 1 | x4,5 |
 | Épique | x1,16 | 4 à 5 | x1,25 | 2, dont une active sur torse ou amulette ; 1 sur arme et bouclier | x7,5 |
-| Unique | x1,20 | fixes, écrits à la main | - | 1, la sienne | x10 |
+| Légendaire | x1,20 | fixes, écrits à la main | - | 1, la sienne | x10 |
 
 - Un bonus est tiré dans la lignée de l'objet : pas de Force sur un bâton, pas de sorts sur une cuirasse. Sa force suit le palier.
 - Certaines pièces n'ont pas assez de bonus possibles à bas palier pour atteindre le maximum.
@@ -837,15 +853,16 @@ Une seule table pour armes, boucliers, armures, bijoux et outils : `src/core/rar
 Règles dans `src/sim/recycle.ts`, écrans dans `src/ui/recycler.ts`.
 
 - **Protéger** : dans le Sac, une pièce protégée ne se vend, ne se jette, ne se démantèle et ne se fusionne pas.
-- **Vendre en lot** : au Commerce, « Vendre les objets plus faibles » liste les pièces du sac moins puissantes que celles portées à la même place. Ne sont pas cochées d'office : uniques, pièces demandées par une quête, objets de la barre, meilleure arme de chaque autre famille apprise. Mêmes prix qu'à l'unité.
+- **Vendre en lot** : au Commerce, « Vendre les objets plus faibles » liste les pièces du sac moins puissantes que celles portées à la même place. Ne sont pas cochées d'office : légendaires, arme indestructible, pièces demandées par une quête, objets de la barre, meilleure arme de chaque autre famille apprise. Mêmes prix qu'à l'unité.
 - **Démanteler** : onglet de l'Artisanat, à l'atelier où la pièce se fabrique. Rend 20 % des matériaux, plus 20 points au niveau 30 du métier, plus 3 à 10 points selon la rareté ; plafond 50 %, un matériau au moins. Une pièce achetée à un marchand ne se démantèle pas, pour fermer la boucle achat, matière, revente.
 - **Fondre** : onglet de l'Artisanat, près d'un fourneau, un métal à la fois ; aussi depuis la recette du lingot. Armes, boucliers, plaques, bijoux et outils dont la recette contient un lingot ; ni tissu, ni cuir, ni sac. Rend 40 % des lingots, plus 20 points au niveau 30 de la forge, plus 3 à 10 points selon la rareté ; plafond 70 %. Bois, cuir et gemmes sont perdus. Aucun lingot n'est garanti, et une pièce achetée ne se fond pas : fabriquer ou acheter pour fondre fait perdre du métal en moyenne.
-- **Fusionner** : Maître Anselme (Tisseranges : tissu, cuir, sacs) et Maître Ferréol (Fontforge : armes, boucliers, bijoux, plaque) fondent trois pièces du même genre en une. Ni unique, ni outil, ni pièce au-dessus du niveau du joueur. À l'arsenal, l'armurier fait de même avec les pièces rangées, tous genres confondus et outils compris (trois outils du même genre), aux mêmes règles et au même prix ; la pièce obtenue reste à l'arsenal.
+- **Fusionner** : Maître Anselme (Tisseranges : tissu, cuir, sacs) et Maître Ferréol (Fontforge : armes, boucliers, bijoux, plaque) fondent trois pièces du même genre en une. Ni légendaire, ni outil, ni pièce au-dessus du niveau du joueur. À l'arsenal, l'armurier fait de même avec les pièces rangées, tous genres confondus et outils compris (trois outils du même genre), aux mêmes règles et au même prix ; la pièce obtenue reste à l'arsenal.
 
 | Pièce obtenue | Règle |
 |---|---|
 | Palier | un au-dessus de la moyenne des trois, sans dépasser le niveau du joueur |
-| Rareté | un cran au-dessus de la plus faible, rare au plus ; avec trois rares, 1 chance sur 3 d'épique, puis 5 sur 9, 7 sur 9 et 9 sur 9 selon le nombre d'épiques données ; jamais unique |
+| Indestructible | si l'une des trois l'est (l'arme de Mahaut), la pièce obtenue l'est aussi, et ainsi de suite |
+| Rareté | un cran au-dessus de la plus faible, rare au plus ; avec trois rares, 1 chance sur 3 d'épique, puis 5 sur 9, 7 sur 9 et 9 sur 9 selon le nombre d'épiques données ; jamais légendaire |
 | Qualité | moyenne des trois + 0,05, au plus celle du meilleur butin |
 | Compétence d'arme | celle du modèle obtenu (courant, léger ou lourd) : la première pièce choisie donne la forme |
 | Bonus | un bonus ou une capacité au choix, à la même force relative ; le reste est tiré trois fois, le meilleur tirage est gardé |
@@ -855,7 +872,7 @@ L'aperçu donne la puissance pour chaque rareté possible ; la pièce obtenue to
 
 ### Butin
 
-60 affixes et 24 uniques. Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »). Le palier tiré suit le niveau de la source.
+60 affixes et 24 légendaires (`unique` dans le code et les sauvegardes ; plusieurs exemplaires du même peuvent se trouver). Un nom se compose ainsi : objet, préfixe, suffixe (« Épée de fer rude de l'Ours »). Le palier tiré suit le niveau de la source.
 
 | Source | Équipement |
 |---|---|
@@ -949,8 +966,8 @@ Bâtiment de 5x5 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 c
 - **Champion** toutes les cinq vagues, un niveau au-dessus, 30 % de vie en plus. Aucun maître de donjon ni personnage de l'histoire.
 - **Fin de vague.** Vie, mana et endurance reviennent, puis le joueur relance ou sort. Il peut fermer la fenêtre pour s'équiper : la porte au sud la rouvre. Sortir en plein combat n'abandonne que la vague en cours.
 - **Récompenses** au sac à chaque vague remportée, rien sur les corps : deniers, deux à quatre lots de matériaux, une chance sur quatre d'une pièce d'équipement au niveau du joueur. Un champion en laisse toujours une, rare au moins, et une matière rare dès le niveau 18.
-- **Expérience** : un quart de ce que donnerait le même adversaire dehors. Ces combats ne comptent pour aucune quête.
-- **Tomber ne coûte rien** : ni matériaux, ni deniers, ni récompense déjà gagnée ; on se relève devant la porte, en pleine forme. Les munitions tirées sont dépensées comme dans tout combat.
+- **Expérience** : aucune, d'où qu'elle vienne ; un livre qui en donne ne s'y lit pas. Les pratiques progressent à l'usage, comme ailleurs. Ces combats ne comptent pour aucune quête.
+- **Tomber ne coûte rien** : ni matériaux, ni deniers, ni récompense déjà gagnée ; on se relève devant la porte, en pleine forme. Les munitions élémentaires tirées sont dépensées comme dans tout combat.
 - **Aucune usure** sur la piste : armes, bouclier et armure gardent leur solidité, qu'on frappe, tire, pare ou encaisse. Une pièce déjà hors d'usage le reste. L'endurance du personnage se dépense comme ailleurs.
 - Pas d'entrée pendant un raid. Une partie sauvegardée sur la piste reprend devant la porte.
 

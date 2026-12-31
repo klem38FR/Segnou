@@ -1,6 +1,6 @@
 /** Progression du personnage : arme de prédilection, spécialisations, classe, maîtrise et compétences. */
 import type { Result, SkillDef, SpecId, TreeId, WeaponFam } from '../core/types';
-import { MASTERY_MAX, SKILL_POINTS, SPEC_LEVELS } from '../core/types';
+import { MASTERY_MAX, RESPEC_PRICE, SKILL_POINTS, SPEC_LEVELS } from '../core/types';
 import { ARMES, familyOf, gripOf, isWeaponTree, natureCap, natureId, natureLevel, natureRank, opensAt, resolveSkill } from '../core/skills';
 import type { Sim } from './game';
 import { offWeapon, recalc, shieldOf } from './stats';
@@ -27,8 +27,8 @@ export function announce(g: Sim) { const k = pendingChoice(g); if (!k) return; c
 export function chooseWeapon(g: Sim, f: WeaponFam): Result {
   const p = g.state.player, d = g.content.weapons[f]; if (!d) return g.fail('Arme inconnue.'); if (d.secondary) return g.fail('Le bouclier se tient en main 2 : apprends-le ensuite, en plus de ton arme.'); if (pendingChoice(g) !== 'arme') return g.fail(p.weapon ? 'Ton arme de prédilection est déjà choisie.' : 'Va d\'abord voir Mahaut, au Gué-Perdu.');
   p.weapon = f; p.arms = [f]; p.skills[natureId(f)] = 1; syncArm(g, f); let first = true;
-  for (const c of d.start) { const it = makeStack(g, c.id, c.qty); if (first) { first = false; const old = p.equip.arme; if (slotOf(g.content.items[c.id]) === 'arme' && (!old || g.content.start.equip.includes(old.id))) { p.equip.arme = it; p.held = null; if (old) give(g, old, true); if (p.equip.bouclier && g.content.items[c.id].weapon?.twoHanded) { give(g, p.equip.bouclier, true); delete p.equip.bouclier; } continue; } } give(g, it, true); }
-  recalc(g); g.sfx('quest'); g.emit({ type: 'fx', kind: 'levelup', x: p.x, y: p.y, r: 1.6 }); g.invChanged(); announce(g); return { ok: true, msg: `Mahaut te tend ton arme : ${d.name}. ${g.content.items[d.start[0].id].name} ${p.equip.arme?.id === d.start[0].id ? 'en main' : 'dans ton sac'}.` };
+  for (const c of d.start) { const it = makeStack(g, c.id, c.qty); if (first) { first = false; it.eternel = true; g.state.flags.armeMahaut = true; const old = p.equip.arme; if (slotOf(g.content.items[c.id]) === 'arme' && (!old || g.content.start.equip.includes(old.id))) { p.equip.arme = it; p.held = null; if (old) give(g, old, true); if (p.equip.bouclier && g.content.items[c.id].weapon?.twoHanded) { give(g, p.equip.bouclier, true); delete p.equip.bouclier; } continue; } } give(g, it, true); }
+  recalc(g); g.sfx('quest'); g.emit({ type: 'fx', kind: 'levelup', x: p.x, y: p.y, r: 1.6 }); g.invChanged(); announce(g); return { ok: true, msg: `Mahaut te tend ton arme : ${d.name}. ${g.content.items[d.start[0].id].name} ${p.equip.arme?.id === d.start[0].id ? 'en main' : 'dans ton sac'}. Elle ne s'usera jamais.` };
 }
 const armSkills = (g: Sim, f: WeaponFam) => Object.values(g.content.skills).filter(s => s.tree === f);
 /** Cale les quatre compétences d'une arme sur le rang de sa nature ; renvoie celles qui viennent de s'ouvrir. */
@@ -97,7 +97,18 @@ export function respecSkills(g: Sim, tree?: TreeId): Result {
 }
 /** Rend aussi les points d'attribut (maître payant, et reprise des sauvegardes d'avant les spécialisations). */
 export function resetPoints(g: Sim) {
-  const p = g.state.player; resetSkills(g); p.attrs = { ...g.content.start.attrs }; p.attrPoints = (p.level - 1) * 3; recalc(g);
+  resetSkills(g); resetAttrs(g);
+}
+/** Points d'attribut placés depuis le niveau 1. */
+export const attrsPlaced = (g: Sim) => Math.max(0, (g.state.player.level - 1) * 3 - g.state.player.attrPoints);
+/** La part de vie reste la même : sinon, reprendre puis replacer sa Vitalité soignerait. */
+function resetAttrs(g: Sim) {
+  const p = g.state.player, part = p.hpMax > 0 ? Math.min(1, p.hp / p.hpMax) : 1; p.attrs = { ...g.content.start.attrs }; p.attrPoints = (p.level - 1) * 3; recalc(g); p.hp = p.hpMax * part;
+}
+/** Bouton « Réinitialiser » de Personnage : au prix de Sœur Clémence, compétences intactes. */
+export function respecAttrs(g: Sim): Result {
+  const p = g.state.player, n = attrsPlaced(g); if (!n) return g.fail('Aucun point à rendre.'); if (p.gold < RESPEC_PRICE) return g.fail(`Il te faut ${RESPEC_PRICE} deniers.`);
+  p.gold -= RESPEC_PRICE; resetAttrs(g); g.sfx('holy'); g.changed(); return { ok: true, msg: `${n} points d'attribut rendus. Tes compétences restent.` };
 }
 export function toggleAura(g: Sim, s: SkillDef): Result {
   const p = g.state.player; if (p.auras.includes(s.id)) { p.auras = p.auras.filter(a => a !== s.id); recalc(g); g.sfx('close'); g.changed(); return { ok: true, msg: `${s.name} : éteinte.` }; }

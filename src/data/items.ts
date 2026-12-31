@@ -1,5 +1,6 @@
 import type { ItemDef, ItemCat, IconShape, ToolKind, EquipSlot, StatMods, WeaponStyle, AttrKey } from '../core/types';
 import { byId } from './util';
+import { BASH } from './weapons';
 import { GEAR_LEVEL } from '../core/types';
 
 type Extra = Partial<ItemDef> & { c2?: string };
@@ -17,6 +18,18 @@ const arme = (id: string, name: string, style: WeaponStyle, shape: IconShape, co
 const porte = (id: string, name: string, slot: EquipSlot, shape: IconShape, color: string, tier: number, weight: number, value: number, mods: StatMods, desc: string, reqAttr?: Partial<Record<AttrKey, number>>) =>
   I(id, name, slot === 'bouclier' ? 'bouclier' : slot === 'anneau' || slot === 'amulette' ? 'bijou' : 'armure', shape, color, 1, weight, value, tier, desc,
     { equip: { slot, mods, reqLevel: REQ[tier], reqAttr }, ...(slot === 'anneau' || slot === 'amulette' ? {} : { durability: 140 + tier * 90 }) });
+
+/** Munitions élémentaires : quatre par calibre. Un carreau part d'une arme qui frappe déjà plus fort : son multiplicateur est plus bas. */
+const ELEM: [string, string, string, string, string, number, Omit<NonNullable<ItemDef['shot']>, 'ammo'>, IconShape, string, string][] = [
+  ['feu', 'enflammée', 'enflammé', '#ff7a2e', '#7a2f1a', 1, { mult: 1.1, dmgType: 'feu', aoe: 1.2, status: { id: 'brulure', chance: 1, duration: 4, dps: 4 } }, 'fire', "Une torche, en plus pressée.", "Il allume ce qu'il touche, et un peu ce qu'il y a autour."],
+  ['poison', 'empoisonnée', 'empoisonné', '#9ad04a', '#33511f', 2, { mult: 0.9, dmgType: 'poison', status: { id: 'poison', chance: 1, duration: 6, dps: 6 } }, 'poison', "La pointe est propre. C'est le reste qu'il ne faut pas lécher.", "Petit trou, long regret."],
+  ['givre', 'givrée', 'givré', '#a5e6f5', '#28506a', 3, { mult: 1, dmgType: 'givre', status: { id: 'gel', chance: 0.8, duration: 2.5 } }, 'frost', "Elle siffle plus bas que les autres. Le froid, sans doute.", "On le tient avec des gants, l'autre le reçoit sans."],
+  ['sacre', 'bénie', 'béni', '#ffe38a', '#7a5c1c', 3, { mult: 1.25, dmgType: 'sacre', pierce: true }, 'light', "Trempée dans un remède. Les morts ne digèrent pas.", "Une prière courte, avec un bout pointu."],
+];
+const traits = ELEM.flatMap(([k, f, m, color, ground, value, shot, mark, df, dm]) => [
+  I(`fleche_${k}`, `Flèche ${f}`, 'munition', 'arrow', color, 200, 0.05, value + 1, 1, df, { icon: { shape: 'arrow', color, color2: '#a57c44', mark, ground }, shot: { ammo: 'fleche', ...shot } }),
+  I(`carreau_${k}`, `Carreau ${m}`, 'munition', 'arrow', color, 200, 0.08, value + 3, 2, dm, { icon: { shape: 'arrow', color, color2: '#8b9097', mark, ground, form: 2 }, shot: { ammo: 'carreau', ...shot, mult: Math.round(shot.mult * 70) / 100 } }),
+]);
 
 const R = 'ressource', C = 'composant', N = 'nourriture', P = 'potion';
 
@@ -179,14 +192,15 @@ export const items = byId<ItemDef>([
   arme('arbalete', 'Arbalète', 'tir', 'crossbow', '#7d5531', 3, 4, 260, { min: 32, max: 46, interval: 1.4, range: 11, twoHanded: true, ammo: 'carreau', projectileSpeed: 22 }, "Lente à charger, rapide à convaincre.", { letalite: 16, critPct: 4 }, { dex: 15 }),
   arme('arc_coeur_chene', 'Arc en cœur de chêne', 'tir', 'bow', '#4f321c', 4, 2, 340, { min: 24, max: 36, interval: 0.8, range: 11, twoHanded: true, ammo: 'fleche', projectileSpeed: 20 }, "Il a fallu un arbre, un hiver et beaucoup d'entêtement.", { critPct: 5 }, { dex: 20 }),
   // ----- Armes de magie -----
-  arme('baton_noueux', 'Bâton noueux', 'magie', 'staff', '#7a5a35', 0, 1.8, 10, { min: 4, max: 7, interval: 0.75, range: 7, projectileSpeed: 11, dmgType: 'feu' }, "Il tiédit dans la main de ceux qui savent lire."),
-  arme('baton_resine', 'Bâton de résine', 'magie', 'staff', '#d69a2d', 1, 1.8, 46, { min: 8, max: 12, interval: 0.75, range: 7.5, projectileSpeed: 12, dmgType: 'feu' }, "Sent le pin et le début d'incendie.", { manaMax: 10 }, { int: 8 }),
-  arme('baton_givre', 'Bâton de givre', 'magie', 'staff', '#86d1df', 2, 2, 125, { min: 12, max: 19, interval: 0.78, range: 8, projectileSpeed: 12, dmgType: 'givre', status: { id: 'gel', chance: 0.12, duration: 2 } }, "Ne jamais poser la langue dessus.", { manaMax: 20 }, { int: 12 }),
-  arme('baton_cristal', 'Bâton de cristal', 'magie', 'staff', '#4aa8d8', 3, 2, 270, { min: 19, max: 28, interval: 0.72, range: 8.5, projectileSpeed: 13, dmgType: 'givre' }, "La montagne au bout du poing.", { manaMax: 35, spellPct: 6 }, { int: 16 }),
-  arme('sceptre_argent', "Sceptre d'argent", 'magie', 'staff', '#dfe6ec', 4, 2, 350, { min: 24, max: 36, interval: 0.75, range: 8.5, projectileSpeed: 13, dmgType: 'sacre' }, "Éclaire les cryptes et les consciences.", { manaMax: 40, spi: 5 }, { spi: 16 }),
+  arme('baton_noueux', 'Bâton noueux', 'magie', 'staff', '#7a5a35', 0, 1.8, 10, { twoHanded: true, bash: BASH, min: 4, max: 7, interval: 0.75, range: 7, projectileSpeed: 11, dmgType: 'feu' }, "Il tiédit dans la main de ceux qui savent lire."),
+  arme('baton_resine', 'Bâton de résine', 'magie', 'staff', '#d69a2d', 1, 1.8, 46, { twoHanded: true, bash: BASH, min: 8, max: 12, interval: 0.75, range: 7.5, projectileSpeed: 12, dmgType: 'feu' }, "Sent le pin et le début d'incendie.", { manaMax: 10 }, { int: 8 }),
+  arme('baton_givre', 'Bâton de givre', 'magie', 'staff', '#86d1df', 2, 2, 125, { twoHanded: true, bash: BASH, min: 12, max: 19, interval: 0.78, range: 8, projectileSpeed: 12, dmgType: 'givre', status: { id: 'gel', chance: 0.12, duration: 2 } }, "Ne jamais poser la langue dessus.", { manaMax: 20 }, { int: 12 }),
+  arme('baton_cristal', 'Bâton de cristal', 'magie', 'staff', '#4aa8d8', 3, 2, 270, { twoHanded: true, bash: BASH, min: 19, max: 28, interval: 0.72, range: 8.5, projectileSpeed: 13, dmgType: 'givre' }, "La montagne au bout du poing.", { manaMax: 35, spellPct: 6 }, { int: 16 }),
+  arme('sceptre_argent', "Sceptre d'argent", 'magie', 'staff', '#dfe6ec', 4, 2, 350, { twoHanded: true, bash: BASH, min: 24, max: 36, interval: 0.75, range: 8.5, projectileSpeed: 13, dmgType: 'sacre' }, "Éclaire les cryptes et les consciences.", { manaMax: 40, spi: 5 }, { spi: 16 }),
   // ----- Munitions -----
   I('fleche', 'Flèche', 'munition', 'arrow', '#a57c44', 200, 0.05, 1, 0, "Se retrouve parfois. Rarement entière."),
-  I('carreau', "Carreau d'arbalète", 'munition', 'arrow', '#8b9097', 200, 0.08, 3, 2, "Court, lourd, définitif."),
+  I('carreau', "Carreau d'arbalète", 'munition', 'arrow', '#8b9097', 200, 0.08, 3, 2, "Court, lourd, définitif.", { icon: { shape: 'arrow', color: '#8b9097', form: 2 } }),
+  ...traits,
   // ----- Boucliers -----
   porte('rondache', 'Rondache de bois', 'bouclier', 'shield', '#8a6238', 0, 3, 10, { armor: 8, blockPct: 8 }, "Un fond de tonneau avec une vocation."),
   porte('bouclier_cuivre', 'Targe cuivrée', 'bouclier', 'shield', '#c8743d', 1, 4, 36, { armor: 14, blockPct: 11 }, "Petite, brillante, étonnamment utile."),

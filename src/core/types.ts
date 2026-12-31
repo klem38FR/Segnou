@@ -68,7 +68,8 @@ export interface ItemDef {
   id: string; name: string; desc: string; cat: ItemCat; icon: IconSpec;
   stack: number; weight: number; value: number; tier: number; // tier 0..9, voir GEAR_LEVEL
   tool?: { kind: ToolKind; power: number };                   // power 1..10, doit atteindre node.minPower
-  weapon?: { style: WeaponStyle; min: number; max: number; interval: number; range: number; arc?: number; twoHanded?: boolean; ammo?: string; projectileSpeed?: number; dmgType?: DamageType; status?: StatusApply; hits?: number /* coups par attaque */; aoe?: number /* rayon d'explosion du projectile */; shred?: number /* % d'armure retiré à la cible pendant 6 s */ };
+  weapon?: { style: WeaponStyle; min: number; max: number; interval: number; range: number; arc?: number; twoHanded?: boolean; ammo?: string /* calibre : dit quelles munitions élémentaires elle tire ; ses coups et ses compétences n'en consomment pas */; projectileSpeed?: number; dmgType?: DamageType; status?: StatusApply; hits?: number /* coups par attaque */; aoe?: number /* rayon d'explosion du projectile */; shred?: number /* % d'armure retiré à la cible pendant 6 s */; bash?: { range: number; arc: number; mult: number; knock: number } /* attaque secondaire, au clic droit : un coup physique au corps à corps */ };
+  shot?: { ammo: string /* munition simple de même calibre : l'arme doit la tirer (weapon.ammo) */; mult: number; dmgType: DamageType; status?: StatusApply; aoe?: number; pierce?: boolean }; // munition élémentaire : se lance depuis la barre et se consomme
   equip?: { slot: EquipSlot; mods: StatMods; reqLevel?: number; reqAttr?: Partial<Record<AttrKey, number>> };
   req?: { level?: number; attr?: Partial<Record<AttrKey, number>> }; // outils : niveau et attributs exigés
   loot?: boolean;                                             // se trouve, ne se fabrique pas
@@ -91,7 +92,7 @@ export interface UniqueDef { id: string; base: string; name: string; lore: strin
 /** Capacité portée par un objet. Rang = palier de l'objet (1 à 9). */
 export interface PowerDef { id: string; name: string; kind: 'passif' | 'declenche' | 'actif'; slots: (EquipSlot | 'outil')[]; icon?: IconSpec /* absent = celle de l'objet */; grip?: WeaponFam /* compétence portée par toutes les armes de cette famille */; was?: string[] /* compétences d'arbre qu'elle remplace */; likes?: ModKey[] /* bonus qui l'attirent sur une arme */; line?: ('str' | 'dex' | 'int')[] /* lignées admises, absent = toutes */; mods?: StatMods; perRank?: StatMods; proc?: { on: 'frappe' | 'blesse'; chance: number }; effect?: ActiveEffect; cooldown?: number; mana?: number; stamina?: number; tool?: { doublePct?: number; doublePerRank?: number; free?: boolean; wearPct?: number } }
 /** Instance réelle dans un inventaire. */
-export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; powers?: string[] /* capacités : ids de PowerDef */; grade?: number /* facture 0..4, voir core/grades.ts */; lvl?: number /* niveau requis quand ses bonus le relèvent, voir sim/itemlevel.ts */; lock?: true /* protégé par le joueur */; bought?: true /* acheté à un marchand : ne se démantèle pas */; got?: number /* rang d'arrivée dans le sac ou le coffre, croissant ; absent : arrivé avant que le jeu le note */ }
+export interface ItemStack { id: string; qty: number; dur?: number; rarity?: Rarity; quality?: number /* 0.6..1.6, 1 = normal */; name?: string; mods?: StatMods /* affixes et facture */; powers?: string[] /* capacités : ids de PowerDef */; grade?: number /* facture 0..4, voir core/grades.ts */; lvl?: number /* niveau requis quand ses bonus le relèvent, voir sim/itemlevel.ts */; lock?: true /* protégé par le joueur */; eternel?: true /* ne s'use jamais : arme donnée par Mahaut, et ce qu'on en fond */; bought?: true /* acheté à un marchand : ne se démantèle pas */; got?: number /* rang d'arrivée dans le sac ou le coffre, croissant ; absent : arrivé avant que le jeu le note */ }
 /** Pièce du sac moins puissante que celle portée ; `why` : raison de ne pas la proposer d'office. */
 export interface WeakItem { i: number; why: string | null }
 /** Fonte au fourneau ; `metal` : lingot principal de la pièce, null si elle n'est pas en métal. */
@@ -99,7 +100,7 @@ export interface MeltInfo { metal: string | null; rate: number /* part des lingo
 export interface SalvageInfo { station: StationId; rate: number /* part des matériaux rendue */; prof?: ProfId; why: string | null /* ce qui empêche de démanteler */ }
 /** Ce qu'on garde d'une fusion : un bonus ou une capacité. */
 export interface FuseKeep { mod?: ModKey; power?: string }
-export interface FusePlan { id: string /* objet obtenu */; quality: number; rarities: { rarity: Rarity; chance: number; min: number; max: number /* puissance */ }[]; cost: number; best: number /* puissance de la meilleure pièce donnée */; mods: { mod: ModKey; min: number; max: number }[]; powers: string[]; keep: FuseKeep }
+export interface FusePlan { id: string /* objet obtenu */; quality: number; rarities: { rarity: Rarity; chance: number; min: number; max: number /* puissance */ }[]; cost: number; best: number /* puissance de la meilleure pièce donnée */; mods: { mod: ModKey; min: number; max: number }[]; powers: string[]; keep: FuseKeep; eternel: boolean /* la pièce obtenue ne s'usera pas */ }
 
 // ---------- Artisanat ----------
 export type StationId = 'main' | 'feu' | 'etabli' | 'fourneau' | 'forge' | 'tannerie' | 'metier' | 'cuisine' | 'alambic' | 'moulin';
@@ -154,6 +155,8 @@ export type SpecId = 'guerre' | 'rempart' | 'chasse' | 'ombre' | 'braise' | 'giv
 export type TreeId = WeaponFam | SpecId | 'armes' /* page commune : types, natures et double arme, voir ARMES dans core/skills.ts */;
 export const SPEC_LEVELS = [3, 10] as const;
 export const SKILL_POINTS = 3;        // par niveau
+/** Deniers pour reprendre ses points d'attribut, dans Personnage comme chez Sœur Clémence. */
+export const RESPEC_PRICE = 120;
 export const MASTERY_MAX = 24;        // rang maximal de la barre de maîtrise
 export const BAR = 18;                // 0 : clic droit avec une arme à deux mains ; 1 à 12 : & é " ' ( - è _ ç à ) = ; 13 : A ; 15 à 17 : W X C (clavier AZERTY, voir ui/touches.ts)
 /** La case 14 était sous R, qui change maintenant l'équipement en main. Son numéro reste vide : les sauvegardes et les touches réglées gardent les leurs. */
@@ -163,6 +166,7 @@ export const INV_SIZE = 40;
 /** Case de la barre d'accès rapide : un objet, une compétence ou la capacité active d'un objet porté (id de PowerDef), au choix du joueur. */
 export interface BarSlot { k: 'objet' | 'don' | 'pouvoir'; id: string }
 export const ROLL = { cost: 16, time: 0.4, speed: 10.5, rest: 0.45 } as const; // roulade : endurance, durée sans dégâts, tuiles par seconde, repos ensuite
+export const SHOT_CD = 1;             // secondes entre deux munitions élémentaires, toutes sortes confondues ; rien ne l'abrège
 export const HAND2 = 0.5;             // part des dégâts d'un coup de base de la main 2
 export const CHEST_NAME = 24;         // longueur du nom donné à un coffre
 export const WORK_RADIUS = 10;        // tuiles : coffres rattachés à un atelier, et présence nécessaire du joueur
@@ -309,7 +313,7 @@ export interface OrderRow { sid: number; i: number; recipe: string; qty: number;
 /** Chantier : plan posé, matériaux apportés peu à peu. Sans collision ni effet tant qu'il n'est pas fini. */
 export interface PlanState { pid: number; def: string; x: number; y: number; given: Record<string, number> }
 export interface DropState { did: number; x: number; y: number; item: ItemStack | null; gold?: number; t: number }
-export interface ProjectileState { pid: number; x: number; y: number; vx: number; vy: number; life: number; from: 'joueur' | 'ennemi'; kind: 'arrow' | 'fire' | 'frost' | 'poison' | 'holy' | 'bolt'; r: number }
+export interface ProjectileState { pid: number; x: number; y: number; vx: number; vy: number; life: number; from: 'joueur' | 'ennemi'; kind: 'arrow' | 'fire' | 'frost' | 'poison' | 'holy' | 'bolt'; r: number; trait?: true /* flèche ou carreau élémentaire */ }
 export interface MapState {
   id: string /* 'monde', 'logis', 'arene' ou 'cave:<caveId>:<étage>' */; kind: 'monde' | 'grotte' | 'logis' | 'arene'; name: string; w: number; h: number; tiles: Uint8Array; explored: Uint8Array; dark: boolean; theme?: CaveDef['theme'];
   nodes: Map<number, NodeState>; creatures: CreatureState[]; npcs: NpcState[]; villagers: VillagerState[]; structs: StructState[]; plans?: PlanState[]; drops: DropState[]; projectiles: ProjectileState[];
@@ -374,7 +378,7 @@ export interface IGame {
   interactTarget(): InteractTarget | null; interact(): Result;
   // inventaire
   count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2, sid?: number /* case de cet arsenal, au lieu du sac */): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: WornSlot, sid?: number /* vers cet arsenal */): Result; sortInv(): void /* tout, par type */; sortSpace(space: 'base' | 'sac' | number /* rangement */, by: SortKey): Result;
-  setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; nextHand(): Result /* passe de l'arme à chaque outil porté, puis à l'arme */; twoHanded(): boolean /* arme à deux mains : le clic droit lance la case 0 */; repairItem(i: number | WornSlot): Result /* établi/forge à proximité, coûte des matériaux */;
+  setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; nextHand(): Result /* passe de l'arme à chaque outil porté, puis à l'arme */; twoHanded(): boolean /* arme à deux mains */; rightBar(): boolean /* le clic droit lance la case 0 : arme à deux mains sans attaque secondaire */; repairItem(i: number | WornSlot): Result /* établi/forge à proximité, coûte des matériaux */;
   itemName(s: ItemStack): string; itemMods(s: ItemStack): StatMods /* base × qualité + affixes */; weaponDamage(s: ItemStack): [number, number] | null;
   itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; power(s: ItemStack): { v: number; cap: boolean } /* puissance pour ce personnage : sans l'armure qui passe le plafond */; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
   // conteneurs
@@ -393,7 +397,7 @@ export interface IGame {
   canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; turnStruct(id: number): Result /* construction ou chantier, tourné sur place */; prestige(): number;
   // personnage
   spendAttr(a: AttrKey): Result; learnSkill(id: string): Result; canLearn(id: string): Result; castSkill(id: string): Result; itemPowers(): { def: PowerDef; rank: number; slot: EquipSlot }[] /* capacités de l'équipement porté */; usePower(id?: string): Result /* sans id : la première prête, d'abord parmi celles qui ne sont pas dans la barre */; wait(hours: number): Result;
-  pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; respecSkills(tree?: TreeId): Result /* rend les points de compétence : tous, ou ceux de la page Armes ou d'une spécialisation */; skillsPlaced(tree?: TreeId): number; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
+  pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; respecAttrs(): Result /* rend les points d'attribut, contre RESPEC_PRICE deniers */; attrsPlaced(): number; respecSkills(tree?: TreeId): Result /* rend les points de compétence : tous, ou ceux de la page Armes ou d'une spécialisation */; skillsPlaced(tree?: TreeId): number; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
   questTargets(): QuestTarget[]; unitAt(x: number, y: number): UnitInfo | null; chooseSpec(s: SpecId): Result; raiseMastery(s: SpecId): Result; toggleAura(id: string): Result; className(): string; weaponFam(): WeaponFam | null /* famille de l'arme en main */;
   // PNJ (npc = index dans state.map.npcs ; pour acheter et vendre, un étal du domaine se désigne par -sid)
   shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result; sellMany(npc: number, list: number[]): Result /* piles entières */;

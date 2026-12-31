@@ -8,7 +8,7 @@ import type { Dr } from './grid';
 import { gainXp, itemMods } from './stats';
 import { plantSeed } from './build';
 import { hold } from './bar';
-import { toolLock } from './combat';
+import { fireShot, toolLock } from './combat';
 import { INV_SIZE, TOOL_KINDS, type ToolKind, type WornSlot } from '../core/types';
 import { growth, reqLevel, setItemLevel, span } from './itemlevel';
 import { stationsFor } from './craft';
@@ -143,6 +143,16 @@ export function giftOld(g: Sim, s: ItemStack | null | undefined) {
   if (!s || s.powers || rank(s.rarity) < 2) return; const d = g.content.items[s.id]; if (!d) return; const u = Object.values(g.content.uniques).find(u => u.name === s.name); if (u && s.rarity === 'unique') { if (u.powers) s.powers = [...u.powers]; return; }
   s.powers = rollPowers(g, d, 1, new Rng(strSeed(s.id + JSON.stringify(s.mods ?? {}), 7)), s.mods);
 }
+/**
+ * Parties d'avant l'arme indestructible : retrouve celle que Mahaut a donnée, où qu'elle soit rangée, et la remet à neuf.
+ * Elle n'a ni qualité ni bonus, ce qui la distingue des pièces fabriquées, achetées ou trouvées. Vendue ou déjà fondue, rien ne la signale plus.
+ */
+export function giftMahaut(g: Sim): ItemStack | null {
+  const s = g.state, p = s.player, id = p.weapon && g.content.weapons[p.weapon]?.start[0]?.id; if (!id || s.flags.armeMahaut) return null;
+  const maps = [s.world, s.logis], all = [p.equip.arme, p.equip.bouclier, ...p.inv, ...maps.flatMap(m => m.structs.flatMap(q => [...(q.items ?? []), ...(q.kits ?? []).flatMap(k => Object.values(k ?? {}))])), ...maps.flatMap(m => m.drops.map(q => q.item))];
+  const it = all.find(q => q?.id === id && q.quality === undefined && !q.rarity && !q.mods && !q.grade && !q.bought); if (!it) return null;
+  it.eternel = true; it.dur = g.content.items[id].durability; s.flags.armeMahaut = true; return it;
+}
 
 // ---------- API ----------
 export function moveItem(g: Sim, from: number, to: number) {
@@ -205,6 +215,13 @@ export function equipItem(g: Sim, i: number, hand: 1 | 2 = 1, sid?: number): Res
   if (slotOf(d) === 'arme' || slot === 'bouclier') p.held = null; // l'arme choisie se voit en main à la place de l'outil
   g.sfx('open'); g.invChanged(); return { ok: true };
 }
+/** Au chargement : une arme devenue à deux mains rend ce que tenait la main 2, au joueur comme à ses gardes. Sac plein : la pièce garde une case en trop (voir fitInv), rien n'est perdu. */
+export function freeHands(g: Sim) {
+  const p = g.state.player, two = (s: ItemStack | undefined) => !!s && !!g.content.items[s.id]?.weapon?.twoHanded, back: string[] = [];
+  const free = (e: { arme?: ItemStack; bouclier?: ItemStack }) => { const s = e.bouclier; if (!s || !two(e.arme)) return; delete e.bouclier; const i = p.inv.indexOf(null); if (i < 0) p.inv.push(s); else p.inv[i] = s; s.got = g.nextId(); back.push(itemName(g, s)); };
+  free(p.equip); for (const st of g.state.world.structs) for (const k of st.kits ?? []) free(k);
+  if (back.length) { g.recalc(); g.note = [g.note, `Le bâton se tient maintenant à deux mains, comme les arcs. Rendu à ton sac : ${back.join(', ')}.`].filter(Boolean).join(' '); }
+}
 /** Échange les deux mains, quand les deux objets s'y prêtent. */
 export function swapHands(g: Sim): Result {
   const p = g.state.player, a = p.equip.arme, b = p.equip.bouclier, one = (s: ItemStack | undefined) => !s || (!!g.content.items[s.id]?.weapon && !g.content.items[s.id].weapon!.twoHanded); if (!a && !b) return g.fail('Tes mains sont vides.');
@@ -226,9 +243,11 @@ export function useItem(g: Sim, i: number): Result {
   if (slotOf(d) && !d.use && !d.tool) return equipItem(g, i);
   if (d.tool) return hold(g, s.id);
   if (d.seed) return plantSeed(g, d.id);
+  if (d.shot) return fireShot(g, d.id);
   const u = d.use; if (!u) return g.fail("Cet objet ne s'utilise pas directement.");
   const rien = !u.xp && !u.learnRecipe && !u.buff && !(['hunger', 'thirst', 'warmth'] as const).some(k => (u[k] ?? 0) > 0 && p[k] < 99.5) && !((u.hp ?? 0) > 0 && p.hp < p.hpMax - 0.5) && !((u.mana ?? 0) > 0 && p.mana < p.derived.manaMax - 0.5) && !((u.stamina ?? 0) > 0 && p.stamina < p.derived.staMax - 0.5) && !u.cure?.some(c => p.statuses.some(t => t.id === c));
   if (rien) return g.fail(u.hp && !u.hunger ? `Tu es en pleine vie : garde ${d.name.toLowerCase()} pour plus tard.` : `${d.name} : tu n'en as pas besoin pour l'instant.`);
+  if (u.xp && g.arena) return g.fail(`L'arène ne donne aucune expérience : garde « ${d.name} » pour la sortie.`);
   if (u.learnRecipe) {
     if (p.recipes.includes(u.learnRecipe)) return g.fail('Tu connais déjà cette recette.');
     g.learnRecipe(u.learnRecipe);
@@ -245,7 +264,7 @@ export function bestIndex(g: Sim, id: string): number { let b = -1, v = -1; g.st
 
 export function repairItem(g: Sim, i: number | WornSlot): Result {
   const s = typeof i === 'number' ? g.state.player.inv[i] : worn(g, i), d = s && g.content.items[s.id]; if (!s || !d) return g.fail('Emplacement vide.');
-  if (!d.durability || s.dur === undefined) return g.fail("Cet objet ne s'use pas."); if (s.dur >= d.durability) return g.fail('Cet objet est en parfait état.');
+  if (!d.durability || s.dur === undefined || s.eternel) return g.fail("Cet objet ne s'use pas."); if (s.dur >= d.durability) return g.fail('Cet objet est en parfait état.');
   if (!g.nearbyStations().some(t => t === 'etabli' || t === 'forge')) return g.fail('Il faut un établi ou une forge à proximité.');
   const from = [...new Set([...stores(g, 'etabli'), ...stores(g, 'forge')])], cost = repairCost(g, s); for (const c of cost) if (availCount(g, c.id, from) < c.qty) return g.fail(`Il manque : ${g.content.items[c.id]?.name ?? c.id} (${availCount(g, c.id, from)}/${c.qty}).`);
   for (const c of cost) takeAvail(g, c.id, c.qty, from); s.dur = d.durability; g.sfx('craft'); g.invChanged(); return { ok: true, msg: `${itemName(g, s)} : réparé.` };
@@ -257,10 +276,9 @@ export function repairCost(g: Sim, s: ItemStack): { id: string; qty: number }[] 
   const alt = g.content.recipes.find(r => { const o = g.content.items[r.out.id]; return o && slotOf(o) === slotOf(d) && o.tier === d.tier; }) ?? g.content.recipes.find(r => !!slotOf(g.content.items[r.out.id]));
   return alt ? [{ id: alt.in[0].id, qty: Math.max(1, Math.floor(alt.in[0].qty * 0.5 * miss)) }] : [];
 }
-/** Use un objet équipé ou un outil ; prévient quand il casse. */
-/** Toute usure passe ici. Dans l'arène, rien ne s'use. */
+/** Toute usure passe ici ; prévient quand l'objet casse. Dans l'arène, rien ne s'use ; un objet `eternel`, jamais. */
 export function wear(g: Sim, s: ItemStack | null | undefined, n = 1) {
-  if (g.arena || !s || s.dur === undefined || s.dur <= 0) return; s.dur = Math.max(0, s.dur - n);
+  if (g.arena || !s || s.eternel || s.dur === undefined || s.dur <= 0) return; s.dur = Math.max(0, s.dur - n);
   if (s.dur <= 0) { g.toast(`${itemName(g, s)} : hors d'usage. Répare à l'établi ou à la forge.`, 'mauvais'); g.sfx('break'); g.dirtyStats = true; g.changed(); }
 }
 /** Seuls le coffre et le grand coffre se renomment, pas les ateliers ni les autres rangements. */

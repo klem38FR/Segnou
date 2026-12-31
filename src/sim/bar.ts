@@ -20,6 +20,9 @@ export function syncGrip(g: Sim) {
 /** L'arme en main 1 se tient à deux mains : le clic droit devient une case de combat. */
 export const twoHanded = (g: Sim) => { const s = g.state.player.equip.arme; return !!s && !!g.content.items[s.id]?.weapon?.twoHanded; };
 
+/** Le clic droit lance la case 0, sauf si l'arme a sa propre attaque secondaire (bâton). */
+export const rightBar = (g: Sim) => twoHanded(g) && !g.content.items[g.state.player.equip.arme!.id].weapon!.bash;
+
 const known = (c: Content, p: PlayerState, b: BarSlot) => (b.k === 'objet' ? !!c.items[b.id] : b.k === 'pouvoir' ? c.powers[b.id]?.kind === 'actif' : ['actif', 'aura'].includes(c.skills[b.id]?.kind ?? '') && !!p.skills[b.id]);
 export function setBar(g: Sim, slot: number, b: BarSlot | null): Result {
   const p = g.state.player; if (!Number.isInteger(slot) || slot < 0 || slot >= BAR || slot === BAR_GONE) return g.fail('Emplacement invalide.');
