@@ -23,7 +23,7 @@ function make(g: Sim, v: VillagerState, day: number, slot: number): QuestDef {
 }
 /** Celles du jour. Une demande déjà prise compte dans les trois, même si son auteur est parti. */
 export function doleances(g: Sim): QuestDef[] {
-  const day = g.day(), old = g.priv.boards[KEY], w = g.state.world.villagers, live = new Set(w.map(v => v.id));
+  if (g.replique) return g.priv.boards[KEY]?.defs ?? []; const day = g.day(), old = g.priv.boards[KEY], w = g.state.world.villagers, live = new Set(w.map(v => v.id));
   const defs = old?.day === day ? old.defs.filter(d => g.state.quests[d.id] || (live.has(d.citizen?.id ?? -1) && !barred(g, d))) : [];
   const has = new Set(defs.map(d => d.id.split(':')[3])), order = w.filter(v => !has.has(String(v.id))).map(v => ({ v, k: strSeed(`doleances:${day}:${v.id}`, g.state.seed) })).sort((a, b) => a.k - b.k || a.v.id - b.v.id);
   for (const { v } of order) { if (defs.length >= DAILY) break; defs.push(make(g, v, day, defs.length)); }
@@ -36,7 +36,7 @@ export function citizenQuests(g: Sim, id: number): { active: QuestDef[]; ready: 
 export function acceptDoleance(g: Sim, sid: number, id: string): Result {
   const st = g.state.map === g.state.world ? g.wix.byId.get(sid) : undefined; if (!st || !g.content.builds[st.def]?.board || g.distStruct(st) > 4) return g.fail('Approche-toi de la Maison des doléances.');
   const d = doleances(g).find(q => q.id === id); if (!d || g.state.quests[id]) return g.fail("Cette doléance n'est plus au mur.");
-  if (mine(g).length >= DAILY) return g.fail(`Tu as déjà ${DAILY} doléances en cours.`); startQuest(g, d); return { ok: true };
+  if (mine(g).length >= DAILY) return g.fail(`Tu as déjà ${DAILY} doléances en cours.`); startQuest(g, d); for (const o of g.near()) if (o !== g && !o.state.quests[id] && mine(o).length < DAILY) startQuest(o, d); return { ok: true };
 }
 export function turnInCitizen(g: Sim, id: number, quest: string): Result {
   const v = g.state.world.villagers.find(v => v.id === id), p = g.state.player; if (!v || g.state.map !== g.state.world) return g.fail('Villageois introuvable.'); if (Math.hypot(v.x - p.x, v.y - p.y) > 6) return g.fail(`${v.name} est trop loin.`);

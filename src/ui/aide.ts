@@ -5,7 +5,7 @@ import { FENETRE, comboHtml, idsJeu, padBindOf, padHtml, reglages, split } from 
 import { actionLabel, slotName, slotOfAction } from './touches';
 import type { Pris } from './navigation';
 
-const COURT: Record<string, string> = { courir: 'Courir', roulade: 'Roulade', main1: 'Main 1', main2: 'Main 2', outil: "Changer d'outil", garde: 'Se garder', interagir: 'Interagir', gerer: 'Poste proche', pouvoir: "Capacité d'objet", pause: 'Pause active', attendre: 'Attendre 1 h', zoomPlus: 'Rapprocher', zoomMoins: 'Éloigner' };
+const COURT: Record<string, string> = { courir: 'Courir', roulade: 'Roulade', main1: 'Main 1', main2: 'Main 2', outil: "Changer d'outil", garde: 'Se garder', interagir: 'Interagir', gerer: 'Poste proche', pouvoir: "Capacité d'objet", chat: 'Écrire', zoomPlus: 'Rapprocher', zoomMoins: 'Éloigner' };
 /** Déjà écrites sur la barre et sur les boutons du bas. */
 const AILLEURS = /^(case|inventaire|perso|competences|construction|artisanat|quetes|historique|domaine|menu)/;
 const joy = (gauche: boolean) => `<i class="bt b-J">J${gauche !== reglages.inverse ? 'G' : 'D'}</i>`, ligne = (k: string, l: string, cls = '') => `<li class="${cls}"><span>${k}</span>${l}</li>`;

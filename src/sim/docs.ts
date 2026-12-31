@@ -9,13 +9,14 @@ import type { Content, Difficulty, GameState, SpriteLook } from '../core/types';
 import { newGame } from './game';
 import { SAVE_VERSION, newId, parse, type SaveData, type Sejour } from './save';
 import { WORLD } from './worldgen';
+import { DU_MONDE } from './multi';
 
 type Flags = GameState['flags'];
 type Full = SaveData & { jeu: 'segnou'; ids: { perso: string; monde: string } };
 export interface PersoDoc { jeu: 'segnou-perso'; version: number; id: string; monde: string /* celui où il se trouve */; player: SaveData['player']; quests: GameState['quests']; flags: Flags; handCraft: GameState['handCraft']; over: boolean; logis: NonNullable<SaveData['logis']>; sejours: Record<string, Sejour>; lieu?: 'logis'; out?: SaveData['out']; grotte: SaveData['priv']['cave']; cave: SaveData['cave']; next: number }
 export interface MondeDoc { jeu: 'segnou-monde'; version: number; id: string; nom: string; hote: string /* dernier personnage à y avoir joué */; state: Omit<SaveData['state'], 'quests' | 'handCraft' | 'over'>; rng: number; priv: Omit<SaveData['priv'], 'cave'>; world: SaveData['world'] }
 
-const DU_MONDE = /^(bossJour:|raidAnnonce$|raidNombre$|raidSiege$|dernierCoup$)/, DU_SEJOUR = /^(visite:|vu:|boss:|porte:)/;
+const DU_SEJOUR = /^(visite:|vu:|boss:)/;
 const pick = (f: Flags, keep: (k: string) => boolean): Flags => Object.fromEntries(Object.entries(f).filter(([k]) => keep(k)));
 const mine = (k: string) => !DU_MONDE.test(k) && !DU_SEJOUR.test(k);
 
@@ -42,7 +43,7 @@ export function joinSave(perso: PersoDoc, monde: MondeDoc): string {
   const finies = Object.fromEntries(Object.entries(perso.quests).filter(([, q]) => q.status === 'finie')), p = { ...perso.player, x: sejour?.x ?? mid, y: sejour?.y ?? mid, respawn: sejour?.respawn ?? { x: mid, y: mid }, bed: sejour?.bed ?? null, vx: 0, vy: 0 };
   if (perso.over) { p.hp = Math.round(p.hpMax * 0.6); p.anim = 'idle'; p.animT = 0; for (const k of ['hunger', 'thirst', 'warmth'] as const) p[k] = Math.max(p[k], 50); }
   return JSON.stringify({ ...base, player: p, priv: { ...monde.priv, next, cave: null }, cave: null, arrivee: true, perdues: enCours(perso).length,
-    state: { ...monde.state, quests: { ...finies, ...sejour?.quests }, handCraft: perso.handCraft, over: false, flags: { ...pick(perso.flags, k => !k.startsWith('assaut:')), 'visite:depart': true, ...sejour?.flags, ...monde.state.flags } } });
+    state: { ...monde.state, quests: { ...finies, ...sejour?.quests }, handCraft: perso.handCraft, over: false, flags: { ...pick(perso.flags, k => !k.startsWith('assaut:') && k !== 'dernierCoup'), 'visite:depart': true, ...sejour?.flags, ...monde.state.flags } } });
 }
 
 /** Un monde neuf, sans personne dedans. */

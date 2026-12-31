@@ -4,10 +4,11 @@ import { T } from '../core/types';
 import type { Sim } from './game';
 import type { Cr } from './grid';
 import { whoOf } from './grid';
-import { crRadius, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
+import { crRadius, rivaux, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
 import { bossMove, dissipe, renforts, updateTelegraph, updateTraces } from './boss';
 import { damageStruct } from './build';
-import { domainAltar, siege, wantsAltar } from './autel';
+import { domainAltar, questOf, siege, wantsAltar } from './autel';
+import { focusOf, here } from './multi';
 import { guardNear, guardsUp, hurtGuard } from './guards';
 import { BOSS_SLOW, BOSS_WIND, groupLevel, wildGap } from '../core/scaling';
 
@@ -42,34 +43,35 @@ function breakAt(g: Sim, c: C, d: EnemyDef, x: number, y: number, dt: number): b
 }
 function strike(g: Sim, c: C, d: EnemyDef, t: C | VillagerState | null) {
   const p = g.state.player, a = t ?? p, dmg = g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d), type = d.dmgType ?? 'physique';
-  if (d.projectileSpeed) { const lead = Math.hypot(a.x - c.x, a.y - c.y) / d.projectileSpeed * 0.5; const ang = Math.atan2(a.y + a.vy * lead - c.y, a.x + a.vx * lead - c.x) + g.rng.range(-0.06, 0.06); shoot(g, c.x, c.y, ang, d.projectileSpeed, d.range + 2, dmg, type, c.ally ? 'joueur' : 'ennemi', { status: statusOf(c, d), ally: c.ally, src: c.def }); g.sfx(type === 'feu' ? 'fire' : 'arrow'); return; }
+  if (d.projectileSpeed) { const lead = Math.hypot(a.x - c.x, a.y - c.y) / d.projectileSpeed * 0.5; const ang = Math.atan2(a.y + a.vy * lead - c.y, a.x + a.vx * lead - c.x) + g.rng.range(-0.06, 0.06); shoot(g, c.x, c.y, ang, d.projectileSpeed, d.range + 2, dmg, type, c.ally ? 'joueur' : 'ennemi', { status: statusOf(c, d), ally: c.ally, src: c.def, own: c.ally ? c.own ?? 0 : undefined }); g.sfx(type === 'feu' ? 'fire' : 'arrow'); return; }
   if (Math.hypot(a.x - c.x, a.y - c.y) > d.range + 0.55 + (t ? 0.3 : 0)) return;
   g.emit({ type: 'fx', kind: 'slash', x: c.x, y: c.y, r: d.range, dir: c.dir, dmgType: type });
   if (t && 'job' in t) hurtGuard(g, t, dmg, type, c, statusOf(c, d)); else if (t) hurtCreature(g, t, { dmg, type, status: d.status, from: c }); else hurtPlayer(g, dmg, type, c, statusOf(c, d));
 }
 const safeZone = (g: Sim, x: number, y: number) => g.state.map === g.state.world && g.state.map.places.some(q => (q.kind === 'ville' || q.kind === 'comptoir') && Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) < q.r + 1.5);
 
-export function updateCreatures(g: Sim, dt: number) {
-  const m = g.state.map, p = g.state.player, list = m.creatures as C[]; let gone = false; const act: C[] = []; const inTown = safeZone(g, p.x, p.y);
+export function updateCreatures(g0: Sim, dt: number) {
+  const m = g0.state.map, list = m.creatures as C[], town = new Map<Sim, boolean>(); let gone = false, g = g0; const act: C[] = [];
   for (const c of list) {
     c.animT += dt; if (c.flash > 0) c.flash = Math.max(0, c.flash - dt); if (c.hp <= 0) { if (c.animT > 1.2) gone = true; continue; }
+    g = focusOf(g0, c, here(g0)); const p = g.state.player; let inTown = town.get(g); if (inTown === undefined) town.set(g, inTown = safeZone(g, p.x, p.y)); // `g` : le joueur dont cette créature s'occupe
     const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp > ACTIVE && !c.ally && !c.raid && !c.quest && !guardNear(g, c.x, c.y, 12) /* un garde se bat même au loin : sa proie ne reste pas figée */) { c.vx = c.vy = 0; if (m === g.state.world && dp > DESPAWN) { c.hp = -1; c.animT = 9; gone = true; } continue; }
     const d = g.content.enemies[c.def]; if (!d) { gone = true; c.hp = -1; c.animT = 9; continue; } act.push(c); c.atkCd = Math.max(0, c.atkCd - dt); c.aiT += dt;
     if (c.life !== undefined) { c.life -= dt; if (c.life <= 0) { c.hp = 0; c.animT = 0.6; c.anim = 'dead'; g.emit({ type: 'fx', kind: 'summon', x: c.x, y: c.y, r: 0.8 }); continue; } }
     if (c.traces) updateTraces(g, c, d, dt); if (c.leurre !== undefined && !c.telegraph) { dissipe(g, c); gone = true; continue; }
     if (c.telegraph) { rest(c); if (d.boss) updateTelegraph(g, c, d, dt); else c.telegraph = undefined; continue; }
     if (has(c, 'etourdi')) { rest(c); c.wind = undefined; continue; }
-    if (c.wind !== undefined) { c.wind -= dt; c.vx = c.vy = 0; if (c.wind <= 0) { c.wind = undefined; strike(g, c, d, c.target !== null ? (list.find(o => o.eid === c.target && o.hp > 0) ?? guardsUp(g).find(v => v.eid === c.target) ?? null) : null); } continue; }
+    if (c.wind !== undefined) { c.wind -= dt; c.vx = c.vy = 0; if (c.wind <= 0) { c.wind = undefined; strike(g, c, d, c.target !== null ? (list.find(o => o.eid === c.target && o.hp > 0) ?? guardsUp(g).find(v => v.eid === c.target) ?? rivaux(g).find(o => o.eid === c.target) ?? null) : null); } continue; }
     if (c.ally) ally(g, c, d, list, dt); else if (c.raid) raider(g, c, d, dp, dt); else if (!assaut(g, c, d, dp, dt)) hostile(g, c, d, dp, list, dt, inTown && !c.quest);
   }
-  for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) { const a = act[i], b = act[j], dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 0.7 || Math.abs(dy) > 0.7) continue; const e = Math.hypot(dx, dy) || 0.01, need = 0.62; if (e < need) { const k = (need - e) * 0.25; g.ix.move(a, (-dx / e) * k, (-dy / e) * k, 0.3, whoOf(g.content.enemies[a.def])); g.ix.move(b, (dx / e) * k, (dy / e) * k, 0.3, whoOf(g.content.enemies[b.def])); } }
+  g = g0; for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) { const a = act[i], b = act[j], dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 0.7 || Math.abs(dy) > 0.7) continue; const e = Math.hypot(dx, dy) || 0.01, need = 0.62; if (e < need) { const k = (need - e) * 0.25; g.ix.move(a, (-dx / e) * k, (-dy / e) * k, 0.3, whoOf(g.content.enemies[a.def])); g.ix.move(b, (dx / e) * k, (dy / e) * k, 0.3, whoOf(g.content.enemies[b.def])); } }
   if (g.ix.spikes) for (const c of act) if (!c.ally && c.hp > 0) { const s = g.ix.structAt(Math.floor(c.x), Math.floor(c.y)), z = s && g.content.builds[s.def]?.spikes; if (z && (c.shootT ?? 0) < g.clock) { c.shootT = g.clock + 0.9; hurtCreature(g, c, { dmg: z.dmg, type: 'physique', from: { x: s!.x + 0.5, y: s!.y + 0.5 } }); damageStruct(g, s!, 3); } }
   if (gone) m.creatures = m.creatures.filter(c => c.hp > 0 || c.animT <= 1.2);
 }
 function begin(c: C, x: number, y: number, target: number | null, d: EnemyDef) { c.dir = Math.atan2(y - c.y, x - c.x); c.wind = d.projectileSpeed ? 0.4 : Math.min(0.45, 0.2 + d.interval * 0.12); c.target = target; c.atkCd = d.interval; if (c.chef) { c.wind = Math.max(c.wind, BOSS_WIND); c.atkCd *= BOSS_SLOW; } c.anim = 'attack'; c.animT = 0; c.vx = c.vy = 0; }
 function ally(g: Sim, c: C, d: EnemyDef, list: C[], dt: number) {
   const p = g.state.player; let t: C | null = null, bd = 9;
-  for (const o of list) { const ai = g.content.enemies[o.def]?.ai; if (o.ally || o.hp <= 0 || ai === 'fuyard' || (ai === 'neutre' && o.aiState !== 'chase')) continue; const e = Math.hypot(o.x - c.x, o.y - c.y); if (e < bd && Math.hypot(o.x - p.x, o.y - p.y) < 13) { bd = e; t = o; } }
+  for (const o of [...list, ...rivaux(g)] as C[]) { const ai = g.content.enemies[o.def]?.ai; if ((o.ally && !g.peers.some(e => e.slot === o.own && g.hostile(e))) || o.hp <= 0 || ai === 'fuyard' || (ai === 'neutre' && o.aiState !== 'chase')) continue; const e = Math.hypot(o.x - c.x, o.y - c.y); if (e < bd && Math.hypot(o.x - p.x, o.y - p.y) < 13) { bd = e; t = o; } }
   const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp > 15) { const f = g.ix.nearestFree(p.x, p.y, whoOf(d)); c.x = f.x; c.y = f.y; return; }
   if (t) { if (bd < d.range + hitR(g.content.enemies[t.def])) { rest(c); if (c.atkCd <= 0) begin(c, t.x, t.y, t.eid, d); } else step(g, c, d, Math.atan2(t.y - c.y, t.x - c.x), d.speed, dt); }
   else if (dp > 2.4) seek(g, c, d, p.x, p.y, Math.max(d.speed, dp > 5 ? 6 : 0), dt, true); else rest(c);
@@ -87,7 +89,7 @@ function raider(g: Sim, c: C, d: EnemyDef, dp: number, dt: number) {
 }
 /** Assaillant d'une quête : rien ne le fait renoncer, pas même le bourg. Vrai s'il s'occupe de l'autel, faux s'il en a après le joueur. */
 function assaut(g: Sim, c: C, d: EnemyDef, dp: number, dt: number): boolean {
-  const q = c.quest ? g.state.quests[c.quest] : undefined; if (!q) return false; c.aiState = 'chase'; if (!q.autel || q.autel.hp <= 0) return false;
+  const q = c.quest ? questOf(g, c.quest) : undefined; if (!q) return false; c.aiState = 'chase'; if (!q.autel || q.autel.hp <= 0) return false;
   if (!wantsAltar(c, dp, g.state.over) && (c.lost ?? 0) < 4) return false; // joueur hors d'atteinte : l'autel, faute de mieux
   siege(g, c, d, q, ang => step(g, c, d, ang, d.speed, dt), () => rest(c), g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d)); c.lost = Math.max(0, (c.lost ?? 0) - dt * 0.5); return true;
 }
@@ -123,12 +125,12 @@ function hostile(g: Sim, c: C, d: EnemyDef, dp: number, list: C[], dt: number, i
 /** Apparitions hors de vue, selon biome, heure et distance au départ. */
 export function spawnWild(g: Sim, near = 23, far = 30, calm = false) {
   const s = g.state, m = s.world, p = s.player; if (s.map !== m || s.raidActive) return; const night = g.daylight() < 0.35, biome: BiomeDef | undefined = g.content.biomes[g.biomeAt(p.x, p.y)]; const cap = (night ? 11 : 8) + Math.min(4, biome?.danger ?? 1);
-  if (m.creatures.filter(c => c.hp > 0 && !c.ally).length >= cap) return;
+  const seul = g.peers.length < 2, autour = m.creatures.filter(c => c.hp > 0 && !c.ally && (seul || Math.hypot(c.x - p.x, c.y - p.y) < DESPAWN)); if (autour.length >= cap) return; // à plusieurs, chacun a la faune de ses alentours
   const ref = Math.round(groupLevel(g.levels()));
   // débutant près du départ : rien au-dessus de son niveau, trois menaces à la fois
-  const crowd = m.creatures.filter(c => c.hp > 0 && !c.ally && ['agressif', 'tireur'].includes(g.content.enemies[c.def]?.ai ?? '')).length >= 2;
+  const crowd = autour.filter(c => ['agressif', 'tireur'].includes(g.content.enemies[c.def]?.ai ?? '')).length >= 2;
   for (let k = 0; k < 6; k++) {
-    const a = g.rng.next() * Math.PI * 2, r = g.rng.range(near, far), x = Math.floor(p.x + Math.cos(a) * r), y = Math.floor(p.y + Math.sin(a) * r); if (x < 6 || y < 6 || x > m.w - 7 || y > m.h - 7 || g.wix.blocked(x, y, 'creature')) continue;
+    const a = g.rng.next() * Math.PI * 2, r = g.rng.range(near, far), x = Math.floor(p.x + Math.cos(a) * r), y = Math.floor(p.y + Math.sin(a) * r); if (x < 6 || y < 6 || x > m.w - 7 || y > m.h - 7 || g.wix.blocked(x, y, 'creature') || (!seul && g.peers.some(o => o !== g && o.state.map === m && Math.hypot(o.state.player.x - x, o.state.player.y - y) < near - 1))) continue;
     const t = m.tiles[y * m.w + x]; if (t === T.BRIDGE || t === T.COBBLE || t === T.WATER) continue; if (m.places.some(q => q.kind !== 'cave' && Math.hypot(q.x - x, q.y - y) < q.r * (q.kind === 'depart' ? 1 : 1.45) + 4)) continue;
     if (g.wix.lights.some(l => Math.hypot(l.x - x, l.y - y) < l.r + 8) || m.structs.some(st => Math.abs(st.x - x) < 11 && Math.abs(st.y - y) < 11)) continue;
     const far0 = Math.hypot(x - m.w / 2, y - m.h / 2), debut = far0 < (s.gen < 3 ? 45 : 65) /* jusqu'aux abords du premier village */ && p.level < 5, maxL = Math.min(2 + far0 * 0.115, ref + (debut ? 0 : 6)); const b = g.content.biomes[g.biomeAt(x, y)]; if (!b) continue;

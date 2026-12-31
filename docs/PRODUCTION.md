@@ -4,7 +4,7 @@ Document de pilotage. Le contrat technique est `src/core/types.ts` ; les règles
 
 ## 1. Périmètre de la v0.1
 
-But : un prototype jouable de bout en bout, en 2D, solo, dans un navigateur, à partir d'un seul fichier `dist/index.html`.
+But : un prototype jouable de bout en bout, en 2D, seul d'abord, dans un navigateur, à partir d'un seul fichier `dist/index.html`.
 
 | Domaine | Dans la v0.1 | Hors v0.1 |
 |---|---|---|
@@ -13,14 +13,14 @@ But : un prototype jouable de bout en bout, en 2D, solo, dans un navigateur, à 
 | Récolte, artisanat | Outils à puissance requise, ateliers, qualité, 16 pratiques progressant par l'usage | Chaînes automatisées complexes |
 | Construction, domaine | Placement sur grille, stockage, cultures, villageois affectés à un poste, raids, rangs seigneuriaux | Terrassement, étages, diplomatie |
 | Personnage | Arme de prédilection, 8 spécialisations, 28 classes, 5 attributs, arbres de compétences, équipement à affixes et raretés, durabilité | Éditeur de personnage avancé |
-| Combat | Temps réel avec pause active, esquive, blocage, états, boss | Groupe de compagnons contrôlables, combat au tour par tour |
+| Combat | Temps réel sans pause, esquive, blocage, états, boss | Groupe de compagnons contrôlables, combat au tour par tour |
 | Monde social | Quêtes principales et secondaires, contrats, commerce, entraînement, auberge, réputation | Romances, réactions en chaîne entre factions |
 | Technique | Sauvegarde locale, clavier et souris, manette | Multijoueur, mobile, traductions, magasin en ligne |
 | Image et son | Dessin et sons simples, lisibles | Modèles Blender, doublage, cinématiques |
 
 « Dans la v0.1 » signifie prévu et permis par le contrat, pas livré. L'état réel s'établit par le plan QA.
 
-Le métier Réseau reste sans activité tant que le jeu est solo.
+Le multijoueur se construit sur la branche `multi` (`docs/ARCHITECTURE.md`, « Partie à plusieurs »).
 
 ## 2. Jalons
 
@@ -112,7 +112,7 @@ P1 : nécessaire au jalon. P2 : utile, reportable. P3 : à étudier. L'état n'e
 
 `types.ts` ne précise pas ces points. À trancher dans le GDD ou `docs/ARCHITECTURE.md` si ce n'est pas déjà fait :
 
-1. `castSkill` et `useItem` pendant la pause : effet immédiat, mis en file, ou refusé ? C'est le cœur de la pause active.
+1. Tranché : le jeu n'a plus de pause.
 2. Que perd le joueur à la mort, et selon la difficulté ?
 3. `cancelCraft` et `demolish` rendent-ils les matériaux, et combien ?
 4. Quel est l'effet d'une surcharge (`weight` supérieur à `carry`) ?
@@ -168,7 +168,7 @@ Probabilité et impact sont des appréciations qualitatives (F faible, M moyen, 
 ## 9. Décisions réservées à l'utilisateur
 
 - Voie graphique A ou B à la fin de la v0.3.
-- Toute sortie du cadre solo et 2D, dont le multijoueur.
+- Toute sortie du cadre 2D. Le multijoueur a été décidé, voir la branche `multi`.
 - Tout achat ou usage de ressources tierces, le nombre de testeurs extérieurs et le mode de diffusion.
 - Graphie et sens des termes francoprovençaux en l'absence de source écrite.
 

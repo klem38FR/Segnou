@@ -5,7 +5,7 @@ import { availCount, give, makeStack, takeAvail } from './inventory';
 import { carry, sites } from './mason';
 import { stock, stores, taskOf } from './posts';
 import { gainActivity, gainProf, profLevel } from './stats';
-import { skip, threat } from './survival';
+import { SEC_PER_HOUR, skip, threat } from './survival';
 
 const HOURS = 2, REACH = 4;
 /** On y met la main soi-même. Ailleurs, le bâtiment a déjà son usage : étal, grange, parcelle, doléances. */
@@ -32,10 +32,23 @@ export function handWork(g: Sim, sid: number): HandWork | null {
   return { sid, hours: HOURS, prof: d.job.prof, gives: t.perDay, needs, reasons, ...(haul ? { haul, sites: todo } : {}) };
 }
 /** Le joueur fait lui-même une journée de production, en deux heures. Interrompu, il reprend ses matières et peut recommencer. */
+export interface Tache { t: number; x: number; y: number; debut: number; sid: number; w: HandWork }
 export function work(g: Sim, sid: number): Result {
-  const w = handWork(g, sid), st = g.ix.byId.get(sid); if (!w || !st) return g.fail('Aucun ouvrage ici.'); if (w.reasons.length) return g.fail(w.reasons[0]); const p = g.state.player, d = g.content.builds[st.def];
-  for (const n of w.needs) takeAvail(g, n.id, n.qty); const done = skip(g, HOURS, 'attente'); if (g.state.over) return { ok: true };
-  if (done < HOURS - 0.05 || g.ix.byId.get(sid) !== st) { for (const n of w.needs) give(g, makeStack(g, n.id, n.qty), true, true); g.invChanged(); return g.fail('Ouvrage interrompu.'); }
+  const w = handWork(g, sid), st = g.ix.byId.get(sid); if (!w || !st) return g.fail('Aucun ouvrage ici.'); if (w.reasons.length) return g.fail(w.reasons[0]); const p = g.state.player;
+  if (g.tache) return g.fail('Tu es déjà à l\'ouvrage.'); for (const n of w.needs) takeAvail(g, n.id, n.qty);
+  if (g.peers.length > 1) { const t = HOURS * SEC_PER_HOUR; g.tache = { t, x: p.x, y: p.y, debut: g.clock, sid, w }; g.emit({ type: 'ferme' }); g.invChanged(); return { ok: true, msg: `Te voilà à l'ouvrage pour ${Math.round(t)} secondes. Bouge pour arrêter.` }; } // à plusieurs, l'heure est à tout le monde : le travail prend son temps réel
+  const done = skip(g, HOURS, 'attente'); if (g.state.over) return { ok: true };
+  if (done < HOURS - 0.05 || g.ix.byId.get(sid) !== st) { rends(g, w); return g.fail('Ouvrage interrompu.'); }
+  return acheve(g, st, w);
+}
+function rends(g: Sim, w: HandWork) { for (const n of w.needs) give(g, makeStack(g, n.id, n.qty), true, true); g.invChanged(); }
+/** À plusieurs : le travail avance avec l'horloge ; un pas ou un coup l'interrompt, matières rendues. */
+export function tickWork(g: Sim, dt: number) {
+  const q = g.tache, p = g.state.player; if (!q) return; const st = g.ix.byId.get(q.sid); if (!st || g.touche > q.debut || Math.hypot(p.x - q.x, p.y - q.y) > 0.5) { g.tache = null; rends(g, q.w); g.toast('Ouvrage interrompu.', 'mauvais'); return; }
+  q.t -= dt; if (q.t > 0) return; g.tache = null; const r = acheve(g, st, q.w); if (r.msg) g.toast(r.msg, 'bon');
+}
+function acheve(g: Sim, st: StructState, w: HandWork): Result {
+  const d = g.content.builds[st.def];
   st.helped = g.day(); let msg: string;
   if (w.haul) { const n = carry(g, w.haul); msg = n ? `Tu as porté ${n} matériau${n > 1 ? 'x' : ''} à tes chantiers.` : 'Il ne restait rien à porter.'; }
   else { const bonus = 1 + 0.02 * (profLevel(g, w.prof) - 1), got = w.gives.map(o => { const f = o.qty * bonus; return { id: o.id, qty: Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0) }; }); for (const o of got) give(g, makeStack(g, o.id, o.qty)); msg = `${d.name} : ${got.map(o => `${g.content.items[o.id].name.toLowerCase()} x${o.qty}`).join(', ')}.`; }

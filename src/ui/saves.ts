@@ -39,9 +39,15 @@ export class Saves {
     this.s.set(COURANT, perso.id); return !point || this.s.set(POINT + perso.id, JSON.stringify({ ...JSON.parse(json), maj }));
   }
   /** Sauvegarde complète d'un personnage dans un monde ; sans précision, celui où il se trouve. */
-  load(perso: string, monde?: string): string { const p = this.read<PersoDoc>(P + perso), m = this.read<MondeDoc>(M + (monde ?? p?.monde)); if (!p || !m) throw new Error('Emplacement introuvable.'); return joinSave(p, m); }
+  load(perso: string, monde?: string): string { const p = this.read<PersoDoc>(P + perso), m = this.read<MondeDoc>(M + (monde ?? p?.monde)); if (!p || !m) throw new Error('Emplacement introuvable.'); this.rang(m); return joinSave(p, m); }
+  /** Fiche seule d'un personnage, telle qu'on la montre à un organisateur. */
+  fiche(id: string): (PersoDoc & { rev?: string }) | null { return this.read<PersoDoc>(P + id); }
+  /** Range une fiche seule : rendue par un organisateur, ou personnage neuf qui part chez un ami. */
+  range(d: PersoDoc & { rev?: string }): boolean { if (d?.jeu !== 'segnou-perso' || !/^[a-z0-9]{6,40}$/i.test(d.id)) return false; const ok = this.s.set(P + d.id, JSON.stringify({ ...d, maj: Date.now() })); if (ok) this.s.set(COURANT, d.id); return ok; }
+  /** Monde d'avant le rang commun : il prend celui de son dernier joueur. */
+  private rang(m: MondeDoc) { if (typeof m.state.rang !== 'number') m.state.rang = this.read<PersoDoc>(P + m.hote)?.player.rank ?? 0; }
   /** Dépose un personnage neuf dans un monde existant. */
-  drop(p: PersoDoc, monde: string): string { const m = this.read<MondeDoc>(M + monde); if (!m) throw new Error('Monde introuvable.'); return joinSave(p, m); }
+  drop(p: PersoDoc, monde: string): string { const m = this.read<MondeDoc>(M + monde); if (!m) throw new Error('Monde introuvable.'); this.rang(m); return joinSave(p, m); }
   /** Sauvegarde demandée au menu. Le temps passé depuis reste du temps joué : revenir en arrière ne l'efface pas. */
   point(perso: string): string | null {
     const t = this.s.get(POINT + perso), d = this.read<{ ids?: { monde: string }; state?: PlayTime; player?: PlayTime }>(POINT + perso); if (!d?.state || !d.player) return t;

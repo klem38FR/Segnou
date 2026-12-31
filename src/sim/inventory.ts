@@ -244,7 +244,7 @@ export function useItem(g: Sim, i: number): Result {
   if (d.tool) return hold(g, s.id);
   if (d.seed) return plantSeed(g, d.id);
   if (d.shot) return fireShot(g, d.id);
-  const u = d.use; if (!u) return g.fail("Cet objet ne s'utilise pas directement.");
+  const u = d.use; if (!u) return g.fail("Cet objet ne s'utilise pas directement."); if (g.avant) return g.fail('Ni potion ni vivres pendant un duel.');
   const rien = !u.xp && !u.learnRecipe && !u.buff && !(['hunger', 'thirst', 'warmth'] as const).some(k => (u[k] ?? 0) > 0 && p[k] < 99.5) && !((u.hp ?? 0) > 0 && p.hp < p.hpMax - 0.5) && !((u.mana ?? 0) > 0 && p.mana < p.derived.manaMax - 0.5) && !((u.stamina ?? 0) > 0 && p.stamina < p.derived.staMax - 0.5) && !u.cure?.some(c => p.statuses.some(t => t.id === c));
   if (rien) return g.fail(u.hp && !u.hunger ? `Tu es en pleine vie : garde ${d.name.toLowerCase()} pour plus tard.` : `${d.name} : tu n'en as pas besoin pour l'instant.`);
   if (u.xp && g.arena) return g.fail(`L'arène ne donne aucune expérience : garde « ${d.name} » pour la sortie.`);

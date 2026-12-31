@@ -74,7 +74,7 @@ export function contribute(g: Sim, pid: number): Result {
 /** Change en bâtiment un chantier qui a tout reçu, sauf si le joueur ou une créature l'occupe. Un villageois s'écarte de lui-même, voir walkTo. */
 export function finish(g: Sim, q: PlanState, m: MapState, ix: MapIndex): Result {
   const d = g.content.builds[q.def], over = (a: { x: number; y: number }) => a.x > q.x - 0.28 && a.x < q.x + d.w + 0.28 && a.y > q.y - 0.28 && a.y < q.y + d.h + 0.28;
-  if ((d.solid || d.door) && (m === g.state.map && over(g.state.player) || m.creatures.some(c => c.hp > 0 && over(c)))) return { ok: false, msg: 'Tout est là, mais quelqu\'un est sur le chantier : recule et recommence.' };
+  if ((d.solid || d.door) && (g.peers.some(o => m === o.state.map && over(o.state.player)) || m.creatures.some(c => c.hp > 0 && over(c)))) return { ok: false, msg: 'Tout est là, mais quelqu\'un est sur le chantier : recule et recommence.' };
   m.plans = m.plans!.filter(o => o !== q); return raise(g, q.def, q.x, q.y, m, ix);
 }
 export function removePlan(g: Sim, pid: number): Result {

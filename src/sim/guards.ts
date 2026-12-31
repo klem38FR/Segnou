@@ -42,7 +42,7 @@ export function setGuard(g: Sim, sid: number, place: number, id: number | null):
 /** Ce qui empêche de confier cet objet à un garde ; null s'il convient. Seul le niveau du joueur compte, pas ses attributs. */
 export function guardRefusal(g: Sim, s: ItemStack): string | null {
   const d = g.content.items[s.id], slot = slotOf(d); if (!d || !slot || !(GUARD_SLOTS as readonly string[]).includes(slot)) return 'un garde porte armes, bouclier, casque, plastron, jambières et bottes.';
-  if (s.dur !== undefined && s.dur <= 0) return "hors d'usage, à réparer d'abord."; const lv = reqLevel(g, s); return lv > g.state.player.level ? `niveau ${lv} requis, et tu es niveau ${g.state.player.level}.` : null;
+  if (s.dur !== undefined && s.dur <= 0) return "hors d'usage, à réparer d'abord."; const lv = reqLevel(g, s); const L = g.root.state.player.level; return lv > L ? `niveau ${lv} requis, et ${g === g.root ? 'tu es' : `${g.root.state.player.name} est`} niveau ${L}.` : null;
 }
 function reach(g: Sim, sid: number, place: number): StructState | string {
   const st = g.wix.byId.get(sid); if (!st || !(place >= 0 && place < placesOf(g, st))) return 'Aucune place de garde ici.';
@@ -71,10 +71,10 @@ export const kitItems = (st: StructState): ItemStack[] => (st.kits ?? []).flatMa
 // ---------- Caractéristiques ----------
 export interface GuardStats { hpMax: number; m: Record<ModKey, number>; w: typeof FIST; min: number; max: number; interval: number; off?: { w: typeof FIST; min: number; max: number }; shield: boolean }
 /** Une pièce au-dessus du niveau du joueur ne sert pas : le cas se présente quand un autre personnage, plus jeune, reprend le monde. */
-const usable = (g: Sim, kit: GuardKit): GuardKit => Object.fromEntries(Object.entries(kit).filter(([, s]) => s && reqLevel(g, s) <= g.state.player.level));
+const usable = (g: Sim, kit: GuardKit): GuardKit => Object.fromEntries(Object.entries(kit).filter(([, s]) => s && reqLevel(g, s) <= g.root.state.player.level));
 /** Mêmes formules que le joueur, au même niveau : trois points par niveau répartis partout, sans compétence ni pratique. */
 export function guardStats(g: Sim, kit0: GuardKit): GuardStats {
-  const kit = usable(g, kit0), L = g.state.player.level, m = {} as Record<ModKey, number>; for (const k of MODS) m[k] = 0; for (const k of ATTRS) m[k] = 4 + 0.6 * L; addMods(m, gearMods(g, kit)); body(m, L);
+  const kit = usable(g, kit0), L = g.root.state.player.level, m = {} as Record<ModKey, number>; for (const k of MODS) m[k] = 0; for (const k of ATTRS) m[k] = 4 + 0.6 * L; addMods(m, gearMods(g, kit)); body(m, L);
   const arm = (s: ItemStack | undefined, part = 1) => { const d = s && g.content.items[s.id], w = d?.weapon ?? FIST, [a, b] = s && d?.weapon ? weaponDamage(d, s)! : [w.min, w.max], k = (1 + softPct(m.dmgPct + (w.style === 'melee' ? m.meleePct : w.style === 'tir' ? m.rangedPct : m.spellPct) + (w.dmgType === 'feu' ? m.feuPct : w.dmgType === 'givre' ? m.givrePct : w.dmgType === 'poison' ? m.poisonPct : w.dmgType === 'sacre' ? m.sacrePct : 0)) / 100) * part; return { w, min: Math.max(1, Math.round((a + m.dmgFlat) * k)), max: Math.max(1, Math.round((b + m.dmgFlat) * k)) }; };
   const a = arm(kit.arme), o = kit.bouclier && g.content.items[kit.bouclier.id]?.weapon ? arm(kit.bouclier, Math.min(1, HAND2 + m.main2Pct / 100)) : undefined;
   return { hpMax: Math.max(1, Math.round(m.hpMax)), m, ...a, interval: Math.max(0.15, a.w.interval / Math.max(0.3, 1 + m.atkSpeedPct / 100)), ...(o ? { off: o } : {}), shield: !!kit.bouclier && !o };
@@ -99,7 +99,7 @@ export const guardsUp = (g: Sim): Vg[] => (g.state.map === g.state.world ? g.sta
 export function hurtGuard(g: Sim, v: Vg, base: number, type: DamageType, from?: CreatureState | null, status?: StatusApply) {
   const st = guardPostOf(g, v); if (!st || !onDuty(g, v) || base <= 0) return; const { m, shield } = statsOf(g, v, st); fightOf(v).calm = 0;
   if (g.rng.chance(Math.min(45, m.dodgePct) / 100)) { g.emit({ type: 'text', x: v.x, y: v.y - 0.8, msg: 'Esquive', color: '#bfe3ff' }); return; }
-  let n = base * mode(g.state.difficulty, g.state.player.level).dmg * taken(type, m) * ease(type, g.state.player.level);
+  let n = base * mode(g.state.difficulty, g.root.state.player.level).dmg * taken(type, m) * ease(type, g.root.state.player.level);
   if (shield && g.rng.chance(Math.min(70, m.blockPct) / 100)) { n *= 0.5; g.emit({ type: 'text', x: v.x, y: v.y - 0.8, msg: 'Paré', color: '#d8d8d8' }); }
   lose(g, v, Math.max(1, Math.round(n)), type);
   if (status && !v.down && g.rng.chance(status.chance)) { const o = v.statuses.find(s => s.id === status.id); if (o) { o.t = Math.max(o.t, status.duration); o.dps = Math.max(o.dps, status.dps ?? 0); } else v.statuses.push({ id: status.id, t: status.duration, dps: status.dps ?? 0 }); }
@@ -155,7 +155,7 @@ export function fallen(v: Vg, dt: number, home: () => { x: number; y: number }):
 
 // ---------- Lecture par l'interface ----------
 export function guardPost(g: Sim, sid: number): GuardPost | null {
-  const st = g.wix.byId.get(sid), n = placesOf(g, st); if (!st || !n) return null; const L = g.state.player.level;
+  const st = g.wix.byId.get(sid), n = placesOf(g, st); if (!st || !n) return null; const L = g.root.state.player.level;
   const guards = Array.from({ length: n }, (_, i): GuardInfo => {
     const kit = kitOf(st, i), worker = holder(g, sid, i), s = guardStats(g, kit), blocks: string[] = [];
     if (worker?.unpaid) blocks.push(`Solde impayée : ${worker.name} ne monte pas la garde aujourd'hui.`); if (worker?.down) blocks.push(`${worker.name} est hors de combat jusqu'au matin.`);

@@ -69,7 +69,7 @@ export interface ItemDef {
   stack: number; weight: number; value: number; tier: number; // tier 0..9, voir GEAR_LEVEL
   tool?: { kind: ToolKind; power: number };                   // power 1..10, doit atteindre node.minPower
   weapon?: { style: WeaponStyle; min: number; max: number; interval: number; range: number; arc?: number; twoHanded?: boolean; ammo?: string /* calibre : dit quelles munitions élémentaires elle tire ; ses coups et ses compétences n'en consomment pas */; projectileSpeed?: number; dmgType?: DamageType; status?: StatusApply; hits?: number /* coups par attaque */; aoe?: number /* rayon d'explosion du projectile */; shred?: number /* % d'armure retiré à la cible pendant 6 s */; bash?: { range: number; arc: number; mult: number; knock: number } /* attaque secondaire, au clic droit : un coup physique au corps à corps */ };
-  shot?: { ammo: string /* munition simple de même calibre : l'arme doit la tirer (weapon.ammo) */; mult: number; dmgType: DamageType; status?: StatusApply; aoe?: number; pierce?: boolean }; // munition élémentaire : se lance depuis la barre et se consomme
+  shot?: { ammo: string /* munition simple de même calibre : l'arme doit la tirer (weapon.ammo) */; mult: number; dmgType: DamageType; status?: StatusApply; aoe?: number; pierce?: boolean; soin?: number /* flèche de soin : % de la vie de l'allié touché, aucun dégât */ }; // munition élémentaire : se lance depuis la barre et se consomme
   equip?: { slot: EquipSlot; mods: StatMods; reqLevel?: number; reqAttr?: Partial<Record<AttrKey, number>> };
   req?: { level?: number; attr?: Partial<Record<AttrKey, number>> }; // outils : niveau et attributs exigés
   loot?: boolean;                                             // se trouve, ne se fabrique pas
@@ -306,7 +306,7 @@ export type GuardKit = Partial<Record<GuardSlot, ItemStack>>;
 /** Une place de garde, telle que l'interface la montre. */
 export interface GuardInfo { worker: VillagerState | null; kit: GuardKit; hpMax: number; armor: number; min: number; max: number; interval: number; blocks: string[] }
 export interface GuardPost { sid: number; place: string; near: boolean /* le joueur peut toucher à l'équipement */; guards: GuardInfo[] }
-export interface CraftJob { recipe: string; qty: number; t: number; total: number; grade?: number }
+export interface CraftJob { recipe: string; qty: number; t: number; total: number; grade?: number; own?: string /* personnage qui l'a lancée : l'ouvrage lui revient */ }
 /** Commande passée à un villageois. Durées en heures de travail, matériaux déjà sortis des coffres. */
 export interface OrderState { recipe: string; qty: number; grade?: number; t: number /* sur la pièce en cours */; total: number /* par pièce */; trip: number /* trajet restant vers les coffres */; trip0: number; from: number /* sid du coffre le plus loin */; level: number /* pratique du joueur à la commande */; full?: boolean /* finie, mais coffres pleins */; by?: string /* maçon qui la demande ; absent : le joueur */ }
 /** Ce que donnerait une commande, et ce qui l'empêche. */
@@ -326,7 +326,7 @@ export interface MapState {
 export interface AutelState { x: number; y: number; hp: number; hpMax: number; bas?: boolean }
 export interface QuestState { id: string; status: 'active' | 'prete' | 'finie'; counts: number[]; contract?: QuestDef /* contrats générés */; choice?: string /* décision prise */; autel?: AutelState; perdue?: boolean /* annonce échouée : close sans paie */ }
 export interface GameState extends PlayTime /* du monde, tous personnages confondus */ {
-  version: number; seed: number; gen: number /* version du placement des lieux, voir sim/worldgen.ts */; time: number /* heures de jeu écoulées depuis le début, départ 8h jour 1 */; paused: boolean; player: PlayerState; map: MapState; world: MapState /* carte extérieure toujours conservée ; === map quand dehors */; logis: MapState /* intérieur du personnage, le même dans tous ses mondes */;
+  version: number; seed: number; gen: number /* version du placement des lieux, voir sim/worldgen.ts */; time: number /* heures de jeu écoulées depuis le début, départ 8h jour 1 */; rang?: number /* rang du domaine, commun à ses joueurs */; player: PlayerState; map: MapState; world: MapState /* carte extérieure toujours conservée ; === map quand dehors */; logis: MapState /* intérieur du personnage, le même dans tous ses mondes */;
   quests: Record<string, QuestState>; flags: Record<string, boolean | number>; nextRaidDay: number; raidActive: boolean; weather: 'clair' | 'pluie' | 'neige' | 'brume'; over: boolean /* mort en cours */; shops: Record<string, { stock: ItemStack[]; day: number }>; handCraft: CraftJob[]; difficulty: Difficulty;
 }
 export type Difficulty = 'paisible' | 'normal' | 'rude';
@@ -337,10 +337,10 @@ export interface PostInfo {
 }
 
 // ==================== API DE LA SIMULATION (src/sim/index.ts) ====================
-export interface InputState { mx: number; my: number /* -1..1 */; aimX: number; aimY: number /* tuiles */; attack: boolean /* main 1 */; attack2?: boolean /* main 2 : coup, ou garde avec un bouclier ou une main libre */; sprint: boolean; block: boolean; dodge: boolean /* impulsion */ }
+export interface InputState { mx: number; my: number /* -1..1 */; aimX: number; aimY: number /* tuiles */; attack: boolean /* main 1 */; attack2?: boolean /* main 2 : coup, ou garde avec un bouclier ou une main libre */; sprint: boolean; block: boolean; dodge: boolean /* impulsion */; interact?: boolean /* touche d'action maintenue : relever un allié */ }
 export type Result = { ok: true; msg?: string } | { ok: false; msg: string };
 export type PanelId = 'inventaire' | 'perso' | 'competences' | 'artisanat' | 'construction' | 'quetes' | 'historique' | 'carte' | 'coffre' | 'pnj' | 'domaine' | 'doleances' | 'marche' | 'ouvrage' | 'menu' | 'choix' | 'arene' | 'chapelle';
-export type InteractTarget = { kind: 'npc' | 'struct' | 'plan' | 'node' | 'portal' | 'drop' | 'water' | 'villager'; id: number; x: number; y: number; label: string };
+export type InteractTarget = { kind: 'npc' | 'struct' | 'plan' | 'node' | 'portal' | 'drop' | 'water' | 'villager' | 'allie'; id: number; x: number; y: number; label: string };
 export type GameEvent =
   | { type: 'toast'; msg: string; tone: 'info' | 'bon' | 'mauvais' | 'quete'; item?: ItemStack /* pièce reçue : l'interface y joint son verdict de puissance */ }
   | { type: 'damage'; x: number; y: number; amount: number; crit: boolean; on: 'joueur' | 'ennemi' | 'struct' | 'node'; dmgType?: DamageType }
@@ -349,7 +349,7 @@ export type GameEvent =
   | { type: 'fx'; kind: 'slash' | 'whirl' | 'explosion' | 'heal' | 'buff' | 'dash' | 'hit' | 'chop' | 'mine' | 'pick' | 'build' | 'levelup' | 'summon' | 'splash' | 'death' | 'shout' | 'blink'; x: number; y: number; r?: number; dir?: number; dmgType?: DamageType }
   | { type: 'sfx'; id: SfxId }
   | { type: 'open'; panel: PanelId; id?: number /* npc: index dans map.npcs ; struct: sid */; station?: StationId }
-  | { type: 'map' } | { type: 'death' } | { type: 'levelup'; level: number } | { type: 'raid'; name: string; on: boolean } | { type: 'rank'; rank: number } | { type: 'changed' /* inventaire/quêtes/etc. : rafraîchir l'UI */ } | { type: 'victory' } | { type: 'choice'; kind: 'arme' | 'spec' } /* un choix de progression attend */;
+  | { type: 'map' } | { type: 'death' } | { type: 'debout' /* relevé, ou sorti d'un duel */ } | { type: 'ferme' /* fermer les fenêtres */ } | { type: 'chat'; who: string; msg: string } | { type: 'levelup'; level: number } | { type: 'raid'; name: string; on: boolean } | { type: 'rank'; rank: number } | { type: 'changed' /* inventaire/quêtes/etc. : rafraîchir l'UI */ } | { type: 'victory' } | { type: 'choice'; kind: 'arme' | 'spec' } /* un choix de progression attend */;
 export type SfxId = 'swing' | 'hit' | 'hurt' | 'chop' | 'mine' | 'pick' | 'pickup' | 'eat' | 'drink' | 'craft' | 'build' | 'break' | 'coin' | 'quest' | 'levelup' | 'open' | 'close' | 'arrow' | 'fire' | 'frost' | 'holy' | 'death' | 'horn' | 'splash' | 'error' | 'door' | 'click';
 export interface NewGameOpts { name: string; seed: number; look: SpriteLook; difficulty: Difficulty; monde?: string /* nom du monde */ }
 
@@ -361,6 +361,10 @@ export interface UnitInfo { key: string; name: string; sub: string; level: numbe
 
 /** Coup de main du joueur dans un bâtiment de production : une journée de production en `hours` heures, une fois par jour. */
 export interface HandWork { sid: number; hours: number; prof: ProfId; gives: Cost[]; needs: (Cost & { have: number })[] /* sac et coffres proches */; haul?: number /* loge du maçon : matériaux portés */; sites?: { name: string; have: number; need: number }[]; reasons: string[] /* ce qui l'empêche */ }
+/** Duel entre joueurs dans l'arène : le salon où l'on choisit son camp, puis le combat. `moi` : camp du joueur, 0 s'il n'y est pas. */
+export interface DuelInfo { phase: 'salon' | 'annonce' | 'combat' | 'fin'; mode: 'equipes' | 'ffa'; t: number; moi: number; joueurs: { nom: string; niveau: number; camp: number; debout: boolean }[]; gagnants: string; pret: boolean; attend: string /* ce qui manque pour commencer */ }
+/** Un autre joueur de la partie. `corps` n'est donné que s'il est sur la même carte. */
+export interface Compagnon { slot: number; nom: string; niveau: number; hp: number; hpMax: number; over: boolean; lieu: string; ennemi: boolean; corps: PlayerState | null }
 /** L'arène vue du joueur, dehors comme dedans. Pendant le répit, `reward` est ce que la vague vient de rapporter, déjà au sac. */
 export interface ArenaInfo {
   inside: boolean; record: number /* plus haute vague remportée */; next: { wave: number; level: number; count: number; kind: WaveKind; chief: boolean /* menée par un champion */ };
@@ -369,8 +373,10 @@ export interface ArenaInfo {
 export interface IGame {
   readonly content: Content; state: GameState;
   on(fn: (e: GameEvent) => void): () => void;
-  update(dt: number, input: InputState): void; // no-op si state.paused ; dt plafonné à 0.1 par l'appelant
-  setPaused(p: boolean): void;
+  update(dt: number, input: InputState): void; // dt plafonné à 0.1 par l'appelant
+  // à plusieurs
+  others(): Compagnon[] /* les autres joueurs de la partie */; revive(): { nom: string; part: number /* 0..1 */; par: boolean /* c'est lui qui me relève */ } | null; parle(msg: string): void /* message à tous les joueurs */; sleepers(): { dort: boolean; n: number; faut: number } | null /* qui dort, quand il faut être plusieurs */; wake(): void; aimedAlly(): string | null /* allié que visent les soins */;
+  duelInfo(): DuelInfo | null; duelJoin(camp: number): Result; duelMode(mode: 'equipes' | 'ffa'): Result; duelLeave(): Result; duelStart(): Result;
   arenaInfo(): ArenaInfo; enterArena(sid: number): Result; nextWave(): Result; leaveArena(): Result /* à tout moment, sans rien perdre */;
   save(): string; // JSON, personnage et monde ensemble ; load via loadGame() ; séparés par sim/docs.ts
   readonly ids: { perso: string; monde: string }; readonly monde: string /* nom du monde */; words(t: string): string /* remplace les directions, voir sim/words.ts */;

@@ -1,15 +1,16 @@
 /**
  * Portes gardées des lieux éloignés : on entre à partir d'un niveau ET d'un prestige. Aucune quête n'ouvre une porte, pas même l'histoire :
- * les seuils (data/settlements.ts) sont un peu au-dessus du niveau d'un joueur qui ne fait qu'elle. Une porte ouverte le reste.
+ * à plusieurs, le niveau est celui du groupe : tous les joueurs connectés, à mi-chemin entre la moyenne et le plus haut. Les seuils (data/settlements.ts) sont un peu au-dessus du niveau d'un joueur qui ne fait qu'elle. Une porte ouverte le reste.
  */
 import type { Sim } from './game';
 import { prestige } from './build';
 import { lieu } from './quests';
+import { groupLevel } from '../core/scaling';
 
 const key = (id: string) => 'porte:' + id;
 export function gateOpen(g: Sim, place: string): boolean {
   const s = g.content.settlements.find(s => s.id === place); if (!s?.gate || g.state.flags[key(place)]) return true;
-  return g.state.player.level >= s.gate.level && prestige(g) >= s.gate.prestige;
+  return groupLevel(g.peers.map(o => o.state.player.level)) >= s.gate.level && prestige(g) >= s.gate.prestige;
 }
 /** Ce que répond un garde : la consigne de la ville, jamais ce que vaut le joueur. */
 export function guardLine(g: Sim, def: string): string | null {

@@ -4,6 +4,7 @@ import type { Sim } from './game';
 import type { Cr } from './grid';
 import { whoOf } from './grid';
 import { roomSize } from './bossroom';
+import { here } from './multi';
 import { crRadius, hurtCreature, hurtPlayer } from './combat';
 /** Vie et coups des renforts qu'un maître appelle : ils accourent à moitié prêts, sinon on n'atteint plus jamais leur maître. */
 const RENFORT = 0.5, RENFORT_COUPS = 0.7;
@@ -70,7 +71,7 @@ function dedans(g: Sim, c: Cr, m: BossMove, x: number, y: number): [number, numb
 }
 /** Choisit et annonce une attaque. Faux si aucune n'est prête ou à portée. */
 export function bossMove(g: Sim, c: Cr, d: EnemyDef, tx: number, ty: number, dt: number): boolean {
-  const b = d.boss!; if (!c.fury && c.hp <= c.hpMax / 2) { c.fury = true; c.moveT = 0.9; c.sumT = Math.min(c.sumT ?? 0, 3); c.atkCd = Math.max(c.atkCd, 0.9); g.toast(`${d.name} se déchaîne !`, 'mauvais'); g.sfx('horn'); g.emit({ type: 'fx', kind: 'shout', x: c.x, y: c.y, r: 3.5 }); }
+  const b = d.boss!; if (!c.fury && c.hp <= c.hpMax / 2) { c.fury = true; c.moveT = 0.9; c.sumT = Math.min(c.sumT ?? 0, 3); c.atkCd = Math.max(c.atkCd, 0.9); for (const o of here(g)) { o.toast(`${d.name} se déchaîne !`, 'mauvais'); o.sfx('horn'); } g.emit({ type: 'fx', kind: 'shout', x: c.x, y: c.y, r: 3.5 }); }
   else if (c.fury && c.hp >= c.hpMax * 0.95) c.fury = false; // rentré chez lui, il s'est remis
   c.moveT = (c.moveT ?? 2) - dt; if (c.moveT > 0) return false;
   const td = Math.hypot(tx - c.x, ty - c.y), all = c.fury ? b.two : b.one, near = all.filter(m => td < reachOf(m) + 0.3), l = near.length > 1 ? near.filter(m => m.name !== c.last) : near; if (!l.length || !g.ix.clear(c.x, c.y, tx, ty, false)) return false;
@@ -89,24 +90,24 @@ export function updateTelegraph(g: Sim, c: Cr, d: EnemyDef, dt: number) {
 function rush(g: Sim, c: Cr, d: EnemyDef, dt: number) { const r = c.rush; if (!r) return; const v = Math.min(r.left, CHARGE * dt), got = g.ix.move(c, Math.cos(r.dir) * v, Math.sin(r.dir) * v, crRadius(d), whoOf(d)); r.left -= v; if (r.left < 0.01 || got < v * 0.3) c.rush = undefined; }
 /** Sol qui brûle encore : une morsure de temps en temps à qui y reste. */
 export function updateTraces(g: Sim, c: Cr, d: EnemyDef, dt: number) {
-  const p = g.state.player, l = c.traces!; c.burnT = Math.max(0, (c.burnT ?? 0) - dt); for (const z of l) z.t -= dt; c.traces = l.filter(z => z.t > 0); if (!c.traces.length) { c.traces = undefined; return; }
-  if (c.burnT <= 0 && c.traces.some(z => inZone(z, p.x, p.y, 0)) && hurtPlayer(g, d.dmg[1] * BRULE * (c.k?.dmg ?? 1), d.dmgType ?? 'feu', { x: p.x, y: p.y })) c.burnT = MORSURE;
+  const l = c.traces!; c.burnT = Math.max(0, (c.burnT ?? 0) - dt); for (const z of l) z.t -= dt; c.traces = l.filter(z => z.t > 0); if (!c.traces.length) { c.traces = undefined; return; }
+  if (c.burnT <= 0) for (const o of here(g)) { const p = o.state.player; if (c.traces.some(z => inZone(z, p.x, p.y, 0)) && hurtPlayer(o, d.dmg[1] * BRULE * (c.k?.dmg ?? 1), d.dmgType ?? 'feu', { x: p.x, y: p.y })) c.burnT = MORSURE; }
 }
 /** Renforts : deux par deux, des bords opposés de la salle, jamais à côté du joueur. */
 export function renforts(g: Sim, c: Cr, d: EnemyDef, dt: number) {
   const b = d.boss!, p = g.state.player; if (!b.summons || !b.summonEvery || (b.tard && !c.fury)) return; c.sumT = (c.sumT ?? b.summonEvery * 0.5) - dt; if (c.sumT > 0) return; c.sumT = b.summonEvery;
   if (g.state.map.creatures.filter(o => o.def === b.summons && o.hp > 0 && !o.ally).length >= 4) return; const a0 = Math.atan2(p.y - c.home.y, p.x - c.home.x) + Math.PI / 2;
   for (let k = 0; k < 2; k++) { const q = bord(g, c, a0 + k * Math.PI + g.rng.range(-0.5, 0.5)), f = g.ix.nearestFree(q.x, q.y, whoOf(g.content.enemies[b.summons]), 6), s = g.spawn(b.summons, f.x, f.y, Math.max(1, c.level - 2), false, !!c.k); if (s) { s.hp = s.hpMax = Math.round(s.hpMax * RENFORT); if (s.k) s.k.dmg *= RENFORT_COUPS; s.aiState = 'chase'; s.home = { ...c.home }; s.atkCd = 1.2; s.dir = Math.atan2(p.y - s.y, p.x - s.x); g.emit({ type: 'fx', kind: 'summon', x: s.x, y: s.y, r: 1.4 }); } }
-  g.toast(b.appel ?? `${d.name} appelle des renforts !`, 'mauvais'); g.sfx('horn');
+  for (const o of here(g)) { o.toast(b.appel ?? `${d.name} appelle des renforts !`, 'mauvais'); o.sfx('horn'); }
 }
 function blow(g: Sim, c: Cr, d: EnemyDef, z: DangerZone, m: BossMove) {
-  const type = d.dmgType ?? 'physique', dmg = d.dmg[1] * m.mult * (c.k?.dmg ?? 1), p = g.state.player; c.anim = 'attack'; c.animT = 0; g.sfx('hit');
+  const type = d.dmgType ?? 'physique', dmg = d.dmg[1] * m.mult * (c.k?.dmg ?? 1); c.anim = 'attack'; c.animT = 0; g.sfx('hit');
   if (m.saut && z.form === 'cercle') pose(g, c, d, z.x, z.y);
   if (z.form === 'cercle') g.emit({ type: 'fx', kind: 'explosion', x: z.x, y: z.y, r: z.r, dmgType: type });
   else if (z.form === 'anneau') { const u = (z.r - z.r0) / 2, R = z.r0 + u, n = Math.round((Math.PI * R) / u); for (let k = 0; k < n; k++) g.emit({ type: 'fx', kind: 'explosion', x: z.x + Math.cos((k * 2 * Math.PI) / n) * R, y: z.y + Math.sin((k * 2 * Math.PI) / n) * R, r: u, dmgType: type }); }
   else if (z.form === 'arc') { for (const k of z.half > 1.2 ? [-0.5, 0.5] : [0]) g.emit({ type: 'fx', kind: 'slash', x: z.x, y: z.y, r: z.r, dir: z.dir + k * z.half, dmgType: type }); }
   else for (let u = z.w / 2; u < z.len; u += z.w * (z.len > 9 ? 2 : 1)) g.emit({ type: 'fx', kind: 'explosion', x: z.x + Math.cos(z.dir) * u, y: z.y + Math.sin(z.dir) * u, r: z.w / 2, dmgType: type });
-  if (inZone(z, p.x, p.y)) hurtPlayer(g, dmg, type, z);
+  for (const o of here(g)) if (inZone(z, o.state.player.x, o.state.player.y)) hurtPlayer(o, dmg, type, z);
   for (const a of g.state.map.creatures) if (a.ally && a.hp > 0 && inZone(z, a.x, a.y)) hurtCreature(g, a as Cr, { dmg, type, from: z });
   if (z.reste) (c.traces ??= []).push({ ...z, t: z.reste, max: z.reste });
   if (m.dash && z.form === 'rect') { c.dir = z.dir; c.rush = { dir: z.dir, left: z.len - 0.8 }; }

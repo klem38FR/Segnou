@@ -30,6 +30,8 @@ const traits = ELEM.flatMap(([k, f, m, color, ground, value, shot, mark, df, dm]
   I(`fleche_${k}`, `Flèche ${f}`, 'munition', 'arrow', color, 200, 0.05, value + 1, 1, df, { icon: { shape: 'arrow', color, color2: '#a57c44', mark, ground }, shot: { ammo: 'fleche', ...shot } }),
   I(`carreau_${k}`, `Carreau ${m}`, 'munition', 'arrow', color, 200, 0.08, value + 3, 2, dm, { icon: { shape: 'arrow', color, color2: '#8b9097', mark, ground, form: 2 }, shot: { ammo: 'carreau', ...shot, mult: Math.round(shot.mult * 70) / 100 } }),
 ]);
+/** Flèche de soin : elle passe entre les adversaires et referme les plaies d'un allié. */
+traits.push(I('fleche_soin', 'Flèche de soin', 'munition', 'arrow', '#8fe39a', 200, 0.05, 6, 1, "Pointe émoussée, remède dedans. L'intention compte, la visée aussi.", { icon: { shape: 'arrow', color: '#8fe39a', color2: '#a57c44', mark: 'heart', ground: '#1f5a34' }, shot: { ammo: 'fleche', mult: 1, dmgType: 'sacre', soin: 8 } }));
 
 const R = 'ressource', C = 'composant', N = 'nourriture', P = 'potion';
 

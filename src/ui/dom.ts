@@ -21,9 +21,9 @@ export interface App {
   busy(): boolean /* fenêtre ouverte, pose ou outil en cours */; refresh(): void;
   startPlacing(def: string): void; startTool(t: 'demolir' | 'reparer' | 'tourner'): void;
   save(manual: boolean): boolean; quit(): void; loadText(t: string): boolean;
-  options: Options; saveOptions(): void;
+  options: Options; saveOptions(): void; table: import('./table').Table;
 }
-export interface Options { musique: number; effets: number; pauseAuto: boolean; zoom: number; clavierReplie?: boolean /* bouton Raccourcis */; touches?: Record<string, Bind> /* seulement ce que le joueur a changé */; manette?: PadOptions }
+export interface Options { musique: number; effets: number; zoom: number; clavierReplie?: boolean /* bouton Raccourcis */; touches?: Record<string, Bind> /* seulement ce que le joueur a changé */; manette?: PadOptions }
 /** Réglage de volume, de 0 à 100 %, avec sa valeur affichée. `attr` porte le data-* que l'écran écoute. */
 export const volumeHtml = (nom: string, v: number, attr: string) => { const n = Math.round(v * 100); return `<label class="regle">${nom}<span class="volume"><input type="range" min="0" max="100" value="${n}" aria-label="${nom}" ${attr}><output>${n} %</output></span></label>`; };
 /** Valeur choisie, de 0 à 1 ; met à jour le pourcentage affiché. */
@@ -221,7 +221,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
     if (u.buff) L.push(`${esc(u.buff.name)} (${dur(u.buff.duration)}) : ${(Object.entries(u.buff.mods) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ')}`);
     if (u.learnRecipe) { const r = g.content.recipes.find(r => r.id === u.learnRecipe); if (r) L.push('Enseigne : ' + esc(g.content.items[r.out.id]?.name ?? '')); }
   }
-  if (d.shot) { const q = d.shot; L.push(`${Math.round(q.mult * 100)} % des dégâts d'arme, ${DMG[q.dmgType]}.${q.pierce ? ' Traverse les cibles.' : ''}${q.aoe ? ` Explose sur ${n1(q.aoe)} m.` : ''}${statusText(statusList(q.status))}`, `Se tire depuis la barre rapide, avec ${q.ammo === 'fleche' ? 'un arc' : 'une arbalète ou un pistolet-arbalète'} en main : une de moins à chaque tir`, `Recharge ${n1(SHOT_CD)} s, commune aux munitions élémentaires`); }
+  if (d.shot) { const q = d.shot; L.push(q.soin ? `Rend ${q.soin} % de sa vie à l'allié touché. Traverse les adversaires sans les blesser.` : `${Math.round(q.mult * 100)} % des dégâts d'arme, ${DMG[q.dmgType]}.${q.pierce ? ' Traverse les cibles.' : ''}${q.aoe ? ` Explose sur ${n1(q.aoe)} m.` : ''}${statusText(statusList(q.status))}`, `Se tire depuis la barre rapide, avec ${q.ammo === 'fleche' ? 'un arc' : 'une arbalète ou un pistolet-arbalète'} en main : une de moins à chaque tir`, `Recharge ${n1(SHOT_CD)} s, commune aux munitions élémentaires`); }
   else if (d.cat === 'munition') L.push('Sert à fabriquer des munitions élémentaires, à l\'établi');
   if (d.bell) L.push('Se suspend dans une chapelle', ...bellFacts(d.bell));
   if (d.seed) { const c = g.content.crops[d.seed.crop]; if (c) L.push(`Pousse en ${n1(c.days)} jours : ${c.seasons.map(x => SEASON[x].toLowerCase()).join(', ')}`); }

@@ -47,9 +47,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 
 ## Flux d'une image
 
-`update(dt, input)` : joueur, attaque ou récolte, statuts, zones, créatures, projectiles, tours, PNJ et villageois, objets au sol, artisanat, besoins, recharges, puis horloge. Sans effet en pause. Chaque heure de jeu franchie appelle `onHour` (repousse, cultures, météo, villageois à 6 h, raid à 18 h et 22 h), y compris quand on dort ou qu'on est sous terre. `changed` est regroupé en un seul événement par image.
-
-Hors combat et lancers, les actions de fenêtre (sac, artisanat, commerce) restent possibles en pause ; `castSkill`, `useBar` et `interact` refusent.
+`update(dt, input)` : joueur, attaque ou récolte, statuts, zones, créatures, projectiles, tours, PNJ et villageois, objets au sol, artisanat, besoins, recharges, puis horloge. Le jeu n'a pas de pause : fenêtres et menu laissent tourner le temps. Chaque heure de jeu franchie appelle `onHour` (repousse, cultures, météo, villageois à 6 h, raid à 18 h et 22 h), y compris quand on dort ou qu'on est sous terre. `changed` est regroupé en un seul événement par image.
 
 Performance : une collision est une lecture de tableau. Seules les créatures à moins de 30 tuiles sont simulées. Tous les poursuivants partagent un champ de distances de 45 x 45 cases, recalculé à la demande. `npm test` échoue au-delà de 2 ms par image en moyenne.
 
@@ -78,6 +76,24 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 - Échelle : `core/scaling.ts` (`groupLevel`, `instanceRef` pour le niveau minimum d'un donjon, `groupMight`, `instanceGap`, `wildGap`). `Sim.mates` contient les niveaux des autres joueurs, vide en solo.
 - Portes : `sim/gates.ts` écrit `MapIndex.shut`, qui n'arrête que le joueur.
 - Son : aucune source en boucle hors musique. Eau, pluie et vent sont des notes isolées et espacées.
+
+## Partie à plusieurs
+
+Une `Sim` par joueur, toutes sur le même monde, chez l'hôte. Tout s'y décide. L'invité tient une copie (`Replique`, `src/net/replique.ts`) : ses lectures sont locales, ses actions partent à l'hôte, seuls ses pas sont prédits.
+
+| Fichier | Rôle |
+|---|---|
+| `net/lien.ts` | canal de données, découpe des gros messages, nettoyage de ce qui arrive, paire en mémoire pour les tests |
+| `net/vue.ts` | ce que l'hôte envoie à un invité : les écarts seulement, 15 fois par seconde pour ce qui bouge, toutes les 0,35 s pour le reste |
+| `net/hote.ts`, `net/invite.ts` | les deux bouts de la partie : entrée, ordres, fiches, reprise |
+| `net/salon.ts` | mise en relation WebRTC par le salon |
+| `worker/index.ts` | salon Cloudflare, un Durable Object par code ; aucune donnée de jeu n'y passe |
+| `ui/table.ts`, `ui/chat.ts` | ouvrir, rejoindre, quitter ; conversation |
+
+- L'invité n'est jamais cru : l'hôte ne connaît que la liste d'actions `ACTIONS`, vérifie leurs arguments et refait chaque calcul. Une fiche apportée de chez soi est en revanche acceptée telle quelle, comme une sauvegarde.
+- Le monde reste chez l'hôte. La fiche (personnage et logis) est renvoyée à son joueur toutes les 30 secondes, à chaque jour de jeu, sur demande et au départ.
+- L'hôte et ses invités doivent avoir la même version du jeu (`__SEGNOU_VERSION__`, posée par `build.mjs`).
+- Une liaison directe laisse chaque joueur connaître l'adresse IP des autres ; l'écran le dit.
 
 ## Sauvegarde
 

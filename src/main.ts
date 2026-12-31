@@ -9,6 +9,10 @@ import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
 import { showTitle, hideTitle } from './ui/title';
 import { Saves } from './ui/saves';
+import { Table } from './ui/table';
+import { Chat } from './ui/chat';
+import { codeRecu } from './net/salon';
+import type { Sim } from './sim/game';
 import { newMonde, newPerso } from './sim/docs';
 import { Combos, idsFenetre, idsJeu, lire, loadPad, padOn, padRev, reglages, rulesOf, savedPad, setPad, stickName, type Etat } from './ui/manette';
 import { Navigation, type Dir } from './ui/navigation';
@@ -16,33 +20,37 @@ import { aideFenetre, aideJeu } from './ui/aide';
 import { PANELS, actionOf, keyName, loadBinds, savedBinds, slotOfAction, tokensOf, withKeys } from './ui/touches';
 
 const store = { get(k: string) { try { return localStorage.getItem(k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k: string) { try { localStorage.removeItem(k); } catch { /* stockage refusé */ } }, keys() { try { return Object.keys(localStorage); } catch { return []; } } };
-const NOTES = 200 /* messages gardés */, OPT = 'segnou.options', LIVE: PanelId[] = ['artisanat', 'construction', 'coffre'];
+const NOTES = 200 /* messages gardés */, OPT = 'segnou.options';
 function readOptions(): Partial<Options> { try { const o = JSON.parse(store.get(OPT) ?? '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } }
 const cv = $<HTMLCanvasElement>('#vue'), renderer = createRenderer(cv), audio = createAudio();
-const options: Options = { musique: .5, effets: .7, pauseAuto: true, zoom: 44, ...readOptions() }; loadBinds(options.touches); loadPad(options.manette);
+const options: Options = { musique: .5, effets: .7, zoom: 44, ...readOptions() }; loadBinds(options.touches); loadPad(options.manette);
 audio.setVolume('musique', options.musique); audio.setVolume('effets', options.effets);
 const touch = matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('tactile', touch);
 /** Téléphone, debout ou couché : affichage allégé. Une tablette garde l'affichage complet. */ const petit = () => document.body.classList.toggle('mobile', touch && Math.min(innerWidth, innerHeight) <= 560); petit(); addEventListener('resize', petit);
 
 const saves = new Saves(store, CONTENT);
 let game: IGame | null = null, hud: Hud | null = null, panels: Panels | null = null, off: (() => void) | null = null;
-let pause = false, dead = false, story = false, orders: { slot: number; x: number; y: number }[] = [], placing: string | null = null, tool: 'demolir' | 'reparer' | 'tourner' | null = null, lastPlace = '', autosave = 0, acc = 0, hudT = 0;
-/** Touches tenues, avec l'action qu'elles avaient quand on les a pressées. */ const held = new Map<string, string>(), mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false /* pose d'une construction */ }, stick = { x: 0, y: 0 }, tbtn = { attack: false, block: false }; let dodge = false, target: InteractTarget | null = null, targT = 0;
+let dead = false, story = false, placing: string | null = null, tool: 'demolir' | 'reparer' | 'tourner' | null = null, lastPlace = '', autosave = 0, acc = 0, hudT = 0;
+/** Touches tenues, avec l'action qu'elles avaient quand on les a pressées. */ const held = new Map<string, string>(), mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false /* pose d'une construction */ }, stick = { x: 0, y: 0 }, tbtn = { attack: false, block: false, inter: false }; let dodge = false, target: InteractTarget | null = null, targT = 0;
 
 const app: App = {
   get game() { return game!; }, renderer, audio, options,
-  open(p: PanelId | null, id?: number, station?: StationId) { if (!game || dead || story) return; if (p === 'choix' && game.pendingChoice() === 'arme' && !nearMahaut()) return toast('Mahaut a ton arme : va la voir au Gué-Perdu.', 'quete'); if (p) { stopMode(); audio.play('open'); } else if (panels!.cur) audio.play('close'); hideTip(); panels!.open(p, id, station); document.body.classList.toggle('panneau-ouvert', !!p); held.clear(); mouse.down = false; syncPause(); if (!p) cv.focus(); },
+  open(p: PanelId | null, id?: number, station?: StationId) { if (!game || dead || story) return; if (p === 'choix' && game.pendingChoice() === 'arme' && !nearMahaut()) return toast('Mahaut a ton arme : va la voir au Gué-Perdu.', 'quete'); if (p) { stopMode(); audio.play('open'); } else if (panels!.cur) audio.play('close'); hideTip(); panels!.open(p, id, station); document.body.classList.toggle('panneau-ouvert', !!p); held.clear(); mouse.down = false; if (!p) cv.focus(); },
   toast, notes: [], act(r) { if (r.msg) toast(r.msg, r.ok ? 'bon' : 'mauvais'); if (!r.ok) audio.play('error'); return r.ok; },
   busy: () => !!panels?.cur || !!placing || !!tool, refresh() { panels?.invalidate(); }, startPlacing(d) { app.open(null); placing = d; lastPlace = ''; devant(); }, startTool(t) { app.open(null); tool = t; devant(); },
-  save(manual) { if (!game || dead) return false; let ok = false; try { ok = saves.write(game.save(), manual); } catch (e) { console.error(e); } if (manual || !ok) toast(ok ? 'Partie sauvegardée.' : "Ce navigateur refuse d'enregistrer. Télécharge la sauvegarde depuis le menu.", ok ? 'bon' : 'mauvais'); return ok; },
-  quit() { end(); title(); }, loadText(t) { return start(() => loadGame(CONTENT, t)); }, saveOptions() { options.touches = savedBinds(); options.manette = savedPad(); store.set(OPT, JSON.stringify(options)); },
-} as App;
+  save(manual) { if (!game || dead && !table.plusieurs) return false; if (table.mode === 'invite') { if (manual) table.sauve(); return true; } let ok = false; try { ok = saves.write(game.save(), manual); } catch (e) { console.error(e); } if (ok) table.sauvee(manual); if (manual || !ok) toast(ok ? 'Partie sauvegardée.' : "Ce navigateur refuse d'enregistrer. Télécharge la sauvegarde depuis le menu.", ok ? 'bon' : 'mauvais'); return ok; },
+  quit() { table.quitte(); end(); title(); }, loadText(t) { return start(() => loadGame(CONTENT, t)); }, saveOptions() { options.touches = savedBinds(); options.manette = savedPad(); store.set(OPT, JSON.stringify(options)); },
+} satisfies Omit<App, 'table'> as unknown as App;
+const table = app.table = new Table(CONTENT, saves, store, {
+  toast: (m, t) => toast(m, t), change: () => panels?.invalidate(), bat: dt => { if (game && !table.fige) avancer(game, dt, true); },
+  entre: g => { start(() => g, true); }, sort: m => { if (table.mode === 'seul' && game) end(); title(m); },
+}), chat = new Chat(app, () => game && !story ? game : null, () => cv.focus());
 Object.assign(window, { SEGNOU: app }); // accès pour les tests automatisés
 
 const nearMahaut = () => { const s = game!.state; return s.map.npcs.some(n => n.def === 'mahaut' && Math.hypot(n.x - s.player.x, n.y - s.player.y) < 6); };
 /** `mark` : pictogramme ajouté au bout du message (SVG de confiance, jamais du texte du jeu). */
 function toast(msg: string, tone = 'info', mark = '') {
-  msg = withKeys(msg); const key = msg + mark, put = (e: HTMLElement, t: string) => { e.textContent = t; if (mark) e.insertAdjacentHTML('beforeend', ' ' + mark); };
+  if (tone !== 'chat') msg = withKeys(msg); const key = msg + mark, put = (e: HTMLElement, t: string) => { e.textContent = t; if (mark) e.insertAdjacentHTML('beforeend', ' ' + mark); };
   if (game) note(msg, tone, mark);
   const box = $('#messages'), last = box.lastElementChild as HTMLElement | null;
   if (last && last.dataset.m === key) { const n = +(last.dataset.n ?? 1) + 1; last.dataset.n = '' + n; put(last, `${msg} (x${n})`); return; }
@@ -52,15 +60,15 @@ function toast(msg: string, tone = 'info', mark = '') {
 function note(msg: string, tone: string, mark: string) {
   const L = app.notes, at = { day: game!.day(), hour: game!.hour() }, z: Note | undefined = L[L.length - 1];
   if (z && z.msg === msg && z.mark === mark) Object.assign(z, at, { n: z.n + 1 }); else { L.push({ msg, tone, mark, n: 1, ...at }); if (L.length > NOTES) L.shift(); }
-  if (panels?.cur === 'historique') panels.invalidate();
+  if (panels?.cur === 'historique') panels.invalidate(); chat.suit();
 }
-function syncPause() { game?.setPaused(pause || dead || story || (!!panels?.cur && (options.pauseAuto && !LIVE.includes(panels.cur) || panels.cur === 'menu'))); }
 function stopMode() { placing = null; tool = null; renderer.setGhost(null); }
 /** Une partie qui vient de commencer est rangée aussitôt : le personnage n'est plus dans le monde qu'il quitte. */
 const range = (ok: boolean) => { if (ok) app.save(false); return ok; };
-function title() {
+function title(mot = '') {
   document.body.classList.remove('enjeu'); audio.setMood('titre');
   showTitle(CONTENT, saves, anciens, {
+    code: table.possible ? codeRecu() : null, mot, rejoint: (code, p) => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); table.rejoint(code, p); }, addPerso: o => { const d = newPerso(CONTENT, o); return saves.range(d) ? d.id : null; },
     play: (p, m) => range(start(() => loadGame(CONTENT, saves.load(p, m)))), options,
     point: p => { const t = saves.point(p); try { if (!t || saves.room(t).plein) return false; } catch { return false; } return range(start(() => loadGame(CONTENT, t))); },
     create: (o, m) => { if (start(() => m ? loadGame(CONTENT, saves.drop(newPerso(CONTENT, o), m)) : newGame(CONTENT, o))) intro(); },
@@ -72,17 +80,17 @@ function title() {
     volume: (k, v) => { options[k] = v; audio.unlock(); audio.setVolume(k, v); app.saveOptions(); if (k === 'effets') audio.play('click'); },
   });
 }
-function end() { off?.(); game = null; panels?.open(null); $('#hud').hidden = true; stopMode(); pause = dead = story = false; }
-function start(make: () => IGame): boolean {
+function end() { off?.(); game = null; panels?.open(null); $('#hud').hidden = true; stopMode(); dead = story = false; chat.ferme(); $('#ecran').innerHTML = ''; }
+function start(make: () => IGame, chezAmi = false): boolean {
   let g: IGame; try { g = make(); } catch (e) { console.error(e); return false; }
-  off?.(); game = g; app.notes.length = 0; dead = pause = story = false; orders = []; autosave = 0; hideTitle(); document.body.classList.add('enjeu'); $('#hud').hidden = false;
+  off?.(); game = g; app.notes.length = 0; dead = story = false; autosave = 0; hideTitle(); document.body.classList.add('enjeu'); $('#hud').hidden = false;
   if (!hud) { hud = new Hud(app); panels = new Panels(app); bindHud(); } hud.reset(); panels!.open(null);
-  off = g.on(onEvent); renderer.attach(g); renderer.zoom = options.zoom; audio.attach(g); audio.setMood('auto'); resize(); syncPause(); cv.focus(); return true;
+  off = g.on(onEvent); renderer.attach(g); renderer.zoom = options.zoom; audio.attach(g); audio.setMood('auto'); resize(); cv.focus(); if (!chezAmi) table.reprend(g); return true;
 }
 function intro() {
-  story = true; syncPause(); let i = 0; const r = $('#ecran'), L = CONTENT.intro; r.hidden = false;
+  story = true; let i = 0; const r = $('#ecran'), L = CONTENT.intro; r.hidden = false;
   const show = () => { r.innerHTML = `<div class="recit"><p>${esc(game!.words(L[i]))}</p><div class="rang"><button id="passer">Passer</button><button class="fort" id="suite">${i < L.length - 1 ? 'Suite' : 'Se mettre au travail'}</button></div></div>`; $('#suite').focus(); $('#suite').onclick = () => { if (++i < L.length) show(); else fin(); }; $('#passer').onclick = fin; };
-  const fin = () => { r.hidden = true; r.innerHTML = ''; story = false; syncPause(); cv.focus(); app.save(false); }; if (L.length) show(); else fin();
+  const fin = () => { r.hidden = true; r.innerHTML = ''; story = false; cv.focus(); app.save(false); }; if (L.length) show(); else fin();
 }
 /** Fondu au noir quand le décor change d'un coup : le noir est peint avant l'image qui redessine tout le terrain (0,25 s environ). */
 const still = matchMedia('(prefers-reduced-motion:reduce)'); let black = 0, seenMap = '', seenAt = { x: 0, y: 0 };
@@ -94,8 +102,10 @@ function onEvent(e: GameEvent) {
   else if (e.type === 'choice' && e.kind === 'arme') { /* Mahaut le propose elle-même, à la remise de sa quête */ }
   else if (e.type === 'choice') { const g = game!; setTimeout(() => { if (g === game && g.pendingChoice() && !panels?.cur && !g.state.map.creatures.some(c => !c.ally && c.hp > 0 && c.aiState === 'chase')) app.open('choix'); }, 900); }
   else if (e.type === 'map') veil();
-  else if (e.type === 'death') { panels?.open(null); stopMode(); dead = true; held.clear(); const g = game!; setTimeout(() => { if (g !== game) return; overlay('mort', `<h2>Tu es tombé</h2><p>${g.arenaInfo().inside ? `La vague ${g.arenaInfo().wave} a eu raison de toi. Ici, tu ne perds rien : tes affaires, tes deniers et ce que les vagues remportées ont donné restent à toi.` : 'Une partie de tes deniers et tes matériaux sont restés sur place. Retourne les chercher.'}</p>`, 'Se relever', () => { dead = false; g.respawn(); syncPause(); }); syncPause(); }, 1200); }
-  else if (e.type === 'victory') { story = true; syncPause(); overlay('', '<h2>Sègnou</h2><p>On ne te demande plus ton nom sur la route : on ôte son chapeau. Le domaine est à toi, et ceux qui y vivent aussi comptent sur toi. Rien ne t\'empêche de continuer.</p>', 'Continuer à régner', () => { story = false; syncPause(); }); }
+  else if (e.type === 'chat') { toast(`${e.who} : ${e.msg}`, 'chat'); }
+  else if (e.type === 'ferme') app.open(null); else if (e.type === 'debout') { dead = false; const r = $('#ecran'); if (r.querySelector('.mort')) { r.hidden = true; r.innerHTML = ''; } }
+  else if (e.type === 'death') { panels?.open(null); stopMode(); dead = true; held.clear(); const g = game!, d = g.duelInfo(); if (d && d.moi && d.phase !== 'salon') return; /* duel perdu : il regarde la fin, puis tout lui est rendu */ setTimeout(() => { if (g !== game || !dead) return; const a = g.arenaInfo(), n = g.others().length; overlay('mort', `<h2>Tu es tombé</h2><p>${a.inside ? `${n ? '' : `La vague ${a.wave} a eu raison de toi. `}Ici, tu ne perds rien : tes affaires, tes deniers et ce que les vagues remportées ont donné restent à toi.${n ? ' Si un allié remporte la vague, tu reviens à la suivante.' : ''}` : `${n ? 'Un allié peut te relever sur place : deux secondes à côté de toi, sans prendre de coup. ' : ''}Si tu repars de ta couche, une partie de tes deniers et tes matériaux resteront ici, à reprendre.`}</p>`, a.inside ? "Sortir de l'arène" : 'Repartir de ta couche', () => { dead = false; g.respawn(); }); }, 1200); }
+  else if (e.type === 'victory') { story = true; overlay('', '<h2>Sègnou</h2><p>On ne te demande plus ton nom sur la route : on ôte son chapeau. Le domaine est à toi, et ceux qui y vivent aussi comptent sur toi. Rien ne t\'empêche de continuer.</p>', 'Continuer à régner', () => { story = false; }); }
 }
 
 // ---------- Entrées ----------
@@ -104,9 +114,10 @@ const NAV = ['Tab', 'Space', 'Enter'];
 let ctrl = false; // Ctrl tenu : voir beforeunload
 addEventListener('keydown', e => {
   ctrl = e.ctrlKey; if (!game || (e.target as HTMLElement).matches?.('input:not([type=range]):not([type=checkbox]),textarea,select') || e.metaKey) { if (e.code === 'Escape' && panels?.cur) app.open(null); return; }
+  if (!story && !e.repeat && !panels!.cur && actionOf(tokensOf(e)) === 'chat') { e.preventDefault(); chat.ouvre(); return; }
   if (dead || story) return; const cur = panels!.cur, a = actionOf(tokensOf(e)), field = !!cur && !!(e.target as HTMLElement).matches?.('input'); if ((a && !field || e.ctrlKey) && !(cur && NAV.includes(e.code))) e.preventDefault();
   if (e.repeat) return;
-  if (e.code === 'Escape' && (cur || placing || tool || pause)) { if (cur) app.open(null); else if (placing || tool) stopMode(); else togglePause(); return; }
+  if (e.code === 'Escape' && (cur || placing || tool)) { if (cur) app.open(null); else stopMode(); return; }
   if (!a) return; if (a === 'outil' && !cur && (placing || tool)) { pivote(); return; } if (cur) { if (NAV.includes(e.code)) return; if (PANELS.has(a)) run(a); else if (a === 'interagir' || a === 'gerer') app.open(null); return; }
   held.set(e.code, a); run(a);
 });
@@ -118,20 +129,16 @@ function nextHand() { const r = game?.nextHand(); if (r && !r.ok) app.act(r); }
 /** Effet immédiat d'une action. Celles qui durent (marcher, frapper, se garder) sont lues dans `held` à chaque image. */
 function run(a: string) {
   const g = game; if (!g) return; const n = slotOfAction(a);
-  if (PANELS.has(a)) app.open(panels!.cur === a ? null : a as PanelId); else if (n) slot(n); else if (a === 'main2') { if (combo()) slot(0); } else if (a === 'roulade') dodge = true; else if (a === 'pause') togglePause(); else if (a === 'interagir') interact(); else if (a === 'outil') nextHand(); else if (a === 'gerer') gerer(); else if (a === 'pouvoir') app.act(g.usePower());
-  else if (a === 'attendre') { if (!g.state.paused) app.act(g.wait(1)); } else if (a === 'zoomPlus') zoomBy(1.09); else if (a === 'zoomMoins') zoomBy(.92);
+  if (PANELS.has(a)) app.open(panels!.cur === a ? null : a as PanelId); else if (n) slot(n); else if (a === 'main2') { if (combo()) slot(0); } else if (a === 'roulade') dodge = true; else if (a === 'chat') chat.ouvre(); else if (a === 'interagir') interact(); else if (a === 'outil') nextHand(); else if (a === 'gerer') gerer(); else if (a === 'pouvoir') app.act(g.usePower());
+  else if (a === 'zoomPlus') zoomBy(1.09); else if (a === 'zoomMoins') zoomBy(.92);
 }
 /** Arme à deux mains et compétence placée sur le clic droit : il la lance au lieu de lever la garde. */
 const combo = () => !!game && game.rightBar() && !!game.state.player.bar[0];
-function togglePause() { if (!game) return; pause = !pause; syncPause(); if (!pause && orders.length) { const g = game; for (const o of orders) { g.update(.001, { ...input(), aimX: o.x, aimY: o.y, attack: false }); app.act(g.useBar(o.slot)); } orders = []; } }
-/** Case de la barre : objet ou compétence. En pause, l'ordre attend la reprise ; un second appui déplace la visée d'une compétence, ou annule un objet. */
-function slot(i: number) {
-  if (!game) return; const b = game.state.player.bar[i]; if (!b) return toast('Case vide : glisse ici un objet, une compétence ou une capacité.');
-  if (!pause) { app.act(game.useBar(i)); return; } const n = orders.length; orders = orders.filter(o => o.slot !== i); if (b.k !== 'objet' || orders.length === n) orders.push({ slot: i, ...aim() });
-}
+/** Case de la barre : objet ou compétence. */
+function slot(i: number) { if (!game) return; if (!game.state.player.bar[i]) return toast('Case vide : glisse ici un objet, une compétence ou une capacité.'); app.act(game.useBar(i)); }
 /** Poste de travail à portée de main : ouvre le Domaine sur sa fiche. */
 function gerer() { const sid = game?.postNear() ?? null; if (sid === null) toast('Approche-toi d\'un atelier, d\'un bâtiment de production, d\'une parcelle ou d\'un poste de garde.'); else app.open('domaine', sid); }
-function interact() { if (!game || pause) return; const r = game.interact(); if (r.msg) toast(r.msg, r.ok ? 'info' : 'mauvais'); }
+function interact() { if (!game) return; const r = game.interact(); if (r.msg) toast(r.msg, r.ok ? 'info' : 'mauvais'); }
 function aim() {
   if (padOn() && game) return viser();
   if (touch && game) { const p = game.state.player; let b: { x: number; y: number } | null = null, d = 8; for (const c of game.state.map.creatures) if (!c.ally && c.hp > 0) { const q = Math.hypot(c.x - p.x, c.y - p.y); if (q < d) { d = q; b = c; } } if (b) return { x: b.x, y: b.y }; if (target && target.kind === 'node') return { x: target.x, y: target.y }; const m = Math.hypot(stick.x, stick.y); return m > .1 ? { x: p.x + stick.x / m * 2, y: p.y + stick.y / m * 2 } : { x: p.x + Math.cos(p.dir) * 2, y: p.y + Math.sin(p.dir) * 2 }; }
@@ -139,7 +146,7 @@ function aim() {
 }
 function input(): InputState {
   const on = [...held.values()], k = (a: string) => on.includes(a) ? 1 : 0, a = aim(); let mx = k('droite') - k('gauche') + stick.x + etat.marche.x, my = k('bas') - k('haut') + stick.y + etat.marche.y; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
-  const busy = !!panels?.cur, free = !busy && !placing && !tool; return { mx: busy ? 0 : mx, my: busy ? 0 : my, aimX: a.x, aimY: a.y, attack: free && (!!k('main1') || tbtn.attack || etat.visee.m > .45 && !reglages.viseSeule), attack2: free && !combo() && (!!k('main2') || tbtn.block), sprint: !!k('courir') || course || m > .97 && touch, block: !!k('garde'), dodge };
+  const busy = !!panels?.cur, free = !busy && !placing && !tool; return { mx: busy ? 0 : mx, my: busy ? 0 : my, aimX: a.x, aimY: a.y, attack: free && (!!k('main1') || tbtn.attack || etat.visee.m > .45 && !reglages.viseSeule), attack2: free && !combo() && (!!k('main2') || tbtn.block), sprint: !!k('courir') || course || m > .97 && touch, block: !!k('garde'), dodge, interact: !busy && (!!k('interagir') || tbtn.inter) };
 }
 function ghostTile() { const d = CONTENT.builds[placing!], w = renderer.screenToWorld(mouse.x, mouse.y); return { x: Math.floor(w.x - (d.w - 1) / 2), y: Math.floor(w.y - (d.h - 1) / 2) }; }
 /** Tourne d'un quart de tour la pièce à poser ; faux si elle n'a qu'un sens. */
@@ -178,7 +185,7 @@ function appareil() {
 const reprend = (e: Event) => { if (e.isTrusted && padOn() && setPad(false)) appareil(); };
 addEventListener('keydown', reprend, true); addEventListener('pointerdown', reprend, true); addEventListener('wheel', reprend, { capture: true, passive: true }); addEventListener('pointermove', e => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 4) reprend(e); }, true);
 addEventListener('gamepadconnected', () => panels?.invalidate());
-addEventListener('gamepaddisconnected', e => { panels?.invalidate(); if (e.gamepad.index !== padIndex || !padOn()) return; setPad(false); appareil(); toast('Manette débranchée.', 'mauvais'); if (game && !dead && !story && !pause && !game.state.paused) togglePause(); });
+addEventListener('gamepaddisconnected', e => { panels?.invalidate(); if (e.gamepad.index !== padIndex || !padOn()) return; setPad(false); appareil(); toast('Manette débranchée.', 'mauvais'); });
 const contexte = () => (!$('#ecran').hidden || $('.quantite') ? 'ecran' : panels?.cur ? 'fenetre' : !game ? 'ecran' : placing || tool ? 'pose' : 'jeu');
 let regles = { k: '', l: rulesOf([]) };
 function lesRegles(ctx: string) { const k = ctx + padRev(); if (regles.k !== k) regles = { k, l: rulesOf(ctx === 'jeu' ? idsJeu : [...idsFenetre, ...(ctx === 'ecran' ? [] : ctx === 'pose' ? ['menu'] : ['menu', 'inventaire'])]) }; return regles.l; }
@@ -200,7 +207,7 @@ function avance(d: Dir, ctx: string) { if (ctx !== 'pose') return nav.va(d); con
 function enJeu(id: string, on: boolean, now: number) {
   if (!on) { held.delete('P:' + id); if (id === 'courir' && now - courseT > 350) course = false; return; } if (dead || story) return;
   // un appui bref fait courir jusqu'à l'arrêt, un appui tenu seulement tant qu'il dure
-  if (id === 'courir') { course = !course; courseT = now; return; } if (id === 'menu' && pause) return togglePause(); held.set('P:' + id, id); run(id);
+  if (id === 'courir') { course = !course; courseT = now; return; } held.set('P:' + id, id); run(id);
 }
 function enFenetre(id: string, on: boolean, ctx: string) {
   if (/^f-(haut|bas|gauche|droite)$/.test(id)) { const d = id.slice(2) as Dir; croix.delete(d); if (on) croix.add(d); return; }
@@ -247,20 +254,23 @@ function bindHud() {
   document.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a=panel]'); if (b && game) { const p = b.dataset.p as PanelId; app.open(panels!.cur === p ? null : p); } });
   const m = $('#manche'); let id = -1; const mv = (e: PointerEvent) => { if (e.pointerId !== id) return; const r = m.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; (m.firstElementChild as HTMLElement).style.transform = `translate(${x * 34}px,${y * 34}px)`; };
   m.addEventListener('pointerdown', e => { id = e.pointerId; m.setPointerCapture(id); mv(e); }); m.addEventListener('pointermove', mv); const up = () => { id = -1; stick.x = stick.y = 0; (m.firstElementChild as HTMLElement).style.transform = ''; }; m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up);
-  document.querySelectorAll<HTMLElement>('#tactile [data-t]').forEach(b => { const t = b.dataset.t!; b.addEventListener('pointerdown', () => { if (t === 'block' && combo()) slot(0); else if (t === 'attack' || t === 'block') tbtn[t] = true; if (t === 'dodge') dodge = true; if (t === 'inter') interact(); if (t === 'pause') togglePause(); if (t === 'outil') nextHand(); }); const u = () => { if (t === 'attack' || t === 'block') tbtn[t] = false; }; b.addEventListener('pointerup', u); b.addEventListener('pointerleave', u); b.addEventListener('pointercancel', u); });
+  document.querySelectorAll<HTMLElement>('#tactile [data-t]').forEach(b => { const t = b.dataset.t!; if (t === 'chat') { b.onclick = () => chat.ouvre(); return; } /* au relâché : l'appui reprendrait le curseur à la ligne de saisie */ b.addEventListener('pointerdown', () => { if (t === 'block' && combo()) slot(0); else if (t === 'attack' || t === 'block') tbtn[t] = true; if (t === 'dodge') dodge = true; if (t === 'inter') { tbtn.inter = true; interact(); } if (t === 'outil') nextHand(); }); const u = () => { if (t === 'attack' || t === 'block' || t === 'inter') tbtn[t] = false; }; b.addEventListener('pointerup', u); b.addEventListener('pointerleave', u); b.addEventListener('pointercancel', u); });
 }
 
 // ---------- Boucle ----------
 function resize() { renderer.resize(innerWidth, innerHeight, Math.min(1.5, devicePixelRatio || 1)); } addEventListener('resize', resize);
 let prev = performance.now();
 function frame(now: number) {
-  requestAnimationFrame(frame); const vrai = Math.min(1, (now - prev) / 1000) /* au-delà, l'onglet dormait */, dt = Math.min(.1, vrai); prev = now; audio.update(dt); manette(now, dt); aide(dt); if (!game) return; if (!pause && panels!.cur !== 'menu') { const s = game.state; s.played = (s.played ?? 0) + vrai; s.player.played = (s.player.played ?? 0) + vrai; } if (black === 2) { black = 1; return; }
-  const g = game; acc = Math.min(.1, acc + dt); const S = 1 / 60; while (acc >= S) { g.update(S, input()); dodge = false; acc -= S; if (game !== g) return; }
+  requestAnimationFrame(frame); const vrai = Math.min(1, (now - prev) / 1000) /* au-delà, l'onglet dormait */, dt = Math.min(.1, vrai); prev = now; audio.update(dt); manette(now, dt); aide(dt); if (!game) return; if (table.mode !== 'invite') { const s = game.state; s.played = (s.played ?? 0) + vrai; s.player.played = (s.player.played ?? 0) + vrai; } if (black === 2) { black = 1; return; }
+  const g = game; if (!table.fige) avancer(g, dt); if (game !== g) return;
   targT -= dt; if (targT <= 0) { targT = .1; target = panels!.cur || dead ? null : g.interactTarget(); renderer.setHighlight(target); }
   if (placing) { const t = ghostTile(); renderer.setGhost({ def: placing, ...t, ok: g.canPlace(placing, t.x, t.y).ok }); }
-  station(dt); renderer.render(dt); guide(dt); { const p = g.state.player; seenMap = g.state.map.id; seenAt = { x: p.x, y: p.y }; } if (black) { black = 0; unveil(); } hudT -= dt; if (hudT <= 0) { hudT = .1; hud!.update(.1, mode()); renderer.interactKey = touch && !padOn() ? 'Agir' : keyName('interagir', true); if (touch) { $('[data-t=inter]').classList.toggle('pret', !!target); $('[data-t=pause]').classList.toggle('sel', pause); hud!.cale(); } } panels!.update(dt);
-  if (!g.state.paused) { autosave += dt; if (autosave > 60) { autosave = 0; app.save(false); } }
+  station(dt); renderer.render(dt); guide(dt); { const p = g.state.player; seenMap = g.state.map.id; seenAt = { x: p.x, y: p.y }; } if (black) { black = 0; unveil(); } hudT -= dt; if (hudT <= 0) { hudT = .1; hud!.update(.1, mode()); renderer.interactKey = touch && !padOn() ? 'Agir' : keyName('interagir', true); if (touch) { $('[data-t=inter]').classList.toggle('pret', !!target); hud!.cale(); } } panels!.update(dt);
+  autosave += dt; if (autosave > 60) { autosave = 0; app.save(false); }
 }
+/** Fait avancer la partie de `dt` secondes, par pas réguliers. `absent` : onglet caché, le joueur ne touche à rien. Seule l'introduction d'une partie neuve la retient. */
+const RIEN: InputState = { mx: 0, my: 0, aimX: NaN, aimY: NaN, attack: false, sprint: false, block: false, dodge: false };
+function avancer(g: IGame, dt: number, absent = false) { const S = 1 / 60; acc = Math.min(absent ? .3 : .1, acc + dt); while (acc >= S) { acc -= S; if (!story) { g.update(S, absent ? RIEN : input()); dodge = false; } table.tick(S); if (game !== g) return; } }
 /** Souris posée deux secondes sur un atelier : sa zone de travail apparaît en vert ; sur une parcelle, celles qu'un même villageois tient. */
 let areaOf = -1, areaT = 0;
 function station(dt: number) {
@@ -288,10 +298,14 @@ function guide(dt: number) {
 }
 function mode() {
   if (placing) return `<b>${esc(CONTENT.builds[placing].name)}</b> ${padOn() ? `${esc(keyName('f-valider'))} pose, tenu il répète. ${stickName('visee')} ou flèches : déplacer. ${esc(keyName('f-retour'))} arrête.` : touch ? 'Touche la carte pour poser' : 'Clic pour poser, glisser pour répéter, clic droit pour arrêter'} ${CONTENT.builds[placing].turn ? `<button data-pivot>Pivoter${touch ? '' : ` (${esc(keyName(padOn() ? 'f-saisir' : 'outil'))})`}</button> ` : ''}<button data-stop>Terminer</button>`; if (tool) return `<b>${tool === 'demolir' ? 'Démolir' : tool === 'tourner' ? 'Pivoter' : 'Réparer'}</b> ${padOn() ? `Vise au ${stickName('visee').toLowerCase()}, puis ${esc(keyName('f-valider'))}. ${esc(keyName('f-retour'))} arrête.` : tool === 'tourner' ? 'Clique sur une palissade, un portail ou une porte' : 'Clique sur une construction'} <button data-stop>Terminer</button>`;
-  if (pause) return `<b>Pause</b> ${orders.length ? 'À la reprise : ' + orders.map(o => { const b = game!.state.player.bar[o.slot]; return esc((b?.k === 'objet' ? CONTENT.items[b.id] : b && CONTENT.skills[b.id])?.name ?? ''); }).join(', ') : touch && !padOn() ? 'Choisis une case de la barre : elle partira à la reprise' : `Vise, puis choisis une case de la barre : elle partira à la reprise (${esc(keyName('pause'))})`}`; if (game!.state.raidActive) return '<b>Raid en cours</b> Défends ton domaine'; return '';
+  const g = game!, r = g.revive(), d = g.duelInfo(), n = g.sleepers(); if (r) return `<b>${r.par ? `${esc(r.nom)} te relève` : `Tu relèves ${esc(r.nom)}`}</b><span class="barre vie releve"><i style="width:${Math.round(r.part * 100)}%"></i></span>`;
+  if (d && d.moi && d.phase !== 'salon') return d.phase === 'annonce' ? `<b>Duel</b> Le combat commence dans ${d.t}` : d.phase === 'fin' ? `<b>Duel terminé</b> ${d.gagnants ? `${esc(d.gagnants)} l'emporte` : 'Égalité'}` : `<b>Duel</b> Encore debout : ${d.joueurs.filter(j => j.debout).map(j => esc(j.nom)).join(', ')}`;
+  if (n) return `<b>${n.dort ? 'Tu dors' : 'Des compagnons dorment'}</b> ${n.n} sur ${n.faut} pour passer la nuit ${n.dort ? '<button data-reveil>Se lever</button>' : ''}`;
+  if (game!.state.raidActive) return '<b>Raid en cours</b> Défends ton domaine'; return '';
 }
-document.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('[data-stop]')) stopMode(); else if ((e.target as HTMLElement).closest('[data-pivot]')) pivote(); });
-addEventListener('visibilitychange', () => { if (document.hidden && game && !dead && !story) { app.save(false); if (!pause && !game.state.paused) togglePause(); } }); addEventListener('pagehide', () => { if (game) app.save(false); });
+document.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('[data-stop]')) stopMode(); else if ((e.target as HTMLElement).closest('[data-pivot]')) pivote(); else if ((e.target as HTMLElement).closest('[data-reveil]')) game?.wake(); });
+addEventListener('visibilitychange', () => { if (document.hidden && game && !story) app.save(false); }); addEventListener('pagehide', () => { if (game) app.save(false); });
+addEventListener('hashchange', () => { if (!game && table.mode === 'seul' && codeRecu()) title(); });
 const anciens = saves.migrate(); title(); requestAnimationFrame(frame);
 type Hot = { snapshot(f: () => unknown): void; ready?(f: (d: { save?: string }) => void): void }; const hotApi = (window as unknown as { claude?: { hot?: Hot } }).claude?.hot;
-hotApi?.snapshot(() => ({ save: game && !dead ? game.save() : undefined })); hotApi?.ready?.(d => { if (d?.save) app.loadText(d.save); });
+hotApi?.snapshot(() => ({ save: game && !dead && table.mode !== 'invite' ? game.save() : undefined })); hotApi?.ready?.(d => { if (d?.save) app.loadText(d.save); });

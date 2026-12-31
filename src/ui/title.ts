@@ -18,18 +18,21 @@ export interface TitleCb {
   /** Commence une partie : monde neuf, ou emplacement `monde`. */ create(o: NewGameOpts, monde?: string): void;
   addMonde(o: { nom: string; seed: number; difficulty: Difficulty }, look: SpriteLook): string | null /* emplacement créé */;
   /** Texte d'erreur ; `ask` : ce que l'import remplacerait, à confirmer. */ importText(t: string, sure: boolean): { err?: string; ask?: string };
+  /** Code du salon porté par l'adresse, vide sans invitation, null si le jeu n'est pas servi avec un salon. */ code: string | null; /** À dire en arrivant. */ mot: string;
+  /** Rejoint un ami avec un personnage d'ici. */ rejoint(code: string, perso: string): void; /** Un personnage neuf, sans monde ; null si la place manque. */ addPerso(o: { name: string; look: SpriteLook }): string | null;
   options: Options; volume(k: 'musique' | 'effets', v: number): void;
 }
 export function showTitle(content: Content, saves: Saves, anciens: string[], cb: TitleCb) {
-  const root = $('#ecran'); root.hidden = false; let perso = '', monde = '', sure = '' /* suppression ou retour en attente de confirmation */;
+  const root = $('#ecran'); root.hidden = false; let perso = '', monde = '', sure = '' /* suppression ou retour en attente de confirmation */, ami = cb.code ?? '';
   const home = () => {
     const c = saves.courant, jouable = c && c.monde, vide = !saves.persos().length;
     root.innerHTML = `<canvas id="decor"></canvas><div class="titre"><h1>Sègnou</h1><p>Tu arrives sans terre, sans toit et sans nom. Le reste se bâtit.</p>
-    <div class="choix">${jouable ? `<button class="fort" id="continuer">Continuer, ${esc(c.nom)} niv. ${c.niveau}<small>${esc(c.lieu)}</small></button>` : ''}${vide ? '' : `<button class="${jouable ? '' : 'fort'}" id="choisir">Personnages et mondes</button>`}<button class="${vide ? 'fort' : ''}" id="neuf">Nouvelle partie</button><button id="imp">Importer une sauvegarde</button></div>
-    <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg" role="status">${anciens.length ? "Une ancienne partie n'a pas pu être reprise. Elle reste dans ce navigateur, intacte." : ''}</p>
+    <div class="choix">${jouable ? `<button class="fort" id="continuer">Continuer, ${esc(c.nom)} niv. ${c.niveau}<small>${esc(c.lieu)}</small></button>` : ''}${vide ? '' : `<button class="${jouable ? '' : 'fort'}" id="choisir">Personnages et mondes</button>`}<button class="${vide ? 'fort' : ''}" id="neuf">Nouvelle partie</button>${cb.code === null ? '' : '<button id="ami">Rejoindre une partie</button>'}<button id="imp">Importer une sauvegarde</button></div>
+    <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg" role="status">${anciens.length ? "Une ancienne partie n'a pas pu être reprise. Elle reste dans ce navigateur, intacte." : esc(cb.mot)}</p>
     <div class="sons">${volumeHtml('Musique', cb.options.musique, 'data-vol="musique"')}${volumeHtml('Sons', cb.options.effets, 'data-vol="effets"')}</div></div>`;
     scene($<HTMLCanvasElement>('#decor')); const err = (t: string) => { const p = $('#err-imp'); if (p) p.textContent = t; };
     if (jouable) $('#continuer').onclick = () => { if (!cb.play(c.id)) err('Cette sauvegarde est illisible.'); }; if (!vide) $('#choisir').onclick = () => { perso = c?.id ?? ''; monde = c?.monde ?? ''; sure = ''; choose(); };
+    if (cb.code !== null) $('#ami').onclick = () => rejoindre();
     $('#neuf').onclick = () => { if (saves.persos().length >= MAX_PERSOS) return err(`Il y a déjà ${MAX_PERSOS} personnages. Ouvre « Personnages et mondes » pour en supprimer un, ou emmène l'un d'eux dans un monde neuf.`); st.monde = saves.mondes().length >= MAX_MONDES ? saves.mondes()[0].id : ''; create(home); };
     $('#imp').onclick = () => $('#fic-imp').click();
     $<HTMLInputElement>('#fic-imp').onchange = async e => {
@@ -65,26 +68,38 @@ export function showTitle(content: Content, saves: Saves, anciens: string[], cb:
     f.onclick = e => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.type === 'submit') return; keep(); if (b.id === 'retour') return choose(); if (b.dataset.diff) { st.diff = b.dataset.diff as Difficulty; world(); } };
     f.onsubmit = e => { e.preventDefault(); keep(); const id = cb.addMonde({ nom: st.nom.trim() || saves.libre('Nouveau monde'), seed: graine(st.seed), difficulty: st.diff }, st.look); if (!id) { $('#err-choix').textContent = "Ce navigateur n'a plus de place pour un monde de plus."; return; } st.nom = st.seed = ''; monde = id; choose(); };
   };
-  const create = (back: () => void) => {
-    const ms = saves.mondes(); if (!ms.some(m => m.id === st.monde)) st.monde = '';
+  /** Rejoindre un ami : un code, et le personnage qui y va. */
+  const rejoindre = (msg = '') => {
+    const ps = saves.persos(), p = ps.find(x => x.id === perso) ?? ps[0]; perso = p?.id ?? '';
+    root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Rejoindre une partie</h2></header>
+      <div class="ligne"><label for="code">Code de la partie</label><input id="code" class="code" maxlength="7" value="${esc(ami)}" placeholder="6 signes" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+      <section class="emplacements"><h3>Qui y va ?</h3><ul>${ps.map(x => `<li class="${x.id === perso ? 'sel' : ''}"><button type="button" data-perso="${x.id}" aria-pressed="${x.id === perso}"><b>${esc(x.nom)}</b><span>Niveau ${x.niveau}</span></button></li>`).join('')}</ul>${ps.length < MAX_PERSOS ? '<button type="button" id="n-perso">Nouveau personnage</button>' : ''}</section>
+      <p class="sous">Le monde et le domaine sont ceux de l'organisateur. Ton personnage, son sac et son Logis restent enregistrés ici, chez toi.${p?.quetes ? ` ${esc(p.nom)} a ${p.quetes} quête${p.quetes > 1 ? 's' : ''} en cours : en entrant dans un autre monde que ${p.lieu ? `« ${esc(p.lieu)} »` : 'celui où il était'}, il ${p.quetes > 1 ? 'les' : 'la'} perd, à reprendre auprès de qui ${p.quetes > 1 ? 'les' : 'la'} donne.` : ''}</p><p class="sous">Vos navigateurs se relient directement : l'autre joueur peut connaître ton adresse Internet. Ne joue qu'avec des gens de confiance.</p><p id="err-choix" class="neg" role="status">${esc(msg)}</p>
+      <footer><button type="button" id="retour">Retour</button><button class="fort" ${p ? '' : 'disabled'}>Rejoindre</button></footer></form>`;
+    scene($<HTMLCanvasElement>('#decor')); const f = $<HTMLFormElement>('.creation'), lit = () => { ami = $<HTMLInputElement>('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); };
+    f.onclick = e => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.type === 'submit') return; lit(); if (b.id === 'retour') return home(); if (b.id === 'n-perso') return create(() => rejoindre(), true); if (b.dataset.perso) { perso = b.dataset.perso; rejoindre(); } };
+    f.onsubmit = e => { e.preventDefault(); lit(); if (ami.length !== 6) return rejoindre('Un code compte six signes.'); cb.rejoint(ami, perso); }; if (!ami) $('#code').focus();
+  };
+  const create = (back: () => void, invite = false) => {
+    const ms = invite ? [] : saves.mondes(); if (!ms.some(m => m.id === st.monde)) st.monde = '';
     root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Qui es-tu ?</h2></header>
       <div class="fiche"><canvas id="perso" width="320" height="320"></canvas><div><p>Un couteau, des sabots, un baluchon. Personne ne t'a rien appris : une femme du premier village te donnera ton arme, ta voie viendra en chemin.</p><p class="sous">Arme de prédilection au premier village, spécialisations aux niveaux 3 et 10. Les deux ensemble donnent ta classe.</p></div></div>
       <div class="ligne"><label for="nom">Nom</label><input id="nom" maxlength="18" value="${esc(st.name)}" placeholder="Ton nom" autocomplete="off"></div>
       ${allureHtml(st.look)}
-      ${ms.length ? `<div class="ligne"><label for="monde">Monde</label><select id="monde">${ms.length < MAX_MONDES ? '<option value="">Un monde neuf</option>' : ''}${ms.map(m => `<option value="${m.id}" ${m.id === st.monde ? 'selected' : ''}>${esc(m.nom)}, jour ${m.jour}</option>`).join('')}</select></div>` : ''}${st.monde ? '' : mondeForm()}
+      ${ms.length ? `<div class="ligne"><label for="monde">Monde</label><select id="monde">${ms.length < MAX_MONDES ? '<option value="">Un monde neuf</option>' : ''}${ms.map(m => `<option value="${m.id}" ${m.id === st.monde ? 'selected' : ''}>${esc(m.nom)}, jour ${m.jour}</option>`).join('')}</select></div>` : ''}${st.monde || invite ? '' : mondeForm()}
       <footer><button type="button" id="retour">Retour</button><button class="fort">Commencer</button></footer></form>`;
     scene($<HTMLCanvasElement>('#decor'));
     const x = $<HTMLCanvasElement>('#perso').getContext('2d')!; const w = content.start.equip.map(i => content.items[i]).find(i => i?.weapon);
     drawCharacter(x, st.look, 320, { dir: Math.PI / 2, weapon: w?.icon });
-    const f = $<HTMLFormElement>('.creation'), again = () => { const top = f.scrollTop; create(back); $('.creation').scrollTop = top; }, sel = $<HTMLSelectElement>('#monde'); if (sel) sel.onchange = () => { keep(); st.monde = sel.value; again(); };
+    const f = $<HTMLFormElement>('.creation'), again = () => { const top = f.scrollTop; create(back, invite); $('.creation').scrollTop = top; }, sel = $<HTMLSelectElement>('#monde'); if (sel) sel.onchange = () => { keep(); st.monde = sel.value; again(); };
     f.onclick = e => {
       const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.type === 'submit') return; keep(); const d = b.dataset;
       if (b.id === 'retour') return back();
       st.look = allureClic(st.look, d); if (d.diff) st.diff = d.diff as Difficulty; again();
     };
-    f.onsubmit = e => { e.preventDefault(); keep(); const name = st.name.trim() || 'Sans-Terre', o = { name, look: st.look, difficulty: st.diff, seed: graine(st.seed), monde: st.nom.trim() || saves.libre(mondeDe(name)) }, m = st.monde || undefined; st.name = st.nom = st.seed = st.monde = ''; cb.create(o, m); };
+    f.onsubmit = e => { e.preventDefault(); keep(); if (invite) { const id = cb.addPerso({ name: st.name.trim() || 'Sans-Terre', look: st.look }); if (id) { st.name = ''; perso = id; } return rejoindre(id ? '' : "Ce navigateur n'a plus de place pour un personnage de plus."); } const name = st.name.trim() || 'Sans-Terre', o = { name, look: st.look, difficulty: st.diff, seed: graine(st.seed), monde: st.nom.trim() || saves.libre(mondeDe(name)) }, m = st.monde || undefined; st.name = st.nom = st.seed = st.monde = ''; cb.create(o, m); };
   };
-  home();
+  if (ami) { cb.code = ''; rejoindre(cb.mot); } else home();
 }
 export function hideTitle() { cancelAnimationFrame(raf); const r = $('#ecran'); r.hidden = true; r.innerHTML = ''; }
 

@@ -58,6 +58,7 @@ export const baseRecipes: RecipeDef[] = [
     ['fleche:25', 'planche:2 plume:4 lingot_fer:1', 8, 5, 10, 'fleche_lot'],
     // munitions élémentaires : dix à la fois, une matière par élément
     ...['fleche', 'carreau'].flatMap((a): L[] => [[`${a}_feu:10`, `${a}:10 torche:1 resine:1`, 5, 0, 6], [`${a}_poison:10`, `${a}:10 venin:1`, 5, 2, 8], [`${a}_sacre:10`, `${a}:10 potion_soin:1`, 6, 4, 9], [`${a}_givre:10`, `${a}:10 potion_mana:1 cristal:1`, 6, 6, 12]]),
+    ['fleche_soin:10', 'fleche:10 potion_soin:2', 6, 4, 9],
     ['lanterne', 'lingot_cuivre:2 suif:3 cristal:1', 10, 6, 18],
   ]),
   ...g('fourneau', 'forge', [

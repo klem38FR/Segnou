@@ -1,0 +1,10 @@
+{
+  // Salon multijoueur et pages du jeu. Secrets facultatifs, posés dans Cloudflare et jamais ici : TURN_KEY_ID, TURN_KEY_API_TOKEN.
+  "name": "segnou",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "SALONS", "class_name": "Salon" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salon"] }],
+  "observability": { "enabled": true }
+}

@@ -3,10 +3,10 @@ import { T } from '../core/types';
 import { SOLID_DECOR } from './dungeongen';
 
 /** Champs internes ajoutés aux états du contrat (sauvegardés, ignorés par l'UI et le rendu). */
-export type Cr = CreatureState & { si?: number; wx?: number; wy?: number; stuck?: number; sumT?: number; chef?: number /* maître : multiplicateur de ses coups */; moveT?: number /* avant la prochaine attaque annoncée */; last?: string /* la dernière */; rush?: { dir: number; left: number } /* charge en cours */; burnT?: number /* avant la prochaine morsure du sol brûlant */; shootT?: number; hx?: number; hy?: number; seen?: boolean; rank?: number; boost?: number; shred?: { pct: number; t: number } };
+export type Cr = CreatureState & { si?: number; wx?: number; wy?: number; stuck?: number; sumT?: number; chef?: number /* maître : multiplicateur de ses coups */; moveT?: number /* avant la prochaine attaque annoncée */; last?: string /* la dernière */; rush?: { dir: number; left: number } /* charge en cours */; burnT?: number /* avant la prochaine morsure du sol brûlant */; shootT?: number; hx?: number; hy?: number; seen?: boolean; rank?: number; boost?: number; shred?: { pct: number; t: number }; own?: number /* invocation : joueur qui l'a appelée */; foc?: number /* joueur dont elle s'occupe */; focT?: number /* jusqu'à quand */; by?: Record<number, number> /* joueurs qui l'ont blessée, et quand */; qui?: number /* corps d'un joueur, en duel */ };
 export type Npc = NpcState & { hx: number; hy: number; wt: number; wx: number; wy: number };
-export type Dr = DropState & { bag?: ItemStack[]; noAuto?: boolean };
-export type Pr = ProjectileState & { dmg: number; crit?: boolean; basic?: boolean; type: import('../core/types').DamageType; status?: import('../core/types').Statuses; pierce?: boolean; aoe?: number; hit?: number[]; ally?: boolean; src?: string };
+export type Dr = DropState & { bag?: ItemStack[]; noAuto?: boolean; own?: string /* personnage à qui il est réservé */ };
+export type Pr = ProjectileState & { dmg: number; crit?: boolean; basic?: boolean; type: import('../core/types').DamageType; status?: import('../core/types').Statuses; pierce?: boolean; aoe?: number; hit?: number[]; ally?: boolean; src?: string; own?: number /* joueur qui l'a tiré */; soin?: number /* flèche de soin : part de la vie rendue */ };
 
 const SOLID = new Set<number>([T.VOID, T.DEEP, T.HOUSEWALL, T.CAVEWALL, T.MOUNTAIN, T.LAVA, T.CRYPTWALL, T.ROOF]);
 export const tileSolid = (t: number) => SOLID.has(t);

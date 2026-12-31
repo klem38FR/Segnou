@@ -138,8 +138,8 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 |---|---|---|---|---|
 | COM-01 | Attaquer dans la portée et l'arc, puis hors portée | Dégâts dans le premier cas seulement, intervalle respecté | A | P1 |
 | COM-02 | Tir simple, puis munition élémentaire | Tir simple sans munition ; élémentaire : une par tir, 1 s de recharge, refus sans la bonne arme ; mur non traversé | A | P1 |
-| COM-03 | Mettre en pause avec ennemis et projectiles en vol | Temps, positions, recharges et états figés ; reprise sans saut | A+M | P1 |
-| COM-04 | Donner un ordre pendant la pause (compétence, objet) | Règle à trancher, voir question 1 de PRODUCTION.md ; un seul effet, un seul coût | A+M | P1 |
+| COM-03 | Ouvrir sac, menu et dialogue avec ennemis et projectiles en vol | Le temps ne s'arrête jamais | A+M | P1 |
+| COM-04 | À deux : ouvrir, rejoindre par code, se parler (T), relever un allié, quitter et revenir, couper l'hôte | Fiche gardée chez chacun, monde chez l'hôte, reprise sans perte (`npm run test:salon`) | A+M | P1 |
 | COM-05 | Esquiver, bloquer, manquer d'endurance | Effet et coût voir GDD, impossible sans ressource | A | P1 |
 | COM-06 | Appliquer chacun des 5 états | Durée et dégâts corrects, disparition à la fin, mort créditée | A | P1 |
 | COM-07 | Tuer une créature | Expérience, or et butin une seule fois, compteur de quête augmenté | A | P1 |
@@ -284,7 +284,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | UI-01 | Nouvelle partie, nom vide, très long ou contenant `<b>` | Validation claire, texte affiché tel quel, jamais interprété | M | P1 |
 | UI-02 | Ouvrir et fermer chaque `PanelId` au clavier et à la souris | Aucun panneau bloqué, aucune attaque déclenchée par un clic d'interface | M | P1 |
 | UI-03 | Interaction (E), barre mêlée (16 cases), R et outils portés, clic droit de combat, roulade, touches changées, deux mains à la souris | Chaque commande agit une fois, y compris sur clavier AZERTY | M | P1 |
-| UI-10 | Jouer à la manette, du titre à un combat ; tous les menus, coffre, pose, combinaisons réassignées ; passer au clavier et revenir ; débrancher | Aucun bouton hors d'atteinte, étiquettes à jour, une combinaison ne déclenche pas ses touches seules, pause au débranchement | A et M (manette réelle) | P1 |
+| UI-10 | Jouer à la manette, du titre à un combat ; tous les menus, coffre, pose, combinaisons réassignées ; passer au clavier et revenir ; débrancher | Aucun bouton hors d'atteinte, étiquettes à jour, une combinaison ne déclenche pas ses touches seules, clavier rétabli au débranchement | A et M (manette réelle) | P1 |
 | UI-04 | Perdre le focus touche enfoncée, puis revenir | Le personnage ne marche pas seul, pas de saut de temps | M | P1 |
 | UI-05 | Redimensionner, zoom 24, 44 et 72, écran haute densité | Visée exacte, texte lisible, rien hors écran | M | P2 |
 | UI-06 | Observer jour, nuit, grotte, boss et raid | Joueur, ennemis et zones de danger distinguables sans se fier à la seule couleur | M | P2 |

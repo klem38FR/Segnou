@@ -5,8 +5,10 @@ import { Rng, strSeed } from './rng';
 import { countIn, give, makeStack, makeUnique, genGear, takeFrom } from './inventory';
 import { LEVEL_MAX, gainXp, recalc } from './stats';
 import { boardXp, shareXp } from '../core/xp';
+import { groupLevel } from '../core/scaling';
 import { prestige } from './build';
 import { AUTEL, LOIN, PRES, altarDist, altarHp, altarMid, altarSpot, heldAltar, syncAltars, waveSpots } from './autel';
+import { holders } from './multi';
 import { boards, topicOf, type Kind, type Topic } from '../data/boards';
 
 /** « de Le Gué-Perdu » se dit « du Gué-Perdu ». */
@@ -47,7 +49,7 @@ export function tickStory(g: Sim) {
 export function startQuest(g: Sim, d: QuestDef, quiet = false) {
   // un lieu déjà vu ou un maître déjà vaincu compte pour l'histoire, jamais pour une annonce
   const past = !g.isContract(d.id), counts = d.objectives.map(o => (!past ? 0 : o.type === 'visit' && g.state.flags['visite:' + o.place] ? 1 : o.type === 'boss' && g.state.flags['boss:' + o.id] ? 1 : 0));
-  const q: QuestState = { id: d.id, status: 'active', counts }; if (g.isContract(d.id)) q.contract = d; g.state.quests[d.id] = q;
+  const q: QuestState = { id: d.id, status: 'active', counts }; if (g.isContract(d.id)) q.contract = d; g.state.quests[d.id] = q; const autre = holders(g, d.id).find(o => o !== g)?.state.quests[d.id].autel; if (autre) q.autel = autre;
   // les destinations deviennent visibles sur la carte
   for (const pl of [npcPlace(g, d.turnIn ?? d.giver), ...d.objectives.map(o => (o.type === 'visit' ? o.place : o.type === 'talk' ? npcPlace(g, o.npc) : o.type === 'boss' ? bossPlace(g, o.id) : 'place' in o ? o.place : o.type === 'livrer' ? npcPlace(g, o.npc) : o.type === 'fouille' ? cluePlace(g, o.node) : undefined))]) { const p = g.state.world.places.find(p => p.id === pl); if (p) p.known = true; }
   if (!quiet) { g.toast(`Nouvelle quête : ${d.name}.`, 'quete'); g.sfx('quest'); } refreshQuests(g); g.changed();
@@ -73,7 +75,7 @@ export function surplus(g: Sim, id: string, more = 0): number {
 export function dropSurplus(g: Sim): string[] {
   const inv = g.state.player.inv; return [...new Set(inv.flatMap(s => (s ? [s.id] : [])))].filter(id => { const n = surplus(g, id); if (n) takeFrom(inv, id, n); return n > 0; }).map(id => g.content.items[id].name);
 }
-export const questXp = (g: Sim, d: QuestDef) => Math.round(d.rewards.xp + (d.rewards.part ?? 0) * (d.level ? shareXp(d.level) : boardXp(g.state.player.level)));
+export const questXp = (g: Sim, d: QuestDef) => Math.round(d.rewards.xp + (d.rewards.part ?? 0) * (d.level ? shareXp(g.peers.length > 1 ? Math.min(d.level, g.state.player.level + 7) : d.level) : boardXp(g.state.player.level)));
 /** Remise en main propre : l'objet quitte le sac quand on parle à la bonne personne. */
 export function deliver(g: Sim, npc: string) {
   for (const q of Object.values(g.state.quests)) if (q.status === 'active') { const d = questDef(g, q.id); d.objectives.forEach((o, i) => { if (o.type !== 'livrer' || o.npc !== npc || (q.counts[i] ?? 0) >= o.qty || !isOpen(d, q.counts, i) || countIn(g.state.player.inv, o.id) < o.qty) return; takeFrom(g.state.player.inv, o.id, o.qty); q.counts[i] = o.qty; if (o.say) g.said = { npc, text: o.say }; g.toast(`${o.text} : remis.`, 'quete'); g.sfx('coin'); g.invChanged(); }); }
@@ -84,39 +86,45 @@ export function tickQuests(g: Sim) {
   const s = g.state, p = s.player, W = s.world; if (s.over) return; let hit = false;
   for (const q of Object.values(s.quests)) { if (q.status !== 'active') continue; const d = questDef(g, q.id); d.objectives.forEach((o, i) => {
     if ((o.type !== 'veille' && o.type !== 'assaut') || (q.counts[i] ?? 0) >= target(o) || !isOpen(d, q.counts, i)) return; const pl = W.places.find(x => x.id === o.place); if (!pl) return; const near = s.map === W ? Math.hypot(p.x - pl.x, p.y - pl.y) : 1e9;
-    if (o.type === 'veille') { const h = g.hour(), ok = o.from <= o.to ? h >= o.from && h < o.to : h >= o.from || h < o.to; if (ok && near < pl.r + 4) { q.counts[i] = 1; hit = true; g.toast(`${o.text} : fait.`, 'quete'); tell(g, o); } return; }
-    tickAssaut(g, q, d, o, i);
+    if (o.type === 'veille') { const h = g.hour(), ok = o.from <= o.to ? h >= o.from && h < o.to : h >= o.from || h < o.to; if (ok && near < pl.r + 4) for (const a of g.near()) { const Q = a.state.quests[q.id]; if (Q?.status !== 'active' || (Q.counts[i] ?? 0) >= 1 || !isOpen(d, Q.counts, i)) continue; Q.counts[i] = 1; a.toast(`${o.text} : fait.`, 'quete'); tell(a, o); if (a === g) hit = true; else refreshQuests(a); } return; }
+    if (holders(g, q.id).find(h => !h.state.over) === g) tickAssaut(g, q, d, o, i); // un seul des joueurs qui la tiennent mène l'affaire
   }); }
   syncAltars(g); if (hit) { refreshQuests(g); g.changed(); }
 }
 /** Assaut : l'autel se dresse dès que l'étape s'ouvre, la vague vient quand le joueur s'en approche. S'il part, tout est à refaire ; si l'autel tombe, voir altarDown. */
 function tickAssaut(g: Sim, q: QuestState, d: QuestDef, o: Extract<Objective, { type: 'assaut' }> & { text: string }, i: number) {
-  const s = g.state, W = s.world, p = s.player, key = 'assaut:' + q.id, foes = W.creatures.filter(c => c.quest === q.id && c.hp > 0);
-  if (!q.autel) { const at = altarSpot(g, o.place) ?? (pl => pl && g.wix.nearestFree(pl.x, pl.y + pl.r + 5))(W.places.find(x => x.id === o.place)); if (!at) return; const hp = altarHp(g, foes); q.autel = { x: Math.floor(at.x), y: Math.floor(at.y), hp, hpMax: hp }; syncAltars(g); }
-  const a = q.autel, near = s.map === W ? altarDist(a, p.x, p.y) : 1e9;
+  const s = g.state, W = s.world, key = 'assaut:' + q.id, tous = holders(g, q.id), compte = (n: number) => { for (const h of tous) { const Q = h.state.quests[q.id]; if (Q.status === 'active') Q.counts[i] = n; } }, dehors = g.peers.filter(o => o.state.map === W && !o.state.over), foes = W.creatures.filter(c => c.quest === q.id && c.hp > 0);
+  if (!q.autel) { const at = altarSpot(g, o.place) ?? (pl => pl && g.wix.nearestFree(pl.x, pl.y + pl.r + 5))(W.places.find(x => x.id === o.place)); if (!at) return; const hp = altarHp(g, foes); q.autel = { x: Math.floor(at.x), y: Math.floor(at.y), hp, hpMax: hp }; for (const h of tous) h.state.quests[q.id].autel = q.autel; syncAltars(g); }
+  const a = q.autel, dist = (o: Sim) => altarDist(a, o.state.player.x, o.state.player.y), pres = [...dehors].sort((x, y) => dist(x) - dist(y))[0] as Sim | undefined, near = pres ? dist(pres) : 1e9;
   if (a.bas) { if (near > LOIN) { delete a.bas; a.hp = a.hpMax; } return; }
-  if (s.flags[key]) { if (near <= 48 && foes.length) return; W.creatures = W.creatures.filter(c => c.quest !== q.id); delete s.flags[key]; q.counts[i] = 0; a.hp = a.hpMax; if (near > 48) g.toast(`${d.name} : tu as quitté les lieux, tout est à refaire.`, 'mauvais'); return; }
-  if (near > PRES || s.raidActive || heldAltar(g)) return; s.flags[key] = true; q.counts[i] = 0; const l = o.foes.flatMap(f => Array.from({ length: f.qty }, () => f.id)), at = waveSpots(g, a, (x, y) => W.places.some(z => (z.kind === 'ville' || z.kind === 'comptoir') && Math.max(Math.abs(z.x - x), Math.abs(z.y - y)) < z.r + 1.5), l.length);
-  const vague = l.flatMap((id, k) => { const c = g.spawn(id, at[k].x, at[k].y, p.level, false, true); if (!c) return []; c.quest = q.id; c.aiState = 'chase'; return [c]; });
-  a.hp = a.hpMax = altarHp(g, vague); g.toast(`${o.text} : ils arrivent ! Défends l'autel.`, 'mauvais'); g.sfx('horn');
+  if (s.flags[key]) { if (near <= 48 && foes.length) return; W.creatures = W.creatures.filter(c => c.quest !== q.id); delete s.flags[key]; compte(0); a.hp = a.hpMax; if (near > 48) for (const h of tous) h.toast(`${d.name} : tu as quitté les lieux, tout est à refaire.`, 'mauvais'); return; }
+  if (near > PRES || s.raidActive || heldAltar(g) || !pres) return; s.flags[key] = true; compte(0); const l = o.foes.flatMap(f => Array.from({ length: f.qty }, () => f.id)), at = waveSpots(g, a, (x, y) => W.places.some(z => (z.kind === 'ville' || z.kind === 'comptoir') && Math.max(Math.abs(z.x - x), Math.abs(z.y - y)) < z.r + 1.5), l.length);
+  const vague = l.flatMap((id, k) => { const c = pres.spawn(id, at[k].x, at[k].y, Math.round(groupLevel(pres.levels())), false, true); if (!c) return []; c.quest = q.id; c.aiState = 'chase'; return [c]; });
+  a.hp = a.hpMax = altarHp(g, vague); for (const h of new Set([...tous, ...pres.near()])) { h.toast(`${o.text} : ils arrivent ! ${h.near().length > 1 ? 'Défendez' : 'Défends'} l'autel.`, 'mauvais'); h.sfx('horn'); }
 }
 /** L'autel est tombé : la vague se disperse. Une annonce est perdue, une quête de l'histoire ou d'un habitant se retente. */
 export function altarDown(g: Sim, q: QuestState) {
   const s = g.state, d = questDef(g, q.id), a = q.autel!, m = altarMid(a); s.world.creatures = s.world.creatures.filter(c => c.quest !== q.id); delete s.flags['assaut:' + q.id];
   g.sfx('break'); g.emit({ type: 'fx', kind: 'explosion', x: m.x, y: m.y, r: AUTEL / 2 });
-  if (q.contract) { q.status = 'finie'; q.perdue = true; delete q.autel; g.toast(`${d.name} : l'autel est tombé, l'annonce est perdue.`, 'mauvais'); syncAltars(g); pruneContracts(g); }
-  else { d.objectives.forEach((o, i) => { if (o.type === 'assaut' && (q.counts[i] ?? 0) < target(o)) q.counts[i] = 0; }); a.bas = true; g.toast(`${d.name} : l'autel est tombé. Éloigne-toi, le temps qu'on le relève, puis reviens tenter ta chance.`, 'mauvais'); }
-  g.changed();
+  for (const h of holders(g, q.id)) { const Q = h.state.quests[q.id]; // l'autel est le même pour tous ceux qui tiennent la quête
+    if (Q.contract) { Q.status = 'finie'; Q.perdue = true; delete Q.autel; h.toast(`${d.name} : l'autel est tombé, l'annonce est perdue.`, 'mauvais'); pruneContracts(h); }
+    else { d.objectives.forEach((o, i) => { if (o.type === 'assaut' && (Q.counts[i] ?? 0) < target(o)) Q.counts[i] = 0; }); a.bas = true; h.toast(`${d.name} : l'autel est tombé. Éloigne-toi, le temps qu'on le relève, puis reviens tenter ta chance.`, 'mauvais'); }
+  }
+  syncAltars(g); g.changed();
 }
 export function assaultKill(g: Sim, id: string) {
-  const q = g.state.quests[id]; if (!q || q.status !== 'active') return; const d = questDef(g, id), i = d.objectives.findIndex((o, k) => o.type === 'assaut' && (q.counts[k] ?? 0) < target(o) && isOpen(d, q.counts, k)); if (i < 0) return;
-  q.counts[i] = (q.counts[i] ?? 0) + 1; if (q.counts[i] >= target(d.objectives[i])) { delete g.state.flags['assaut:' + id]; g.toast(`${d.objectives[i].text} : tenu !`, 'quete'); tell(g, d.objectives[i]); } refreshQuests(g); g.changed();
+  for (const h of g.near()) {
+    const q = h.state.quests[id]; if (!q || q.status !== 'active') continue; const d = questDef(h, id), i = d.objectives.findIndex((o, k) => o.type === 'assaut' && (q.counts[k] ?? 0) < target(o) && isOpen(d, q.counts, k)); if (i < 0) continue;
+    q.counts[i] = (q.counts[i] ?? 0) + 1; if (q.counts[i] >= target(d.objectives[i])) { delete g.state.flags['assaut:' + id]; h.toast(`${d.objectives[i].text} : tenu !`, 'quete'); tell(h, d.objectives[i]); } refreshQuests(h);
+  } g.changed();
 }
-export function questEvent(g: Sim, type: Objective['type'], id: string, qty = 1) {
+/** Une étape vient de se faire : elle compte pour tous les joueurs à moins de 100 m qui ont la quête. */
+export function questEvent(g: Sim, type: Objective['type'], id: string, qty = 1) { for (const o of g.near()) count(o, type, id, qty, o === g); }
+function count(g: Sim, type: Objective['type'], id: string, qty: number, moi: boolean) {
   let hit = false;
   for (const q of Object.values(g.state.quests)) if (q.status === 'active') { const D = questDef(g, q.id); D.objectives.forEach((o, i) => {
     if (o.type !== type || (type !== 'fouille' && !isOpen(D, q.counts, i))) return; /* un indice trouvé en avance compte : il ne se retrouve pas deux fois de suite */ const key = o.type === 'kill' ? o.family : o.type === 'visit' || o.type === 'purge' ? o.place : o.type === 'fouille' ? o.node : o.type === 'talk' ? o.npc : 'id' in o ? o.id : ''; if (key !== id) return;
-    const t = target(o), before = q.counts[i]; q.counts[i] = Math.min(t, before + qty); if (q.counts[i] !== before) { hit = true; if (o.type === 'talk' && o.say) g.said = { npc: o.npc, text: o.say }; if (q.counts[i] >= t || t <= 12 || q.counts[i] % 5 === 0) g.toast(`${o.text} (${q.counts[i]}/${t})`, 'quete'); if (q.counts[i] >= t) tell(g, o); }
+    const t = target(o), before = q.counts[i]; q.counts[i] = Math.min(t, before + qty); if (q.counts[i] !== before) { hit = true; if (moi && o.type === 'talk' && o.say) g.said = { npc: o.npc, text: o.say }; if (q.counts[i] >= t || t <= 12 || q.counts[i] % 5 === 0) g.toast(`${o.text} (${q.counts[i]}/${t})`, 'quete'); if (q.counts[i] >= t) tell(g, o); }
   }); }
   if (hit) { refreshQuests(g); g.changed(); }
 }
@@ -154,10 +162,11 @@ export function questsAt(g: Sim, npc: number): { offer: QuestDef[]; active: Ques
   for (const q of Object.values(g.state.quests)) { const d = questDef(g, q.id); if (q.status === 'prete' && (d.turnIn ?? d.giver) === n.def) out.ready.push(d); else if (q.status === 'active' && ((d.turnIn ?? d.giver) === n.def || d.giver === n.def)) out.active.push(d); }
   return out;
 }
+const MAX_ANNONCES = 6, annonces = (g: Sim) => Object.values(g.state.quests).filter(q => q.contract && !q.contract.citizen && q.status !== 'finie').length;
 export function acceptQuest(g: Sim, npc: number, id: string): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const d = questsAt(g, npc).offer.find(q => q.id === id); if (!d) return g.fail('Cette quête n\'est pas disponible ici.');
-  if (g.isContract(id) && Object.values(g.state.quests).filter(q => q.contract && !q.contract.citizen && q.status !== 'finie').length >= 6) return g.fail('Tu as déjà six annonces en cours.');
-  startQuest(g, d); return { ok: true };
+  if (g.isContract(id) && annonces(g) >= MAX_ANNONCES) return g.fail('Tu as déjà six annonces en cours.');
+  startQuest(g, d); for (const o of g.near()) if (o !== g && questsAt(o, npc).offer.some(q => q.id === id) && !(g.isContract(id) && annonces(o) >= MAX_ANNONCES)) startQuest(o, d); return { ok: true }; // les alliés proches la prennent aussi, s'ils y ont droit
 }
 export function turnIn(g: Sim, npc: number, id: string, pick?: string): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const d = questDef(g, id); if (d.citizen || (d.turnIn ?? d.giver) !== a.id) return g.fail('Ce n\'est pas la bonne personne.'); return handIn(g, id, pick);
@@ -166,13 +175,17 @@ export function turnIn(g: Sim, npc: number, id: string, pick?: string): Result {
 export function handIn(g: Sim, id: string, pick?: string): Result {
   refreshQuests(g); const q = g.state.quests[id]; if (!q || q.status !== 'prete') return g.fail('Les objectifs ne sont pas remplis.'); const d = questDef(g, id);
   const choice = d.choices?.find(c => c.id === pick); if (d.choices && !choice) return g.fail('Il faut trancher.');
-  for (const o of d.objectives) if (o.type === 'collect') takeFrom(g.state.player.inv, o.id, o.qty); finishQuest(g, d, q, choice); return { ok: true, msg: choice?.outro ?? d.outro };
+  paie(g, d, q, choice);
+  // les alliés proches : qui l'a accomplie la rend aussi, avec ses propres objets ; s'il faut trancher, chacun le fait lui-même. Qui n'y a pas encore droit reçoit l'expérience, sans que son histoire avance
+  for (const o of g.near()) { if (o === g) continue; refreshQuests(o); const Q = o.state.quests[id]; if (Q?.status === 'prete' && !d.choices) paie(o, d, Q); else if (!Q) { const xp = questXp(o, d); gainXp(o, xp); o.toast(`${g.state.player.name} termine : ${d.name}. +${xp} XP.`, 'quete'); } }
+  return { ok: true, msg: choice?.outro ?? d.outro };
 }
+const paie = (g: Sim, d: QuestDef, q: QuestState, choice?: NonNullable<QuestDef['choices']>[number]) => { for (const o of d.objectives) if (o.type === 'collect') takeFrom(g.state.player.inv, o.id, o.qty); finishQuest(g, d, q, choice); };
 /** Arrivée dans un autre monde : les deux premières quêtes n'ont pas de donneur, elles se relancent seules. */
 export function resumeStory(g: Sim) { const Q = g.state.quests, d = !Q.q01 ? g.content.quests.q01 : Q.q01.status === 'finie' && !Q.q02 ? g.content.quests.q02 : null; if (d) startQuest(g, d, true); }
 export function abandonQuest(g: Sim, id: string) {
   const q = g.state.quests[id]; if (!q || q.status === 'finie') return; const d = questDef(g, id);
-  if (d.kind === 'principale') { g.toast('Une quête principale ne s\'abandonne pas.', 'mauvais'); return; } delete g.state.quests[id]; delete g.state.flags['assaut:' + id]; g.state.world.creatures = g.state.world.creatures.filter(c => c.quest !== id); syncAltars(g); g.toast(`Quête abandonnée : ${d.name}.`, 'info'); g.changed();
+  if (d.kind === 'principale') { g.toast('Une quête principale ne s\'abandonne pas.', 'mauvais'); return; } delete g.state.quests[id]; if (!holders(g, id).length) { delete g.state.flags['assaut:' + id]; g.state.world.creatures = g.state.world.creatures.filter(c => c.quest !== id); } syncAltars(g); g.toast(`Quête abandonnée : ${d.name}.`, 'info'); g.changed();
 }
 
 /** Maîtres et sous-boss visés par une quête de l'histoire : à elle seule, quel que soit le moment. Aucune annonce ne les propose. */
@@ -264,6 +277,8 @@ const rng1 = <T,>(r: Rng, l: T[]) => r.pick(l);
 export function pruneContracts(g: Sim) { const s = g.state, live = new Set(Object.values(g.priv.boards).flatMap(b => b.defs.map(d => d.id))), old = Object.values(s.quests).filter(q => q.contract && q.status === 'finie' && !live.has(q.id)); for (const q of old.slice(0, Math.max(0, old.length - 20))) delete s.quests[q.id]; }
 
 // ---------- Rangs ----------
+/** Le rang est celui du domaine : le même pour tous ceux qui y jouent. */
+export function shareRank(g: Sim) { g.state.player.rank = g.root.state.rang ?? 0; recalc(g); }
 export const nextRank = (g: Sim): RankDef | null => [...g.content.ranks].sort((a, b) => a.rank - b.rank).find(r => r.rank > g.state.player.rank) ?? null;
 export function canRankUp(g: Sim): Result {
   const r = nextRank(g), s = g.state; if (!r) return { ok: false, msg: 'Tu as atteint le plus haut rang.' }; const miss: string[] = [], n = r.needs;
@@ -271,6 +286,6 @@ export function canRankUp(g: Sim): Result {
   return miss.length ? { ok: false, msg: 'Il manque : ' + miss.join(', ') + '.' } : { ok: true };
 }
 export function rankUp(g: Sim): Result {
-  const r = canRankUp(g); if (!r.ok) return g.fail(r.msg); const n = nextRank(g)!; g.state.player.rank = n.rank; recalc(g); g.emit({ type: 'rank', rank: n.rank }); g.emit({ type: 'fx', kind: 'levelup', x: g.state.player.x, y: g.state.player.y, r: 3 }); g.sfx('horn'); g.toast(`Te voici ${n.title} !`, 'bon');
-  refreshQuests(g); g.changed(); checkVictory(g); return { ok: true, msg: n.desc };
+  const r = canRankUp(g); if (!r.ok) return g.fail(r.msg); const n = nextRank(g)!; g.root.state.rang = n.rank; g.emit({ type: 'fx', kind: 'levelup', x: g.state.player.x, y: g.state.player.y, r: 3 });
+  for (const o of g.peers) { shareRank(o); o.emit({ type: 'rank', rank: n.rank }); o.sfx('horn'); o.toast(`Te voici ${n.title} !`, 'bon'); refreshQuests(o); checkVictory(o); } g.changed(); return { ok: true, msg: n.desc };
 }

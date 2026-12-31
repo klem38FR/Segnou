@@ -8,7 +8,7 @@ import { resetPoints } from './progress';
 import { addTo, genGear, itemName, makeStack, slotOf, stackValue } from './inventory';
 import { stallAt } from './ouvrage';
 import { gainProf, profXpFor, recalc } from './stats';
-import { skip, threat } from './survival';
+import { couche, skip, threat } from './survival';
 
 const RESTOCK = 2; // jours
 type Vendor = { key: string /* son stock dans GameState.shops */; shop: Shop; place: string /* où sa réputation joue ; vide : nulle part */ };
@@ -21,7 +21,7 @@ function vendor(g: Sim, npc: number): Vendor | null {
 const vendorAt = (g: Sim, npc: number): { ok: true; settlement: string } | { ok: false; msg: string } => { if (npc >= 0) return g.npcAt(npc); const r = stallAt(g, -npc); return r.ok ? { ok: true, settlement: '' } : r; };
 export function shopStock(g: Sim, npc: number): ItemStack[] {
   const n = vendor(g, npc), shop = n?.shop; if (!shop) return [];
-  const cur = g.state.shops[n.key]; if (cur && g.day() - cur.day < RESTOCK) return cur.stock;
+  const cur = g.state.shops[n.key]; if (cur && g.day() - cur.day < RESTOCK) return cur.stock; if (g.replique) return [];
   const stock = shop.stock.filter(s => g.content.items[s.id]).map(s => makeStack(g, s.id, s.qty));
   if (shop.gearTier !== undefined) for (let k = 0; k < 4; k++) { const s = genGear(g, shop.gearTier < 3 ? GEAR_LEVEL[shop.gearTier] : Math.max(GEAR_LEVEL[shop.gearTier], g.state.player.level - 2) /* les bons marchands suivent leurs clients */, g.rng, k === 0 ? 'magique' : 'commun', 0.12); if (s && s.rarity !== 'unique' && s.rarity !== 'epique') stock.push(s); }
   g.state.shops[n.key] = { stock, day: g.day() }; return stock;
@@ -61,11 +61,12 @@ export function trainPrice(g: Sim, npc: number, prof: ProfId): number | null {
 }
 export function train(g: Sim, npc: number, prof: ProfId): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const pr = trainPrice(g, npc, prof), p = g.state.player; if (pr === null) return g.fail('Ce maître n\'a plus rien à t\'apprendre.'); if (p.gold < pr) return g.fail(`Il te faut ${pr} deniers.`); if (threat(g)) return g.fail('Ce n\'est pas le moment.');
-  p.gold -= pr; const s = p.profs[prof]; s.level++; s.next = profXpFor(s.level); s.xp = Math.min(s.xp, s.next - 1); skip(g, 1, 'attente'); recalc(g); g.sfx('levelup'); g.invChanged(); return { ok: true, msg: `${g.content.profs[prof].name} : niveau ${s.level}.` };
+  p.gold -= pr; const s = p.profs[prof]; s.level++; s.next = profXpFor(s.level); s.xp = Math.min(s.xp, s.next - 1); if (g.peers.length < 2) skip(g, 1, 'attente'); recalc(g); g.sfx('levelup'); g.invChanged(); return { ok: true, msg: `${g.content.profs[prof].name} : niveau ${s.level}.` };
 }
 export function sleepInn(g: Sim, npc: number): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const p = g.state.player, inn = a.def.inn; if (!inn) return g.fail('Pas de chambre ici.'); if (p.gold < inn.price) return g.fail(`La chambre coûte ${inn.price} deniers.`); if (threat(g)) return g.fail('Impossible de dormir : le danger rôde.');
-  p.gold -= inn.price; const h = g.hour(); skip(g, h >= 18 ? 31 - h : h < 6 ? 7 - h : 8, 'sommeil'); p.hunger = Math.max(p.hunger, 80); p.thirst = Math.max(p.thirst, 80); p.warmth = Math.max(p.warmth, 80); p.statuses = []; recalc(g); p.hp = p.hpMax; g.sfx('coin'); g.invChanged(); return { ok: true, msg: 'Un vrai lit, un vrai repas. Te voilà d\'aplomb.' };
+  p.gold -= inn.price; g.sfx('coin'); const h = g.hour(), reveil = () => { p.hunger = Math.max(p.hunger, 80); p.thirst = Math.max(p.thirst, 80); p.warmth = Math.max(p.warmth, 80); p.statuses = []; recalc(g); p.hp = p.hpMax; g.invChanged(); }, bien = 'Un vrai lit, un vrai repas. Te voilà d\'aplomb.';
+  if (h < 18.5 && h >= 6) { reveil(); return { ok: true, msg: bien }; } /* de jour, l'heure n'avance pas */ const r = couche(g, reveil); return g.dort ? r : { ok: true, msg: bien };
 }
 export function respec(g: Sim, npc: number): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const p = g.state.player, r = a.def.respec; if (!r) return g.fail('Personne ici ne peut te défaire de tes habitudes.'); if (p.gold < r.price) return g.fail(`Il te faut ${r.price} deniers.`);
@@ -81,6 +82,6 @@ export function travelOptions(g: Sim, npc: number): { id: string; name: string; 
 }
 export function travel(g: Sim, npc: number, place: string): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const o = travelOptions(g, npc).find(o => o.id === place), p = g.state.player; if (!o) return g.fail('Destination inconnue.'); if (o.closed) return g.fail(o.closed); if (p.gold < o.price) return g.fail(`Le voyage coûte ${o.price} deniers.`); if (threat(g)) return g.fail('Impossible de partir : le danger rôde.');
-  const q = g.state.world.places.find(q => q.id === place)!, d = Math.hypot(q.x - p.x, q.y - p.y); p.gold -= o.price; skip(g, Math.max(0.5, d / 45), 'voyage'); if (g.state.over) return { ok: true };
-  const f = g.wix.nearestFree(q.x, q.y); p.x = f.x; p.y = f.y; g.arrive(); g.emit({ type: 'map' }); g.sfx('door'); return { ok: true, msg: `Arrivée : ${q.name}.` };
+  const q = g.state.world.places.find(q => q.id === place)!; p.gold -= o.price;
+  g.keepAllies(() => { const f = g.wix.nearestFree(q.x, q.y); p.x = f.x; p.y = f.y; }); g.arrive(); g.emit({ type: 'map' }); g.sfx('door'); return { ok: true, msg: `Arrivée : ${q.name}.` };
 }

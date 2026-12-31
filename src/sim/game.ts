@@ -31,7 +31,7 @@ import * as Gu from './guards';
 import * as Po from './posts';
 import * as Or from './orders';
 import * as Rd from './raid';
-import { domainAltar } from './autel';
+import { altars, domainAltar } from './autel';
 import * as Pg from './progress';
 import * as Gd from './guide';
 import * as Gt from './gates';
@@ -40,11 +40,15 @@ import * as Ar from './arene';
 import { BAR, GUARD_SLOTS, ROLL, type FuseKeep, type GuardSlot, type WornSlot, type ToolKind, type BarSlot, type DamageType, type SpecId, type WeaponFam } from '../core/types';
 import { ENTRY, LOGIS_NAME, LOGIS_PLAN, makeLogis, shrinkLogis } from './logis';
 import { localize, words } from './words';
+import * as Mu from './multi';
+import * as Du from './duel';
 import { SAVE_VERSION, newId, type Sejour, applyDeltas, nodeDeltas, packBits, parse, serialize, unpackBits, type NodeDelta } from './save';
 
 interface CaveMemo { day: number; nodes: NodeDelta[]; dead: number[]; drops: Dr[]; explored: string }
 export interface Priv { next: number; removed: number[]; boards: Record<string, { day: number; defs: QuestDef[] }>; caves: Record<string, CaveMemo>; cave: { id: string; floor: number; level?: number /* fixé à l'entrée */ } | null }
 export const CAVE_RESET = 3, BOSS_RESET = 6; // jours
+/** Pour combien de joueurs une instance a été peuplée : un allié qui arrive après coup la renforce d'autant. */
+const FOULE = new WeakMap<MapState, number>();
 const NO_INPUT: InputState = { mx: 0, my: 0, aimX: NaN, aimY: NaN, attack: false, sprint: false, block: false, dodge: false };
 const fin = (v: number, d = 0) => (Number.isFinite(v) ? v : d);
 type Stroller = Parameters<typeof Vi.stroll>[2];
@@ -52,22 +56,38 @@ type Stroller = Parameters<typeof Vi.stroll>[2];
 export class Sim implements IGame {
   state!: GameState; rng: Rng; ix!: MapIndex; wix!: MapIndex; lix!: MapIndex; biomes!: Uint8Array;
   priv: Priv = { next: 1, removed: [], boards: {}, caves: {}, cave: null };
-  /** Identités : le personnage et le monde se sauvent à part, voir docs.ts. */ ids = { perso: newId(), monde: newId() }; monde = ''; /** Ce que le personnage a laissé dans ses autres mondes. */ sejours: Record<string, Sejour> = {}; /** Où il se tenait en entrant dans son logis. */ out: { x: number; y: number } | null = null; /** Combat en cours dans l'arène, jamais sauvegardé. */ arena: Ar.Arena | null = null;
+  /** Identités : le personnage et le monde se sauvent à part, voir docs.ts. */ ids = { perso: newId(), monde: newId() }; monde = ''; /** Ce que le personnage a laissé dans ses autres mondes. */ sejours: Record<string, Sejour> = {}; /** Où il se tenait en entrant dans son logis. */ out: { x: number; y: number } | null = null; /** Combat en cours dans l'arène, le même objet pour tous ceux qui y sont ; jamais sauvegardé. */ arena: Ar.Arena | null = null; /** D'où l'on est entré dans l'arène, et ce que la dernière vague a rapporté. */ retour: { map: MapState; x: number; y: number } | null = null; gain: Ar.Reward | null = null;
   aim = { x: 0, y: 0 }; clock = 0; /** Main qui agit en ce moment. */ hand: 1 | 2 = 1; /** Compétences des armes portées au dernier calcul, voir syncGrip. */ grip?: string; dirtyStats = false; flowDirty = true; zones: Cb.Zone[] = []; towerCd = new Map<number, number>(); warned: Partial<Record<string, number>> = {}; hitNodes = new Set<NodeState>();
+  // ---- À plusieurs : un `Sim` par joueur, un seul monde, voir multi.ts ----
+  /** Partie de l'organisateur, seule à faire tourner le monde. */ root: Sim = this; /** Tous les joueurs, l'organisateur en tête. Le même tableau pour tous. */ peers: Sim[] = [this]; slot = 0; private slots = 1;
+  /** Commandes du moment, celles d'un invité venant du réseau. */ input: InputState = NO_INPUT; /** Invité : position annoncée par son écran. */ loin: { x: number; y: number } | null = null; /** Change à chaque déplacement imposé : l'écran de l'invité s'y recale. */ saut = 0;
+  /** Une annonce du monde va à tous. */ private diffuse = false; /** Dernier coup reçu, en temps d'horloge. */ touche = -99; private releve: { qui: Sim; t: number } | null = null; /** Couche où l'on attend les autres. */ dort: Sv.Couche | null = null; combos: Cb.Combos = { 1: { fam: '', n: 0 }, 2: { fam: '', n: 0 } };
+  /** Derniers soins donnés à chaque allié, en temps d'horloge : soigner qui se bat vaut comme se battre. */ soins = new Map<number, number>(); /** Travail en cours, à plusieurs : il prend son temps réel. */ tache: import('./ouvrage').Tache | null = null;
+  /** Copie chez un invité, tenue à jour par le réseau (net/replique.ts) : elle montre, l'organisateur décide. */ replique = false;
+  duelNow: Du.Duel | null = null; avant: Du.Avant | null = null; body: Cr | null = null;
   private subs = new Set<(e: GameEvent) => void>(); private inside = false; private pending = false; private lastToast = new Map<string, number>(); private rec = new Map<string, RecipeDef>();
-  private fPlayer = new Flow(false); private fRaid = new Flow(true); private fBase = new Flow(true); private fLoin = new Flow(true, 64); private slow = 0; private sec = 0; private spawnT = 0; private tileKey = -1; private dodgeA = 99; private real = 0; private caveSpawns = 0;
+  private fPlayer = new Flow(false); private fRaid = new Flow(true); private fBase = new Flow(true); private fLoin = new Flow(true, 64); private slow = 0; private sec = 0; private spawnT = 0; private tileKey = -1; private dodgeA = 99; private real = 0; private caveSpawns = 0; private caveEntry = { x: 0, y: 0 };
   constructor(public content: Content, seed: number) { this.rng = new Rng(seed ^ 0x5e9e0); for (const r of content.recipes) this.rec.set(r.id, r); }
 
   // ---------- Événements ----------
   on(fn: (e: GameEvent) => void) { this.subs.add(fn); return () => { this.subs.delete(fn); }; }
-  emit(e: GameEvent) { for (const f of this.subs) f(e); }
+  private deliver(e: GameEvent) { for (const f of this.subs) f(e); }
+  /** Ce qui se voit va à tous ceux qui sont là ; sons, messages et fenêtres ne vont qu'à celui que cela concerne, sauf annonce du monde. */
+  emit(e: GameEvent) {
+    if (this.peers.length === 1) return this.deliver(e); const vu = e.type === 'fx' || e.type === 'text' || e.type === 'damage', tous = this.root.diffuse && (e.type === 'raid' || e.type === 'sfx' || e.type === 'map');
+    for (const o of vu || tous ? [...this.peers] : [this]) if (tous || o.state.map === this.state.map) o.deliver(e);
+  }
+  /** Le temps de `fn`, messages et sons vont à tous les joueurs. */
+  atous<T>(fn: () => T): T { const r = this.root, old = r.diffuse; r.diffuse = true; try { return fn(); } finally { r.diffuse = old; } }
   sfx(id: SfxId) { this.emit({ type: 'sfx', id }); }
-  toast(msg: string, tone: 'info' | 'bon' | 'mauvais' | 'quete', item?: ItemStack) { const key = msg + (item ? this.upgrade(item)?.step ?? '' : ''), t = this.lastToast.get(key); if (t !== undefined && this.real - t < 2.5) return; if (this.lastToast.size > 60) this.lastToast.clear(); this.lastToast.set(key, this.real); this.emit({ type: 'toast', msg, tone, ...(item ? { item } : {}) }); }
-  changed() { if (this.inside) this.pending = true; else this.emit({ type: 'changed' }); }
+  toast(msg: string, tone: 'info' | 'bon' | 'mauvais' | 'quete', item?: ItemStack) { if (this.root.diffuse && this.peers.length > 1) for (const o of this.peers) o.say(msg, tone, item); else this.say(msg, tone, item); }
+  private say(msg: string, tone: 'info' | 'bon' | 'mauvais' | 'quete', item?: ItemStack) { const key = msg + (item ? this.upgrade(item)?.step ?? '' : ''), t = this.lastToast.get(key); if (t !== undefined && this.real - t < 2.5) return; if (this.lastToast.size > 60) this.lastToast.clear(); this.lastToast.set(key, this.real); this.deliver({ type: 'toast', msg, tone, ...(item ? { item } : {}) }); }
+  /** Un coffre, un poste ou une quête a pu changer pour tout le monde. */
+  changed() { for (const o of this.peers) if (o.inside) o.pending = true; else o.deliver({ type: 'changed' }); }
   invChanged() { const p = this.state.player; if (p.held && !(this.content.items[p.held]?.tool ? Object.values(p.tools) : p.inv).some(s => s?.id === p.held)) p.held = null; this.recalc(); Qu.refreshQuests(this); this.changed(); }
   /** Échec d'une action : le message est renvoyé à l'UI ; pendant la boucle il devient un toast. */
   fail(msg: string): { ok: false; msg: string } { if (this.inside) this.toast(msg, 'mauvais'); return { ok: false, msg }; }
-  nextId() { return this.priv.next++; }
+  nextId() { return this.root.priv.next++; }
   recalc() { this.dirtyStats = false; St.recalc(this); }
 
   // ---------- Horloge ----------
@@ -78,7 +98,6 @@ export class Sim implements IGame {
   daylight() { const h = this.hour(); if (h < 5 || h >= 21.5) return 0; if (h < 7.5) return (h - 5) / 2.5; if (h > 18.5) return (21.5 - h) / 3; return 1; }
   biomeAt(x: number, y: number): BiomeId { const m = this.state.map; if (m === this.state.logis || this.arena) return 'plaine'; if (m !== this.state.world) return 'montagne'; const i = Math.floor(fin(y)) * m.w + Math.floor(fin(x)); return BIOMES[this.biomes[i] ?? 0] ?? 'plaine'; }
   isSolid(x: number, y: number) { return this.ix.blocked(Math.floor(x), Math.floor(y)); }
-  setPaused(p: boolean) { if (this.state.paused !== p) { this.state.paused = p; this.changed(); } }
 
   // ---------- Champs de poursuite (calculés à la demande) ----------
   private flow(f: Flow) { const x = Math.floor(this.state.player.x), y = Math.floor(this.state.player.y); if (f.tx !== x || f.ty !== y ? f.age > 0.12 : f.age > 1) f.compute(this.ix, x, y); return f; }
@@ -90,7 +109,7 @@ export class Sim implements IGame {
   altarDown(q: import('../core/types').QuestState) { Qu.altarDown(this, q); }
   shootAt(c: Cr, d: EnemyDef, at: { x: number; y: number }, dmg: number) { Cb.shoot(this, c.x, c.y, Math.atan2(at.y - c.y, at.x - c.x), d.projectileSpeed!, d.range + 2, dmg, d.dmgType ?? 'physique', 'ennemi', { src: c.def }); this.sfx(d.dmgType === 'feu' ? 'fire' : 'arrow'); }
   /** Autels de quête, pour le rendu et l'interface : le premier est celui qu'on assiège, s'il y en a un. */
-  questAltars() { return Object.values(this.state.quests).filter(q => q.autel && q.status !== 'finie').map(q => ({ ...q.autel!, quest: q.id, held: !!this.state.flags['assaut:' + q.id] })).sort((a, b) => Number(b.held) - Number(a.held)); }
+  questAltars() { return altars(this).map(o => o.q).map(q => ({ ...q.autel!, quest: q.id, held: !!this.state.flags['assaut:' + q.id] })).sort((a, b) => Number(b.held) - Number(a.held)); }
   flowBase(force = false): Flow | null { return this.toBase(this.fBase, 2, force); }
   /** Même but, trois fois plus loin : pour les assaillants partis d'au-delà des lumières. */
   flowFar(force = false): Flow | null { return this.toBase(this.fLoin, 5, force); }
@@ -100,7 +119,7 @@ export class Sim implements IGame {
   recipe(id: string) { return this.rec.get(id); }
   distStruct(s: StructState) { const d = this.content.builds[s.def], p = this.state.player, w = d?.w ?? 1, h = d?.h ?? 1; return Math.hypot(Math.max(s.x - p.x, 0, p.x - s.x - w), Math.max(s.y - p.y, 0, p.y - s.y - h)); }
   damageStruct(s: StructState, n: number) { Bd.damageStruct(this, s, n); }
-  healPlayer(n: number, quiet = false) { const p = this.state.player; if (this.state.over || n <= 0) return; const v = Math.min(n, p.hpMax - p.hp); p.hp += v; if (!quiet && v >= 1) this.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: `+${Math.round(v)}`, color: '#7fd67f' }); }
+  healPlayer(n: number, quiet = false) { const p = this.state.player; if (this.state.over || n <= 0) return; if (this.avant) n *= Du.SOIN_DUEL; const v = Math.min(n, p.hpMax - p.hp); p.hp += v; if (!quiet && v >= 1) this.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: `+${Math.round(v)}`, color: '#7fd67f' }); }
   addBuff(b: Buff) { const p = this.state.player; p.buffs = p.buffs.filter(o => o.name !== b.name); p.buffs.push({ ...b, mods: { ...b.mods } }); this.recalc(); this.changed(); }
   addRep(place: string, v: number, quiet = false) { const r = this.state.player.rep; r[place] = Math.max(0, Math.min(100, Math.round(((r[place] ?? 0) + v) * 100) / 100)); if (!quiet) this.toast(`Réputation ${Qu.lieu(this.content.settlements.find(s => s.id === place)?.name ?? place, 'à')} : +${v}.`, 'bon'); }
   learnRecipe(id: string) { const p = this.state.player, r = this.recipe(id); if (!r || p.recipes.includes(id)) return; p.recipes.push(id); this.toast(`Recette apprise : ${this.content.items[r.out.id]?.name ?? id}.`, 'bon'); this.sfx('quest'); this.changed(); }
@@ -108,52 +127,121 @@ export class Sim implements IGame {
   caveDef(): CaveDef | undefined { return this.priv.cave && this.state.map !== this.state.world ? this.content.caves.find(c => c.id === this.priv.cave!.id) : undefined; }
   npcAt(i: number): { ok: true; def: NpcDef; id: string; settlement: string } | { ok: false; msg: string } { const n = this.state.map.npcs[i], p = this.state.player, d = n && this.content.npcs[n.def]; if (!d) return { ok: false, msg: 'Personne à qui parler.' }; if (Math.hypot(n.x - p.x, n.y - p.y) > 6) return { ok: false, msg: `${d.name} est trop loin.` }; return { ok: true, def: d, id: n.def, settlement: n.settlement }; }
   isContract(id: string) { return id.startsWith('contrat:'); }
-  contracts(npc: string, place: string): QuestDef[] { const slot = this.day(), b = this.priv.boards[npc]; if (b && b.day === slot) return b.defs; const defs = Qu.refreshBoard(this, npc, place, slot); this.priv.boards[npc] = { day: slot, defs }; return defs; }
+  contracts(npc: string, place: string): QuestDef[] { const slot = this.day(), b = this.priv.boards[npc]; if (b && b.day === slot) return b.defs; if (this.replique) return []; const defs = Qu.refreshBoard(this, npc, place, slot); this.priv.boards[npc] = { day: slot, defs }; return defs; }
   findContract(id: string) { for (const b of Object.values(this.priv.boards)) { const d = b.defs.find(d => d.id === id); if (d) return d; } return undefined; }
-  /** Niveaux des compagnons de jeu. Toujours vide : le jeu est solo, mais l'échelle est prête. */ mates: number[] = [];
-  levels() { return [this.state.player.level, ...this.mates]; }
-  get party() { return 1 + this.mates.length; }
+  /** Niveaux comptés en plus des joueurs présents : sert aux essais d'équilibrage. */ mates: number[] = [];
+  /** Joueurs à portée de partage : même carte, à 100 m au plus dehors. Celui-ci compris. */
+  near(r = Mu.PARTAGE): Sim[] { if (this.peers.length === 1) return this.peers; const p = this.state.player, m = this.state.map; return this.peers.filter(o => o === this || (o.state.map === m && Math.hypot(o.state.player.x - p.x, o.state.player.y - p.y) <= r)); }
+  /** Le groupe qui entre dans une instance, le temps de la peupler : les autres sont encore devant la porte. */ private entree: { levels: number[]; n: number } | null = null;
+  levels() { return this.entree?.levels ?? [...this.near().map(o => o.state.player.level), ...this.mates]; }
+  get party() { return this.entree?.n ?? this.near().length + this.mates.length; }
   /** Niveau de l'instance en cours, fixé quand on y entre ; sinon celui qu'elle prendrait maintenant. */
   instanceLevel(def: CaveDef): number { const c = this.priv.cave; return (c?.id === def.id && c.level) || instanceRef(def.min, this.levels()); }
   /** Niveau de référence du lieu : celui de l'instance en cours, sinon celui du groupe. */
   refLevel(): number { const d = this.caveDef(); return d ? this.instanceLevel(d) : Math.round(groupLevel(this.levels())); }
-  spawn(def: string, x: number, y: number, level: number, boss = false, adapted = false): Cr | null {
-    const d: EnemyDef | undefined = this.content.enemies[def]; if (!d) return null; const k = adapted ? adapt(d, Math.round(level), this.state.map === this.state.world ? 1 : this.party, groupMight(this.levels())) : null, tens = k ? tensOf(this.refLevel()) : 0, chef = k && boss && d.boss ? bossMight(this.refLevel(), d.boss.grand) : null, lv = k ? Math.max(1, Math.round(level)) : Math.max(d.level, Math.round(level)), hp = Math.round(d.hp * (k ? k.hp * tensHp(tens) * (d.family === 'allie' ? 1 : foeHp(d, lv)) * (chef?.hp ?? 1) : 1 + (lv - d.level) * 0.1) * (d.family === 'allie' ? 1 : mode(this.state.difficulty, lv).hp));
+  spawn(def: string, x: number, y: number, level: number, boss = false, adapted = false, foule = this.foule(boss)): Cr | null {
+    const d: EnemyDef | undefined = this.content.enemies[def]; if (!d) return null; const k = adapted ? adapt(d, Math.round(level), 1, groupMight(this.levels())) : null, tens = k ? tensOf(this.refLevel()) : 0, chef = k && boss && d.boss ? bossMight(this.refLevel(), d.boss.grand) : null, lv = k ? Math.max(1, Math.round(level)) : Math.max(d.level, Math.round(level)), hp = Math.round(d.hp * (k ? k.hp * tensHp(tens) * (d.family === 'allie' ? 1 : foeHp(d, lv) * foule) * (chef?.hp ?? 1) : 1 + (lv - d.level) * 0.1) * (d.family === 'allie' ? 1 : mode(this.state.difficulty, lv).hp));
     const c: Cr = { eid: this.nextId(), def, level: lv, x, y, vx: 0, vy: 0, dir: this.rng.next() * 6.28, hp, hpMax: hp, statuses: [], anim: 'idle', animT: 0, flash: 0, home: { x, y }, target: null, aiState: 'idle', aiT: this.rng.next() * 3, atkCd: 0.5 }; if (boss) c.boss = true; if (chef) c.chef = chef.dmg; if (k) c.k = { dmg: k.dmg * (d.family === 'allie' ? ALLY_DMG : d.ai === 'boss' ? 1 : foeDmg(lv)) * (chef?.dmg ?? 1), armor: k.armor, gold: k.gold, hp: k.hp, tens }; this.state.map.creatures.push(c); return c;
   }
+  /** Vie en plus quand on est plusieurs, pour que le total des adversaires soit multiplié par le nombre de joueurs : dans une instance, une part vient déjà de leur nombre. */
+  private foule(boss: boolean) { const n = this.party; return n < 2 ? 1 : this.arena ? n / (1 + 0.5 * (n - 1)) : this.state.map === this.state.world || boss ? n : n / (1 + extraFoes(n)); }
   alertPack(c: Cr) { const fam = this.content.enemies[c.def]?.family; for (const o of this.state.map.creatures) { const d = this.content.enemies[o.def]; if (o !== c && !o.ally && o.hp > 0 && o.aiState !== 'chase' && d?.family === fam && d.ai !== 'fuyard' && Math.hypot(o.x - c.x, o.y - c.y) < 5) { o.aiState = 'chase'; o.aiT = 0; } } }
-  bossDown(c: Cr, d: EnemyDef) { const cave = this.caveDef(); this.state.flags['boss:' + c.def] = true; if (cave && cave.boss === c.def) this.state.flags['bossJour:' + cave.id] = Math.round(this.dayf() * 100) / 100; Qu.questEvent(this, 'boss', c.def); this.toast(`${d.name} est vaincu !`, 'bon'); this.sfx('quest'); }
+  bossDown(c: Cr, d: EnemyDef) { const cave = this.caveDef(); for (const o of this.near()) o.state.flags['boss:' + c.def] = true; if (cave && cave.boss === c.def) this.state.flags['bossJour:' + cave.id] = Math.round(this.dayf() * 100) / 100; Qu.questEvent(this, 'boss', c.def); for (const o of this.near()) { o.toast(`${d.name} est vaincu !`, 'bon'); o.sfx('quest'); } }
 
   // ---------- Boucle ----------
+  /** Une image du monde et de tous ses joueurs. Seul l'organisateur l'appelle ; les commandes des invités sont déjà dans leur `input`. */
   update(dt: number, input: InputState = NO_INPUT) {
-    this.real += Math.max(0, fin(dt)); const s = this.state, p = s.player; if (s.paused || !(dt > 0)) return; dt = Math.min(dt, 0.25); this.inside = true; this.clock += dt;
+    const all = [...this.peers]; for (const o of all) o.real += Math.max(0, fin(dt)); if (!(dt > 0)) return; dt = Math.min(dt, 0.25); this.input = input; this.clock += dt; for (const o of all) o.inside = true;
     try {
-      if (s.over) { p.animT += dt; return; }
-      this.aim.x = fin(input.aimX, p.x + Math.cos(p.dir)); this.aim.y = fin(input.aimY, p.y + Math.sin(p.dir));
-      this.fPlayer.age += dt; this.fRaid.age += dt; this.fBase.age += dt; this.fAutel.age += dt; this.fLoin.age += dt; if (this.flowDirty) { this.flowDirty = false; this.fPlayer.age = this.fRaid.age = this.fBase.age = this.fLoin.age = 99; }
+      Du.updateDuel(this, dt); Sv.sleepers(this); for (const o of all) if (o.state.over) o.state.player.animT += dt;
+      const up = () => all.filter(o => !o.state.over); if (!up().length) return; // tous à terre : le monde attend
+      for (const o of all) { o.fPlayer.age += dt; o.fRaid.age += dt; } this.fBase.age += dt; this.fAutel.age += dt; this.fLoin.age += dt; if (this.flowDirty) { this.flowDirty = false; this.fBase.age = this.fLoin.age = 99; for (const o of all) o.fPlayer.age = o.fRaid.age = 99; }
       this.sec += dt; const second = this.sec >= 1; if (second) this.sec -= 1;
-      const off = !!St.offWeapon(this), bash = !off && !!St.activeWeapon(this).w.bash; if (input.attack2 && !off && !bash /* une arme à deux mains dont la case 0 est garnie lance sa compétence : l'interface n'envoie alors pas attack2 */) input = { ...input, block: true };
-      this.movePlayer(dt, input); if (input.attack2 && bash) Cb.bashAttack(this, this.aim.x, this.aim.y); if (input.attack) Cb.playerAttack(this, this.aim.x, this.aim.y); if (input.attack2 && off) Cb.playerAttack(this, this.aim.x, this.aim.y, 2);
-      if (this.note) { this.toast(this.note, 'info'); this.note = ''; }
-      Cb.tickStatuses(this, dt, second); if (second && p.auras.length) Cb.pulseAuras(this); if (second) Qu.tickQuests(this); Cb.updateZones(this, dt); Ai.updateCreatures(this, dt); Cb.updateProjectiles(this, dt); Ai.updateTowers(this, dt); if (this.arena && !s.over) Ar.updateArena(this, dt);
-      if (s.over) return;
-      for (const n of s.map.npcs) { const q = n as Npc; if (Math.abs(q.x - p.x) > 28 || Math.abs(q.y - p.y) > 28) continue; if (Math.hypot(q.x - p.x, q.y - p.y) < 2.2) { q.vx = q.vy = 0; q.anim = 'idle'; q.animT += dt; q.dir = Math.atan2(p.y - q.y, p.x - q.x); } else if (q.wt < 1e6) Vi.stroll(this, this.ix, q as Stroller, { x: q.hx, y: q.hy }, 1.4, dt); }
-      if (s.map === s.world) { Vi.updateVillagers(this, dt); updatePriests(this, dt); }
-      this.updateDrops(dt); Cf.updateCraft(this, dt); Sv.updateNeeds(this, dt); if (s.over) return;
-      for (const nd of this.hitNodes) { nd.hitT += dt; if (nd.hitT > 1) this.hitNodes.delete(nd); } for (const st of s.world.structs) if (st.hitT < 9) st.hitT += dt; if (s.map === s.logis) for (const st of s.map.structs) if (st.hitT < 9) st.hitT += dt;
-      let ended = false; for (const b of p.buffs) { b.t -= dt; if (b.t <= 0) ended = true; } if (ended) { p.buffs = p.buffs.filter(b => b.t > 0); this.dirtyStats = true; this.changed(); }
-      for (const k in p.cooldowns) if (p.cooldowns[k] > 0) p.cooldowns[k] = Math.max(0, p.cooldowns[k] - dt);
-      this.slow += dt; if (this.slow > 0.5) { this.slow = 0; Sv.warnNeeds(this); Rd.updateRaid(this); Dl.heirs(this); Qu.refreshQuests(this); Qu.tickStory(this); Pg.announce(this); Gt.updateGates(this); if (p.hunger < 26 || p.thirst < 26 || p.warmth < 26) this.dirtyStats = true; }
-      if (this.dirtyStats) this.recalc();
-      this.spawnT += dt; if (this.spawnT > 1.4) { this.spawnT = 0; Ai.spawnWild(this); }
-      Sv.advance(this, dt); this.explore();
-    } finally { this.inside = false; if (this.pending) { this.pending = false; this.emit({ type: 'changed' }); } }
+      for (const o of up()) o.act(dt, second);
+      const w = this.state.world, leads = new Map<MapState, Sim>(); for (const o of up()) if (!leads.has(o.state.map)) leads.set(o.state.map, o);
+      for (const o of leads.values()) o.stage(dt, second);
+      if (!up().length) return; const W = up().find(o => o.state.map === w) ?? up()[0]; // qui parle pour le monde : l'organisateur s'il est dehors
+      if (W.state.map === w) { Vi.updateVillagers(W, dt); updatePriests(W, dt); }
+      for (const st of w.structs) if (st.hitT < 9) st.hitT += dt; for (const o of up()) o.live(dt); if (!up().length) return;
+      this.slow += dt; if (this.slow > 0.5) { this.slow = 0; this.atous(() => Rd.updateRaid(W)); for (const o of up()) o.look(); }
+      for (const o of all) if (o.dirtyStats) o.recalc();
+      this.spawnT += dt; if (this.spawnT > 1.4) { this.spawnT = 0; for (const o of up()) Ai.spawnWild(o); }
+      Sv.advance(W, dt); for (const o of up()) o.explore();
+    } finally { for (const o of all) { o.inside = false; if (o !== this && o.input.dodge) o.input = { ...o.input, dodge: false }; if (o.pending) { o.pending = false; o.deliver({ type: 'changed' }); } } }
   }
+  /** Ce que fait un joueur de ses mains et de ses pieds. */
+  private act(dt: number, second: boolean) {
+    const p = this.state.player, duel = this.avant && this.root.duelNow?.phase !== 'combat'; let input = this.input; if (duel) input = { ...NO_INPUT, aimX: input.aimX, aimY: input.aimY };
+    this.aim.x = fin(input.aimX, p.x + Math.cos(p.dir)); this.aim.y = fin(input.aimY, p.y + Math.sin(p.dir));
+    const off = !!St.offWeapon(this), bash = !off && !!St.activeWeapon(this).w.bash; if (input.attack2 && !off && !bash /* une arme à deux mains dont la case 0 est garnie lance sa compétence : l'interface n'envoie alors pas attack2 */) input = { ...input, block: true };
+    this.movePlayer(dt, input); if (input.attack2 && bash) Cb.bashAttack(this, this.aim.x, this.aim.y); if (input.attack) Cb.playerAttack(this, this.aim.x, this.aim.y); if (input.attack2 && off) Cb.playerAttack(this, this.aim.x, this.aim.y, 2);
+    if (this.note) { this.toast(this.note, 'info'); this.note = ''; } this.tickReleve(dt, !!input.interact);
+    Cb.tickStatuses(this, dt, second); if (this.state.over) return; if (second && p.auras.length) Cb.pulseAuras(this); if (second) Qu.tickQuests(this); Cb.updateZones(this, dt);
+  }
+  /** Ce qui vit sur une carte, une seule fois quel que soit le nombre de joueurs présents. `this` : l'un d'eux. */
+  private stage(dt: number, second: boolean) {
+    const m = this.state.map, up = () => this.peers.some(o => o.state.map === m && !o.state.over);
+    Cb.tickFoes(this, dt, second); Ai.updateCreatures(this, dt); Cb.updateProjectiles(this, dt); Ai.updateTowers(this, dt); if (this.arena && up()) Ar.updateArena(this, dt); if (!up()) return;
+    const l = Mu.here(this); for (const n of m.npcs) { const q = n as Npc, p = Mu.nearest(l, q.x, q.y)!.state.player; if (Math.abs(q.x - p.x) > 28 || Math.abs(q.y - p.y) > 28) continue; if (Math.hypot(q.x - p.x, q.y - p.y) < 2.2) { q.vx = q.vy = 0; q.anim = 'idle'; q.animT += dt; q.dir = Math.atan2(p.y - q.y, p.x - q.x); } else if (q.wt < 1e6) Vi.stroll(this, this.ix, q as Stroller, { x: q.hx, y: q.hy }, 1.4, dt); }
+    this.updateDrops(dt); Cf.updateStations(this, dt);
+  }
+  /** Ses besoins, son établi de poche, ses bonus. */
+  private live(dt: number) {
+    const s = this.state, p = s.player; Cf.updateHand(this, dt); Ou.tickWork(this, dt); if (!this.avant) Sv.updateNeeds(this, dt); if (s.over) return;
+    for (const nd of this.hitNodes) { nd.hitT += dt; if (nd.hitT > 1) this.hitNodes.delete(nd); } if (s.map === s.logis) for (const st of s.map.structs) if (st.hitT < 9) st.hitT += dt;
+    let ended = false; for (const b of p.buffs) { b.t -= dt; if (b.t <= 0) ended = true; } if (ended) { p.buffs = p.buffs.filter(b => b.t > 0); this.dirtyStats = true; this.changed(); }
+    for (const k in p.cooldowns) if (p.cooldowns[k] > 0) p.cooldowns[k] = Math.max(0, p.cooldowns[k] - dt);
+  }
+  /** Deux fois par seconde : ce qu'il faut remarquer. */
+  private look() { const p = this.state.player; if (!this.avant) Sv.warnNeeds(this); Dl.heirs(this); Qu.refreshQuests(this); Qu.tickStory(this); Pg.announce(this); Gt.updateGates(this); if (p.hunger < 26 || p.thirst < 26 || p.warmth < 26) this.dirtyStats = true; }
+
+  // ---------- À plusieurs ----------
+  /** Rejoint le monde d'un organisateur, voir multi.ts. */
+  adopt(root: Sim) {
+    const s0 = this.state, chezSoi = s0.map === s0.logis; this.root = root; this.peers = root.peers; this.slot = root.slots++;
+    for (const k of ['clock', 'flowDirty', 'monde'] as const) Object.defineProperty(this, k, { configurable: true, enumerable: true, get: () => root[k], set: v => { (root as unknown as Record<string, unknown>)[k] = v; } });
+    this.ids = { perso: this.ids.perso, monde: root.ids.monde }; this.rng = root.rng; this.wix = root.wix; this.biomes = root.biomes; this.towerCd = root.towerCd; this.altarTiles = root.altarTiles; this.fBase = root.fBase; this.fLoin = root.fLoin; this.fAutel = root.fAutel; this.content = root.content; root.priv.next = Math.max(root.priv.next, this.priv.next);
+    this.priv = { ...root.priv, cave: null }; for (const k of ['next', 'removed', 'boards', 'caves'] as const) Object.defineProperty(this.priv, k, { configurable: true, enumerable: true, get: () => root.priv[k], set: v => { (root.priv as unknown as Record<string, unknown>)[k] = v; } });
+    this.state = Mu.sharedState(s0, root.state); this.state.flags = Mu.sharedFlags(s0.flags, root.state.flags); if (!chezSoi) { this.state.map = root.state.world; this.ix = this.wix; } root.peers.push(this); Qu.shareRank(this);
+    const p = this.state.player, who = this.ix.box(Math.floor(p.x), Math.floor(p.y), 'joueur'); if (who) Object.assign(p, this.ix.nearestFree(p.x, p.y)); this.arrive(); this.recalc();
+  }
+  hostile(o: Sim) { return Du.hostile(this, o); }
+  quitDuel() { Du.quit(this); }
+  others() { return this.peers.filter(o => o !== this).map(o => { const p = o.state.player, m = o.state.map; return { slot: o.slot, nom: p.name, niveau: p.level, hp: p.hp, hpMax: p.hpMax, over: o.state.over, lieu: m === o.state.world ? '' : m.name, ennemi: this.hostile(o), corps: m === this.state.map ? p : null }; }); }
+  aimedAlly() { return Mu.aimedAlly(this)?.state.player.name ?? null; }
+  /** Allié à terre, à portée de main. */
+  private tombe() { if (this.avant || this.peers.length === 1) return null; const p = this.state.player; return this.peers.find(o => o !== this && o.state.over && !o.avant && o.state.map === this.state.map && Math.hypot(o.state.player.x - p.x, o.state.player.y - p.y) < Mu.RELEVE.dist) ?? null; }
+  /** Touche d'action maintenue près d'un allié à terre : deux secondes sans être touché, et il se relève. */
+  private tickReleve(dt: number, held: boolean) {
+    const o = held ? this.tombe() : null; if (!o) { this.releve = null; return; } if (this.releve?.qui !== o || this.clock - this.touche <= dt + 1e-6) this.releve = { qui: o, t: 0 }; else this.releve.t += dt;
+    if (this.releve.t >= Mu.RELEVE.s) { this.releve = null; o.debout(0.6); this.toast(`Tu relèves ${o.state.player.name}.`, 'bon'); o.toast(`${this.state.player.name} te relève.`, 'bon'); this.sfx('holy'); o.sfx('holy'); this.emit({ type: 'fx', kind: 'heal', x: o.state.player.x, y: o.state.player.y, r: 1.2 }); }
+  }
+  revive() { const part = (r: { t: number }) => Math.min(1, r.t / Mu.RELEVE.s); if (this.releve) return { nom: this.releve.qui.state.player.name, part: part(this.releve), par: false }; const o = this.peers.find(o => o.releve?.qui === this); return o ? { nom: o.state.player.name, part: part(o.releve!), par: true } : null; }
+  /** Se remet debout là où il est. */
+  debout(part: number) { const s = this.state, p = s.player; s.over = false; p.anim = 'idle'; p.animT = 0; p.dodgeT = 0; p.statuses = []; for (const k of ['hunger', 'thirst', 'warmth'] as const) p[k] = Math.max(p[k], 30); this.recalc(); p.hp = Math.round(p.hpMax * part); p.stamina = p.derived.staMax; p.mana = Math.max(p.mana, p.derived.manaMax * 0.5); this.emit({ type: 'debout' }); this.changed(); }
+  sleepers() { return Sv.sleepInfo(this); }
+  /** Écrit à tous les joueurs, où qu'ils soient. */
+  parle(msg: string) { msg = String(msg).replace(/\s+/g, ' ').trim().slice(0, 300); if (msg) for (const o of [...this.peers]) o.deliver({ type: 'chat', who: this.state.player.name, msg }); }
+  /** Copie d'un invité : ses pas sont joués tout de suite sur son écran, sans attendre l'organisateur. */
+  predit(dt: number, input: InputState) { const p = this.state.player; this.aim.x = fin(input.aimX, p.x + Math.cos(p.dir)); this.aim.y = fin(input.aimY, p.y + Math.sin(p.dir)); if (!this.state.over) this.movePlayer(dt, input); }
+  /** Copie d'un invité : passe sur la carte où l'organisateur dit qu'il est. */
+  suit(id: string, cave: Priv['cave'], nue = false) {
+    const s = this.state, d = cave && this.content.caves.find(c => c.id === cave.id); this.priv.cave = cave; if (id === 'monde') { s.map = s.world; this.ix = this.wix; } else if (id === 'logis') { s.map = s.logis; this.ix = this.lix; }
+    else { const m = d ? (d.donjon ? generateDungeon : generateCave)(this.content, s.seed, d, cave.floor).map : Ar.makeArene(); if (nue) m.portals = []; s.map = m; this.ix = new MapIndex(m, this.content); if (d) { const memo = this.priv.caves[m.id]; if (memo) unpackBits(memo.explored, m.explored); } }
+    s.map.creatures = []; s.map.projectiles = [];
+  }
+  wake() { this.dort = null; this.changed(); }
+  duelInfo() { return Du.duelInfo(this); }
+  duelJoin(camp: number) { return Du.duelJoin(this, camp); }
+  duelMode(mode: 'equipes' | 'ffa') { return Du.duelMode(this, mode); }
+  duelLeave() { return Du.duelLeave(this); }
+  duelStart() { return Du.duelStart(this); }
+
   private movePlayer(dt: number, i: InputState) {
     const s = this.state, p = s.player, d = p.derived; p.animT += dt; p.atkCd = Math.max(0, p.atkCd - dt); p.atkCd2 = Math.max(0, (p.atkCd2 ?? 0) - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt); if (p.flash > 0) p.flash = Math.max(0, p.flash - dt);
     let mx = fin(i.mx), my = fin(i.my); const L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; } const stun = Cb.has(p, 'etourdi'), over = p.weight > d.carry;
     if (this.ix.box(Math.floor(p.x), Math.floor(p.y), 'joueur')) { const f = this.ix.nearestFree(p.x, p.y); p.x = f.x; p.y = f.y; } // secours : jamais coincé
-    if (p.dodgeT > 0) { p.dodgeT = Math.max(0, p.dodgeT - dt); if (this.dodgeA < 90) { this.ix.move(p, Math.cos(this.dodgeA) * ROLL.speed * dt, Math.sin(this.dodgeA) * ROLL.speed * dt, 0.3, 'joueur'); if (p.dodgeT <= 0) this.dodgeA = 99; } this.regen(dt, false); return; }
+    if (p.dodgeT > 0) { p.dodgeT = Math.max(0, p.dodgeT - dt); if (this.dodgeA < 90) { this.go(Math.cos(this.dodgeA) * ROLL.speed, Math.sin(this.dodgeA) * ROLL.speed, dt); if (p.dodgeT <= 0) this.dodgeA = 99; } this.regen(dt, false); return; }
     if (i.dodge && !stun && p.dodgeCd <= 0) {
       if (over) { p.dodgeCd = 0.4; this.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: 'Trop chargé', color: '#c9b27a' }); }
       else if (p.stamina < ROLL.cost) { p.dodgeCd = 0.4; this.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: 'Essoufflé', color: '#c9b27a' }); }
@@ -161,10 +249,15 @@ export class Sim implements IGame {
     }
     p.blocking = i.block && !stun && (!!St.shieldOf(this) || St.activeWeapon(this).w.style === 'melee') && p.stamina > 1; const sprint = i.sprint && L > 0.1 && !p.blocking && !over && p.stamina > 1 && !stun;
     const t = s.map.tiles[Math.floor(p.y) * s.map.w + Math.floor(p.x)]; const v = stun ? 0 : d.moveSpeed * (sprint ? 1.5 : 1) * (p.blocking ? 0.5 : 1) * (Cb.has(p, 'gel') ? 0.6 : 1) * (t === T.WATER ? 0.55 : t === T.PATH || t === T.COBBLE || t === T.BRIDGE ? 1.1 : t === T.MARSH ? 0.85 : 1) * (p.anim === 'attack' && p.animT < 0.2 ? 0.6 : 1);
-    p.vx = mx * v; p.vy = my * v; const moving = L > 0.05 && v > 0; if (moving) this.ix.move(p, p.vx * dt, p.vy * dt, 0.3, 'joueur');
+    p.vx = mx * v; p.vy = my * v; const moving = L > 0.05 && v > 0; if (moving || this.loin) this.go(p.vx, p.vy, dt);
     if (p.blocking || i.attack || i.attack2) p.dir = Math.atan2(this.aim.y - p.y, this.aim.x - p.x); else if (moving && !(p.anim === 'attack' && p.animT < 0.3)) p.dir = Math.atan2(my, mx);
     if (!(p.anim === 'attack' && p.animT < 0.35)) { const a = moving ? 'walk' : 'idle'; if (p.anim !== a) { p.anim = a; p.animT = 0; } }
     if (sprint) p.stamina = Math.max(0, p.stamina - 8.5 * dt); this.regen(dt, sprint);
+  }
+  /** Avance. Un invité se déplace d'abord sur son écran : on le suit là où il dit être, sans le laisser aller plus vite que ses jambes ni passer à travers un mur. */
+  private go(vx: number, vy: number, dt: number) {
+    const p = this.state.player, l = this.loin; if (!l) { this.ix.move(p, vx * dt, vy * dt, 0.3, 'joueur'); return; } const dx = l.x - p.x, dy = l.y - p.y, d = Math.hypot(dx, dy); if (d < 1e-3) return;
+    if (d > Mu.ECART) { this.saut++; this.loin = null; return; } /* trop loin : c'est l'organisateur qui a raison */ const max = Math.max(Math.hypot(vx, vy), p.derived.moveSpeed) * dt * 1.6 + 0.02, k = Math.min(1, max / d); this.ix.move(p, dx * k, dy * k, 0.3, 'joueur');
   }
   private regen(dt: number, sprint: boolean) {
     const p = this.state.player, d = p.derived; const busy = p.anim === 'attack' && p.animT < 0.7; if (!sprint) p.stamina = Math.min(d.staMax, p.stamina + d.staRegen * dt * (p.blocking ? 0.25 : busy ? 0.35 : 1)); p.mana = Math.min(d.manaMax, p.mana + d.manaRegen * dt);
@@ -174,13 +267,13 @@ export class Sim implements IGame {
   // ---------- Objets au sol ----------
   private room(it: ItemStack) { const p = this.state.player; return p.inv.includes(null) || Inv.addTo(this, p.inv.map(x => (x ? { ...x } : null)), it, true) < it.qty; }
   private updateDrops(dt: number) {
-    const m = this.state.map, p = this.state.player; if (!m.drops.length) return; let rm = false;
+    const m = this.state.map, here = Mu.here(this); if (!m.drops.length) return; let rm = false;
     for (const q of [...m.drops] as Dr[]) {
-      const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < 40 || q.t < 0) q.t += dt; if (m === this.state.logis) q.t = Math.min(q.t, 899); /* chez soi, rien ne se perd */ if (q.noAuto && d > 2.2) q.noAuto = false; if (q.t > 900 && !q.bag) { rm = true; continue; }
+      const o = q.own ? here.find(o => o.ids.perso === q.own) : Mu.nearest(here, q.x, q.y); if (!o) { if (q.t < 0) q.t += dt; continue; } const p = o.state.player, d = Math.hypot(q.x - p.x, q.y - p.y); if (d < 40 || q.t < 0) q.t += dt; if (m === this.state.logis) q.t = Math.min(q.t, 899); /* chez soi, rien ne se perd */ if (q.noAuto && d > 2.2) q.noAuto = false; if (q.t > 900 && !q.bag) { rm = true; continue; }
       if (q.bag || q.noAuto || (q.t < 0.35 && q.t > -100)) continue;
-      if (d < 1.1) { if (this.pickup(q, true)) { q.t = 1e9; rm = true; } } else if (d < 2) { const v = Math.min(1, dt * 5); q.x += (p.x - q.x) * v; q.y += (p.y - q.y) * v; }
+      if (d < 1.1) { if (o.pickup(q, true)) { q.t = 1e9; rm = true; } } else if (d < 2) { const v = Math.min(1, dt * 5); q.x += (p.x - q.x) * v; q.y += (p.y - q.y) * v; }
     }
-    if (rm) m.drops = (m.drops as Dr[]).filter(q => q.t < 1e8 && (q.t <= 900 || q.bag));
+    if (rm) m.drops = (m.drops as Dr[]).filter(q => q.t < 1e8 && (q.t <= 900 || q.bag || q.own));
   }
   private pickup(q: Dr, auto: boolean): boolean {
     const p = this.state.player; if (q.bag) { if (auto) return false; const all = q.bag; q.bag = undefined; if (q.gold) p.gold += q.gold; for (const it of all.sort(Inv.byArrival)) Inv.give(this, it, true); this.toast('Tu récupères ton sac.', 'bon'); this.sfx('pickup'); this.invChanged(); return true; }
@@ -192,32 +285,36 @@ export class Sim implements IGame {
   private explore(force = false) {
     const s = this.state, m = s.map, p = s.player, cx = Math.floor(p.x), cy = Math.floor(p.y), key = cy * m.w + cx; if (key === this.tileKey && !force) return; this.tileKey = key; const R = m.dark ? 8 : 13;
     for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const X = cx + x, Y = cy + y; if (x * x + y * y <= R * R && X >= 0 && Y >= 0 && X < m.w && Y < m.h) m.explored[Y * m.w + X] = 1; }
-    if (m === s.world) for (const q of m.places) { const d = Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)); if (q.kind === 'cave') { if (d < 7 && !s.flags['vu:' + q.id]) { s.flags['vu:' + q.id] = true; q.known = true; this.toast(`Entrée découverte : ${q.name}.`, 'info'); St.gainActivity(this, 6); this.emit({ type: 'map' }); } } else if (d < q.r + 1) this.visit(q.id, q.name, q.kind !== 'depart'); }
+    if (m === s.world) for (const q of m.places) { const d = Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)); if (q.kind === 'cave') { if (d < 7 && !s.flags['vu:' + q.id]) { q.known = true; for (const o of this.near()) if (!o.state.flags['vu:' + q.id]) { o.state.flags['vu:' + q.id] = true; o.toast(`Entrée découverte : ${q.name}.`, 'info'); St.gainActivity(o, 6 * (o === this ? 1 : St.PART), 1, true); o.emit({ type: 'map' }); } } } else if (d < q.r + 1) this.visit(q.id, q.name, q.kind !== 'depart'); }
   }
-  private visit(id: string, name: string, tell: boolean) { const s = this.state; if (s.flags['visite:' + id]) return; s.flags['visite:' + id] = true; const q = s.world.places.find(q => q.id === id); if (q) q.known = true; if (tell) { this.toast(`Lieu découvert : ${name}.`, 'bon'); this.sfx('quest'); St.gainActivity(this, 12); this.emit({ type: 'map' }); } Qu.questEvent(this, 'visit', id); }
+  private visit(id: string, name: string, tell: boolean) { const s = this.state; if (s.flags['visite:' + id]) return; const q = s.world.places.find(q => q.id === id); if (q) q.known = true; for (const o of this.near()) if (!o.state.flags['visite:' + id]) { o.state.flags['visite:' + id] = true; if (tell) { o.toast(`Lieu découvert : ${name}.`, 'bon'); o.sfx('quest'); St.gainActivity(o, 12 * (o === this ? 1 : St.PART), 1, true); o.emit({ type: 'map' }); } } Qu.questEvent(this, 'visit', id); }
   /** Message à dire à la première image, une fois l'interface branchée. */ note = '';
-  arrive() { this.tileKey = -1; this.zones = []; this.hitNodes.clear(); this.state.map.projectiles = []; this.flowDirty = true; this.fPlayer.tx = this.fRaid.tx = this.fBase.tx = this.fLoin.tx = -1; this.explore(true); Gt.updateGates(this); }
+  arrive() { this.tileKey = -1; this.zones = []; this.hitNodes.clear(); if (Mu.here(this).length < 2) this.state.map.projectiles = []; this.saut++; this.loin = null; this.releve = null; this.dort = null; this.flowDirty = true; this.fPlayer.tx = this.fRaid.tx = this.fBase.tx = this.fLoin.tx = -1; this.explore(true); Gt.updateGates(this); }
 
   // ---------- Grottes ----------
+  /** Joueurs dans la même salle d'instance que lui. */
+  private roomies() { const m = this.state.map; return this.peers.filter(o => o !== this && o.state.map === m); }
   rememberCave() {
-    const m = this.state.map; if (!this.priv.cave || m === this.state.world) return; const alive = new Set((m.creatures as Cr[]).filter(q => q.hp > 0 && q.si !== undefined).map(q => q.si!)), dead: number[] = []; for (let i = 0; i < this.caveSpawns; i++) if (!alive.has(i)) dead.push(i);
+    const m = this.state.map; if (!this.priv.cave || m.kind !== 'grotte') return; const alive = new Set((m.creatures as Cr[]).filter(q => q.hp > 0 && q.si !== undefined).map(q => q.si!)), dead: number[] = []; for (let i = 0; i < this.caveSpawns; i++) if (!alive.has(i)) dead.push(i);
     const old = this.priv.caves[m.id]; this.priv.caves[m.id] = { day: dead.length && old?.dead.length ? old.day : this.dayf(), nodes: nodeDeltas(this.content, m), dead, drops: m.drops as Dr[], explored: packBits(m.explored) };
   }
   loadCave(def: CaveDef, floor: number, from: 'haut' | 'bas'): void {
-    const s = this.state, L = this.instanceLevel(def), g = (def.donjon ? generateDungeon : generateCave)(this.content, s.seed, def, floor), m = g.map, memo = this.priv.caves[m.id]; s.map = m; this.ix = new MapIndex(m, this.content); this.priv.cave = { id: def.id, floor, level: L }; this.caveSpawns = g.spawns.length;
+    const s = this.state, near = this.peers.filter(o => o !== this && o.priv.cave?.id === def.id && o.state.map.kind === 'grotte'), L = near[0]?.priv.cave!.level ?? this.instanceLevel(def), mate = near.find(o => o.priv.cave!.floor === floor);
+    if (mate) { const m = s.map = mate.state.map; this.ix = mate.ix; this.priv.cave = { id: def.id, floor, level: L }; this.caveSpawns = mate.caveSpawns; this.caveEntry = mate.caveEntry; const down = m.portals.find(q => q.kind === 'descente'), at = from === 'bas' && down ? down : this.caveEntry, f = this.ix.nearestFree(at.x, at.y + 1); s.player.x = f.x; s.player.y = f.y; const n = this.near().length, old = FOULE.get(m) ?? 1; if (n > old) { for (const c of m.creatures) if (!c.ally && c.hp > 0) { c.hp = Math.round(c.hp * n / old); c.hpMax = Math.round(c.hpMax * n / old); } FOULE.set(m, n); } return; } // un allié y est déjà : même salle, mêmes occupants
+    this.entree = { levels: this.levels(), n: this.party }; const g = (def.donjon ? generateDungeon : generateCave)(this.content, s.seed, def, floor), m = g.map, memo = this.priv.caves[m.id]; s.map = m; this.ix = new MapIndex(m, this.content); this.priv.cave = { id: def.id, floor, level: L }; this.caveSpawns = g.spawns.length; this.caveEntry = g.entry;
     const fresh = !memo || this.dayf() - memo.day > CAVE_RESET;
     if (memo) { applyDeltas(m, this.ix, memo.nodes); for (const nid of [...this.ix.depleted]) { const n = m.nodes.get(nid)!; if (n.respawnAt! <= this.dayf()) { n.respawnAt = null; n.hp = this.content.nodes[n.def].hp; this.ix.syncNode(n); } } m.drops = memo.drops; for (const o of m.drops) if (this.ix.box(Math.floor(o.x), Math.floor(o.y), 'joueur')) Object.assign(o, this.ix.nearestFree(o.x, o.y)); unpackBits(memo.explored, m.explored); if (fresh) delete this.priv.caves[m.id]; }
     const t = s.flags['bossJour:' + def.id], bossGone = typeof t === 'number' && this.dayf() - t < BOSS_RESET;
     const depth = def.floors > 1 ? (floor - 1) / (def.floors - 1) : 0.5, lvl = (kind: 'commun' | 'gardien' | 'maitre') => Math.max(1, L + instanceGap(kind, L, depth, def.plus, this.rng.next()));
-    g.spawns.forEach((q, i) => { if (q.boss ? bossGone : !fresh && memo!.dead.includes(i)) return; const c = this.spawn(q.def, q.x, q.y, lvl(q.boss ? 'maitre' : q.elite ? 'gardien' : 'commun'), q.boss, true); if (c) { c.si = i; if (q.elite) c.elite = true; }
-      if (!q.boss && !q.elite && this.party > 1 && this.rng.chance(extraFoes(this.party))) { const f = this.ix.nearestFree(q.x + 0.8, q.y, 'creature'); this.spawn(q.def, f.x, f.y, lvl('commun'), false, true); } });
+    g.spawns.forEach((q, i) => { if (q.boss ? bossGone : !fresh && memo!.dead.includes(i)) return; const c = this.spawn(q.def, q.x, q.y, lvl(q.boss ? 'maitre' : q.elite ? 'gardien' : 'commun'), q.boss, true, q.elite ? this.party : undefined); if (c) { c.si = i; if (q.elite) c.elite = true; }
+      if (!q.boss && !q.elite && this.party > 1 && this.rng.chance(extraFoes(this.party))) { const f = this.ix.nearestFree(q.x + 0.8, q.y, 'creature'); this.spawn(q.def, f.x, f.y, lvl('commun'), false, true); } }); FOULE.set(m, this.party); this.entree = null;
     const down = m.portals.find(q => q.kind === 'descente'), at = from === 'bas' && down ? down : g.entry, f = this.ix.nearestFree(at.x, at.y + 1); s.player.x = f.x; s.player.y = f.y;
   }
   private usePortal(i: number): Result {
-    const s = this.state, q = s.map.portals[i]; if (!q) return this.fail('Aucun passage ici.'); if (this.arena) { this.sfx('open'); this.emit({ type: 'open', panel: 'arene' }); return { ok: true }; } if (s.map === s.logis) return this.leaveLogis(); const def = this.content.caves.find(c => c.id === q.cave); if (!def) return this.fail('Le passage est effondré.');
-    if (s.map === s.world) { if (s.raidActive) return this.fail("Pas pendant l'assaut : défends ton domaine !"); if (def.reqItem && !this.count(def.reqItem)) return this.fail(`Il te faut : ${this.content.items[def.reqItem]?.name ?? def.reqItem}.`); this.keepAllies(() => this.loadCave(def, 1, 'haut')); this.visit(def.id, def.name, true); const L = this.instanceLevel(def); const foes = `ennemis de niveau ${Math.max(1, L - 1)} à ${L + Math.min(topGap(L), topGap(L) - 2 + (def.plus ?? 0))}`, low = L > Math.round(groupLevel(this.levels())); this.toast(low ? `${def.name}, niveau ${def.min} au minimum : ${foes}. Tu es niveau ${s.player.level}.` : `${def.name} s'adapte à toi : ${foes}.`, low ? 'mauvais' : 'info'); }
+    const s = this.state, q = s.map.portals[i]; if (!q) return this.fail('Aucun passage ici.'); if (this.arena) { this.sfx('open'); this.emit({ type: 'open', panel: 'arene' }); return { ok: true }; } if (this.avant) return this.fail('Le duel est en cours.'); if (s.map === s.logis) return this.leaveLogis(); const def = this.content.caves.find(c => c.id === q.cave); if (!def) return this.fail('Le passage est effondré.');
+    if (s.map === s.world) { if (s.raidActive) return this.fail("Pas pendant l'assaut : défends ton domaine !"); if (def.reqItem && !this.count(def.reqItem)) return this.fail(`Il te faut : ${this.content.items[def.reqItem]?.name ?? def.reqItem}.`); this.keepAllies(() => this.loadCave(def, 1, 'haut')); this.visit(def.id, def.name, true); const L = this.instanceLevel(def); const foes = `ennemis de niveau ${Math.max(1, L - 1)} à ${L + Math.min(topGap(L), topGap(L) - 2 + (def.plus ?? 0))}`, low = L > Math.round(groupLevel(this.levels())); const seul = this.levels().length < 2; this.toast(low ? `${def.name}, niveau ${def.min} au minimum : ${foes}. Tu es niveau ${s.player.level}.` : `${def.name} s'adapte à ${seul ? 'toi' : 'votre groupe'} : ${foes}.`, low ? 'mauvais' : 'info'); }
     else if (def.donjon && q.kind === 'descente' && s.map.creatures.some(c => c.elite && c.hp > 0)) return this.fail(`L'escalier est gardé : vaincs d'abord ${this.content.enemies[def.donjon.guard]?.name ?? 'le gardien'}.`);
-    else { this.rememberCave(); this.keepAllies(() => (q.kind === 'descente' ? this.loadCave(def, q.floor, 'haut') : q.floor >= 1 ? this.loadCave(def, q.floor, 'bas') : this.exitCave(def.id))); }
+    else { if (!this.roomies().length) this.rememberCave(); this.keepAllies(() => (q.kind === 'descente' ? this.loadCave(def, q.floor, 'haut') : q.floor >= 1 ? this.loadCave(def, q.floor, 'bas') : this.exitCave(def.id))); }
     this.arrive(); this.emit({ type: 'map' }); this.sfx('door'); this.changed(); return { ok: true, msg: s.map === s.world ? 'Retour au grand air.' : s.map.name };
   }
   // ---------- Logis ----------
@@ -238,21 +335,25 @@ export class Sim implements IGame {
   /** Change de carte ; l'appelant place le joueur puis appelle moved(). */
   enterMap(m: MapState) { const s = this.state; s.map = m; this.ix = m === s.world ? this.wix : m === s.logis ? this.lix : new MapIndex(m, this.content); }
   moved() { this.arrive(); this.emit({ type: 'map' }); this.sfx('door'); this.changed(); }
-  keepAllies(go: () => void) { const s = this.state, l = s.map.creatures.filter(c => c.ally && c.hp > 0); s.map.creatures = s.map.creatures.filter(c => !c.ally); go(); for (const c of l) { const f = this.ix.nearestFree(s.player.x, s.player.y, 'creature'); c.x = f.x; c.y = f.y; s.map.creatures.push(c); } }
+  keepAllies(go: () => void) { const s = this.state, mine = (c: Cr) => !!c.ally && (c.own ?? 0) === this.slot, l = (s.map.creatures as Cr[]).filter(c => mine(c) && c.hp > 0); s.map.creatures = (s.map.creatures as Cr[]).filter(c => !mine(c)); go(); for (const c of l) { const f = this.ix.nearestFree(s.player.x, s.player.y, 'creature'); c.x = f.x; c.y = f.y; s.map.creatures.push(c); } }
   private exitCave(id?: string) { const s = this.state; s.map = s.world; this.ix = this.wix; this.priv.cave = null; const q = id && s.world.portals.find(q => q.cave === id); if (q) { const f = this.wix.nearestFree(q.x, q.y + 1.2); s.player.x = f.x; s.player.y = f.y; } }
 
   // ---------- Mort ----------
   die() {
-    const s = this.state, p = s.player; if (s.over) return; s.over = true; p.hp = 0; if (!this.arena) p.deaths++; p.anim = 'dead'; p.animT = 0; p.vx = p.vy = 0; p.statuses = []; p.blocking = false; if (this.arena) { this.sfx('death'); this.emit({ type: 'fx', kind: 'death', x: p.x, y: p.y }); this.emit({ type: 'death' }); this.changed(); return; } /* l'arène ne prend rien */ const bag: ItemStack[] = [];
+    const s = this.state, p = s.player; if (s.over) return; s.over = true; p.hp = 0; if (!this.arena && !this.avant) p.deaths++; p.anim = 'dead'; p.animT = 0; p.vx = p.vy = 0; p.statuses = []; p.blocking = false; this.releve = null; this.dort = null; if (this.arena || this.avant) { this.sfx('death'); this.emit({ type: 'fx', kind: 'death', x: p.x, y: p.y }); this.emit({ type: 'death' }); this.changed(); return; } /* l'arène ne prend rien */
+    this.recalc(); this.sfx('death'); this.emit({ type: 'fx', kind: 'death', x: p.x, y: p.y }); this.emit({ type: 'death' }); for (const o of this.peers) if (o !== this) o.toast(`${p.name} est à terre.`, 'mauvais'); this.changed();
+  }
+  /** Le sac reste là où il est tombé, et lui seul pourra le reprendre. Rien ne tombe tant qu'un allié peut encore le relever. */
+  private leaveBag() {
+    const p = this.state.player, bag: ItemStack[] = [];
     p.inv.forEach((it, i) => { if (!it || Br.onBar(p, 'objet', it.id)) return; const c = this.content.items[it.id]?.cat; if (c === 'ressource' || c === 'composant') { bag.push(it); p.inv[i] = null; } });
-    const gold = Math.floor(p.gold * 0.2); p.gold -= gold; if (bag.length || gold) Inv.dropAt(this, p.x, p.y, null, true, gold, bag);
-    this.recalc(); this.sfx('death'); this.emit({ type: 'fx', kind: 'death', x: p.x, y: p.y }); this.emit({ type: 'death' }); this.changed();
+    const gold = Math.floor(p.gold * 0.2); p.gold -= gold; if (bag.length || gold) { Inv.dropAt(this, p.x, p.y, null, true, gold, bag); if (this.peers.length > 1) (this.state.map.drops as Dr[]).at(-1)!.own = this.ids.perso; }
   }
   respawn() {
-    const s = this.state, p = s.player; if (!s.over) return; if (this.arena) { s.over = false; s.paused = false; p.anim = 'idle'; p.animT = 0; p.dodgeT = 0; for (const k of ['hunger', 'thirst', 'warmth'] as const) p[k] = Math.max(p[k], 30); this.recalc(); p.hp = p.hpMax; p.stamina = p.derived.staMax; p.mana = p.derived.manaMax; Ar.leaveArena(this); this.toast("On te relève devant l'arène. Tu n'as rien perdu.", 'info'); return; }
-    if (s.map !== s.world) { this.rememberCave(); this.exitCave(); this.out = null; } s.over = false; s.paused = false; const f = this.wix.nearestFree(p.respawn.x, p.respawn.y); p.x = f.x; p.y = f.y;
+    const s = this.state, p = s.player; if (!s.over || this.avant) return; if (this.arena) { s.over = false; p.anim = 'idle'; p.animT = 0; p.dodgeT = 0; for (const k of ['hunger', 'thirst', 'warmth'] as const) p[k] = Math.max(p[k], 30); this.recalc(); p.hp = p.hpMax; p.stamina = p.derived.staMax; p.mana = p.derived.manaMax; Ar.leaveArena(this); this.toast("On te relève devant l'arène. Tu n'as rien perdu.", 'info'); return; }
+    this.leaveBag(); if (s.map !== s.world) { if (!this.roomies().length) this.rememberCave(); this.keepAllies(() => this.exitCave()); this.out = null; } s.over = false; const f = this.wix.nearestFree(p.respawn.x, p.respawn.y); p.x = f.x; p.y = f.y;
     p.hunger = Math.max(p.hunger, 45); p.thirst = Math.max(p.thirst, 45); p.warmth = Math.max(p.warmth, 55); p.anim = 'idle'; p.animT = 0; p.dodgeT = 0; p.buffs = []; this.recalc(); p.hp = Math.round(p.hpMax * 0.6); p.stamina = p.derived.staMax; p.mana = p.derived.manaMax * 0.5;
-    s.world.creatures = s.world.creatures.filter(c => c.raid || c.quest || Math.hypot(c.x - p.x, c.y - p.y) > 12); for (const c of s.world.creatures) if (!c.raid && !c.quest && c.aiState === 'chase') c.aiState = 'return';
+    if (this.peers.length < 2) { s.world.creatures = s.world.creatures.filter(c => c.raid || c.quest || Math.hypot(c.x - p.x, c.y - p.y) > 12); for (const c of s.world.creatures) if (!c.raid && !c.quest && c.aiState === 'chase') c.aiState = 'return'; }
     this.arrive(); this.emit({ type: 'map' }); this.toast('Tu reviens à toi. Ton sac est resté là où tu es tombé.', 'info'); this.changed();
   }
 
@@ -262,7 +363,8 @@ export class Sim implements IGame {
     const tryT = (kind: InteractTarget['kind'], id: number, x: number, y: number, reach: number, bias: number, label: () => string, dist?: number) => { const d = dist ?? Math.hypot(x - p.x, y - p.y); if (d > reach) return; const a = Math.atan2(y - p.y, x - p.x) - p.dir; const sc = d + Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 0.35 + Math.min(2, Math.hypot(x - this.aim.x, y - this.aim.y)) * 0.25 + bias; if (sc < bs) { bs = sc; b = { kind, id, x, y, label: label() }; } };
     m.npcs.forEach((n, i) => { if (Math.abs(n.x - p.x) < 3 && Math.abs(n.y - p.y) < 3) tryT('npc', i, n.x, n.y, 2.1, -0.7, () => { const d = this.content.npcs[n.def]; return `${d?.board ? 'Lire' : 'Parler'} : ${d?.name ?? ''}`; }); });
     m.portals.forEach((q, i) => tryT('portal', i, q.x, q.y, 1.6, -0.8, () => (q.kind === 'cave' ? `Entrer : ${q.label}` : q.label)));
-    for (const q of m.drops as Dr[]) if (Math.abs(q.x - p.x) < 2) tryT('drop', q.did, q.x, q.y, 1.6, q.bag ? -1.5 : -0.3, () => (q.bag ? 'Reprendre ton sac' : q.item ? `Ramasser : ${this.itemName(q.item)}` : "Ramasser les deniers"));
+    for (const q of m.drops as Dr[]) if (Math.abs(q.x - p.x) < 2 && (!q.own || q.own === this.ids.perso)) tryT('drop', q.did, q.x, q.y, 1.6, q.bag ? -1.5 : -0.3, () => (q.bag ? 'Reprendre ton sac' : q.item ? `Ramasser : ${this.itemName(q.item)}` : "Ramasser les deniers"));
+    { const o = this.tombe(), q = o?.state.player; if (o && q) tryT('allie', o.slot, q.x, q.y, Mu.RELEVE.dist, -2, () => `Maintenir pour relever : ${q.name}`); }
     const cx = Math.floor(p.x), cy = Math.floor(p.y), seen = new Set<number>(); let wx = 0, wy = 0, wd = 9;
     for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) {
       if (!this.ix.inside(x, y)) continue; const i = y * m.w + x, sid = this.ix.sid[i], d = Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y);
@@ -283,8 +385,9 @@ export class Sim implements IGame {
     if (d.arena) return `Entrer : ${d.name}`; if (d.station) return `Utiliser : ${d.name}`; if (s.items) return `Ouvrir : ${this.structName(s)}`; if (d.beds) return `Dormir : ${d.name}`; if (d.water) return `Boire : ${d.name}`; if (d.board) return `Lire : ${d.name}`; if (d.guards) return `Garnison : ${d.name}`; if (d.sprite === 'banner') return `Personnaliser : ${d.name}`; if (d.stall) return `Commercer : ${d.name}`; if (Ou.workable(d)) return `Travailler : ${d.name}`; if (d.job?.heal) return `Ouvrir : ${d.name}`; if (d.job) return `Domaine : ${d.name}`; return null;
   }
   interact(): Result {
-    const s = this.state, p = s.player; if (s.paused) return this.fail('Impossible en pause : reprends la partie.'); const t = this.interactTarget(); if (!t) return this.fail('Rien à faire ici.');
+    const s = this.state, p = s.player; const t = this.interactTarget(); if (!t) return this.fail('Rien à faire ici.');
     switch (t.kind) {
+      case 'allie': return { ok: true }; /* la touche se maintient, voir tickReleve */
       case 'npc': { const def = s.map.npcs[t.id].def, line = Gt.guardLine(this, def); this.said = line ? { npc: def, text: line } : null; } Qu.deliver(this, s.map.npcs[t.id].def); Qu.questEvent(this, 'talk', s.map.npcs[t.id].def); this.sfx('open'); this.emit({ type: 'open', panel: 'pnj', id: t.id }); return { ok: true };
       case 'villager': { const rendre = Dl.citizenQuests(this, t.id).ready.length, etal = rendre ? null : Ou.stallOf(this, t.id); this.emit({ type: 'open', panel: rendre ? 'doleances' : etal ? 'marche' : 'domaine', id: etal?.sid ?? t.id }); return { ok: true }; }
       case 'portal': return this.usePortal(t.id);
@@ -461,7 +564,7 @@ export function newGame(content: Content, o: NewGameOpts): IGame {
   const seed = Math.floor(fin(o.seed)) >>> 0, g = new Sim(content, seed), { map, biomes } = generateWorld(content, seed), st0 = content.start, logis = makeLogis(); g.biomes = biomes; g.monde = (o.monde ?? '').trim().slice(0, 24) || `Monde ${seed}`; g.content = localize(content, map); g.lix = new MapIndex(logis, content); const c = map.w / 2 + 0.5;
   const profs = {} as PlayerState['profs']; for (const id in content.profs) profs[id as ProfId] = { level: 1, xp: 0, next: St.profXpFor(1) };
   const p: PlayerState = { eid: 0, x: c, y: c, vx: 0, vy: 0, dir: Math.PI / 2, hp: 1, hpMax: 0, statuses: [], anim: 'idle', animT: 0, flash: 0, name: o.name || 'Sans-Nom', look: o.look, weapon: null, arms: [], specs: [], mastery: {}, auras: [], level: 1, xp: 0, xpNext: St.xpFor(1), attrPoints: 0, skillPoints: 0, attrs: { ...st0.attrs }, stamina: 1, mana: 1, hunger: 85, thirst: 80, warmth: 75, gold: 10, inv: new Array(Inv.INV_SIZE).fill(null), equip: {}, tools: {}, bar: new Array(BAR).fill(null), held: null, skills: {}, cooldowns: {}, buffs: [], profs, recipes: [], rank: 0, rep: {}, derived: {} as Derived, weight: 0, atkCd: 0, dodgeT: 0, dodgeCd: 0, blocking: false, respawn: { x: c, y: c }, bed: null, kills: 0, deaths: 0, played: 0 };
-  g.state = { version: SAVE_VERSION, seed, gen: GEN, time: 0, paused: false, player: p, map, world: map, logis, quests: {}, flags: { 'visite:depart': true, portes: true, niveaux60: true, autelDit: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map(r => r.minDay), 99)), raidActive: false, weather: 'clair', over: false, shops: {}, handCraft: [], difficulty: o.difficulty, played: 0 };
+  g.state = { version: SAVE_VERSION, seed, gen: GEN, time: 0, rang: 0, player: p, map, world: map, logis, quests: {}, flags: { 'visite:depart': true, portes: true, niveaux60: true, autelDit: true }, nextRaidDay: Math.max(2, Math.min(...content.raids.map(r => r.minDay), 99)), raidActive: false, weather: 'clair', over: false, shops: {}, handCraft: [], difficulty: o.difficulty, played: 0 };
   map.npcs.forEach(n => (n.eid = g.nextId())); g.ix = g.wix = new MapIndex(map, content);
   for (const id of st0.equip) { const s = Inv.makeStack(g, id), sl = Inv.slotOf(content.items[id]); if (sl && !p.equip[sl]) p.equip[sl] = s; else Inv.addTo(g, p.inv, s); } for (const q of st0.items) if (content.items[q.id]) Inv.addTo(g, p.inv, Inv.makeStack(g, q.id, q.qty));
   for (const q of st0.items) { const d = content.items[q.id]; if (d && (d.use || d.light)) Br.toBar(p, 'objet', q.id); }
@@ -493,7 +596,7 @@ export function loadGame(content: Content, json: string): IGame {
     const rendu = freeGround(content, map, d.world);
     for (const s of [...map.structs, ...logis.structs]) { Or.cleanOrders(content, s); if (s.name !== undefined) Inv.setChestName(g, s, s.name); if (s.banner !== undefined) Bn.applyBanner(g, s, s.banner); Bl.cleanBell(g, s); const n = content.builds[s.def].storage; if (n && !s.items) s.items = new Array(n).fill(null); if (s.items) { s.items = s.items.map(okItem); if (n) Inv.fitInv(s.items, n); /* capacité changée depuis la sauvegarde */ } if (s.kits) s.kits = Array.from({ length: content.builds[s.def].guards ?? 0 }, (_, i) => { const k = s.kits![i] ?? {}; return Object.fromEntries(GUARD_SLOTS.flatMap(q => (okItem(k[q] ?? null) ? [[q, k[q]]] : []))); }); } map.plans = (d.world.plans ?? []).filter(q => content.builds[q.def]); map.villagers = d.world.villagers; map.drops = d.world.drops.filter(q => !q.item || content.items[q.item.id]); map.creatures = d.world.creatures.filter(c => content.enemies[c.def]);
     const p = { ...d.player, derived: {} as Derived } as PlayerState; delete (p as { energy?: unknown }).energy; /* jauge de fatigue, retirée du jeu */ p.inv = p.inv.map(okItem); for (const k in p.equip) if (!okItem(p.equip[k as EquipSlot] ?? null)) delete p.equip[k as EquipSlot]; p.tools ??= {}; if (p.bed === undefined) p.bed = oldBed(content, map, p.respawn); for (const k in p.tools) if (!okItem(p.tools[k as ToolKind] ?? null)) delete p.tools[k as ToolKind]; for (const id in content.profs) p.profs[id as ProfId] ??= { level: 1, xp: 0, next: St.profXpFor(1) };
-    g.state = { ...d.state, gen, player: p, map, world: map, logis } as GameState; g.ix = g.wix = new MapIndex(map, content); applyDeltas(map, g.wix, d.world.nodes); if (rendu) g.note = `Un donjon s'élève là où tu avais bâti : ${rendu} construction${rendu > 1 ? 's' : ''}, matériaux et contenu t'attendent au point de départ.`;
+    g.state = { ...d.state, gen, player: p, map, world: map, logis } as GameState; delete (g.state as { paused?: boolean }).paused; if (typeof g.state.rang === 'number') p.rank = g.state.rang; else g.state.rang = p.rank; g.ix = g.wix = new MapIndex(map, content); applyDeltas(map, g.wix, d.world.nodes); if (rendu) g.note = `Un donjon s'élève là où tu avais bâti : ${rendu} construction${rendu > 1 ? 's' : ''}, matériaux et contenu t'attendent au point de départ.`;
     if (d.lieu === 'logis') { g.out = d.out ?? null; if (g.myLogis()) { g.state.map = logis; g.ix = g.lix; const at = serre ? ENTRY : p, f = g.lix.nearestFree(at.x, at.y); p.x = f.x; p.y = f.y; } else g.stepOut(); }
     if (serre && (logis.structs.length || logis.plans!.length || repris)) g.note = [g.note, `L'intérieur du Logis est plus petit : ce que tu y avais posé a été resserré${repris ? `, et ce qui ne tenait plus t'attend à l'entrée, matériaux et contenu compris` : ''}.`].filter(Boolean).join(' ');
     const at = d.priv.cave, def = at && content.caves.find(c => c.id === at.id); if (d.cave && at && def) { at.level ??= Math.max(1, p.level); const x = p.x, y = p.y; g.loadCave(def, at.floor, 'haut'); const neuf = (g.state.map.creatures as Cr[]).find(c => c.boss); g.state.map.creatures = d.cave.creatures.filter(c => content.enemies[c.def] && c.leurre === undefined); p.x = x; p.y = y;

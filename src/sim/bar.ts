@@ -33,7 +33,7 @@ export function setBar(g: Sim, slot: number, b: BarSlot | null): Result {
   p.bar[slot] = b && { k: b.k, id: b.id }; g.changed(); return { ok: true };
 }
 export function useBar(g: Sim, slot: number): Result {
-  if (g.state.paused) return g.fail('Impossible en pause : reprends la partie.'); if (g.state.over) return g.fail('Tu es à terre.');
+  if (g.state.over) return g.fail('Tu es à terre.');
   const p = g.state.player, b = p.bar[slot]; if (!b) return g.fail('Case vide : glisse ici un objet du sac ou une compétence.'); if (b.k === 'don') return castSkill(g, b.id); if (b.k === 'pouvoir') return usePower(g, b.id);
   const id = b.id, d = g.content.items[id]; if (!d) { p.bar[slot] = null; return g.fail('Objet inconnu.'); }
   const eq = slotOf(d);
@@ -52,7 +52,7 @@ export function hold(g: Sim, id: string): Result {
 
 /** Équipement en main suivant : l'arme, puis chaque outil porté encore utilisable. */
 export function nextHand(g: Sim): Result {
-  if (g.state.paused) return g.fail('Impossible en pause : reprends la partie.'); if (g.state.over) return g.fail('Tu es à terre.');
+  if (g.state.over) return g.fail('Tu es à terre.');
   const p = g.state.player, l = TOOL_KINDS.map(k => p.tools[k]).filter(s => !!s && (s.dur === undefined || s.dur > 0) && !toolLock(g, s.id)).map(s => s!); if (!l.length && !p.held) return g.fail("Aucun outil porté : équipe-les dans le Sac, sous l'armure.");
   const n = l[l.findIndex(s => s.id === p.held) + 1], light = p.held && !g.content.items[p.held]?.tool, s = light ? undefined : n; p.held = s ? s.id : null;
   g.sfx('open'); g.changed(); const w = s ?? p.equip.arme; return { ok: true, msg: w ? `${g.itemName(w)} en main.` : 'Mains nues.' };

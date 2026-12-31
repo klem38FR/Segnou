@@ -32,7 +32,7 @@ export class Hud {
       <button id="choix-b" class="fort" data-a="panel" data-p="choix" hidden></button><button id="poste-b" hidden></button><div id="barres"></div>
       <nav id="nav">${nav(['inventaire', 'construction', 'artisanat', 'quetes'])}<div class="suite-n">${nav(['perso', 'competences', 'historique', 'domaine', 'menu'])}</div><button id="plus" aria-expanded="false"><span>Plus</span></button></nav>
     </section>
-    <div id="tactile"><button data-t="pause" class="rond" aria-label="Pause"><i></i></button><div id="manche"><i></i></div><div class="tb"><button data-t="outil" class="rond">Outil</button><button data-t="block" class="rond"><i id="t-main2"></i>Main 2</button><button data-t="dodge" class="rond">Esquive</button><button data-t="inter" class="rond">Agir</button><button data-t="attack" class="rond gros"><i id="t-main1"></i>Frapper</button></div></div>`;
+    <div id="tactile"><button data-t="chat" class="rond" aria-label="Écrire aux joueurs"><i></i></button><div id="manche"><i></i></div><div class="tb"><button data-t="outil" class="rond">Outil</button><button data-t="block" class="rond"><i id="t-main2"></i>Main 2</button><button data-t="dodge" class="rond">Esquive</button><button data-t="inter" class="rond">Agir</button><button data-t="attack" class="rond gros"><i id="t-main1"></i>Frapper</button></div></div>`;
   }
   private set(id: string, prop: 'w' | 't' | 'h' | 'c' | 'title', v: string) {
     const k = id + prop; if (this.last.get(k) === v) return; this.last.set(k, v);

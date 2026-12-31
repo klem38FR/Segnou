@@ -1,6 +1,6 @@
 # Sègnou - Document de conception
 
-JRPG médiéval de survie PvE, 2D vue de dessus, solo, temps réel avec pause active. Les tableaux ci-dessous sont tirés de `src/data/` : en cas d'écart, les données font foi. Contrôle : `npx tsx src/data/validate.ts`.
+JRPG médiéval de survie PvE, 2D vue de dessus, seul ou à plusieurs, temps réel sans pause. Les tableaux ci-dessous sont tirés de `src/data/` : en cas d'écart, les données font foi. Contrôle : `npx tsx src/data/validate.ts`.
 
 ## 1. Vision
 
@@ -11,7 +11,7 @@ On arrive sans terre, on allume un feu, on bâtit un domaine, on devient « Sèg
 1. **La terre se mérite.** Tout objet utile a une origine visible : un arbre, un filon, une bête, un champ.
 2. **On devient ce qu'on fait.** Les pratiques montent par l'usage, les spécialisations donnent le style, l'équipement donne la marge.
 3. **La fumée attire.** Un foyer qui grandit amène des villageois, des marchands et des pillards.
-4. **Réfléchir est une action.** La pause active permet de viser, changer d'arme, boire et lancer une compétence sans punir la lenteur.
+4. **Le monde n'attend pas.** Aucune pause, ni fenêtre ni menu : se préparer avant le combat fait partie du combat.
 5. **Sec et chaleureux.** Un humour de paysan, jamais de parodie.
 
 ### Hors périmètre actuel
@@ -51,7 +51,7 @@ Malus progressifs, de 0 à 25 % de jauge jusqu'au maximum à 0 (`src/sim/stats.t
 
 La vie perdue est divisée par deux en difficulté paisible.
 
-Dormir dans une couche fixe le point de retour, fait passer la nuit (18 h 30 à 6 h) jusqu'à 6 h 30 et rend 12 % de la vie par heure, sauf à faim ou soif nulle. De jour, on n'y dort que sous 90 % de vie, le temps de se soigner, 8 h au plus.
+Dormir dans une couche fixe le point de retour, fait passer la nuit (18 h 30 à 6 h) jusqu'à 6 h 30 et rend 12 % de la vie par heure, sauf à faim ou soif nulle. De jour, on n'y dort que sous 90 % de vie, le temps de se soigner : l'heure, elle, n'avance pas. À plusieurs, voir « À plusieurs ».
 
 | Biome | Danger | Chaleur | Ressources marquantes | Menaces de jour |
 |---|---|---|---|---|
@@ -714,7 +714,7 @@ Contrôle : `npm run equilibrage:difficulte [niveaux] [paisible, normal ou rude]
 
 Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et une résistance en % propre à chaque famille.
 
- Coups annoncés au sol pour les boss (voir « Maîtres de l'histoire »). Blocage, esquive et pause active sont accessibles à toutes les classes.
+ Coups annoncés au sol pour les boss (voir « Maîtres de l'histoire »). Blocage et esquive sont accessibles à toutes les classes.
 
 | Armure complète | Armure | Dégâts reçus |
 |---|---|---|
@@ -760,6 +760,8 @@ Arcs, arbalètes et pistolets-arbalètes ne consomment rien, ni pour leurs coups
 | Empoisonnée | 1 Glande à venin | 2 | 90 % poison | 63 % | Poison 6 s |
 | Bénie | 1 Potion de soin | 4 | 125 % sacré | 88 % | Traverse les cibles |
 | Givrée | 1 Potion d'esprit, 1 Cristal de roche | 6 | 100 % givre | 70 % | Gel 2,5 s, 80 % de chances |
+
+La **flèche de soin** (10 flèches et 2 potions de soin, menuiserie 4) ne blesse personne : elle rend 8 % de sa vie à l'allié touché.
 
 Elles se placent dans la barre rapide et se tirent comme un sort, vers le point visé : une flèche avec un arc, un carreau avec une arbalète ou un pistolet-arbalète, en état, dans l'une ou l'autre main. Un tir en consomme une ; un refus, aucune. Recharge d'une seconde, commune à toutes, que la réduction de recharge n'abrège pas (`SHOT_CD`, `src/core/types.ts`). Portée de l'arme. Les dégâts suivent les bonus de tir, puis ceux de l'élément.
 
@@ -974,7 +976,7 @@ Le personnage et le monde se sauvegardent à part. Trois personnages et cinq mon
 
 - Suivent le personnage : niveaux, sac, équipement, compétences, réputation, rang, quêtes accomplies, Logis.
 - Restent dans le monde : constructions et leurs coffres, villageois, heure, saison, carte découverte. Le prestige se recompte donc dans chaque monde.
-- Chaque carte affiche le temps de jeu réel, compté à part pour le personnage et pour le monde. Fenêtres et dialogues comptent ; la pause, le menu et un onglet caché ne comptent pas. Une partie commencée avant ce compteur part de zéro et dit depuis quel jour ou quel niveau. Revenir à une sauvegarde n'efface pas le temps joué.
+- Chaque carte affiche le temps de jeu réel, compté à part pour le personnage et pour le monde. Fenêtres, dialogues et menu comptent. Une partie commencée avant ce compteur part de zéro et dit depuis quel jour ou quel niveau. Revenir à une sauvegarde n'efface pas le temps joué.
 - Changer de monde perd les quêtes en cours. Elles se reprennent auprès de qui les donne ; les deux premières se relancent seules.
 - Un monde neuf redonne coffres, maîtres et ressources, jamais une récompense de quête.
 
@@ -1006,7 +1008,7 @@ Bâtiment de 6x4, sans couchage de villageois, dont la porte ouvre sur l'intéri
 ### Arène
 Bâtiment de 5x5 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 cases de rayon, sous des gradins. Règles : `src/sim/arene.ts`, troupes et matériaux : `src/data/arena.ts`.
 
-- **Deux modes à la porte.** Contre les vagues : ouvert. Contre d'autres joueurs : affiché, fermé tant que le jeu est solo.
+- **Deux modes à la porte.** Contre les vagues : ouvert. Contre d'autres joueurs : voir « À plusieurs ».
 - **Vagues sans fin.** Trois secondes d'annonce, puis les adversaires entrent par les trois herses. Elles viennent par séries de trois : une troupe **du dehors** (bêtes, brigands, squelettes : 4 adversaires, puis 1,5 de plus par série), une troupe **de donjon**, plus résistante (3, puis 1 de plus), puis un **meneur** et sa suite (3 en tout, puis 0,7 de plus). Sans plafond ; neuf au plus sont debout à la fois, les autres attendent derrière les herses. Paisible : un quart de moins.
 - **Niveau.** Relu au début de chaque vague sur les joueurs présents (niveau de référence d'un groupe), moins un pour la première série, puis un de plus toutes les trois vagues. Au niveau 60 : 59, 59, 59, puis 60, 60, 60, puis 61. Venant groupés, ils ont 40 % de la vie et des coups d'un adversaire de ce niveau à la première série ; cette part monte de 15 % composés par série, atteint l'égalité vers la septième et continue.
 - **Troupes.** Chaque vague tire l'une des cinq troupes les plus rudes de son lieu que son niveau permet, sans revoir les quatre dernières tant que le choix existe, et en changeant de genre si possible. Un meneur vient du dehors ou d'un donjon. Toutes les espèces d'une troupe se présentent, à tour de rôle.
@@ -1062,7 +1064,7 @@ Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste f
 
 - Occupants : de -1 à +7 par rapport au niveau de l'instance. Le commun monte avec les étages, le gardien le dépasse, le maître tient le haut. L'écart le plus fort grandit avec le joueur : +3 au niveau 3, +5 au niveau 9, +7 à partir du niveau 15. Vie, dégâts, armure, expérience et or suivent des courbes de référence. Certains donjons ajoutent 1 ou 2 niveaux, sans dépasser +7.
 - Butin et coffres : palier du niveau de l'instance.
-- Groupe de n joueurs : vie x(1 + 0,7 (n - 1)), dégâts x(1 + 0,1 (n - 1)), un quart d'occupants en plus par joueur. Le jeu étant solo, n vaut toujours 1 ; la formule est testée jusqu'à 4.
+- Groupe de n joueurs : vie x(1 + 0,7 (n - 1)), dégâts x(1 + 0,1 (n - 1)), un quart d'occupants en plus par joueur. Les joueurs présents à l'entrée comptent ; un allié qui entre plus tard fait venir des renforts.
 - Au grand air, les créatures vont de -3 (près du départ) à +2 (aux confins) autour du joueur. L'espèce dépend toujours du lieu. La vie du gibier craintif monte moins vite. Les assaillants d'un raid restent dans cette fourchette ; tours et constructions tiennent à tout niveau.
 - Renfort par dizaine : chaque dizaine atteinte par le niveau de référence (celui du groupe dehors, celui de l'instance dedans) ajoute 10 % de vie et 5 % de résistance à tous les adversaires, communs, gardiens, maîtres et assaillants. Les dizaines s'additionnent. Niveau 30 : +30 % et 15 % ; niveau 60 : +60 % et 30 % ; instance 70 : +70 % et 35 %. Les alliés invoqués n'en profitent pas. Les tours et les gardes du domaine compensent : ils retirent la même part de vie qu'un adversaire sans renfort. Les pieux, non.
 - Niveau de référence d'un groupe : moyenne entre le niveau moyen et le niveau le plus haut. Vie et résistances x1,1 par joueur au-dessus de la moyenne, en plus de la règle de taille. Exemple pour 5, 8 et 30 : moyenne 14,33, référence 22,17, renfort x1,1. Seul, rien ne change.
@@ -1143,6 +1145,25 @@ Chaque donjon s'ouvre dans l'histoire dix niveaux sous son niveau minimum (30, 4
 | Indice | examiner un objet dans une instance |
 | Rang, niveau | progression du domaine |
 
+### À plusieurs
+
+Deux joueurs aujourd'hui, six à terme. Le monde vit chez l'hôte, chacun garde sa fiche (personnage et logis). On entre par un code, tant que la partie est ouverte. Si l'hôte est coupé, la partie se fige cinq minutes chez les invités, puis se ferme.
+
+| Sujet | Règle |
+|---|---|
+| Adversaires | vie totale à peu près multipliée par le nombre de joueurs ; ils se tournent vers le plus proche toutes les 3 s, un maître finit d'abord son attaque |
+| Niveau du groupe | joueurs à moins de 100 m ; tous les connectés pour les portes de ville, avec le prestige du domaine commun |
+| Expérience | entière à qui a blessé l'adversaire ou soigné un combattant, 70 % aux autres à moins de 100 m ; plafonnée comme pour une proie de 7 niveaux de plus ; entière pour tous à la remise d'une quête |
+| Butin | commun, au premier qui ramasse ; une récolte va à qui récolte |
+| Quêtes | prises, avancées et rendues ensemble à moins de 100 m. Sans les prérequis, on aide et on gagne l'expérience, sans avancer sa propre histoire. Chacun apporte ses objets et prend ses décisions |
+| Domaine | commun, chacun le pilote ; coffres communs, deniers personnels ; le rang appartient au monde |
+| Logis | chaque joueur bâtit sa porte, lui seul y entre |
+| Dormir la nuit | il faut tous les joueurs sauf un (deux joueurs : un seul) ; impossible pendant un combat ou un raid |
+| Raids | dès qu'un joueur est au domaine ; leur taille suit les défenseurs |
+| Alliés | aucun dégât entre eux hors de l'arène ; un soin va à l'allié sous le curseur, sinon à soi ; la flèche de soin rend 8 % de la vie |
+| Tomber | tant que le joueur n'a pas choisi de se relever ailleurs, un allié le relève en tenant la touche d'action 2 s sans subir de dégât |
+| Arène entre joueurs | deux équipes ou chacun pour soi, niveaux et équipement réels, une douzaine de coups pour abattre un adversaire en moyenne ; soins de moitié, potions interdites ; dernier debout ; rien à gagner ni à perdre |
+
 ## 10. Interface et commandes
 
 Repère « Ton domaine » : sur la carte et la minicarte, il marque la dernière couche (paillasse, lit, maison) où le joueur a dormi. Absent tant qu'il n'a dormi dans aucune ; une chambre d'auberge ne le déplace pas, et il reste en place si la couche est détruite. Quand il sort du champ de la minicarte, il passe sur son bord, avec une pointe qui donne la direction ; si une flèche de quête occupe la même place, il recule un peu vers le centre, sur le même axe.
@@ -1179,7 +1200,7 @@ Ctrl et W ensemble ferment l'onglet, et une page ne peut pas l'empêcher dans un
 | Se garder, même sans bouclier | F |
 | Roulade d'esquive | Ctrl gauche ou V |
 | Pause active | Espace |
-| Attendre une heure | T |
+| Écrire aux joueurs | T |
 | Panneaux | I inventaire, P personnage, K compétences, B construction, O artisanat, J quêtes, H messages passés, L domaine, M carte |
 
 ### Manette
@@ -1207,7 +1228,6 @@ Le jeu se joue en entier à la manette, écran de titre compris ; seul un texte 
 | Poste du bâtiment proche | LB + B |
 | Pause active | LB + RT |
 | Rapprocher, éloigner la vue | LB + RB + haut, bas |
-| Attendre une heure | LB + RB + B |
 
 Dans les fenêtres : croix ou joystick gauche pour aller d'un bouton à l'autre, A choisit, B ferme ou annule, X agit tout de suite (équiper, utiliser, fabriquer, apprendre, acheter, une unité au coffre), Y prend un objet pour le déposer ailleurs ou demande la quantité au coffre, LB et RB changent d'onglet (ou zooment la carte), LT et RT passent d'un menu à l'autre (Messages entre Quêtes et Domaine), joystick droit pour défiler. X ne valide jamais seul un choix définitif ni une fusion. Pour poser une construction : joystick droit ou croix, A pose, B arrête.
 
@@ -1221,7 +1241,7 @@ Ateliers : un atelier travaille tant que le joueur est à 10 tuiles ou moins, si
 
 Icônes de compétences : dans la barre, un symbole n'appartient qu'à une compétence. Une passive porte l'emblème de son arbre en coin, une amélioration celui de l'active qu'elle change. Règle vérifiée par `src/data/validate.ts`.
 
-Principes : toute action refusée dit pourquoi ; une recette infaisable montre ce qui manque ; les coffres proches comptent dans l'artisanat ; aucune information ne passe par la couleur seule ; en pause active, on vise et on prépare compétences et cases de la barre rapide, qui partent à la reprise.
+Principes : toute action refusée dit pourquoi ; une recette infaisable montre ce qui manque ; les coffres proches comptent dans l'artisanat ; aucune information ne passe par la couleur seule ; aucune fenêtre n'arrête le temps.
 
 ## 11. Points à régler en jeu
 

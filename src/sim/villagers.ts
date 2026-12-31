@@ -1,6 +1,7 @@
 /** Villageois : recrutement, solde, affectation, production, nourriture, humeur, flânerie. */
 import type { Result, SpriteLook, StructState, VillagerState } from '../core/types';
 import type { Sim } from './game';
+import { here } from './multi';
 import type { MapIndex } from './grid';
 import { makeStack, store, takeFrom } from './inventory';
 import { bellYield, villageBell } from './bells';
@@ -16,7 +17,7 @@ export const villagerCap = (g: Sim) => g.content.ranks.find(r => r.rank === g.st
 /** Prix d'embauche : 200 deniers, puis 150 de plus par villageois déjà là. La remise marchande n'y fait rien. */
 export const recruitPrice = (g: Sim) => 200 + 150 * g.state.world.villagers.length;
 /** Solde d'un villageois pour un jour. Elle suit le niveau du personnage, comme la valeur du butin. */
-export const wage = (g: Sim) => 5 * g.state.player.level;
+export const wage = (g: Sim) => 5 * g.root.state.player.level;
 /** Les couchages comptés excluent celui du joueur s'il en possède un. */
 export const freeBeds = (g: Sim) => Math.max(0, bedCount(g) - (g.state.world.structs.some(s => ['bed', 'bedroll'].includes(g.content.builds[s.def]?.sprite)) ? 1 : 0) - g.state.world.villagers.length);
 
@@ -25,8 +26,8 @@ const NEAR = 40; // au-delà, une maison est trop loin du poste : elle ne sert q
 type Home = { s: StructState; room: number /* couchages pour les villageois */; loose: boolean /* lit ou paillasse, hors d'une maison */; n: number };
 /** Où les villageois peuvent dormir. Une couche simple reste au joueur : la dernière où il a dormi, sinon la première posée. */
 function homes(g: Sim): Home[] {
-  const l: Home[] = [], b = g.state.player.bed; for (const s of g.state.world.structs) { const d = g.content.builds[s.def]; if (d?.beds) l.push({ s, room: d.beds, loose: !!LOOSE[d.sprite], n: 0 }); }
-  const q = l.filter(h => h.loose), mine = q.find(h => { const d = g.content.builds[h.s.def]; return b && h.s.x + d.w / 2 === b.x && h.s.y + d.h / 2 === b.y; }) ?? q[0]; if (mine) mine.room--; return l;
+  const l: Home[] = [], beds = g.peers.flatMap(o => o.state.player.bed ?? []); for (const s of g.state.world.structs) { const d = g.content.builds[s.def]; if (d?.beds) l.push({ s, room: d.beds, loose: !!LOOSE[d.sprite], n: 0 }); }
+  const q = l.filter(h => h.loose), mine = q.filter(h => { const d = g.content.builds[h.s.def]; return beds.some(b => h.s.x + d.w / 2 === b.x && h.s.y + d.h / 2 === b.y); }); for (const h of mine.length ? mine : q.slice(0, 1)) h.room--; return l;
 }
 const LOOSE: Record<string, true> = { bed: true, bedroll: true };
 /**
@@ -73,10 +74,10 @@ export function dismiss(g: Sim, id: number): Result {
 }
 /** Part de la production que rend un villageois, selon son humeur. */
 export const workRate = (v: VillagerState) => (v.mood >= 60 ? 1 : v.mood >= 30 ? 0.7 : 0.4);
-/** À l'aube, avant le travail : la solde sort de la bourse du joueur, où qu'il soit. S'il n'y a pas de quoi payer tout le monde, ceux qui tiennent un poste passent d'abord. Rien n'est dû pour un jour impayé. */
+/** À l'aube, avant le travail : la solde sort de la bourse du joueur, où qu'il soit ; à plusieurs, chaque villageois est payé par le plus riche du moment, ce qui partage la dépense. S'il n'y a pas de quoi payer tout le monde, ceux qui tiennent un poste passent d'abord. Rien n'est dû pour un jour impayé. */
 function payday(g: Sim) {
-  const p = g.state.player, l = g.state.world.villagers, due = wage(g), late: string[] = []; let paid = 0;
-  for (const v of [...l.filter(v => v.job !== null), ...l.filter(v => v.job === null)]) if (p.gold >= due) { p.gold -= due; paid++; delete v.unpaid; } else { v.unpaid = true; late.push(v.name); }
+  const riche = () => g.peers.map(o => o.state.player).reduce((a, b) => (b.gold > a.gold ? b : a)), l = g.state.world.villagers, due = wage(g), late: string[] = []; let paid = 0;
+  for (const v of [...l.filter(v => v.job !== null), ...l.filter(v => v.job === null)]) if (riche().gold >= due) { riche().gold -= due; paid++; delete v.unpaid; } else { v.unpaid = true; late.push(v.name); }
   if (paid) g.toast(`Solde versée : ${paid * due} deniers pour ${paid} villageois.`, 'info');
   if (late.length) g.toast(`Solde impayée : ${late.join(', ')} ${late.length > 1 ? 'cessent' : 'cesse'} le travail jusqu'à demain matin. Il faut ${due} deniers par villageois.`, 'mauvais');
 }
@@ -141,11 +142,11 @@ function walkTo(g: Sim, v: Vg, c: { x: number; y: number }, dt: number) {
   v.dir = Math.atan2(dy, dx); v.vx = (dx / d) * PAS; v.vy = (dy / d) * PAS; v.animT += dt; if (v.anim !== 'walk') { v.anim = 'walk'; v.animT = 0; }
 }
 export function updateVillagers(g: Sim, dt: number) {
-  const w = g.state.world, p = g.state.player; if (!w.villagers.length) return; const night = g.daylight() < 0.3; let land: ReturnType<typeof fields> | null = null;
+  const w = g.state.world, pl = here(g).map(o => o.state.player); if (!w.villagers.length) return; const night = g.daylight() < 0.3; let land: ReturnType<typeof fields> | null = null;
   if (settle(g)) g.changed();
   for (const v of w.villagers as Vg[]) {
     const post = guardPostOf(g, v); if (v.down) { if (fallen(v, dt, () => homeOf(g, v))) continue; } else if (post && !v.unpaid && updateGuard(g, v, post, dt)) { routes.delete(v); continue; } // un garde veille aussi de nuit, où que soit le joueur
-    if (Math.hypot(v.x - p.x, v.y - p.y) > 45) continue; const st = (!night || post || g.content.builds[g.wix.byId.get(v.job ?? -1)?.def ?? '']?.job?.heal /* le prêtre veille aussi */) && v.job !== null && !v.unpaid && !v.down ? g.wix.byId.get(v.job) : undefined; let c: { x: number; y: number };
+    if (pl.every(p => Math.hypot(v.x - p.x, v.y - p.y) > 45)) continue; const st = (!night || post || g.content.builds[g.wix.byId.get(v.job ?? -1)?.def ?? '']?.job?.heal /* le prêtre veille aussi */) && v.job !== null && !v.unpaid && !v.down ? g.wix.byId.get(v.job) : undefined; let c: { x: number; y: number };
     if (st) { const d = g.content.builds[st.def]; c = { x: st.x + d.w / 2 + (d.guards ? ((v.place ?? 0) - (d.guards - 1) / 2) * 1.8 : 0), y: st.y + d.h + 0.8 }; if (d.farm) { const l = (land ??= fields(g)).find(f => f.worker === v)?.plots; if (l) { const q = l[(Math.floor(g.state.time * 2) + v.id) % l.length]; c = { x: q.x + d.w / 2, y: q.y + d.h / 2 }; } } /* il passe d'une parcelle à l'autre */ const q = d.job?.haul ? siteOf(g, v) : undefined; if (q) { const e = g.content.builds[q.def]; c = { x: q.x + e.w / 2, y: q.y + e.h + 0.8 }; } const t = d.job?.haul ? talkOf(g, v) : undefined; if (t) { const e = g.content.builds[t.def]; c = { x: t.x + e.w / 2, y: t.y + e.h + 0.8 }; } /* il va parler à celui dont il a besoin */ } else c = homeOf(g, v);
     const at = st && errand(g, st), q = at && g.content.builds[at.def]; if (at && q) c = { x: at.x + q.w / 2, y: at.y + q.h + 0.5 }; // il va chercher les matériaux d'une commande
     if (Math.hypot(v.x - c.x, v.y - c.y) > (at ? 3 : night && !st ? LOIN_NUIT : LOIN) || routes.has(v) || g.wix.blocked(Math.floor(v.x), Math.floor(v.y), 'villageois')) { walkTo(g, v, c, dt); continue; }

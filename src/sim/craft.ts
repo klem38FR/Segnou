@@ -2,6 +2,7 @@
 import { GEAR_LEVEL, WORK_RADIUS } from '../core/types';
 import type { CraftJob, RecipeDef, Result, StationId, StructState } from '../core/types';
 import type { Sim } from './game';
+import { here } from './multi';
 import { addAffixes, availCount, chestsOf, give, makeStack, rectGap, slotOf, stores, takeAvail } from './inventory';
 import { setItemLevel } from './itemlevel';
 import { gainProf, gainActivity, profLevel } from './stats';
@@ -55,7 +56,7 @@ export function craft(g: Sim, id: string, qty: number, grade = 0): Result {
   const st = r.station === 'main' ? null : bestStation(g, r.station); const q = st ? (st.queue ??= []) : g.state.handCraft;
   if (q.length >= 6) return g.fail("La file d'attente est pleine.");
   const from = stores(g, r.station); for (const c of gradeCost(r, grade)) takeAvail(g, c.id, c.qty * qty, from);
-  q.push({ recipe: id, qty, t: 0, ...(grade ? { grade } : {}), total: workTime(g, r, st, grade) });
+  q.push({ recipe: id, qty, t: 0, ...(grade ? { grade } : {}), ...(st && g.peers.length > 1 ? { own: g.ids.perso } : {}), total: workTime(g, r, st, grade) });
   g.sfx('craft'); g.invChanged(); return { ok: true, msg: `Fabrication lancée : ${g.content.items[r.out.id]?.name ?? id}.` };
 }
 /** Index : d'abord la file à la main, puis toutes les files de la carte, dans l'ordre de state.map.structs (celui de l'UI). Rend 100 % des matériaux restants. */
@@ -86,12 +87,14 @@ function tickQueue(g: Sim, q: CraftJob[], dt: number, st: StructState | null) {
   while (q.length && dt > 0) {
     const j = q[0], r = g.recipe(j.recipe); if (!r) { q.shift(); continue; }
     const need = j.total - j.t; if (dt < need) { j.t += dt; return; }
-    dt -= need; j.t = 0; j.qty--; if (j.qty <= 0) q.shift(); finish(g, r, st, j.grade);
+    dt -= need; j.t = 0; j.qty--; if (j.qty <= 0) q.shift(); finish(g.peers.find(o => o.ids.perso === j.own) ?? g, r, st, j.grade);
   }
 }
 /** Atelier de la carte où l'on se trouve. Il ne travaille que si le joueur est à 10 tuiles ou moins ; sinon sa file attend, telle quelle. */
 export const stationActive = (g: Sim, s: StructState) => g.distStruct(s) <= WORK_RADIUS;
-export function updateCraft(g: Sim, dt: number) { tickQueue(g, g.state.handCraft, dt, null); for (const s of g.state.map.structs) if (s.queue?.length && stationActive(g, s)) tickQueue(g, s.queue, dt, s); }
+export const updateHand = (g: Sim, dt: number) => tickQueue(g, g.state.handCraft, dt, null);
+/** Ateliers d'une carte, une fois pour tous ses joueurs : l'un d'eux doit être à portée. Chaque ouvrage revient à qui l'a lancé, où qu'il soit. */
+export function updateStations(g: Sim, dt: number) { const l = here(g); for (const s of g.state.map.structs) if (s.queue?.length) { const o = l.find(o => stationActive(o, s)); if (o) tickQueue(o, s.queue, dt, s); } }
 /** Zone d'un atelier : les tuiles à portée et les rangements qui comptent comme le sac. Pour une chapelle, les tuiles où son prêtre soigne. Pour une parcelle, celles qu'un même villageois tient, et l'entrepôt ou le coffre où il dépose. */
 export function workArea(g: Sim, sid: number): { tiles: { x: number; y: number }[]; chests: number[] } | null {
   const s = g.state.map.structs.find(s => s.sid === sid), d = s && g.content.builds[s.def]; if (s && d?.farm && g.state.map === g.state.world) { const f = fieldOf(g, s)!; return { tiles: f.plots.flatMap(q => [0, 1, 2, 3].map(k => ({ x: q.x + k % 2, y: q.y + (k >> 1) }))), chests: depots(g, s).slice(0, 1).map(c => c.sid) }; }

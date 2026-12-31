@@ -22,7 +22,9 @@ const near = (a: { x: number; y: number }, x: number, y: number) => Math.hypot(M
 export const altarDist = near;
 export const altarMid = (a: { x: number; y: number }) => ({ x: a.x + AUTEL / 2, y: a.y + AUTEL / 2 });
 /** Quêtes dont l'autel est dressé ; `held` : la vague est là. */
-export const altars = (g: Sim): { q: QuestState; a: AutelState; held: boolean }[] => Object.values(g.state.quests).flatMap(q => (q.autel && q.status !== 'finie' ? [{ q, a: q.autel, held: !!g.state.flags['assaut:' + q.id] }] : []));
+export const altars = (g: Sim): { q: QuestState; a: AutelState; held: boolean }[] => { const vus = new Set<string>(); return g.peers.flatMap(p => Object.values(p.state.quests)).flatMap(q => (q.autel && q.status !== 'finie' && !vus.has(q.id) && vus.add(q.id) ? [{ q, a: q.autel, held: !!g.state.flags['assaut:' + q.id] }] : [])); };
+/** Une quête en cours, chez l'un ou l'autre des joueurs. */
+export const questOf = (g: Sim, id: string): QuestState | undefined => { for (const p of g.peers) { const q = p.state.quests[id]; if (q && q.status !== 'finie') return q; } return undefined; };
 export const heldAltar = (g: Sim) => altars(g).find(o => o.held) ?? null;
 
 /** Un terrain dégagé hors de la zone protégée, au plus court depuis la place du bourg, de préférence près d'un chemin. */
@@ -45,14 +47,14 @@ export function syncAltars(g: Sim) {
 export function altarHp(g: Sim, foes: Cr[]): number { return Math.max(50, Math.round(foes.reduce((n, c) => { const d = g.content.enemies[c.def]; return n + (d.dmg[0] + d.dmg[1]) / 2 * (c.k?.dmg ?? 1) / d.interval; }, 0) * TIENT / 10) * 10); }
 /** Cases où la vague surgit : à 10 ou 14 pas de l'autel, hors du bourg, loin du joueur, avec un chemin jusqu'à lui. */
 export function waveSpots(g: Sim, a: AutelState, safe: (x: number, y: number) => boolean, n: number): { x: number; y: number }[] {
-  const f = g.flowAltar(a), m = altarMid(a), p = g.state.player, l: { x: number; y: number; a: number }[] = [];
-  for (let y = a.y - 15; y < a.y + 17; y++) for (let x = a.x - 15; x < a.x + 17; x++) { const u = x + 0.5, v = y + 0.5, d = Math.hypot(u - m.x, v - m.y); if (d >= 10 && d <= 14 && f.at(x, y) < 40 && !g.wix.blocked(x, y, 'terrestre') && !safe(u, v) && Math.hypot(u - p.x, v - p.y) > 7) l.push({ x: u, y: v, a: Math.atan2(v - m.y, u - m.x) }); }
+  const f = g.flowAltar(a), m = altarMid(a), pl = g.peers.filter(o => o.state.map === g.state.world).map(o => o.state.player), l: { x: number; y: number; a: number }[] = [];
+  for (let y = a.y - 15; y < a.y + 17; y++) for (let x = a.x - 15; x < a.x + 17; x++) { const u = x + 0.5, v = y + 0.5, d = Math.hypot(u - m.x, v - m.y); if (d >= 10 && d <= 14 && f.at(x, y) < 40 && !g.wix.blocked(x, y, 'terrestre') && !safe(u, v) && pl.every(p => Math.hypot(u - p.x, v - p.y) > 7)) l.push({ x: u, y: v, a: Math.atan2(v - m.y, u - m.x) }); }
   if (!l.length) { const q = g.wix.nearestFree(m.x, m.y + 9, 'terrestre', 14); return Array.from({ length: n }, () => q); }
   const a0 = g.rng.next() * 6.28, out: typeof l = []; for (let i = 0; i < n; i++) { const t = a0 + (i * 6.28) / n, off = (q: { a: number }) => Math.abs(Math.atan2(Math.sin(q.a - t), Math.cos(q.a - t))), libre = l.filter(q => !out.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 1)); out.push((libre.length ? libre : l).reduce((b, q) => (off(q) < off(b) ? q : b))); } return out;
 }
 export function damageAltar(g: Sim, q: QuestState, dmg: number) {
   const a = q.autel; if (!a || a.hp <= 0) return; const n = Math.max(1, Math.round(dmg)), half = a.hp > a.hpMax / 2, m = altarMid(a); a.hp = Math.max(0, a.hp - n); g.emit({ type: 'damage', x: m.x, y: m.y, amount: n, crit: false, on: 'struct' });
-  if (half && a.hp <= a.hpMax / 2 && a.hp > 0) { g.toast("L'autel vacille : il ne lui reste que la moitié de ses forces.", 'mauvais'); g.sfx('horn'); }
+  if (half && a.hp <= a.hpMax / 2 && a.hp > 0) for (const o of g.near()) { o.toast("L'autel vacille : il ne lui reste que la moitié de ses forces.", 'mauvais'); o.sfx('horn'); }
   if (a.hp <= 0) g.altarDown(q);
 }
 /** Le joueur l'occupe : la moitié de la vague s'en prend à lui, l'autre à l'autel, sauf s'il vient à son contact. */

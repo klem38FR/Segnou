@@ -2,9 +2,10 @@
 
 **Jouer en ligne :** https://klem38fr.github.io/Segnou/
 
-JRPG médiéval de survie PvE, en 2D vue de dessus, solo, jouable dans un navigateur. Récolter, fabriquer, bâtir son domaine, explorer grottes et comptoirs, et s'élever jusqu'au rang de seigneur.
+JRPG médiéval de survie PvE, en 2D vue de dessus, seul ou entre amis, jouable dans un navigateur. Récolter, fabriquer, bâtir son domaine, explorer grottes et comptoirs, et s'élever jusqu'au rang de seigneur.
 
-- Combat en temps réel avec pause active, au clavier et à la souris ou à la manette, toutes commandes modifiables.
+- Combat en temps réel, sans pause, au clavier et à la souris ou à la manette, toutes commandes modifiables.
+- À plusieurs (branche `multi`, deux joueurs aujourd'hui, six à terme) : un joueur ouvre son monde, les autres le rejoignent par un code. Les échanges passent en direct de navigateur à navigateur ; un salon Cloudflare ne sert qu'à se trouver.
 - Monde hybride : nature et grottes générées, villes et quêtes faites main.
 - Une histoire en dix actes (38 quêtes), du niveau 1 au niveau 60, 28 quêtes uniques, des décisions, des panneaux d'annonces dans chaque village, et les doléances de tes propres villageois.
 - Un monde qui suit le niveau du joueur (de -3 à +2), et 14 instances plus rudes (de -1 à +7, avec un niveau minimum de 30 à 70 pour les cinq grands donjons) : sous-boss, maître, coffres scellés.
@@ -33,7 +34,17 @@ Ouvrir ensuite `dist/index.html` dans un navigateur récent. Le jeu tient dans c
 |---|---|
 | `npm run check` | Vérifie les types de `src` |
 | `npm test` | Lance les tests (`tests/run.ts`) ; `PART=1/4 npm test` n'en lance qu'un quart |
+| `npm run test:multi` | Règles à plusieurs, dans la simulation |
+| `npm run test:reseau` | Hôte et invités reliés en mémoire : copie du monde, reprises, débit |
+| `npm run test:salon` | Deux vrais navigateurs, par le salon local (`wrangler dev`) |
+| `npm run test:ui` | Interface dans un navigateur |
 | `npm run build` | Assemble `dist/index.html` |
+
+## Mettre le salon en ligne
+
+`wrangler.jsonc` décrit le Worker `segnou` : il sert `dist/` et le salon (`/api/`). Construction : `npm run build`, déploiement : `npx wrangler deploy`. « Rejoindre une partie » n'apparaît qu'à l'adresse du Worker, pas sur GitHub Pages. Les sauvegardes d'un navigateur sont propres à chaque adresse : pour passer de l'une à l'autre, exporter puis importer.
+
+Quand deux réseaux refusent la liaison directe, il faut un relais TURN : poser les secrets `TURN_KEY_ID` et `TURN_KEY_API_TOKEN` dans le Worker, jamais dans le dépôt.
 
 ## Arborescence
 
@@ -44,6 +55,8 @@ src/sim/             simulation, sans accès au DOM
 src/render/          rendu 2D
 src/audio/           musique (partitions, orchestre) et bruitages
 src/ui/              interface
+src/net/             partie à plusieurs : liaison, hôte, invité, salon
+worker/              salon Cloudflare (mise en relation seulement)
 src/main.ts          point d'entrée
 src/index.html       page modèle
 tests/               tests automatisés
