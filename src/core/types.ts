@@ -154,6 +154,8 @@ export type SpecId = 'guerre' | 'rempart' | 'chasse' | 'ombre' | 'braise' | 'giv
 export type TreeId = WeaponFam | SpecId | 'armes' /* page commune : types, natures et double arme, voir ARMES dans core/skills.ts */;
 export const SPEC_LEVELS = [3, 10] as const;
 export const SKILL_POINTS = 3;        // par niveau
+/** Deniers pour reprendre ses points d'attribut, dans Personnage comme chez Sœur Clémence. */
+export const RESPEC_PRICE = 120;
 export const MASTERY_MAX = 24;        // rang maximal de la barre de maîtrise
 export const BAR = 18;                // 0 : clic droit avec une arme à deux mains ; 1 à 12 : & é " ' ( - è _ ç à ) = ; 13 : A ; 15 à 17 : W X C (clavier AZERTY, voir ui/touches.ts)
 /** La case 14 était sous R, qui change maintenant l'équipement en main. Son numéro reste vide : les sauvegardes et les touches réglées gardent les leurs. */
@@ -393,7 +395,7 @@ export interface IGame {
   canPlace(defId: string, x: number, y: number): Result; place(defId: string, x: number, y: number): Result /* bâtit si tout est là, sinon pose un plan */; contribute(pid: number): Result; removePlan(pid: number): Result; demolish(sid: number): Result; repairStruct(sid: number): Result; turnStruct(id: number): Result /* construction ou chantier, tourné sur place */; prestige(): number;
   // personnage
   spendAttr(a: AttrKey): Result; learnSkill(id: string): Result; canLearn(id: string): Result; castSkill(id: string): Result; itemPowers(): { def: PowerDef; rank: number; slot: EquipSlot }[] /* capacités de l'équipement porté */; usePower(id?: string): Result /* sans id : la première prête, d'abord parmi celles qui ne sont pas dans la barre */; wait(hours: number): Result;
-  pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; respecSkills(tree?: TreeId): Result /* rend les points de compétence : tous, ou ceux de la page Armes ou d'une spécialisation */; skillsPlaced(tree?: TreeId): number; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
+  pendingChoice(): 'arme' | 'spec' | null; chooseWeapon(f: WeaponFam): Result; respecAttrs(): Result /* rend les points d'attribut, contre RESPEC_PRICE deniers */; attrsPlaced(): number; respecSkills(tree?: TreeId): Result /* rend les points de compétence : tous, ou ceux de la page Armes ou d'une spécialisation */; skillsPlaced(tree?: TreeId): number; armActive(f: WeaponFam): boolean /* arme (ou bouclier) de cette famille en main */; hitRange(mult: number, type: DamageType): [number, number] /* fourchette avant armure */;
   questTargets(): QuestTarget[]; unitAt(x: number, y: number): UnitInfo | null; chooseSpec(s: SpecId): Result; raiseMastery(s: SpecId): Result; toggleAura(id: string): Result; className(): string; weaponFam(): WeaponFam | null /* famille de l'arme en main */;
   // PNJ (npc = index dans state.map.npcs ; pour acheter et vendre, un étal du domaine se désigne par -sid)
   shopStock(npc: number): ItemStack[]; buyPrice(npc: number, s: ItemStack): number; sellPrice(npc: number, s: ItemStack): number; buy(npc: number, i: number, qty: number): Result; sell(npc: number, invIndex: number, qty: number): Result; sellMany(npc: number, list: number[]): Result /* piles entières */;
