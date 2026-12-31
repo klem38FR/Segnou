@@ -45,6 +45,7 @@ const DEF2: Partial<Record<IconShape, string>> = { sword: DYE.laiton, greatsword
 /** Silhouettes : 1 = modèle léger (fin, élancé), 2 = modèle lourd (large, ferré). */
 const LIGHT = new Set<IconShape>(['sword', 'greatsword', 'knife', 'bow', 'crossbow', 'handbow']);
 function drawForm(c: Ctx, h: Held, ic: IconSpec, a: string, b: string) {
+  if (ic.form && ic.shape === 'arrow') { c.save(); c.translate(0, -0.04); c.scale(1.9, 0.78); h.draw(c, a, b); c.restore(); return; } // carreau : court et trapu
   if (!ic.form) return h.draw(c, a, b); const [y0, y1] = h.ext, w = lineW();
   c.save(); if (ic.form === 1) c.scale(LIGHT.has(ic.shape) ? 0.62 : 0.78, 1.07); else c.scale(LIGHT.has(ic.shape) ? 1.5 : 1.28, 1.03); h.draw(c, a, b); c.restore(); setLine(w);
   if (ic.shape === 'tome') { ell(c, 0.02, -0.2, 0.05, 0.06, ic.form === 1 ? '#f2e8cf' : DYE.garance, 0.7); return; }
@@ -165,7 +166,7 @@ const SECOND: Partial<Record<IconShape, string>> = {
 export function drawIcon(ctx: Ctx, icon: IconSpec, size: number): void {
   if (!icon.ground) { drawPlain(ctx, icon, size); return; }
   const k = size / 32; ctx.save(); const g = ctx.createRadialGradient(size * 0.5, size * 0.38, size * 0.05, size * 0.5, size * 0.5, size * 0.72); g.addColorStop(0, shade(icon.ground, -0.12)); g.addColorStop(1, shade(icon.ground, -0.72)); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(0, 0, size, size, 4 * k); ctx.fill();
-  const z = icon.mark ? 0.82 : 0.88, o = icon.mark ? 0.02 : 0.06; ctx.save(); ctx.translate(size * o, size * o); drawPlain(ctx, { shape: icon.shape, color: icon.color, color2: icon.color2 }, size * z); ctx.restore();
+  const z = icon.mark ? 0.82 : 0.88, o = icon.mark ? 0.02 : 0.06; ctx.save(); ctx.translate(size * o, size * o); drawPlain(ctx, { shape: icon.shape, color: icon.color, color2: icon.color2, form: icon.form }, size * z); ctx.restore();
   if (icon.mark) { const m = size * 0.44; ctx.translate(size - m, size - m); ctx.fillStyle = '#15100d'; ctx.beginPath(); ctx.arc(m / 2, m / 2, m / 2, 0, TAU); ctx.fill(); ctx.strokeStyle = shade(icon.ground, 0.35); ctx.lineWidth = 1.1 * k; ctx.stroke(); ctx.translate(m * 0.14, m * 0.14); drawPlain(ctx, { shape: icon.mark, color: shade(icon.ground, 0.5), color2: '#f2e6c8' }, m * 0.72); }
   ctx.restore();
 }

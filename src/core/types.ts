@@ -68,7 +68,8 @@ export interface ItemDef {
   id: string; name: string; desc: string; cat: ItemCat; icon: IconSpec;
   stack: number; weight: number; value: number; tier: number; // tier 0..9, voir GEAR_LEVEL
   tool?: { kind: ToolKind; power: number };                   // power 1..10, doit atteindre node.minPower
-  weapon?: { style: WeaponStyle; min: number; max: number; interval: number; range: number; arc?: number; twoHanded?: boolean; ammo?: string; projectileSpeed?: number; dmgType?: DamageType; status?: StatusApply; hits?: number /* coups par attaque */; aoe?: number /* rayon d'explosion du projectile */; shred?: number /* % d'armure retiré à la cible pendant 6 s */ };
+  weapon?: { style: WeaponStyle; min: number; max: number; interval: number; range: number; arc?: number; twoHanded?: boolean; ammo?: string /* calibre : dit quelles munitions élémentaires elle tire ; ses coups et ses compétences n'en consomment pas */; projectileSpeed?: number; dmgType?: DamageType; status?: StatusApply; hits?: number /* coups par attaque */; aoe?: number /* rayon d'explosion du projectile */; shred?: number /* % d'armure retiré à la cible pendant 6 s */; bash?: { range: number; arc: number; mult: number; knock: number } /* attaque secondaire, au clic droit : un coup physique au corps à corps */ };
+  shot?: { ammo: string /* munition simple de même calibre : l'arme doit la tirer (weapon.ammo) */; mult: number; dmgType: DamageType; status?: StatusApply; aoe?: number; pierce?: boolean }; // munition élémentaire : se lance depuis la barre et se consomme
   equip?: { slot: EquipSlot; mods: StatMods; reqLevel?: number; reqAttr?: Partial<Record<AttrKey, number>> };
   req?: { level?: number; attr?: Partial<Record<AttrKey, number>> }; // outils : niveau et attributs exigés
   loot?: boolean;                                             // se trouve, ne se fabrique pas
@@ -165,6 +166,7 @@ export const INV_SIZE = 40;
 /** Case de la barre d'accès rapide : un objet, une compétence ou la capacité active d'un objet porté (id de PowerDef), au choix du joueur. */
 export interface BarSlot { k: 'objet' | 'don' | 'pouvoir'; id: string }
 export const ROLL = { cost: 16, time: 0.4, speed: 10.5, rest: 0.45 } as const; // roulade : endurance, durée sans dégâts, tuiles par seconde, repos ensuite
+export const SHOT_CD = 1;             // secondes entre deux munitions élémentaires, toutes sortes confondues ; rien ne l'abrège
 export const HAND2 = 0.5;             // part des dégâts d'un coup de base de la main 2
 export const CHEST_NAME = 24;         // longueur du nom donné à un coffre
 export const WORK_RADIUS = 10;        // tuiles : coffres rattachés à un atelier, et présence nécessaire du joueur
@@ -311,7 +313,7 @@ export interface OrderRow { sid: number; i: number; recipe: string; qty: number;
 /** Chantier : plan posé, matériaux apportés peu à peu. Sans collision ni effet tant qu'il n'est pas fini. */
 export interface PlanState { pid: number; def: string; x: number; y: number; given: Record<string, number> }
 export interface DropState { did: number; x: number; y: number; item: ItemStack | null; gold?: number; t: number }
-export interface ProjectileState { pid: number; x: number; y: number; vx: number; vy: number; life: number; from: 'joueur' | 'ennemi'; kind: 'arrow' | 'fire' | 'frost' | 'poison' | 'holy' | 'bolt'; r: number }
+export interface ProjectileState { pid: number; x: number; y: number; vx: number; vy: number; life: number; from: 'joueur' | 'ennemi'; kind: 'arrow' | 'fire' | 'frost' | 'poison' | 'holy' | 'bolt'; r: number; trait?: true /* flèche ou carreau élémentaire */ }
 export interface MapState {
   id: string /* 'monde', 'logis', 'arene' ou 'cave:<caveId>:<étage>' */; kind: 'monde' | 'grotte' | 'logis' | 'arene'; name: string; w: number; h: number; tiles: Uint8Array; explored: Uint8Array; dark: boolean; theme?: CaveDef['theme'];
   nodes: Map<number, NodeState>; creatures: CreatureState[]; npcs: NpcState[]; villagers: VillagerState[]; structs: StructState[]; plans?: PlanState[]; drops: DropState[]; projectiles: ProjectileState[];
@@ -376,7 +378,7 @@ export interface IGame {
   interactTarget(): InteractTarget | null; interact(): Result;
   // inventaire
   count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2, sid?: number /* case de cet arsenal, au lieu du sac */): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: WornSlot, sid?: number /* vers cet arsenal */): Result; sortInv(): void /* tout, par type */; sortSpace(space: 'base' | 'sac' | number /* rangement */, by: SortKey): Result;
-  setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; nextHand(): Result /* passe de l'arme à chaque outil porté, puis à l'arme */; twoHanded(): boolean /* arme à deux mains : le clic droit lance la case 0 */; repairItem(i: number | WornSlot): Result /* établi/forge à proximité, coûte des matériaux */;
+  setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; nextHand(): Result /* passe de l'arme à chaque outil porté, puis à l'arme */; twoHanded(): boolean /* arme à deux mains */; rightBar(): boolean /* le clic droit lance la case 0 : arme à deux mains sans attaque secondaire */; repairItem(i: number | WornSlot): Result /* établi/forge à proximité, coûte des matériaux */;
   itemName(s: ItemStack): string; itemMods(s: ItemStack): StatMods /* base × qualité + affixes */; weaponDamage(s: ItemStack): [number, number] | null;
   itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; power(s: ItemStack): { v: number; cap: boolean } /* puissance pour ce personnage : sans l'armure qui passe le plafond */; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
   // conteneurs

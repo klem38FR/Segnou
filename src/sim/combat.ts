@@ -6,8 +6,9 @@ import type { Sim } from './game';
 import type { Cr, Pr } from './grid';
 import { whoOf } from './grid';
 import { asIntact, itemPowers, activeWeapon, offWeapon, shieldOf, gainActivity, gainProf, gainXp, profLevel, skillStats, typePct, weaponDamage } from './stats';
-import { countIn, dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
+import { dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { assaultKill, questEvent, surplus } from './quests';
+import { SHOT_CD } from '../core/types';
 import { RARES, groupLevel, tensHp, tensTaken, wildGap } from '../core/scaling';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
 import { familyOf, isWeaponTree, statusList } from '../core/skills';
@@ -91,7 +92,7 @@ export function usePower(g: Sim, id?: string): Result {
   const p = g.state.player; if (g.state.paused) return g.fail('Impossible en pause : reprends la partie.'); if (g.state.over) return g.fail('Tu es à terre.'); if (has(p, 'etourdi')) return g.fail('Tu es étourdi.');
   const l = itemPowers(g).filter(q => q.def.kind === 'actif' && (!id || q.def.id === id)); if (!l.length) return g.fail(id ? `${g.content.powers[id]?.name ?? 'Capacité'} : porte l'objet qui donne cette capacité.` : "Aucun objet porté n'a de capacité active."); if (!id) l.sort((a, b) => Number(onBar(p, 'pouvoir', a.def.id)) - Number(onBar(p, 'pouvoir', b.def.id))); const cd = (q: { def: PowerDef }) => p.cooldowns['objet:' + q.def.id] ?? 0;
   const { def: q, rank: r, slot } = l.find(q => cd(q) <= 0 && (q.def.mana ?? 0) <= p.mana && (q.def.stamina ?? 0) <= p.stamina) ?? l[0]; if (cd({ def: q }) > 0) return g.fail(`${q.name} : encore ${cd({ def: q }).toFixed(1)} s.`); if ((q.mana ?? 0) > p.mana) return g.fail('Pas assez de mana.'); if ((q.stamina ?? 0) > p.stamina) return g.fail("Pas assez d'endurance.");
-  const { w } = activeWeapon(g, slot === 'bouclier' ? 2 : 1); if (q.grip) { if (q.effect?.type === 'projectile' && w.ammo) { if (countIn(p.inv, w.ammo) < 1) return g.fail('Plus de munitions.'); takeFrom(p.inv, w.ammo, 1); } gainProf(g, q.mana ? 'magie' : w.style === 'tir' ? 'tir' : 'melee', 4 * rival(g, aimedFoe(g))); }
+  const { w } = activeWeapon(g, slot === 'bouclier' ? 2 : 1); if (q.grip) gainProf(g, q.mana ? 'magie' : w.style === 'tir' ? 'tir' : 'melee', 4 * rival(g, aimedFoe(g)));
   p.mana -= q.mana ?? 0; p.stamina -= q.stamina ?? 0; p.cooldowns['objet:' + q.id] = (q.cooldown ?? 20) * (1 - p.derived.cdrPct / 100); p.dir = Math.atan2(g.aim.y - p.y, g.aim.x - p.x); p.anim = 'attack'; p.animT = 0; p.atkCd = Math.max(p.atkCd, 0.3); g.emit({ type: 'text', x: p.x, y: p.y - 1, msg: q.name, color: '#d9b8ff' });
   deep = true; g.hand = slot === 'bouclier' && offWeapon(g) ? 2 : 1; p.swing = g.hand; try { runEffect(g, null, q.effect!, r, g.aim.x, g.aim.y); } finally { deep = false; g.hand = 1; } g.changed(); return { ok: true };
 }
@@ -149,12 +150,12 @@ export function frontNode(g: Sim, aimX: number, aimY: number, reach: number): No
 
 // ---------- Attaque du joueur ----------
 /** Fourchette de dégâts d'une compétence avant armure : fourchette de l'arme x bonus x multiplicateur. L'usure de l'arme n'y change rien : une compétence rattachée à une arme hors d'usage ne se lance pas, les autres gardent leur puissance. */
-export function hitRange(g: Sim, mult: number, type: DamageType, withElem = true): [number, number] {
+export function hitRange(g: Sim, mult: number, type: DamageType, withElem = true, trait = false /* munition élémentaire : elle suit les bonus de tir */): [number, number] {
   const d = skillStats(g), { w, def, stack } = asIntact(g, () => activeWeapon(g)), [a, b] = def && stack ? weaponDamage(def, stack)! : [w.min, w.max];
-  const k = type === 'physique' ? (w.style === 'tir' ? d.rangedPct : d.meleePct) : type === 'poison' && w.style === 'tir' ? d.rangedPct : Math.max(d.spellPct, w.style === 'magie' ? 0 : d.meleePct * 0.6), f = (1 + (d.dmgPct + k + typePct(g, { def, w })) / 100) * mult * (withElem ? 1 + elem(g, type, d) / 100 : 1); return [(a + d.dmgFlat) * f, (b + d.dmgFlat) * f];
+  const k = type === 'physique' ? (w.style === 'tir' ? d.rangedPct : d.meleePct) : (type === 'poison' || trait) && w.style === 'tir' ? d.rangedPct : Math.max(d.spellPct, w.style === 'magie' ? 0 : d.meleePct * 0.6), f = (1 + (d.dmgPct + k + typePct(g, { def, w })) / 100) * mult * (withElem ? 1 + elem(g, type, d) / 100 : 1); return [(a + d.dmgFlat) * f, (b + d.dmgFlat) * f];
 }
-export function rollHit(g: Sim, mult = 1, type: DamageType = 'physique', skill = false): { dmg: number; crit: boolean } {
-  const own = g.state.player.derived, d = skill ? skillStats(g) : own, m = (g.hand === 2 && own.off) || own, [lo, hi] = skill ? hitRange(g, 1, type, false) : [m.minDmg, m.maxDmg]; let n = g.rng.range(lo, hi);
+export function rollHit(g: Sim, mult = 1, type: DamageType = 'physique', skill = false, trait = false): { dmg: number; crit: boolean } {
+  const own = g.state.player.derived, d = skill ? skillStats(g) : own, m = (g.hand === 2 && own.off) || own, [lo, hi] = skill ? hitRange(g, 1, type, false, trait) : [m.minDmg, m.maxDmg]; let n = g.rng.range(lo, hi);
   n *= 1 + elem(g, type, d) / 100; const crit = g.rng.chance(d.critPct / 100); return { dmg: n * mult * (crit ? 1 + d.critDmgPct / 100 : 1), crit };
 }
 const steal = (g: Sim, n: number) => { const l = g.state.player.derived.lifestealPct; if (l > 0) g.healPlayer((n * l) / 100, true); };
@@ -176,7 +177,6 @@ function strike(g: Sim, aimX: number, aimY: number, hand: 1 | 2) {
   if (nd && (w.style === 'melee' || hd?.tool || Math.hypot(nd.x + 0.5 - aimX, nd.y + 0.5 - aimY) < 1.1)) { hitNode(g, nd); return; }
   const st = w.style === 'tir' ? 5 : w.style === 'magie' ? 4 : 5 + (w.twoHanded ? 3 : 0); const weak = p.stamina < st ? 0.55 : 1;
   if (w.style !== 'melee') {
-    if (w.ammo) { if (countIn(p.inv, w.ammo) <= 0) { rest(0.6); g.toast(`Plus de munitions : ${g.content.items[w.ammo]?.name ?? w.ammo}.`, 'mauvais'); g.sfx('error'); return; } takeFrom(p.inv, w.ammo, 1); g.changed(); }
     const r = rollHit(g, 1, w.dmgType ?? 'physique'), sp = w.projectileSpeed ?? 14; shoot(g, p.x, p.y, aim, sp, w.range, r.dmg * weak, w.dmgType ?? 'physique', 'joueur', { crit: r.crit, status: w.status, basic: true, aoe: w.aoe }); countCombo(g, aimX, aimY); g.sfx(w.style === 'tir' ? 'arrow' : w.dmgType === 'givre' ? 'frost' : w.dmgType === 'sacre' ? 'holy' : 'fire');
   } else {
     let any = false, first: { c: Cr; dmg: number } | null = null as { c: Cr; dmg: number } | null; const arc = ((w.arc ?? 90) * Math.PI) / 360; g.sfx('swing'); g.emit({ type: 'fx', kind: 'slash', x: p.x, y: p.y, r: w.range, dir: aim });
@@ -186,9 +186,18 @@ function strike(g: Sim, aimX: number, aimY: number, hand: 1 | 2) {
   if (w.style !== 'melee') wear(g, stack, 0.5); p.stamina = Math.max(0, p.stamina - st); rest((hand === 2 ? p.derived.off : p.derived)!.atkInterval); if (hand === 1) p.atkCd2 = Math.max(p.atkCd2 ?? 0, 0.16); else p.atkCd = Math.max(p.atkCd, 0.16); p.swing = hand; p.anim = 'attack'; p.animT = 0;
 }
 
+/** Attaque secondaire d'une arme de magie à deux mains : un coup physique, avec les bonus de l'arme. Même cadence que le trait, et pas de récolte. */
+export function bashAttack(g: Sim, aimX: number, aimY: number) {
+  const p = g.state.player, { w, stack } = activeWeapon(g, 1), b = w.bash; if (!b || p.atkCd > 0 || p.blocking || p.dodgeT > 0 || has(p, 'etourdi')) return;
+  const aim = Math.atan2(aimY - p.y, aimX - p.x), weak = p.stamina < 8 ? 0.55 : 1; let first: { c: Cr; dmg: number } | null = null as { c: Cr; dmg: number } | null; p.dir = aim; g.sfx('swing'); g.emit({ type: 'fx', kind: 'slash', x: p.x, y: p.y, r: b.range, dir: aim });
+  for (const c of foes(g)) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d > b.range + hitR(g.content.enemies[c.def]) || (d > 0.7 && angDiff(Math.atan2(c.y - p.y, c.x - p.x), aim) > (b.arc * Math.PI) / 360 + 0.2) || !g.ix.clear(p.x, p.y, c.x, c.y, false)) continue; const r = rollHit(g, b.mult * weak); steal(g, hurtCreature(g, c, { ...r, type: 'physique', knock: b.knock, player: true, arme: true })); first ??= { c, dmg: r.dmg }; }
+  if (first) { g.sfx('hit'); wear(g, stack); gainProf(g, 'melee', 2.5 * rival(g, first.c)); onWeaponHit(g, first.c, first.dmg); countCombo(g, first.c.x, first.c.y); }
+  p.stamina = Math.max(0, p.stamina - 8); p.atkCd = p.derived.atkInterval; p.swing = 2; p.anim = 'attack'; p.animT = 0;
+}
+
 // ---------- Projectiles ----------
 const KIND: Record<DamageType, Pr['kind']> = { physique: 'arrow', feu: 'fire', givre: 'frost', poison: 'poison', sacre: 'holy' };
-export function shoot(g: Sim, x: number, y: number, a: number, speed: number, range: number, dmg: number, type: DamageType, from: 'joueur' | 'ennemi', o: { crit?: boolean; status?: Statuses; pierce?: boolean; aoe?: number; ally?: boolean; src?: string; basic?: boolean } = {}) {
+export function shoot(g: Sim, x: number, y: number, a: number, speed: number, range: number, dmg: number, type: DamageType, from: 'joueur' | 'ennemi', o: { crit?: boolean; status?: Statuses; pierce?: boolean; aoe?: number; ally?: boolean; src?: string; basic?: boolean; trait?: true } = {}) {
   const pr: Pr = { pid: g.nextId(), x: x + Math.cos(a) * 0.45, y: y + Math.sin(a) * 0.45, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: (range + 1) / speed, from, kind: KIND[type], r: o.aoe ? 0.28 : 0.16, dmg, type, ...o }; g.state.map.projectiles.push(pr);
 }
 export function updateProjectiles(g: Sim, dt: number) {
@@ -199,12 +208,26 @@ export function updateProjectiles(g: Sim, dt: number) {
     for (let k = 0; k < n && q.life > 0; k++) {
       q.x += (q.vx * dt) / n; q.y += (q.vy * dt) / n; q.life -= dt / n; const tx = Math.floor(q.x), ty = Math.floor(q.y);
       if (!g.ix.inside(tx, ty) || (g.ix.box(tx, ty, 'creature') && m.tiles[ty * m.w + tx] !== 1 && m.tiles[ty * m.w + tx] !== 18)) { boom(q); q.life = 0; const s = g.ix.inside(tx, ty) && q.from === 'ennemi' ? g.ix.structAt(tx, ty) : null; if (s) g.damageStruct(s, q.dmg * 0.4); else if (q.from === 'ennemi') { const a = altarAt(g, tx, ty); if (a) damageAltar(g, a, q.dmg); } break; }
-      if (q.from === 'joueur') { for (const c of list) { if (c.hp <= 0 || q.hit?.includes(c.eid)) continue; const e = g.content.enemies[c.def]; if (q.ally && e.ai === 'fuyard') continue; /* la flèche d'un garde passe à côté du gibier */ if (Math.hypot(c.x - q.x, c.y - q.y) > hitR(e) + q.r + 0.08) continue; if (q.aoe) { boom(q); if (q.basic && !q.ally) onWeaponHit(g, c, q.dmg); } else { const v = hurtCreature(g, c, { dmg: q.dmg, crit: q.crit, type: q.type, status: q.status, knock: 0.1, from: q, player: !q.ally, arme: q.basic, domain: q.ally }); if (!q.ally) { steal(g, v); if (q.basic) onWeaponHit(g, c, q.dmg); } g.sfx('hit'); } if (!q.ally) gainProf(g, q.type === 'physique' || q.kind === 'arrow' ? 'tir' : 'magie', 3 * rival(g, c)); if (q.pierce) (q.hit ??= []).push(c.eid); else { q.life = 0; break; } } }
+      if (q.from === 'joueur') { for (const c of list) { if (c.hp <= 0 || q.hit?.includes(c.eid)) continue; const e = g.content.enemies[c.def]; if (q.ally && e.ai === 'fuyard') continue; /* la flèche d'un garde passe à côté du gibier */ if (Math.hypot(c.x - q.x, c.y - q.y) > hitR(e) + q.r + 0.08) continue; if (q.aoe) { boom(q); if (q.basic && !q.ally) onWeaponHit(g, c, q.dmg); } else { const v = hurtCreature(g, c, { dmg: q.dmg, crit: q.crit, type: q.type, status: q.status, knock: 0.1, from: q, player: !q.ally, arme: q.basic, domain: q.ally }); if (!q.ally) { steal(g, v); if (q.basic) onWeaponHit(g, c, q.dmg); } g.sfx('hit'); } if (!q.ally) gainProf(g, q.type === 'physique' || q.kind === 'arrow' || q.trait ? 'tir' : 'magie', 3 * rival(g, c)); if (q.pierce) (q.hit ??= []).push(c.eid); else { q.life = 0; break; } } }
       else { if (Math.hypot(p.x - q.x, p.y - q.y) < 0.36 + q.r) { if (p.dodgeT <= 0) { hurtPlayer(g, q.dmg, q.type, { x: q.x - q.vx * 0.1, y: q.y - q.vy * 0.1 }, statusList(q.status)[0]); q.life = 0; } } else { for (const c of allies) if (Math.hypot(c.x - q.x, c.y - q.y) < 0.6) { hurtCreature(g, c, { dmg: q.dmg, type: q.type, from: q }); q.life = 0; break; } if (q.life > 0) for (const v of guards) if (Math.hypot(v.x - q.x, v.y - q.y) < 0.36 + q.r) { hurtGuard(g, v, q.dmg, q.type, null, statusList(q.status)[0]); q.life = 0; break; } } }
     }
     if (q.life <= 0 && q.life > -1 && q.aoe && q.from === 'joueur' && !q.hit) q.hit = [];
   }
   m.projectiles = m.projectiles.filter(q => q.life > 0);
+}
+
+// ---------- Munitions élémentaires ----------
+/** Main qui peut tirer cette munition, 0 si aucune : il faut une arme en état du même calibre. */
+export const shotHand = (g: Sim, id: string): 0 | 1 | 2 => { const a = g.content.items[id]?.shot?.ammo; return !a ? 0 : activeWeapon(g, 1).w.ammo === a ? 1 : offWeapon(g)?.w.ammo === a ? 2 : 0; };
+/** Tire une flèche ou un carreau élémentaire vers le point visé, comme un sort. Seul un tir réussi consomme la munition. */
+export function fireShot(g: Sim, id: string): Result {
+  const p = g.state.player, d = g.content.items[id], s = d?.shot; if (!s) return g.fail('Munition inconnue.'); if (g.state.paused) return g.fail(`${d.name} : place-la dans la barre rapide, puis tire en visant.`); if (g.state.over) return g.fail('Tu es à terre.'); if (has(p, 'etourdi')) return g.fail('Tu es étourdi.');
+  const hand = shotHand(g, id); if (!hand) return g.fail(`${d.name} : il te faut ${s.ammo === 'fleche' ? 'un arc' : 'une arbalète ou un pistolet-arbalète'} en main, en état.`); const cd = p.cooldowns.munition ?? 0; if (cd > 0) return g.fail(`${d.name} : encore ${cd.toFixed(1)} s.`); if (!takeFrom(p.inv, id, 1)) return g.fail(`Tu n'as plus : ${d.name}.`);
+  g.hand = hand; try {
+    const { w, stack } = activeWeapon(g), a = Math.atan2(g.aim.y - p.y, g.aim.x - p.x), r = rollHit(g, s.mult, s.dmgType, true, true);
+    shoot(g, p.x, p.y, a, w.projectileSpeed ?? 16, w.range, r.dmg, s.dmgType, 'joueur', { crit: r.crit, status: s.status, aoe: s.aoe, pierce: s.pierce, trait: true }); wear(g, stack, 0.5); gainProf(g, 'tir', 4 * rival(g, aimedFoe(g)));
+    p.cooldowns.munition = SHOT_CD; p.dir = a; p.anim = 'attack'; p.animT = 0; p.swing = hand; p.atkCd = Math.max(p.atkCd, 0.3); p.atkCd2 = Math.max(p.atkCd2 ?? 0, 0.3); g.sfx('arrow');
+  } finally { g.hand = 1; } g.invChanged(); return { ok: true };
 }
 
 // ---------- Compétences actives ----------
@@ -219,7 +242,6 @@ function cast(g: Sim, id: string): Result {
   if (g.state.over) return g.fail('Tu es à terre.'); if (has(p, 'etourdi')) return g.fail('Tu es étourdi.'); const cd = p.cooldowns[s.id] ?? 0; if (cd > 0) return g.fail(`${s.name} : encore ${cd.toFixed(1)} s.`); const need = resolved(g, s); if (need.mana > p.mana) return g.fail('Pas assez de mana.'); if (need.stamina > p.stamina) return g.fail('Pas assez d\'endurance.');
   if (s.kind === 'aura') { p.cooldowns[s.id] = 0.5; return toggleAura(g, s); }
   const q = resolved(g, s), e = q.effect!, a = Math.atan2(g.aim.y - p.y, g.aim.x - p.x);
-  if (e.type === 'projectile' && w.style === 'tir' && w.ammo && (e.dmgType === 'physique' || s.style === 'tir')) { if (countIn(p.inv, w.ammo) < 1) return g.fail('Plus de munitions.'); takeFrom(p.inv, w.ammo, 1); }
   p.mana -= q.mana; p.stamina -= q.stamina; p.cooldowns[s.id] = q.cooldown * (1 - p.derived.cdrPct / 100); p.dir = a; p.anim = 'attack'; p.animT = 0; p.swing = g.hand; p.atkCd = Math.max(p.atkCd, 0.3); p.atkCd2 = Math.max(p.atkCd2 ?? 0, 0.3); gainProf(g, q.mana ? 'magie' : w.style === 'tir' ? 'tir' : 'melee', 4 * rival(g, aimedFoe(g)));
   runEffect(g, s, e, r, g.aim.x, g.aim.y); g.changed(); return { ok: true };
 }

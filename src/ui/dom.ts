@@ -1,5 +1,6 @@
 import { RARITY } from '../core/rarity';
 import type { PowerDef } from '../core/types';
+import { SHOT_CD } from '../core/types';
 import type { BellDef, IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
 import { drawIcon } from '../render';
 import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, times, plus, typeOf } from '../core/skills';
@@ -209,7 +210,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   const fam = Object.values(g.content.weapons).find(f => f.shapes.includes(d.icon.shape) && (d.weapon || d.equip?.slot === 'bouclier'));
   if (w && d.weapon) {
     const k = d.weapon; L.push(`<b class="degats">${n0(w[0])} à ${n0(w[1])}</b> dégâts ${DMG[k.dmgType ?? 'physique']}${k.hits ? `, ${k.hits} coups par attaque` : ''}`, `${n1(1 / k.interval)} attaque${1 / k.interval >= 2 ? 's' : ''} par seconde, environ ${n1((w[0] + w[1]) / 2 * (k.hits ?? 1) / k.interval)} dégâts par seconde`, `Portée ${n1(k.range)} m${k.arc ? `, ouverture ${k.arc}°` : ''}${k.aoe ? `, explose sur ${n1(k.aoe)} m` : ''}`);
-    L.push(k.twoHanded ? 'À deux mains' : 'À une main : main 1 ou main 2'); if (k.shred) L.push(`Entame l'armure : -${k.shred} % pendant 6 s`); if (k.ammo) L.push(`Munition : ${esc(g.content.items[k.ammo]?.name ?? '')}`); if (k.status) L.push(statusText([k.status]).trim());
+    L.push(k.twoHanded ? 'À deux mains' : 'À une main : main 1 ou main 2'); if (k.shred) L.push(`Entame l'armure : -${k.shred} % pendant 6 s`); if (k.ammo) L.push(`Tire sans munitions. Accepte aussi les ${k.ammo === 'fleche' ? 'flèches' : 'carreaux'} élémentaires, depuis la barre rapide`); if (k.bash) L.push(`Clic droit, coup de bâton : ${n0(w[0] * k.bash.mult)} à ${n0(w[1] * k.bash.mult)} dégâts physiques, portée ${n1(k.bash.range)} m, repousse`); if (k.status) L.push(statusText([k.status]).trim());
   }
   if (fam) { L.push(`<span class="special">Coup spécial, ${fam.special.every ? `tous les ${fam.special.every} coups` : 'après une parade'} : <b>${esc(fam.special.name)}</b>. ${effectText('dmgType' in fam.special.effect && fam.special.effect.dmgType !== 'physique' && d.weapon?.dmgType ? { ...fam.special.effect, dmgType: d.weapon.dmgType } : fam.special.effect, 1)}</span>`); }
   if (d.tool) L.push(`${TOOL[d.tool.kind]}, efficacité ${d.tool.power}`); if (d.tool || d.equip) L.unshift(`<b class="puissance">Puissance ${g.power(s).v}</b> ${verdict(g, s)}`, ...(g.power(s).cap ? [PLAFOND] : []));
@@ -220,6 +221,8 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
     if (u.buff) L.push(`${esc(u.buff.name)} (${dur(u.buff.duration)}) : ${(Object.entries(u.buff.mods) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ')}`);
     if (u.learnRecipe) { const r = g.content.recipes.find(r => r.id === u.learnRecipe); if (r) L.push('Enseigne : ' + esc(g.content.items[r.out.id]?.name ?? '')); }
   }
+  if (d.shot) { const q = d.shot; L.push(`${Math.round(q.mult * 100)} % des dégâts d'arme, ${DMG[q.dmgType]}.${q.pierce ? ' Traverse les cibles.' : ''}${q.aoe ? ` Explose sur ${n1(q.aoe)} m.` : ''}${statusText(statusList(q.status))}`, `Se tire depuis la barre rapide, avec ${q.ammo === 'fleche' ? 'un arc' : 'une arbalète ou un pistolet-arbalète'} en main : une de moins à chaque tir`, `Recharge ${n1(SHOT_CD)} s, commune aux munitions élémentaires`); }
+  else if (d.cat === 'munition') L.push('Sert à fabriquer des munitions élémentaires, à l\'établi');
   if (d.bell) L.push('Se suspend dans une chapelle', ...bellFacts(d.bell));
   if (d.seed) { const c = g.content.crops[d.seed.crop]; if (c) L.push(`Pousse en ${n1(c.days)} jours : ${c.seasons.map(x => SEASON[x].toLowerCase()).join(', ')}`); }
   if (L.length) h += `<ul class="faits">${L.map(x => `<li>${x}</li>`).join('')}</ul>`;

@@ -122,7 +122,7 @@ function run(a: string) {
   else if (a === 'attendre') { if (!g.state.paused) app.act(g.wait(1)); } else if (a === 'zoomPlus') zoomBy(1.09); else if (a === 'zoomMoins') zoomBy(.92);
 }
 /** Arme à deux mains et compétence placée sur le clic droit : il la lance au lieu de lever la garde. */
-const combo = () => !!game && game.twoHanded() && !!game.state.player.bar[0];
+const combo = () => !!game && game.rightBar() && !!game.state.player.bar[0];
 function togglePause() { if (!game) return; pause = !pause; syncPause(); if (!pause && orders.length) { const g = game; for (const o of orders) { g.update(.001, { ...input(), aimX: o.x, aimY: o.y, attack: false }); app.act(g.useBar(o.slot)); } orders = []; } }
 /** Case de la barre : objet ou compétence. En pause, l'ordre attend la reprise ; un second appui déplace la visée d'une compétence, ou annule un objet. */
 function slot(i: number) {

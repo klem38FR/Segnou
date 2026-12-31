@@ -141,7 +141,7 @@ Chaîne de progression : pierre, cuivre (niveau conseillé 2), fer (5), acier (1
 
 ## 5. Artisanat
 
-128 recettes sur 10 stations. La pratique associée fixe le niveau requis et la qualité obtenue (0,6 à 1,6).
+Recettes sur 10 stations. La pratique associée fixe le niveau requis et la qualité obtenue (0,6 à 1,6).
 
 | Station | Bâtiment | Recettes | Exemples |
 |---|---|---|---|
@@ -313,7 +313,7 @@ Une cloche demande quatre alliages, du cœur de chêne et deux cordes. Les ateli
 - **Réglage.** « Demander aux villageois » par défaut, ou « Se contenter des coffres » si le joueur veut garder ses réserves.
 
 **Gardes.** Le poste de garde accueille un villageois, la tour de guet et la tour à baliste deux chacune. Chaque place a son inventaire : main 1, main 2, casque, plastron, jambières, bottes. Le joueur y confie des pièces de son sac, à six tuiles au plus du bâtiment ; elles y restent quand le garde change.
-- Rien ne s'use et les tirs ne consomment pas de munitions. Une pièce au-dessus du niveau du joueur est refusée ; ses attributs ne comptent pas. Si un personnage de plus bas niveau reprend le monde, la pièce reste en place, sans effet.
+- Rien ne s'use. Une pièce au-dessus du niveau du joueur est refusée ; ses attributs ne comptent pas. Si un personnage de plus bas niveau reprend le monde, la pièce reste en place, sans effet.
 - Un garde se bat avec les formules du joueur, à son niveau, sans compétence : armes à une ou deux mains, tir, magie, armure, résistances, parade au bouclier, bonus et capacités passives. Les capacités actives ou déclenchées ne servent pas.
 - Il veille jour et nuit, attaque ce qui menace à 11 tuiles du bâtiment (16 pour un assaut), épargne le gibier et se soigne au calme. Les deux tours tirent toujours seules, garnies ou non.
 - Vaincu, il ne meurt pas : il rentre chez lui et se relève à 6 h, son équipement reste au poste. Sans solde, il ne monte pas la garde. Démolir le bâtiment rend tout.
@@ -454,10 +454,10 @@ Chaque rang de nature améliore d'abord l'usage de l'arme : deux passives monten
 | Hache à deux mains | Lente, fourchette énorme : un coup sur deux est terrible. | 12 à 42 | 0,83 | 1,9 m | 2 | Coup de bûcheron, tous les 4 coups |
 | Faux | Touche tout devant elle à chaque coup, vole de la vie. | 14 à 25 | 0,95 | 2,3 m | 2 | Moisson, tous les 4 coups |
 | Griffes doubles | Deux coups par attaque, très rapide, portée minuscule. | 5 à 8 x2 | 2 | 1,25 m | 2 | Frénésie, tous les 5 coups |
-| Arc | À distance, cadence régulière, demande des flèches. | 13 à 20 | 1,25 | 10 m | 2 | Flèche perçante, tous les 5 coups |
-| Arbalète | Lente à charger, perce l'armure, demande des carreaux. | 20 à 29 | 0,71 | 11 m | 2 | Carreau brisant, tous les 3 coups |
-| Pistolet-arbalète | À une main, rapide, portée moyenne, demande des carreaux. | 8 à 12 | 1,67 | 8 m | 1 | Rafale de carreaux, tous les 6 coups |
-| Bâton de sorcier | Trait magique à distance, gros sorts, à une main. | 12 à 19 | 1,28 | 8 m | 1 | Décharge, tous les 4 coups |
+| Arc | À distance, cadence régulière, sans munitions. Tire aussi des flèches élémentaires. | 13 à 20 | 1,25 | 10 m | 2 | Flèche perçante, tous les 5 coups |
+| Arbalète | Lente à charger, perce l'armure, sans munitions. Tire aussi des carreaux élémentaires. | 20 à 29 | 0,71 | 11 m | 2 | Carreau brisant, tous les 3 coups |
+| Pistolet-arbalète | À une main, rapide, portée moyenne, sans munitions. Tire aussi des carreaux élémentaires. | 8 à 12 | 1,67 | 8 m | 1 | Rafale de carreaux, tous les 6 coups |
+| Bâton de sorcier | Trait magique à distance (clic gauche), coup au corps à corps (clic droit), gros sorts. | 12 à 19 | 1,28 | 8 m | 2 | Décharge, tous les 4 coups |
 | Grimoire | Lent, chaque trait explose sur une petite zone. | 11 à 17 | 1,05 | 6,5 m | 1 | Chapitre final, tous les 4 coups |
 | Baguette | Très rapide, traits légers, à une main. | 6 à 11 | 2,08 | 7,5 m | 1 | Rafale, tous les 5 coups |
 
@@ -674,6 +674,19 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 | Bâton de cristal | magie | 3 | 19-28 | 0.72 s | 32.6 | 8.5 |
 | Sceptre d'argent | magie | 4 | 24-36 | 0.75 s | 40.0 | 8.5 |
 
+### Munitions élémentaires
+
+Arcs, arbalètes et pistolets-arbalètes ne consomment rien, ni pour leurs coups ni pour leurs compétences. Flèches et carreaux simples sont une matière : à l'établi, on en fait dix munitions élémentaires à la fois.
+
+| Munition | Matières (avec 10 flèches ou 10 carreaux) | Menuiserie | Dégâts d'arme, flèche | Carreau | Effet |
+|---|---|---|---|---|---|
+| Enflammée | 1 Torche, 1 Résine | 0 | 110 % feu | 77 % | Explose sur 1,2 m, brûlure 4 s |
+| Empoisonnée | 1 Glande à venin | 2 | 90 % poison | 63 % | Poison 6 s |
+| Bénie | 1 Potion de soin | 4 | 125 % sacré | 88 % | Traverse les cibles |
+| Givrée | 1 Potion d'esprit, 1 Cristal de roche | 6 | 100 % givre | 70 % | Gel 2,5 s, 80 % de chances |
+
+Elles se placent dans la barre rapide et se tirent comme un sort, vers le point visé : une flèche avec un arc, un carreau avec une arbalète ou un pistolet-arbalète, en état, dans l'une ou l'autre main. Un tir en consomme une ; un refus, aucune. Recharge d'une seconde, commune à toutes, que la réduction de recharge n'abrège pas (`SHOT_CD`, `src/core/types.ts`). Portée de l'arme. Les dégâts suivent les bonus de tir, puis ceux de l'élément.
+
 ### Créatures
 
 | Créature | Niveau | PV | Dégâts | Armure | XP | Famille |
@@ -770,9 +783,10 @@ Une pièce ordinaire demande le niveau de son palier. Ce qu'elle a de spécial (
 - Main 1 : clic gauche. Main 2 : clic droit. Un bouclier se tient en main 2, et le clic droit lève la garde.
 - Avec une arme à deux mains, le clic droit devient une case de combat : il lance la compétence qu'on y a glissée. Vide, il lève la garde. Cette case est gardée quand on change d'arme, et sa compétence peut aussi occuper une autre case.
 - Une arme à une main va dans l'une ou l'autre : double épée, épée et grimoire, dague et baguette. La main 2 frappe à sa propre cadence, à 50 % des dégâts (jusqu'à 100 % avec Double arme), sans récolter. Les compétences d'une arme agissent quelle que soit la main qui la tient.
-- Une arme à deux mains (épée, marteau, hache à deux mains, faux, griffes, arc, arbalète) occupe les deux : la main 2 n'est plus disponible.
+- Une arme à deux mains (épée, marteau, hache à deux mains, faux, griffes, arc, arbalète, bâton) occupe les deux : la main 2 n'est plus disponible.
 
-- Pistolet-arbalète : tir rapide à une main (0,6 s, 8 cases), carreaux, moins de dégâts qu'un arc ou qu'une arbalète. Il se porte seul, avec un bouclier, un grimoire, une lame, ou par paire. Bâton, grimoire et baguette sont aussi à une main.
+- Pistolet-arbalète : tir rapide à une main (0,6 s, 8 cases), moins de dégâts qu'un arc ou qu'une arbalète. Il se porte seul, avec un bouclier, un grimoire, une lame, ou par paire. Grimoire et baguette sont aussi à une main.
+- **Bâton** : à deux mains. Clic gauche, trait magique à distance ; clic droit, coup de bâton : 120 % des dégâts d'arme, physiques, avec les bonus de sorts, portée 1,9 m, ouverture 110°, et la cible recule. Les deux partagent la même cadence. Le clic droit ne lance donc pas la case de combat avec un bâton ; on se garde avec la touche dédiée. Dans une partie commencée avant, ce que tenait la main 2 (joueur ou garde) revient au sac au chargement (`freeHands`, `src/sim/inventory.ts`).
 - **Double arme**, dans la page Armes des compétences (l'ancienne Ambidextrie) : passive ouverte à tous dès la première arme, un point par rang. La main 2 passe de 50 % à 60, 70, 80, 90 puis 100 % au rang 5. Elle vaut pour les coups et les compétences lancées de la main 2.
 
 ### Sacs
@@ -951,7 +965,7 @@ Bâtiment de 5x5 (rang Tenancier) dont la porte ouvre sur une piste ronde de 7 c
 - **Fin de vague.** Vie, mana et endurance reviennent, puis le joueur relance ou sort. Il peut fermer la fenêtre pour s'équiper : la porte au sud la rouvre. Sortir en plein combat n'abandonne que la vague en cours.
 - **Récompenses** au sac à chaque vague remportée, rien sur les corps : deniers, deux à quatre lots de matériaux, une chance sur quatre d'une pièce d'équipement au niveau du joueur. Un champion en laisse toujours une, rare au moins, et une matière rare dès le niveau 18.
 - **Expérience** : aucune, d'où qu'elle vienne ; un livre qui en donne ne s'y lit pas. Les pratiques progressent à l'usage, comme ailleurs. Ces combats ne comptent pour aucune quête.
-- **Tomber ne coûte rien** : ni matériaux, ni deniers, ni récompense déjà gagnée ; on se relève devant la porte, en pleine forme. Les munitions tirées sont dépensées comme dans tout combat.
+- **Tomber ne coûte rien** : ni matériaux, ni deniers, ni récompense déjà gagnée ; on se relève devant la porte, en pleine forme. Les munitions élémentaires tirées sont dépensées comme dans tout combat.
 - **Aucune usure** sur la piste : armes, bouclier et armure gardent leur solidité, qu'on frappe, tire, pare ou encaisse. Une pièce déjà hors d'usage le reste. L'endurance du personnage se dépense comme ailleurs.
 - Pas d'entrée pendant un raid. Une partie sauvegardée sur la piste reprend devant la porte.
 
