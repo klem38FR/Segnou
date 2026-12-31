@@ -8,7 +8,7 @@ import type { Dr } from './grid';
 import { gainXp, itemMods } from './stats';
 import { plantSeed } from './build';
 import { hold } from './bar';
-import { toolLock } from './combat';
+import { fireShot, toolLock } from './combat';
 import { INV_SIZE, TOOL_KINDS, type ToolKind, type WornSlot } from '../core/types';
 import { growth, reqLevel, setItemLevel, span } from './itemlevel';
 import { stationsFor } from './craft';
@@ -215,6 +215,13 @@ export function equipItem(g: Sim, i: number, hand: 1 | 2 = 1, sid?: number): Res
   if (slotOf(d) === 'arme' || slot === 'bouclier') p.held = null; // l'arme choisie se voit en main à la place de l'outil
   g.sfx('open'); g.invChanged(); return { ok: true };
 }
+/** Au chargement : une arme devenue à deux mains rend ce que tenait la main 2, au joueur comme à ses gardes. Sac plein : la pièce garde une case en trop (voir fitInv), rien n'est perdu. */
+export function freeHands(g: Sim) {
+  const p = g.state.player, two = (s: ItemStack | undefined) => !!s && !!g.content.items[s.id]?.weapon?.twoHanded, back: string[] = [];
+  const free = (e: { arme?: ItemStack; bouclier?: ItemStack }) => { const s = e.bouclier; if (!s || !two(e.arme)) return; delete e.bouclier; const i = p.inv.indexOf(null); if (i < 0) p.inv.push(s); else p.inv[i] = s; s.got = g.nextId(); back.push(itemName(g, s)); };
+  free(p.equip); for (const st of g.state.world.structs) for (const k of st.kits ?? []) free(k);
+  if (back.length) { g.recalc(); g.note = [g.note, `Le bâton se tient maintenant à deux mains, comme les arcs. Rendu à ton sac : ${back.join(', ')}.`].filter(Boolean).join(' '); }
+}
 /** Échange les deux mains, quand les deux objets s'y prêtent. */
 export function swapHands(g: Sim): Result {
   const p = g.state.player, a = p.equip.arme, b = p.equip.bouclier, one = (s: ItemStack | undefined) => !s || (!!g.content.items[s.id]?.weapon && !g.content.items[s.id].weapon!.twoHanded); if (!a && !b) return g.fail('Tes mains sont vides.');
@@ -236,6 +243,7 @@ export function useItem(g: Sim, i: number): Result {
   if (slotOf(d) && !d.use && !d.tool) return equipItem(g, i);
   if (d.tool) return hold(g, s.id);
   if (d.seed) return plantSeed(g, d.id);
+  if (d.shot) return fireShot(g, d.id);
   const u = d.use; if (!u) return g.fail("Cet objet ne s'utilise pas directement.");
   const rien = !u.xp && !u.learnRecipe && !u.buff && !(['hunger', 'thirst', 'warmth'] as const).some(k => (u[k] ?? 0) > 0 && p[k] < 99.5) && !((u.hp ?? 0) > 0 && p.hp < p.hpMax - 0.5) && !((u.mana ?? 0) > 0 && p.mana < p.derived.manaMax - 0.5) && !((u.stamina ?? 0) > 0 && p.stamina < p.derived.staMax - 0.5) && !u.cure?.some(c => p.statuses.some(t => t.id === c));
   if (rien) return g.fail(u.hp && !u.hunger ? `Tu es en pleine vie : garde ${d.name.toLowerCase()} pour plus tard.` : `${d.name} : tu n'en as pas besoin pour l'instant.`);

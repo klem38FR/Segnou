@@ -137,7 +137,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | Id | Préparation et action | Attendu | Mode | Prio |
 |---|---|---|---|---|
 | COM-01 | Attaquer dans la portée et l'arc, puis hors portée | Dégâts dans le premier cas seulement, intervalle respecté | A | P1 |
-| COM-02 | Tir avec puis sans munition | Une munition par tir voir GDD, refus sans munition, mur non traversé | A | P1 |
+| COM-02 | Tir simple, puis munition élémentaire | Tir simple sans munition ; élémentaire : une par tir, 1 s de recharge, refus sans la bonne arme ; mur non traversé | A | P1 |
 | COM-03 | Mettre en pause avec ennemis et projectiles en vol | Temps, positions, recharges et états figés ; reprise sans saut | A+M | P1 |
 | COM-04 | Donner un ordre pendant la pause (compétence, objet) | Règle à trancher, voir question 1 de PRODUCTION.md ; un seul effet, un seul coût | A+M | P1 |
 | COM-05 | Esquiver, bloquer, manquer d'endurance | Effet et coût voir GDD, impossible sans ressource | A | P1 |
