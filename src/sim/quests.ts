@@ -4,7 +4,7 @@ import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
 import { countIn, give, makeStack, makeUnique, genGear, takeFrom } from './inventory';
 import { LEVEL_MAX, gainXp, recalc } from './stats';
-import { shareXp } from '../core/xp';
+import { boardXp, shareXp } from '../core/xp';
 import { prestige } from './build';
 import { AUTEL, LOIN, PRES, altarDist, altarHp, altarMid, altarSpot, heldAltar, syncAltars, waveSpots } from './autel';
 import { boards, topicOf, type Kind, type Topic } from '../data/boards';
@@ -73,7 +73,7 @@ export function surplus(g: Sim, id: string, more = 0): number {
 export function dropSurplus(g: Sim): string[] {
   const inv = g.state.player.inv; return [...new Set(inv.flatMap(s => (s ? [s.id] : [])))].filter(id => { const n = surplus(g, id); if (n) takeFrom(inv, id, n); return n > 0; }).map(id => g.content.items[id].name);
 }
-export const questXp = (g: Sim, d: QuestDef) => Math.round(d.rewards.xp + (d.rewards.part ?? 0) * shareXp(g.state.player.level));
+export const questXp = (g: Sim, d: QuestDef) => Math.round(d.rewards.xp + (d.rewards.part ?? 0) * (d.level ? shareXp(d.level) : boardXp(g.state.player.level)));
 /** Remise en main propre : l'objet quitte le sac quand on parle à la bonne personne. */
 export function deliver(g: Sim, npc: string) {
   for (const q of Object.values(g.state.quests)) if (q.status === 'active') { const d = questDef(g, q.id); d.objectives.forEach((o, i) => { if (o.type !== 'livrer' || o.npc !== npc || (q.counts[i] ?? 0) >= o.qty || !isOpen(d, q.counts, i) || countIn(g.state.player.inv, o.id) < o.qty) return; takeFrom(g.state.player.inv, o.id, o.qty); q.counts[i] = o.qty; if (o.say) g.said = { npc, text: o.say }; g.toast(`${o.text} : remis.`, 'quete'); g.sfx('coin'); g.invChanged(); }); }

@@ -5,7 +5,7 @@ import { prestige } from './build';
 import { domainAltar } from './autel';
 import { CRYSTAL_GLOW, DECOR_GLOW, FLICKER, GLOW, HOUSE_GLOW, LANTERNE, LAVA_GLOW, ROOM_GLOW } from '../core/light';
 import { T } from '../core/types';
-import { shareXp } from '../core/xp';
+import { boardXp } from '../core/xp';
 import { groupLevel } from '../core/scaling';
 import { genGear, give } from './inventory';
 import { gainXp } from './stats';
@@ -59,7 +59,7 @@ export function startRaid(g: Sim): boolean {
 export function endRaid(g: Sim, won: boolean, altar = false) {
   const s = g.state, day = g.day(); if (!s.raidActive) return; s.raidActive = false; s.nextRaidDay = day + g.rng.int(4, 6); g.emit({ type: 'raid', name: '', on: false });
   for (const c of s.world.creatures) if (c.raid) { c.raid = false; if (!won) { c.hp = -1; c.animT = 9; } } if (!won) s.world.creatures = s.world.creatures.filter(c => c.hp > 0);
-  if (won) { const n = Number(s.flags.raidNombre ?? 1), gold = 15 + day * 3 + n * 5; s.player.gold += gold; const it = genGear(g, s.player.level, g.rng, 'magique', 0.05); if (it) give(g, it); s.flags.raidsRepousses = Number(s.flags.raidsRepousses ?? 0) + 1; g.toast(`Assaut repoussé ! Tu récupères ${gold} deniers sur les assaillants.`, 'bon'); g.sfx('quest'); gainXp(g, shareXp(s.player.level) * Math.min(0.4, 0.12 + n * 0.01)); }
+  if (won) { const n = Number(s.flags.raidNombre ?? 1), gold = 15 + day * 3 + n * 5; s.player.gold += gold; const it = genGear(g, s.player.level, g.rng, 'magique', 0.05); if (it) give(g, it); s.flags.raidsRepousses = Number(s.flags.raidsRepousses ?? 0) + 1; g.toast(`Assaut repoussé ! Tu récupères ${gold} deniers sur les assaillants.`, 'bon'); g.sfx('quest'); gainXp(g, boardXp(s.player.level) * Math.min(0.4, 0.12 + n * 0.01)); }
   else if (altar) g.toast("L'autel s'éteint : le raid est perdu, les assaillants repartent. Répare-le pour bâtir de nouveau en Village et Production.", 'mauvais'); else g.toast("L'aube disperse les assaillants.", 'info'); g.changed();
 }
 /** L'autel est tombé : le raid est perdu, les assaillants s'en vont. */

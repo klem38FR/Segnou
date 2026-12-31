@@ -4,6 +4,7 @@
  * Le score ne dépend que de l'objet : il est le même pour tous les personnages, quelle que soit leur arme.
  * Une comparaison, elle, tient compte de ce que porte le personnage : l'armure qui passe le plafond de réduction (ARMOR_CAP) n'y vaut rien.
  */
+import { PER_ATTR } from '../core/balance';
 import { HAND2, type EquipSlot, type ItemDef, type ItemStack, type ModKey, type PowerDef, type StatMods, type ToolKind, type Upgrade } from '../core/types';
 import { ARMOR_CAP } from '../core/damage';
 import { plus, powerRank, statusList } from '../core/skills';
@@ -25,7 +26,7 @@ const BASE: Omit<Record<ModKey, number>, 'str' | 'dex' | 'int' | 'vit' | 'spi'> 
 };
 /** Les attributs valent ce qu'ils donnent dans computeDerived. */
 export const WEIGHT: Record<ModKey, number> = {
-  ...BASE, str: 1.3 * BASE.meleePct + 3 * BASE.carry, dex: 1.3 * BASE.rangedPct + 0.2 * BASE.critPct + 0.3 * BASE.atkSpeedPct + 0.1 * BASE.moveSpeedPct, int: 1.5 * BASE.spellPct + 4 * BASE.manaMax,
+  ...BASE, str: PER_ATTR.melee * BASE.meleePct + 3 * BASE.carry, dex: PER_ATTR.tir * BASE.rangedPct + PER_ATTR.crit * BASE.critPct + PER_ATTR.vitesse * BASE.atkSpeedPct + 0.1 * BASE.moveSpeedPct, int: PER_ATTR.magie * BASE.spellPct + 4 * BASE.manaMax,
   vit: 6 * BASE.hpMax + 2 * BASE.staMax, spi: 0.03 * BASE.hpRegen + 0.2 * BASE.staRegen + 0.1 * BASE.manaRegen + 0.6 * (BASE.resFeu + BASE.resGivre + BASE.resPoison),
 };
 /** `arm` : part utile de l'armure, de 0 à 1. */

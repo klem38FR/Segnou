@@ -1,4 +1,4 @@
-import type { QuestTarget, GameEvent, IGame, InputState, InteractTarget, PanelId, StationId } from './core/types';
+import type { DamageType, UnitInfo, QuestTarget, GameEvent, IGame, InputState, InteractTarget, PanelId, StationId } from './core/types';
 import { QUEST_COLOR } from './core/types';
 import { CONTENT } from './data';
 import { newGame, loadGame } from './sim';
@@ -269,13 +269,19 @@ function station(dt: number) {
   if (id !== areaOf) { areaOf = id; areaT = 0; renderer.setArea(null); } else if (id >= 0 && areaT < 2) { areaT += dt; if (areaT >= 2) renderer.setArea(id); }
 }
 /** Flèche vers la prochaine étape de quête, et fiche de l'unité survolée, près de l'état du joueur pour laisser le centre libre. */
+/** Ce qu'une cible encaisse bien ou mal : de quoi choisir son arme avant de frapper. */
+const ELEM: Record<DamageType, string> = { physique: 'physique', feu: 'feu', givre: 'givre', poison: 'poison', sacre: 'sacré' };
+function defenses(u: UnitInfo): string {
+  const l = Object.entries(u.res ?? {}) as [DamageType, number][], dit = (k: 1 | -1) => l.filter(q => q[1] * k > 0).sort((a, b) => (b[1] - a[1]) * k).map(([t, v]) => `${ELEM[t]} ${Math.abs(v)} %`).join(', '), fort = dit(1), faible = dit(-1);
+  return `${u.armor ? `<small>Armure : -${u.armor} % physique</small>` : ''}${fort ? `<small>Résiste : ${fort}</small>` : ''}${faible ? `<small class="craint">Craint : ${faible}</small>` : ''}`;
+}
 let goalT = 0, goal: QuestTarget | null = null, unitT = 0; const uEl = $('#unite');
 function guide(dt: number) {
   const g = game!, p = g.state.player, cap = $('#cap'), out = g.state.map === g.state.world; goalT -= dt; if (goalT <= 0) { goalT = .4; const l = out ? g.questTargets() : [], far = (t: QuestTarget) => Math.hypot(t.x - p.x, t.y - p.y); goal = l.filter(t => t.quest === l[0].quest).sort((a, b) => far(a) - far(b))[0] ?? null; /* plusieurs étapes ouvertes : la plus proche */ }
   const s = goal && renderer.worldToScreen(goal.x, goal.y), mx = 70, top = 96, bot = 150, vis = s && s.x > mx && s.x < innerWidth - mx && s.y > top && s.y < innerHeight - bot, d = goal ? Math.hypot(goal.x - p.x, goal.y - p.y) : 0; cap.hidden = !goal || !out || !!panels?.cur || dead || d < 2.5;
   if (!cap.hidden && s) { const cx = innerWidth / 2, cy = (top + innerHeight - bot) / 2, tel = document.body.classList.contains('mobile'), a = tel ? Math.atan2(s.y - innerHeight / 2, s.x - innerWidth / 2) : Math.atan2(s.y - cy, s.x - cx); let x = s.x, y = s.y - 58; if (!vis && tel) { /* autour du personnage, dans l'espace que les commandes laissent libre */ x = innerWidth / 2 + Math.cos(a) * 80; y = innerHeight / 2 + Math.sin(a) * Math.min(80, innerHeight * .13); } else if (!vis) { const f = Math.min((innerWidth / 2 - mx) / Math.abs(Math.cos(a) || 1e-6), ((innerHeight - bot - top) / 2) / Math.abs(Math.sin(a) || 1e-6)); x = cx + Math.cos(a) * f; y = cy + Math.sin(a) * f; } cap.style.transform = `translate(${x}px,${y}px)`; (cap.firstElementChild as HTMLElement).style.background = QUEST_COLOR[goal!.kind]; (cap.firstElementChild as HTMLElement).style.transform = `rotate(${vis ? Math.PI / 2 : a}rad)`; cap.lastElementChild!.textContent = `${Math.round(d)} m`; }
   unitT -= dt; if (unitT > 0) return; unitT = .08; const pad = padOn(), w = pad ? aim() : renderer.screenToWorld(mouse.x, mouse.y), u = touch && !pad ? (target?.kind === 'npc' || target?.kind === 'villager' ? g.unitAt(target.x, target.y - .5) : null) : !panels?.cur && !dead && !placing && (pad || document.elementFromPoint(mouse.x, mouse.y) === cv) ? g.unitAt(w.x, w.y) ?? (pad && (target?.kind === 'npc' || target?.kind === 'villager') ? g.unitAt(target.x, target.y - .5) : null) : null; uEl.hidden = !u; if (!u) return;
-  const gap = u.level - p.level, ton = u.tone !== 'ennemi' ? u.tone : gap >= 4 ? 'mortel' : gap >= 2 ? 'dur' : 'ennemi', h = `<p><b class="${ton}">${esc(u.name)}</b> <span>Niveau ${u.level}</span></p><small>${esc(u.sub)}${ton === 'mortel' ? ', bien trop fort pour toi' : ton === 'dur' ? ', dangereux' : ''}</small>${u.hpMax ? `<div class="barre vie"><i style="width:${Math.max(0, 100 * u.hp! / u.hpMax)}%"></i><span>${Math.ceil(u.hp!)}/${u.hpMax}</span></div>` : ''}`; if (uEl.dataset.h !== h) { uEl.dataset.h = h; uEl.innerHTML = h; }
+  const gap = u.level - p.level, ton = u.tone !== 'ennemi' ? u.tone : gap >= 4 ? 'mortel' : gap >= 2 ? 'dur' : 'ennemi', h = `<p><b class="${ton}">${esc(u.name)}</b> <span>Niveau ${u.level}</span></p><small>${esc(u.sub)}${ton === 'mortel' ? ', bien trop fort pour toi' : ton === 'dur' ? ', dangereux' : ''}</small>${u.hpMax ? `<div class="barre vie"><i style="width:${Math.max(0, 100 * u.hp! / u.hpMax)}%"></i><span>${Math.ceil(u.hp!)}/${u.hpMax}</span></div>` : ''}${defenses(u)}`; if (uEl.dataset.h !== h) { uEl.dataset.h = h; uEl.innerHTML = h; }
   // à droite des jauges du joueur ; si la barre d'un chef, la minicarte ou un écran étroit n'y laissent pas la place, juste sous son état
   const e = $('.etat').getBoundingClientRect(), boss = $('#boss'), x = $('.jauges').getBoundingClientRect().right + 12, lim = Math.min($('.coin').getBoundingClientRect().left, boss.hidden ? Infinity : boss.getBoundingClientRect().left) - 12, side = lim - x >= 260;
   if (document.body.classList.contains('mobile')) return hud!.cale(); uEl.style.left = (side ? x : e.left) + 'px'; uEl.style.top = (side ? e.top : e.bottom + 6) + 'px';
