@@ -100,7 +100,7 @@ JSON versionné (`version: 7` ajoute `ids`, `nom`, `gen`, `logis` et `sejours`; 
 
 Un fichier importé peut venir d'un inconnu : `parse` (`save.ts`), seul passage de toutes les sauvegardes, retire `<`, `>` et `"` de toute valeur et écarte les clés qui en contiennent. Seuls restent tels quels les textes écrits par le joueur (son nom, celui du monde, ceux des coffres), que l'interface doit toujours passer par `esc`. Un nouveau texte libre s'ajoute à `LIBRE`.
 
-Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `freeGround` rend constructions, chantiers et contenu au point de départ. Les objets rares et uniques d'avant les capacités en reçoivent une, toujours la même pour un même objet (`giftOld`).
+Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `freeGround` rend constructions, chantiers et contenu au point de départ. Les objets rares et uniques d'avant les capacités en reçoivent une, toujours la même pour un même objet (`giftOld`). `ItemStack.eternel` marque l'arme de Mahaut, que `wear` n'use pas ; `fuse` transmet la marque. Dans une partie d'avant, `giftMahaut` retrouve l'arme (seule de son genre sans qualité ni bonus) ; le drapeau `armeMahaut`, propre au personnage, dit que c'est fait.
 
 ## Images des bâtiments
 
