@@ -625,14 +625,14 @@ Le calcul suit la logique de League of Legends.
 1. Tirage dans la fourchette de l'arme (minimum à maximum), déplacée par la qualité et la facture.
 2. Bonus en pourcentage, puis multiplicateur de la compétence, critique et bonus d'élément.
 3. Résistance de la cible, dans cet ordre : armure entamée (%), pénétration (%), létalité (plate). La pénétration ne descend pas sous 0.
-4. Multiplicateur final : 100 / (100 + R) si R est positif ou nul, 2 - 100 / (100 - R) si R est négatif. Avec 100 d'armure, les dégâts physiques sont divisés par deux.
+4. Multiplicateur final : 100 / (100 + R) si R est positif ou nul, 2 - 100 / (100 - R) si R est négatif. Cette formule vaut pour les créatures et pour les résistances ; l'armure du joueur et de ses gardes suit la règle ci-dessous.
 5. Renfort par dizaine du niveau de référence (voir « Mise à l'échelle des instances ») : 5 % de dégâts en moins par dizaine, de tous types, brûlure et poison compris. Ni la pénétration ni l'armure entamée ne le réduisent.
 
 Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâts de Braise, Givre, Foi et Sylve ont un multiplicateur réduit de 20 %, améliorations et auras comprises. Trait de feu au maximum passe de 295 % à 236 % des dégâts d'arme. Brûlures, soins, invocations et coups de bâton ne changent pas.
 
 Quand une arme est hors d'usage, seuls perdent en puissance les coups de cette arme, qui retombent sur les poings, et les compétences qui lui sont rattachées : celles de sa famille (page Armes), son coup spécial et sa capacité, indisponibles jusqu'à la réparation. Toutes les autres compétences, magiques ou physiques, gardent la fourchette et les bonus qu'aurait l'arme en état, dans l'une ou l'autre main : dégâts, critique, pénétration, soins, invocations, effets sur la durée. Celles qui demandent un arc ou un bouclier se lancent encore avec un arc ou un bouclier usé en main. Les autres bonus de l'arme (mana, vie, recharge) reviennent avec la réparation.
 
-**Plafond de réduction** (`MITIG_MAX`, `src/core/damage.ts`). L'armure et chaque résistance retirent au plus 80 % d'un coup reçu par le joueur ou un de ses gardes, quels que soient le coup et l'adversaire. Le plafond est atteint à 400 : au-delà, un point de plus n'apporte rien. Contre les coups directs de feu, de givre, de poison et sacrés, l'armure retire la moitié de ce qu'elle retire au physique, donc 40 % au plus (`ELEM_SHARE`) ; la résistance correspondante s'y multiplie. Exemple : -40 % par l'armure et -45 % de résistance au feu laissent 0,6 x 0,55 = 33 % du coup, soit -67 %. Le sacré n'a pas de résistance. Parade, blocage et esquive viennent en plus. La fiche Personnage affiche la protection totale. Brûlure et poison qui durent ne comptent que la résistance ; saignement et privation ignorent tout. Les créatures n'ont pas de plafond, et leur armure compte toujours pour 40 % contre les éléments.
+**Armure du joueur et de ses gardes** (`ARMOR_SCALE`, `MITIG_MAX`, `src/core/damage.ts`). Chaque point d'armure retire un millième des dégâts physiques : 163 d'armure donnent -16,3 %. Le plafond est de 80 %, atteint à 800 : au-delà, un point de plus n'apporte rien. Chaque résistance garde sa formule, 100 / (100 + R), avec le même plafond de 80 %. Contre les coups directs de feu, de givre, de poison et sacrés, l'armure retire la moitié de ce qu'elle retire au physique, donc 40 % au plus (`ELEM_SHARE`) ; la résistance correspondante s'y multiplie. Exemple : -40 % par l'armure et -45 % de résistance au feu laissent 0,6 x 0,55 = 33 % du coup, soit -67 %. Le sacré n'a pas de résistance. Parade, blocage et esquive viennent en plus. La fiche Personnage affiche la protection totale. Brûlure et poison qui durent ne comptent que la résistance ; saignement et privation ignorent tout. Les créatures n'ont pas de plafond, et leur armure compte toujours pour 40 % contre les éléments.
 
 Le feu, le givre et le poison utilisent la résistance correspondante. Sources de la formule et de l'ordre : https://wiki.leagueoflegends.com/en-us/Armor et https://wiki.leagueoflegends.com/en-us/Armor_penetration. Différences voulues : pas de réduction plate, létalité comptée telle quelle, et un bonus sacré contre les morts.
 
@@ -640,10 +640,10 @@ Le feu, le givre et le poison utilisent la résistance correspondante. Sources d
 
 | Armure complète | Armure | Dégâts reçus |
 |---|---|---|
-| Toile | 3 | 89 % |
-| Cuir | 12 | 68 % |
-| Mailles | 27 | 48 % |
-| Acier | 42 | 37 % |
+| Toile | 12 | 98,8 % |
+| Cuir | 48 | 95,2 % |
+| Mailles | 108 | 89,2 % |
+| Acier | 168 | 83,2 % |
 
 | Arme | Style | Palier | Dégâts | Intervalle | DPS moyen | Portée |
 |---|---|---|---|---|---|---|
@@ -798,7 +798,7 @@ Survoler ou choisir un objet d'équipement le met à côté de celui qu'il rempl
 
 Chaque pièce d'équipement a un score (`src/sim/score.ts`) : somme pondérée de sa base, de ses bonus et de ses capacités. Un point vaut environ 1 % de dégâts ou de résistance pour un personnage de milieu de partie. Il ne dépend que de l'objet.
 
-Les comparaisons (chevrons, puissance et écarts du comparatif, pièces trop faibles) tiennent compte du plafond d'armure : seule compte la part d'armure qui, ajoutée aux autres pièces portées, reste sous 400. L'écart d'armure affiche cette part utile, et une ligne dit que le plafond est atteint. Les effets passagers n'y entrent pas. Les tris et la fonte gardent le score de l'objet seul.
+Les comparaisons (chevrons, puissance et écarts du comparatif, pièces trop faibles) tiennent compte du plafond d'armure : seule compte la part d'armure qui, ajoutée aux autres pièces portées, reste sous 800. L'écart d'armure affiche cette part utile, et une ligne dit que le plafond est atteint. Les effets passagers n'y entrent pas. Les tris et la fonte gardent le score de l'objet seul.
 
 | Caractéristique | Points |
 |---|---|
@@ -806,7 +806,7 @@ Les comparaisons (chevrons, puissance et écarts du comparatif, pièces trop fai
 | Dégâts, mêlée, tir, sorts, vitesse d'attaque, esquive (1 %) | 1 |
 | Vol de vie (1 %) | 2 |
 | Force, Dextérité, Intelligence, Vitalité, Esprit | 1,6 ; 1,8 ; 1,8 ; 1,4 ; 0,8, d'après ce qu'ils donnent |
-| Vie, armure | 0,2 ; 0,4 |
+| Vie, armure | 0,2 ; 0,15 |
 | Case de sac, charge portée, allègement (1 %) | 2 ; 0,1 ; 0,5 |
 
 Une capacité passive compte par ses bonus ; une active ou déclenchée par son effet moyen dans la durée. Un outil vaut 10 points par niveau d'efficacité, plus son rendement.
