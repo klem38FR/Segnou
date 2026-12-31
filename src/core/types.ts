@@ -231,7 +231,7 @@ export interface Telegraph { move: BossMove; dir: number; t: number; wind: numbe
 // ---------- Lieux, PNJ, quêtes ----------
 export interface SettlementDef {
   id: string; name: string; kind: 'ville' | 'comptoir'; desc: string; biome: BiomeId; ring: number /* 0 = proche du départ, 1 = loin de tout ; distance normalisée souhaitée */;
-  angle: number /* degrés, direction depuis le départ, 0 = est, 90 = sud */; layout: string[] /* plan ASCII, voir LAYOUT ci-dessous */; gate?: { level: number; prestige: number; guard: string /* id de NpcDef */ } /* portes gardées : niveau OU prestige */; npcs: Record<string, string> /* chiffre ou lettre minuscule du plan -> id de NpcDef */;
+  angle: number /* degrés, direction depuis le départ, 0 = est, 90 = sud */; layout: string[] /* plan ASCII, voir LAYOUT ci-dessous */; gate?: { level: number; prestige: number; guard: string /* id de NpcDef */; halt: string /* refus du garde ; {niveau} et {prestige} : ce que la ville attend */; pass: string } /* portes gardées : niveau ET prestige */; npcs: Record<string, string> /* chiffre ou lettre minuscule du plan -> id de NpcDef */;
 }
 /** LAYOUT : '#' mur, 'r' toit plein (non praticable), '_' plancher, '.' pavé, ',' herbe, '=' chemin, '~' eau, 'D' porte (praticable), 'P' palissade (mur), 'F' champ, 'T' torche décor sur pavé, 'W' puits, 'w' puits décalé après coup d'une case vers la gauche (les chemins le croient encore à droite, pour ne pas changer les mondes déjà commencés), '0'-'9' PNJ sur pavé, relié aux chemins, 'a'-'d' panneau ou PNJ ajouté après coup, sans effet sur les chemins des mondes déjà commencés. Autres lettres interdites. */
 export type SpriteLook = { skin: string; hair: string; cloth: string; cloth2: string; hat?: 'none' | 'hood' | 'helm' | 'straw' | 'crown' | 'mitre'; beard?: boolean; dress?: boolean; woman?: boolean /* traits du visage et de la silhouette */; moustache?: boolean; cut?: 'short' | 'long' | 'bald' /* absent : long avec une robe, court sinon */; build?: 'thin' | 'fat' /* absent : moyen */ };
@@ -259,9 +259,9 @@ export type Objective =
 export interface QuestDef {
   id: string; name: string; kind: 'principale' | 'secondaire'; giver: string; turnIn?: string /* défaut giver */; intro: string; progress: string; outro: string;
   objectives: (Objective & { text: string; say?: string /* réplique du PNJ quand l'étape se fait */; note?: string /* ce que l'étape montre ou apprend, sans interlocuteur : dit sur le moment, gardé au journal */; after?: number[] /* étapes à faire avant celle-ci, par leur rang dans la liste ; sans elles, l'étape est ouverte d'emblée */ })[]; requires?: string[]; reqLevel?: number;
-  act?: number /* histoire : acte */; period?: 'jour' | 'quinzaine' | 'semaine' /* annonces */; floor?: { level: number; rank?: number } /* palier de reprise : ce niveau, ou ce rang de domaine */; citizen?: { id: number; name: string } /* doléance : à rendre à ce villageois du domaine */;
+  act?: number /* histoire : acte */; level?: number /* niveau auquel se lit sa récompense d'expérience ; absent pour une annonce, qui suit le joueur */; period?: 'jour' | 'quinzaine' | 'semaine' /* annonces */; floor?: { level: number; rank?: number } /* palier de reprise : ce niveau, ou ce rang de domaine */; citizen?: { id: number; name: string } /* doléance : à rendre à ce villageois du domaine */;
   choices?: { id: string; label: string; outro: string; unique?: string; items?: Cost[]; gold?: number; rep?: { place: string; n: number } }[] /* décision à la remise */; when?: { quest: string; choice: string } /* suite d'une décision */;
-  rewards: { xp: number; part?: number /* + part de la base du niveau en cours, voir shareXp */; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number; gear?: { level: number /* 0 : ton niveau */; rarity: Rarity }[] /* équipement tiré au sort */ };
+  rewards: { xp: number; part?: number /* + part de shareXp, au niveau de la quête */; gold: number; items?: Cost[]; unique?: string; recipe?: string; rep?: number; gear?: { level: number /* 0 : ton niveau */; rarity: Rarity }[] /* équipement tiré au sort */ };
 }
 /** Niveaux de référence possibles d'une instance exigeante. */
 export type RefTier = 30 | 40 | 50 | 60 | 70;
@@ -277,7 +277,9 @@ export interface Content {
   arena: { packs: ArenaPack[]; loot: { id: string; min: number; max: number; from: number /* niveau du joueur */ }[] };
 }
 /** Troupe de l'arène, à partir d'un niveau d'adversaire. `kind` : deux vagues de suite n'ont pas le même genre. */
-export interface ArenaPack { min: number; kind: 'betes' | 'hommes' | 'morts'; name: string; foes: string[]; chief: string }
+/** Les trois sortes de vague, dans l'ordre où elles reviennent. */
+export type WaveKind = 'dehors' | 'donjon' | 'meneur';
+export interface ArenaPack { min: number; lieu: 'dehors' | 'donjon'; kind: 'betes' | 'hommes' | 'morts'; name: string; foes: string[]; chief: string }
 
 // ==================== ÉTAT DE JEU ====================
 export interface Actor { eid: number; x: number; y: number; vx: number; vy: number; dir: number /* radians */; hp: number; hpMax: number; statuses: { id: StatusId; t: number; dps: number }[]; anim: 'idle' | 'walk' | 'attack' | 'hurt' | 'dead' | 'roll'; animT: number /* secondes depuis le début de l'anim */; flash: number }
@@ -355,13 +357,13 @@ export interface QuestTarget { quest: string; name: string; label: string; x: nu
 /** Trois familles de quêtes, trois couleurs : histoire (orange vif), quête unique (jaune), annonce ou doléance (parchemin). */
 export type QuestKind = 'principale' | 'unique' | 'annonce';
 export const QUEST_COLOR: Record<QuestKind, string> = { principale: '#ff6a13', unique: '#ffd34d', annonce: '#e9d8ae' };
-export interface UnitInfo { key: string; name: string; sub: string; level: number; hp?: number; hpMax?: number; tone: 'ennemi' | 'neutre' | 'ami'; x: number; y: number }
+export interface UnitInfo { key: string; name: string; sub: string; level: number; hp?: number; hpMax?: number; tone: 'ennemi' | 'neutre' | 'ami'; x: number; y: number; armor?: number /* part des coups physiques que son armure retire, en % */; res?: Partial<Record<DamageType, number>> /* résistances, en % ; négatif : faiblesse */ }
 
 /** Coup de main du joueur dans un bâtiment de production : une journée de production en `hours` heures, une fois par jour. */
 export interface HandWork { sid: number; hours: number; prof: ProfId; gives: Cost[]; needs: (Cost & { have: number })[] /* sac et coffres proches */; haul?: number /* loge du maçon : matériaux portés */; sites?: { name: string; have: number; need: number }[]; reasons: string[] /* ce qui l'empêche */ }
 /** L'arène vue du joueur, dehors comme dedans. Pendant le répit, `reward` est ce que la vague vient de rapporter, déjà au sac. */
 export interface ArenaInfo {
-  inside: boolean; record: number /* plus haute vague remportée */; next: { wave: number; level: number; count: number; chief: boolean /* menée par un champion */ };
+  inside: boolean; record: number /* plus haute vague remportée */; next: { wave: number; level: number; count: number; kind: WaveKind; chief: boolean /* menée par un champion */ };
   wave: number; phase: 'annonce' | 'combat' | 'repit'; name: string /* troupe */; level: number; left: number; total: number; count: number /* secondes avant l'arrivée */; reward: { gold: number; items: ItemStack[] } | null;
 }
 export interface IGame {

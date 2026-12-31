@@ -36,7 +36,9 @@ export const weapons = Object.fromEntries(LIST.map(({ shape, metal, start, ...f 
 // ---------- Objets ----------
 /** Trois derniers paliers, communs à tout l'équipement : niveaux 40, 50 et 60. */
 export const HAUT = { mat: ['lunaire', 'solaire', 'des rois'], color: ['#8fc4d8', '#f0a83a', '#c8405a'], ingot: ['lingot_lunaire', 'lingot_solaire', 'lingot_royal'], shard: ['poussiere_lune', 'ambre_solaire', 'fragment_couronne'] };
-export const METAL = ['#a7a39a', '#c8743d', '#8b9097', '#b9c6d2', '#dfe6ec', '#6f86c8', '#c9a04a', ...HAUT.color], MAT = ['', 'de cuivre', 'de fer', "d'acier", "d'argent", 'runique', 'des anciens', ...HAUT.mat], K = [0.42, 0.68, 1, 1.6, 2.25, 3.4, 4.7, 6.2, 7.9, 9.8], VAL = [6, 34, 84, 230, 370, 900, 1900, 3400, 5600, 9000], REQ = GEAR_LEVEL, ATT = [0, 6, 9, 14, 17, 24, 32, 41, 50, 59];
+export const METAL = ['#a7a39a', '#c8743d', '#8b9097', '#b9c6d2', '#dfe6ec', '#6f86c8', '#c9a04a', ...HAUT.color], MAT = ['', 'de cuivre', 'de fer', "d'acier", "d'argent", 'runique', 'des anciens', ...HAUT.mat], K = [0.42, 0.66, 0.94, 1.35, 1.8, 2.6, 3.5, 4.9, 6.6, 8.6], VAL = [6, 34, 84, 230, 370, 900, 1900, 3400, 5600, 9000], REQ = GEAR_LEVEL, ATT = [0, 6, 9, 14, 17, 24, 32, 41, 50, 59];
+/** Dégâts des armes par palier (K ci-dessus) : x2 du fer à l'argent, puis environ +30 % par palier. L'ancienne courbe montait jusqu'à 9,8 et laissait les bonus tout multiplier encore. Les modèles écrits à la main suivent la même baisse. */
+const WRITTEN = [1, 0.97, 0.94, 0.86, 0.86];
 /** Base au palier du fer ; les autres paliers sont proportionnels. names[0] : modèle rudimentaire. */
 interface G { fam: WeaponFam; key: string; name: string; first: [string, string, string]; style: WeaponStyle; shape: IconShape; min: number; max: number; interval: number; range: number; arc?: number; two?: boolean; w: Partial<NonNullable<ItemDef['weapon']>>; mods: (t: number) => StatMods; attr: AttrKey; weight: number; colors?: string[]; mats?: string[]; metal: number /* lingots */; wood: number; say: string }
 const GEN: G[] = [
@@ -62,6 +64,7 @@ const LEVEL = [0, 2, 6, 12, 15, 19, 24, 26, 28, 30], TIME = [5, 9, 13, 20, 26, 3
 /** Complète les familles à partir des objets existants : renvoie les armes et les recettes manquantes. */
 export function completeWeapons(have: Record<string, ItemDef>): { items: ItemDef[]; recipes: RecipeDef[] } {
   const items: ItemDef[] = [], recipes: RecipeDef[] = [];
+  for (const d of Object.values(have)) if (d.weapon) { const q = d.weapon, k = WRITTEN[d.tier] ?? 1; q.min = Math.max(1, Math.round(q.min * k)); q.max = Math.max(q.min + 1, Math.round(q.max * k)); }
   for (const g of GEN) for (let t = 0; t < TIERS_N; t++) {
     const id = ID[`${g.fam}:${t}`] ?? (t ? g.key + SUF[t] : g.first[0]); if (!id || have[id]) continue;
     const mat = g.mats?.[t] ?? MAT[t], color = g.colors?.[t] ?? METAL[t], k = K[t], silver = t === 4 && g.style !== 'tir' ? { dmgType: 'sacre' as const } : {};

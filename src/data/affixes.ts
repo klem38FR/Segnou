@@ -6,7 +6,7 @@ const A = (kind: AffixDef['kind'], id: string, name: string, mod: ModKey, min: n
 export const affixes: AffixDef[] = [
   A('prefixe', 'vaste', 'vaste', 'sac', 1, 3, 0, ['dos']), A('prefixe', 'immense', 'immense', 'sac', 3, 5, 3, ['dos']),
   A('prefixe', 'rude', 'rude', 'dmgFlat', 1, 3, 0, ARMES),
-  A('prefixe', 'feroce', 'féroce', 'dmgFlat', 4, 8, 3, ARMES),
+  A('prefixe', 'feroce', 'féroce', 'dmgFlat', 3, 6, 3, ARMES),
   A('prefixe', 'terrible', 'terrible', 'dmgPct', 6, 14, 2, ARMES),
   A('prefixe', 'agile', 'agile', 'atkSpeedPct', 4, 10, 1, ARMES),
   A('prefixe', 'avide', 'avide', 'lifestealPct', 1, 4, 3, [...ARMES, 'anneau']),
@@ -41,7 +41,7 @@ export const affixes: AffixDef[] = [
   A('suffixe', 'marchand', 'du Marchand', 'goldPct', 5, 18, 1, [...BIJOUX, 'dos']),
   A('suffixe', 'sablier', 'du Sablier', 'cdrPct', 3, 9, 2, ['tete', ...BIJOUX]),
   // ----- Paliers runique et des anciens -----
-  A('prefixe', 'devastateur', 'redoutable', 'dmgFlat', 12, 24, 5, ARMES),
+  A('prefixe', 'devastateur', 'redoutable', 'dmgFlat', 6, 12, 5, ARMES),
   A('prefixe', 'titanesque', 'titanesque', 'hpMax', 45, 95, 5, [...CORPS, ...BIJOUX, 'dos']),
   A('prefixe', 'imprenable', 'imprenable', 'armor', 34, 64, 5, CORPS),
   A('prefixe', 'perfide', 'perfide', 'letalite', 6, 20, 4, ARMES),

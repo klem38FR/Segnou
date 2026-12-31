@@ -1,6 +1,9 @@
 /** Aides au joueur : où mènent les quêtes, et qui se trouve sous la souris. */
 import type { QuestTarget, UnitInfo } from '../core/types';
 import type { Sim } from './game';
+import type { Cr } from './grid';
+import { resist } from '../core/balance';
+import { multiplier } from '../core/damage';
 import { altarMid } from './autel';
 import { bossPlace, cluePlace, isOpen, nextStory, questDef, questKind } from './quests';
 
@@ -25,9 +28,10 @@ export function questTargets(g: Sim): QuestTarget[] {
 }
 /** Les PNJ n'ont pas de combat, mais un niveau : celui de leur métier et de l'éloignement de leur lieu. */
 function npcLevel(g: Sim, def: string, settlement: string): number { const d = g.content.npcs[def], s = g.content.settlements.find(s => s.id === settlement); return Math.max(2, Math.round((s?.ring ?? 0.2) * 14) + 2 + Math.round(Math.max(0, ...(d?.trains ?? []).map(t => t.max)) / 3)); }
+const TYPES = ['physique', 'feu', 'givre', 'poison', 'sacre'] as const;
 export function unitAt(g: Sim, x: number, y: number): UnitInfo | null {
   const m = g.state.map; let b: UnitInfo | null = null, bd = 0.95; const near = (u: { x: number; y: number }, h: number) => Math.hypot(u.x - x, (u.y - h - y) * 0.8);
-  for (const c of m.creatures) { if (c.hp <= 0) continue; const d = g.content.enemies[c.def]; if (!d) continue; const k = d.scale ?? 1, e = near(c, 0.45 * k) / Math.max(0.9, k); if (e < bd) { bd = e; b = { key: 'c' + c.eid, name: d.name, sub: c.ally ? 'Allié' : c.boss || c.leurre !== undefined ? 'Chef' : d.ai === 'fuyard' ? 'Craintif' : d.ai === 'neutre' ? 'Paisible si on le laisse' : 'Hostile', level: c.level, hp: c.hp, hpMax: c.hpMax, tone: c.ally ? 'ami' : d.ai === 'fuyard' || (d.ai === 'neutre' && c.aiState !== 'chase') ? 'neutre' : 'ennemi', x: c.x, y: c.y }; } }
+  for (const c of m.creatures) { if (c.hp <= 0) continue; const d = g.content.enemies[c.def]; if (!d) continue; const k = d.scale ?? 1, e = near(c, 0.45 * k) / Math.max(0.9, k); if (e < bd) { bd = e; b = { key: 'c' + c.eid, name: d.name, sub: c.ally ? 'Allié' : c.boss || c.leurre !== undefined ? 'Chef' : d.ai === 'fuyard' ? 'Craintif' : d.ai === 'neutre' ? 'Paisible si on le laisse' : 'Hostile', level: c.level, hp: c.hp, hpMax: c.hpMax, tone: c.ally ? 'ami' : d.ai === 'fuyard' || (d.ai === 'neutre' && c.aiState !== 'chase') ? 'neutre' : 'ennemi', x: c.x, y: c.y, ...(c.ally ? {} : { armor: Math.round(100 - 100 * multiplier(d.armor * ((c as Cr).k?.armor ?? 1))), res: Object.fromEntries(TYPES.map(t => [t, resist(d, t, c.level)]).filter(q => q[1])) }) }; } }
   m.npcs.forEach((n, i) => { const e = near(n, 0.6); if (e < bd && !g.content.npcs[n.def].board) { bd = e; const d = g.content.npcs[n.def]; b = { key: 'n' + i, name: d.name, sub: d.title, level: npcLevel(g, n.def, n.settlement), tone: 'ami', x: n.x, y: n.y }; } });
   if (m === g.state.world) for (const v of m.villagers) { const e = near(v, 0.6); if (e < bd) { bd = e; const st = v.job !== null ? m.structs.find(s => s.sid === v.job) : undefined; b = { key: 'v' + v.id, name: v.name, sub: (st && g.content.builds[st.def]?.job?.name) ?? 'Villageois', level: 1 + Math.floor(Math.sqrt(2 * ((v as { worked?: number }).worked ?? 0))), tone: 'ami', x: v.x, y: v.y }; } }
   return b;

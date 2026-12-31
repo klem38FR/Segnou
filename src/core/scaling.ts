@@ -9,13 +9,13 @@ export interface Adapt { hp: number; dmg: number; armor: number; gold: number }
 export function adapt(d: Pick<EnemyDef, 'level'> & Partial<Pick<EnemyDef, 'ai'>>, level: number, party = 1, might = 1): Adapt {
   const l = Math.max(1, level), b = d.level, n = Math.max(1, party) - 1;
   const hp = HP(l) / HP(b);
-  return { hp: (d.ai === 'fuyard' ? hp ** 0.6 : hp) /* le gibier reste du gibier */ * (1 + 0.7 * n) * might, dmg: (DMG(l) / DMG(b)) * (1 + 0.1 * n), armor: ((l + 8) / (b + 8)) * might, gold: (l + 2) / (b + 2) };
+  return { hp: (d.ai === 'fuyard' ? hp ** 0.6 : hp) /* le gibier reste du gibier */ * (1 + 0.7 * n) * might, dmg: (DMG(l) / DMG(b)) * (1 + 0.1 * n), armor: (l > b ? 1 + 0.4 * ((l + 8) / (b + 8) - 1) : (l + 8) / (b + 8)) /* au-dessus de son niveau d'espèce, elle monte moins vite : sinon l'acier ne mord plus, et les sorts si */ * might, gold: (l + 2) / (b + 2) };
 }
 /** Occupants en plus pour un groupe : un quart par joueur supplémentaire. */
 export const extraFoes = (party: number) => 0.25 * (Math.max(1, party) - 1);
 /**
  * Vigueur des maîtres, tous visés par l'histoire, en plus de l'adaptation au niveau. Vie : x2 jusqu'au niveau 10, x3 au niveau 30, x4 au niveau 60, car l'équipement creuse l'écart. Coups : x3, puis x4,5 au niveau 60.
- * Les maîtres des cinq grands donjons partaient déjà de plus haut : `grand` donne leur vie (x1,5, le Roi Creux x1,2), et leurs coups font x2,25.
+ * Les maîtres des cinq grands donjons partaient déjà de plus haut : `grand` donne leur vie (x1,5, le Roi Creux x0,8 : il est déjà au bout de l'échelle), et leurs coups font x2,25.
  */
 export function bossMight(level: number, grand?: number): { hp: number; dmg: number } {
   if (grand) return { hp: grand, dmg: 2.25 }; const l = Math.max(10, Math.min(60, level)), k = Math.max(0, l - 30) / 30; return { hp: l < 30 ? 2 + (l - 10) / 20 : 3 + k, dmg: 3 + 1.5 * k };

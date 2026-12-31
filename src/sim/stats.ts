@@ -1,4 +1,5 @@
 /** Statistiques dérivées, expérience, pratiques, attributs et compétences apprises. */
+import { CRIT_MAX, PER_ATTR, softPct } from '../core/balance';
 import type { EquipSlot, PowerDef, AttrKey, Derived, ItemDef, ItemStack, ModKey, ProfId, Result, StatMods } from '../core/types';
 import { HAND2, SKILL_POINTS } from '../core/types';
 import { activityXp, profXpFor, xpFor } from '../core/xp';
@@ -77,8 +78,8 @@ export function body(a: Record<ModKey, number>, level: number) {
   const { str, dex, int, vit, spi } = a;
   a.hpMax += 72 + vit * 6 + (level - 1) * 8; a.staMax += 78 + vit * 2; a.manaMax += 20 + int * 4 + (level - 1) * 2;
   a.hpRegen += 0.25 + spi * 0.03; a.staRegen += 13 + spi * 0.2; a.manaRegen += 0.8 + spi * 0.1;
-  a.meleePct += str * 1.3; a.rangedPct += dex * 1.3; a.spellPct += int * 1.5;
-  a.critPct += 4 + dex * 0.2; a.critDmgPct += 50; a.atkSpeedPct += dex * 0.3; a.moveSpeedPct += dex * 0.1; a.carry += 60 + str * 3;
+  a.meleePct += str * PER_ATTR.melee; a.rangedPct += dex * PER_ATTR.tir; a.spellPct += int * PER_ATTR.magie;
+  a.critPct += 4 + dex * PER_ATTR.crit; a.critDmgPct += 50; a.atkSpeedPct += dex * PER_ATTR.vitesse; a.moveSpeedPct += dex * 0.1; a.carry += 60 + str * 3;
   for (const k of ['resFeu', 'resGivre', 'resPoison'] as const) a[k] += spi * 0.6;
 }
 export function computeDerived(g: Sim): Derived {
@@ -95,10 +96,10 @@ export function computeDerived(g: Sim): Derived {
   // besoins : malus progressifs sous 25 %, visibles dans la fiche ; faim et soif s'ajoutent
   const hun = lack(p.hunger), thi = lack(p.thirst), col = lack(p.warmth);
   a.moveSpeedPct -= 18 * hun + 18 * thi + 12 * col; a.dmgPct -= 15 * hun + 10 * thi + 10 * col; a.staRegen *= 1 - 0.35 * hun - 0.35 * thi; a.hpRegen *= 1 - Math.max(hun, thi);
-  a.dodgePct = Math.min(45, a.dodgePct); a.cdrPct = Math.min(50, a.cdrPct); a.blockPct = Math.min(70, a.blockPct); a.critPct = Math.min(75, a.critPct); a.armor = Math.max(0, a.armor);
+  a.dodgePct = Math.min(45, a.dodgePct); a.cdrPct = Math.min(50, a.cdrPct); a.blockPct = Math.min(70, a.blockPct); a.critPct = Math.min(CRIT_MAX, a.critPct); a.armor = Math.max(0, a.armor);
   a.hpMax = Math.max(1, Math.round(a.hpMax)); a.staMax = Math.max(10, Math.round(a.staMax)); a.manaMax = Math.max(0, Math.round(a.manaMax - p.auras.reduce((n, id) => n + (c.skills[id]?.reserve ?? 0), 0))); a.carry = Math.max(10, Math.round(a.carry));
   const arm = ({ w, stack, def }: ReturnType<typeof activeWeapon>, part = 1) => {
-    const base = stack && def ? weaponDamage(def, stack)! : [w.min, w.max], k = (1 + (a.dmgPct + (w.style === 'melee' ? a.meleePct : w.style === 'tir' ? a.rangedPct : a.spellPct) + typePct(g, { def, w })) / 100) * part;
+    const base = stack && def ? weaponDamage(def, stack)! : [w.min, w.max], k = (1 + softPct(a.dmgPct + (w.style === 'melee' ? a.meleePct : w.style === 'tir' ? a.rangedPct : a.spellPct) + typePct(g, { def, w })) / 100) * part;
     return { minDmg: Math.max(1, Math.round((base[0] + a.dmgFlat) * k)), maxDmg: Math.max(1, Math.round((base[1] + a.dmgFlat) * k)), atkInterval: Math.max(0.15, w.interval / Math.max(0.3, 1 + a.atkSpeedPct / 100)), range: w.range };
   }, o = offWeapon(g);
   return { ...a, ...arm(activeWeapon(g, 1)), ...(o ? { off: arm(o, Math.min(1, HAND2 + a.main2Pct / 100)) } : {}), moveSpeed: Math.max(1.4, 4.3 * (1 + a.moveSpeedPct / 100)) * loadFactor(p.weight, a.carry) };

@@ -199,3 +199,15 @@ Tableaux écrits par `npx tsx tests/lore.ts`.
 | s31 | Le compte des autres | Thibaud | Vaincre le Porion aux mains noires ; Apporter 5 bières à Thibaud, à Fontforge |  |
 | s32 | L'anneau qui n'attend plus | Vieux Nestor | Remettre 3 fleurs de lune à Nestor ; Remettre 1 pain à Nestor ; L'accompagner au moulin, la nuit (21 h à 5 h) |  |
 | s33 | Le jour venu | Maître Anselme | Envelopper le linceul dans 4 toiles de lin et le remettre à Aldegonde, au Col-Transi ; Passer devant Malebalme, une dernière fois |  |
+| s34 | Le péage d'en dessous (niveau 20) | Hugon | Chasser 5 trolls ; Remettre 15 briques à Hugon, à Fontforge ; Remettre 10 paquets de clous à Hugon, à Fontforge |  |
+| s35 | Solde de tout compte (niveau 23) | Sergente Hermeline | Mettre hors de nuire 15 brigands ; Tenir les abords de Tisseranges contre la compagnie |  |
+| s36 | Soixante noms propres (niveau 26) | Blaise | Vaincre 20 occupants du Bastion Sans-Roi ; Remettre 4 essences spectrales à Blaise, à Fontforge |  |
+| s37 | Celles qui rêvent mal (niveau 30) | Novice Perpétue | Vaincre 20 occupants de l'Abbaye des Veilleurs ; Remettre 15 herbes à plaies à Novice Perpétue, à Tisseranges ; Remettre 3 potions de soin fortes à Novice Perpétue, à Tisseranges |  |
+| s38 | La quatrième barque (niveau 33) | Vieux Nestor | Tuer 12 dracs des eaux ; Remettre 10 cordes au vieux Nestor, à Roselières ; Remettre 6 toiles de lin au vieux Nestor, à Roselières |  |
+| s39 | La pierre qui marche (niveau 36) | Gontran | Briser 8 golems ; Remettre 4 noyaux à Gontran, au Gué-Perdu ; Remettre 10 lingots d'acier à Gontran, au Gué-Perdu |  |
+| s40 | Cent ans de vaisselle (niveau 40) | Jacquemin | Vaincre 20 occupants du Manoir de Haute-Brume ; Remettre 2 festins à Jacquemin, à Tisseranges |  |
+| s41 | Trop haut pour moi (niveau 43) | Ulric | Abattre 2 wyvernes ; Tuer 8 ours ; Regarder le ciel au Col-Transi (21 h à 5 h) |  |
+| s42 | Labour profond (niveau 46) | Bertrade | Arrêter la harde aux abords de Tisseranges ; Remettre 40 blés à Bertrade, à Tisseranges ; Remettre 20 courges à Bertrade, à Tisseranges |  |
+| s43 | La mule a perdu le nord (niveau 50) | Perrin | Vaincre 20 occupants de la Tour du Cartographe ; Vérifier que Tisseranges est à sa place ; Vérifier que Fontforge est à sa place ; Vérifier que le Col-Transi est à sa place |  |
+| s44 | Le puits sans numéro (niveau 53) | Thibaud | Vaincre 25 occupants de la Mine Sourde ; Rendre 10 morts au repos ; Remettre 10 lingots d'argent à Thibaud, à Fontforge ; Remettre 30 briques à Thibaud, à Fontforge |  |
+| s45 | La longue table (niveau 56) | Odile | Remettre 3 festins à Odile, au Gué-Perdu ; Tenir devant le Gué-Perdu pendant le repas |  |

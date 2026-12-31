@@ -1,4 +1,5 @@
 /** Gardes du domaine : places aux tours et au poste de garde, équipement confié par le joueur, combat, mise hors de combat jusqu'au matin. */
+import { CRIT_MAX, foeHp, guardKeep, mode, softPct } from '../core/balance';
 import type { CreatureState, DamageType, GuardInfo, GuardKit, GuardPost, GuardSlot, ItemStack, ModKey, Result, StatusApply, StructState, VillagerState } from '../core/types';
 import { GUARD_SLOTS, HAND2 } from '../core/types';
 import { ease, multiplier, taken } from '../core/damage';
@@ -74,7 +75,7 @@ const usable = (g: Sim, kit: GuardKit): GuardKit => Object.fromEntries(Object.en
 /** Mêmes formules que le joueur, au même niveau : trois points par niveau répartis partout, sans compétence ni pratique. */
 export function guardStats(g: Sim, kit0: GuardKit): GuardStats {
   const kit = usable(g, kit0), L = g.state.player.level, m = {} as Record<ModKey, number>; for (const k of MODS) m[k] = 0; for (const k of ATTRS) m[k] = 4 + 0.6 * L; addMods(m, gearMods(g, kit)); body(m, L);
-  const arm = (s: ItemStack | undefined, part = 1) => { const d = s && g.content.items[s.id], w = d?.weapon ?? FIST, [a, b] = s && d?.weapon ? weaponDamage(d, s)! : [w.min, w.max], k = (1 + (m.dmgPct + (w.style === 'melee' ? m.meleePct : w.style === 'tir' ? m.rangedPct : m.spellPct) + (w.dmgType === 'feu' ? m.feuPct : w.dmgType === 'givre' ? m.givrePct : w.dmgType === 'poison' ? m.poisonPct : w.dmgType === 'sacre' ? m.sacrePct : 0)) / 100) * part; return { w, min: Math.max(1, Math.round((a + m.dmgFlat) * k)), max: Math.max(1, Math.round((b + m.dmgFlat) * k)) }; };
+  const arm = (s: ItemStack | undefined, part = 1) => { const d = s && g.content.items[s.id], w = d?.weapon ?? FIST, [a, b] = s && d?.weapon ? weaponDamage(d, s)! : [w.min, w.max], k = (1 + softPct(m.dmgPct + (w.style === 'melee' ? m.meleePct : w.style === 'tir' ? m.rangedPct : m.spellPct) + (w.dmgType === 'feu' ? m.feuPct : w.dmgType === 'givre' ? m.givrePct : w.dmgType === 'poison' ? m.poisonPct : w.dmgType === 'sacre' ? m.sacrePct : 0)) / 100) * part; return { w, min: Math.max(1, Math.round((a + m.dmgFlat) * k)), max: Math.max(1, Math.round((b + m.dmgFlat) * k)) }; };
   const a = arm(kit.arme), o = kit.bouclier && g.content.items[kit.bouclier.id]?.weapon ? arm(kit.bouclier, Math.min(1, HAND2 + m.main2Pct / 100)) : undefined;
   return { hpMax: Math.max(1, Math.round(m.hpMax)), m, ...a, interval: Math.max(0.15, a.w.interval / Math.max(0.3, 1 + m.atkSpeedPct / 100)), ...(o ? { off: o } : {}), shield: !!kit.bouclier && !o };
 }
@@ -98,7 +99,7 @@ export const guardsUp = (g: Sim): Vg[] => (g.state.map === g.state.world ? g.sta
 export function hurtGuard(g: Sim, v: Vg, base: number, type: DamageType, from?: CreatureState | null, status?: StatusApply) {
   const st = guardPostOf(g, v); if (!st || !onDuty(g, v) || base <= 0) return; const { m, shield } = statsOf(g, v, st); fightOf(v).calm = 0;
   if (g.rng.chance(Math.min(45, m.dodgePct) / 100)) { g.emit({ type: 'text', x: v.x, y: v.y - 0.8, msg: 'Esquive', color: '#bfe3ff' }); return; }
-  let n = base * (g.state.difficulty === 'paisible' ? 0.6 : g.state.difficulty === 'rude' ? 1.25 : 1) * taken(type, m) * ease(type, g.state.player.level);
+  let n = base * mode(g.state.difficulty, g.state.player.level).dmg * taken(type, m) * ease(type, g.state.player.level);
   if (shield && g.rng.chance(Math.min(70, m.blockPct) / 100)) { n *= 0.5; g.emit({ type: 'text', x: v.x, y: v.y - 0.8, msg: 'Paré', color: '#d8d8d8' }); }
   lose(g, v, Math.max(1, Math.round(n)), type);
   if (status && !v.down && g.rng.chance(status.chance)) { const o = v.statuses.find(s => s.id === status.id); if (o) { o.t = Math.max(o.t, status.duration); o.dps = Math.max(o.dps, status.dps ?? 0); } else v.statuses.push({ id: status.id, t: status.duration, dps: status.dps ?? 0 }); }
@@ -118,14 +119,14 @@ function preyOf(g: Sim, v: Vg, c: { x: number; y: number }, no: Map<number, numb
     if (Math.hypot(e.x - c.x, e.y - c.y) > (e.raid ? WATCH_RAID : WATCH)) continue; const d = Math.hypot(e.x - v.x, e.y - v.y); if (d < bd) { bd = d; b = e; } } return b;
 }
 function blow(g: Sim, v: Vg, e: CreatureState, a: { w: typeof FIST; min: number; max: number }, s: GuardStats) {
-  const { w } = a, m = s.m, ang = Math.atan2(e.y - v.y, e.x - v.x), type = w.dmgType ?? 'physique', roll = () => { const crit = g.rng.chance(Math.min(75, m.critPct) / 100); return { crit, dmg: g.rng.range(a.min, a.max) * (crit ? 1 + m.critDmgPct / 100 : 1) }; }; v.dir = ang; v.anim = 'attack'; v.animT = 0;
+  const { w } = a, m = s.m, ang = Math.atan2(e.y - v.y, e.x - v.x), type = w.dmgType ?? 'physique', roll = () => { const crit = g.rng.chance(Math.min(CRIT_MAX, m.critPct) / 100); return { crit, dmg: g.rng.range(a.min, a.max) * guardKeep(g.state.player.level) * (crit ? 1 + m.critDmgPct / 100 : 1) }; }; v.dir = ang; v.anim = 'attack'; v.animT = 0;
   if (w.style !== 'melee') { const sp = w.projectileSpeed ?? 14, lead = Math.hypot(e.x - v.x, e.y - v.y) / sp, r = roll(); shoot(g, v.x, v.y, Math.atan2(e.y + e.vy * lead - v.y, e.x + e.vx * lead - v.x), sp, w.range, r.dmg, type, 'joueur', { crit: r.crit, status: w.status, aoe: w.aoe, ally: true }); g.sfx(w.style === 'tir' ? 'arrow' : type === 'givre' ? 'frost' : type === 'sacre' ? 'holy' : 'fire'); return; }
   g.sfx('swing'); g.emit({ type: 'fx', kind: 'slash', x: v.x, y: v.y, r: w.range, dir: ang }); const arc = (w.arc ?? 90) * Math.PI / 360 + 0.2;
   for (const c of g.state.world.creatures) {
     if (c.ally || c.hp <= 0) continue; const d = Math.hypot(c.x - v.x, c.y - v.y), q = Math.atan2(c.y - v.y, c.x - v.x) - ang; if (c !== e && (g.content.enemies[c.def]?.ai === 'fuyard' || g.content.enemies[c.def]?.ai === 'neutre' && c.aiState !== 'chase')) continue;
     if (d > w.range + hitR(g.content.enemies[c.def]) || (c !== e && Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) > arc) || !g.wix.clear(v.x, v.y, c.x, c.y, false)) continue;
     if (w.shred) { const o = (c as { shred?: { pct: number; t: number } }); o.shred = { pct: Math.max(w.shred, o.shred && o.shred.t > g.clock ? o.shred.pct : 0), t: g.clock + 6 }; }
-    for (let k = w.hits ?? 1; k > 0 && c.hp > 0; k--) { const r = roll(), n = hurtCreature(g, c, { ...r, type, status: k === 1 ? w.status : undefined, knock: k === 1 ? 0.18 : 0, from: v, domain: true }); if (m.lifestealPct > 0) v.hp = Math.min(v.hpMax, v.hp + n / tensHp(c.k?.tens) * m.lifestealPct / 100); }
+    for (let k = w.hits ?? 1; k > 0 && c.hp > 0; k--) { const r = roll(), n = hurtCreature(g, c, { ...r, type, status: k === 1 ? w.status : undefined, knock: k === 1 ? 0.18 : 0, from: v, domain: true }); if (m.lifestealPct > 0) v.hp = Math.min(v.hpMax, v.hp + n / tensHp(c.k?.tens) / guardKeep(g.state.player.level) / (c.k ? foeHp(g.content.enemies[c.def], c.level) : 1) * m.lifestealPct / 100); }
   }
 }
 function step(g: Sim, v: Vg, x: number, y: number, sp: number, dt: number): number {

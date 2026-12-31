@@ -1,7 +1,7 @@
 /**
  * Suite de l'histoire et quêtes annexes. Bible : docs/LORE.md (agent « lore »).
  * m.. : histoire, insérée entre les q.. ; s14 à s18 : les cinq serments, un par palier de niveau (20, 30, 40, 50 et 60) ; s19 et plus : quêtes uniques.
- * Récompense « part » : part de la base du niveau en cours (shareXp, la moitié de son coût), pour rester juste quel que soit le niveau du joueur.
+ * Récompense « part » : part de la base du niveau de la quête (shareXp, 40 % de son coût). Niveaux et quêtes uniques suivantes : annexes.ts.
  */
 import type { Objective, QuestDef } from '../core/types';
 import { costs } from './util';

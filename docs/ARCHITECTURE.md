@@ -11,6 +11,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `doleances.ts` | quêtes quotidiennes des villageois |
 | `guide.ts` | repères de quête, unité sous la souris |
 | `../core/damage.ts` | multiplicateur de résistance et pénétration |
+| `../core/balance.ts` | difficulté : rendement des bonus, durcissement des adversaires, modes, résistances par famille |
 | `../core/light.ts` | rayons des halos, partagés par le rendu et l'apparition des raids |
 | `../core/grades.ts` | factures d'artisanat |
 | `../core/tri.ts` | ordres de tri, catégories, matière des ressources et composants (à compléter pour toute nouvelle ressource), filtre |
@@ -61,7 +62,7 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 ## Formules
 
 - Temps : 1 h de jeu = 35 s, 1 jour = 14 min, saison = 4 jours.
-- Niveau suivant : `U(1) = 120, U(n+1) = U(n) + 30 n`, dans `core/xp.ts` avec tous les gains ; pratique suivante : `U(1) = 20, U(n+1) = U(n) + 12 n`, plafond 30.
+- Niveau suivant : `(120 + 15 n (n - 1)) x (1 + 0,06 (n - 5))`, dans `core/xp.ts` avec tous les gains ; pratique suivante : `U(1) = 20, U(n+1) = U(n) + 12 n`, plafond 30.
 - Vie `72 + 6 Vit + 8 (niv - 1)`, endurance `78 + 2 Vit`, mana `20 + 4 Int + 2 (niv - 1)`, charge `60 + 3 For`.
 - Bonus de dégâts : mêlée 1,3 % par Force, tir 1,3 % par Dextérité, sorts 1,5 % par Intelligence.
 - Réduction : armure du joueur et de ses gardes en millièmes, 80 % au plus (`taken`, `src/core/damage.ts`) ; créatures et résistances : `100 / (100 + R)`. Créatures : +10 % vie et +8 % dégâts par niveau au-dessus de leur base.

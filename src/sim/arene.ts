@@ -1,9 +1,9 @@
 /**
  * Arène du domaine : une carte ronde à part, refaite à chaque entrée, où des vagues sans fin se succèdent.
- * Le niveau est relu sur les joueurs présents au début de chaque vague, puis monte d'un cran par vague. Les récompenses tombent à la fin d'une vague réussie, jamais sur les corps.
+ * Le niveau est relu sur les joueurs présents au début de chaque vague, puis monte d'un cran toutes les trois vagues : une série du dehors, de donjon, puis d'un meneur et de sa suite. Les récompenses tombent à la fin d'une vague réussie, jamais sur les corps.
  * Rien ne s'y perd : ni objet, ni denier, ni récompense déjà gagnée. Une partie sauvegardée dedans reprend devant la porte.
  */
-import type { ArenaInfo, ArenaPack, ItemStack, MapState, Result, StructState } from '../core/types';
+import type { WaveKind, ArenaInfo, ArenaPack, ItemStack, MapState, Result, StructState } from '../core/types';
 import { T } from '../core/types';
 import { RARES, groupLevel } from '../core/scaling';
 import { genGear, give, makeStack } from './inventory';
@@ -14,9 +14,12 @@ import type { Sim } from './game';
 export const PISTE = { x: 15.5, y: 14.5, r: 7, bord: 7.75 }, ARENE_W = 31, ARENE_H = 29;
 /** Portes des adversaires (ouest, nord, est) et porte du joueur, au sud. */
 export const HERSES = [{ x: PISTE.x - 7, y: PISTE.y }, { x: PISTE.x, y: PISTE.y - 7 }, { x: PISTE.x + 7, y: PISTE.y }], PORTE = { x: PISTE.x, y: PISTE.y + 7.4 };
-/** Une vague sur cinq est menée par un champion. */
-export const CHEF = 5;
-const ANNONCE = 3, SORTIE = 0.5 /* secondes entre deux arrivées */, FACE = 9 /* adversaires debout en même temps, au plus */, CHOIX = 8 /* troupes en lice */, REPOS = 4 /* vagues avant d'en revoir une */;
+/** Longueur d'une série : la troisième vague amène un meneur. */
+export const CHEF = 3;
+export const waveKind = (wave: number): WaveKind => (['dehors', 'donjon', 'meneur'] as const)[(wave - 1) % CHEF];
+/** Rang de la série, à partir de 0. */
+const serie = (wave: number) => Math.floor((wave - 1) / CHEF);
+const ANNONCE = 3, SORTIE = 0.5 /* secondes entre deux arrivées */, FACE = 9 /* adversaires debout en même temps, au plus */, CHOIX = 5 /* troupes en lice, par lieu */, REPOS = 4 /* vagues avant d'en revoir une */;
 const RECORD = 'areneRecord';
 
 interface Reward { gold: number; items: ItemStack[] }
@@ -31,26 +34,29 @@ export function makeArene(): MapState {
   return { id: 'arene', kind: 'arene', name: 'Arène', w: W, h: H, tiles, explored: new Uint8Array(W * H).fill(1), dark: false, nodes: new Map(), creatures: [], npcs: [], villagers: [], structs: [], drops: [], projectiles: [], places: [], decor: [], portals: [{ ...PORTE, kind: 'sortie', cave: '', floor: 0, label: "Porte de l'arène" }] };
 }
 
-/** Niveau des adversaires d'une vague : un de moins que le groupe à la première, puis un de plus à chaque vague. */
-export const waveLevel = (g: Sim, wave: number) => Math.max(1, Math.round(groupLevel(g.levels())) - 2 + wave);
-/** Combien ils sont : 3, puis de plus en plus. Sans plafond ; au-delà de neuf debout, les suivants attendent derrière les herses. */
-export const waveSize = (g: Sim, wave: number) => Math.max(2, Math.round((3 + (wave - 1) * 0.8) * (g.state.difficulty === 'paisible' ? 0.75 : 1) * (1 + 0.5 * (g.party - 1))));
-/** Vigueur d'une troupe : vie et coups, en part de ceux d'un adversaire du même niveau croisé seul. Moitié moins à la première vague, car ils viennent groupés ; à égalité à la dixième, puis au-delà. */
-export const waveMight = (wave: number) => 0.45 + 0.055 * wave;
+/** Niveau des adversaires d'une vague : un de moins que le groupe pour la première série, puis un de plus à chaque série. Au niveau 60 : 59, 59, 59, puis 60, 60, 60. */
+export const waveLevel = (g: Sim, wave: number) => Math.max(1, Math.round(groupLevel(g.levels())) - 1 + serie(wave));
+/** Combien ils sont, selon la sorte de vague et la série : nombreux au-dehors (4, puis +1,5), moins en donjon (3, puis +1), un meneur et sa suite (3 en tout, puis +0,7). Sans plafond ; au-delà de neuf debout, les suivants attendent derrière les herses. */
+const FOULE: Record<WaveKind, [number, number]> = { dehors: [4, 1.5], donjon: [3, 1], meneur: [3, 0.7] };
+export const waveSize = (g: Sim, wave: number) => Math.max(2, Math.round((FOULE[waveKind(wave)][0] + serie(wave) * FOULE[waveKind(wave)][1]) * (g.state.difficulty === 'paisible' ? 0.75 : 1) * (1 + 0.5 * (g.party - 1))));
+/** Vigueur d'une troupe : vie et coups, en part de ceux d'un adversaire du même niveau croisé seul. 40 % à la première série, car ils viennent groupés, puis 15 % composés par série : à égalité vers la septième, plus du double à la treizième. */
+export const waveMight = (wave: number) => 0.4 * 1.15 ** serie(wave);
+/** Vie du meneur, en plus : il doit durer. */
+export const MENEUR_HP = 2;
 const face = (g: Sim, wave: number) => Math.min(FACE, 3 + Math.floor(wave / 2)) + 2 * (g.party - 1);
 export const record = (g: Sim) => Number(g.state.flags[RECORD] ?? 0);
 
-/** Troupe d'une vague : parmi les huit plus rudes à ce niveau, aucune des quatre dernières, et un autre genre que la précédente. Chaque règle s'efface si elle ne laisse rien. */
-function troupe(g: Sim, a: Arena, level: number): ArenaPack {
-  const ok = g.content.arena.packs.filter(q => q.min <= level).slice(-CHOIX), last = a.seen[a.seen.length - 1], recent = a.seen.slice(-REPOS), other = (l: ArenaPack[]) => l.filter(q => q.kind !== last?.kind), fresh = ok.filter(q => !recent.includes(q));
-  return g.rng.pick([other(fresh), other(ok), fresh, ok].find(l => l.length)!);
+/** Troupe d'une vague : du lieu voulu (un meneur vient de l'un ou de l'autre), parmi les cinq plus rudes à ce niveau, aucune des quatre dernières, et un autre genre que la précédente. Chaque règle s'efface si elle ne laisse rien. */
+function troupe(g: Sim, a: Arena, level: number, kind: WaveKind): ArenaPack {
+  const du = (l: ArenaPack['lieu']) => g.content.arena.packs.filter(q => q.lieu === l && q.min <= level).slice(-CHOIX), ok = kind === 'meneur' ? [...du('dehors'), ...du('donjon')] : du(kind), last = a.seen[a.seen.length - 1], recent = a.seen.slice(-REPOS), other = (l: ArenaPack[]) => l.filter(q => q.kind !== last?.kind), fresh = ok.filter(q => !recent.includes(q));
+  return g.rng.pick([other(fresh), fresh, other(ok), ok].find(l => l.length)!);
 }
 /** Les `n` adversaires d'une troupe : chaque espèce à tour de rôle, en partant au hasard. */
 const deal = (g: Sim, pack: ArenaPack, n: number) => { const k = g.rng.int(0, pack.foes.length - 1); return Array.from({ length: n }, (_, i) => ({ def: pack.foes[(k + i) % pack.foes.length] })); };
 function announce(g: Sim, a: Arena, wave: number) {
-  const L = waveLevel(g, wave), pack = troupe(g, a, L), chief = wave % CHEF === 0, n = waveSize(g, wave) - (chief ? 2 : 0);
+  const L = waveLevel(g, wave), kind = waveKind(wave), pack = troupe(g, a, L, kind), chief = kind === 'meneur', n = waveSize(g, wave) - (chief ? 1 : 0);
   a.wave = wave; a.phase = 'annonce'; a.t = ANNONCE; a.level = L; a.pack = pack; a.seen.push(pack); a.reward = null; a.told = false;
-  a.queue = deal(g, pack, Math.max(1, n)); if (chief) a.queue.splice(Math.min(2, a.queue.length), 0, { def: pack.chief, chief: true }); a.total = a.queue.length;
+  a.queue = deal(g, pack, Math.max(1, n)); if (chief) a.queue.unshift({ def: pack.chief, chief: true }); a.total = a.queue.length;
   g.sfx('horn'); g.changed();
 }
 
@@ -76,7 +82,7 @@ export const arenaDrops = (g: Sim): Dr[] => (g.arena ? (g.state.map.drops as Dr[
 const foes = (g: Sim) => (g.state.map.creatures as Cr[]).filter(c => !c.ally && c.hp > 0);
 function arrive(g: Sim, a: Arena) {
   const q = a.queue.shift()!, p = g.state.player, d = g.content.enemies[q.def], far = HERSES.filter(h => Math.hypot(h.x - p.x, h.y - p.y) > 4), at = g.rng.pick(far.length ? far : HERSES), f = g.ix.nearestFree(at.x + g.rng.range(-0.4, 0.4), at.y + g.rng.range(-0.4, 0.4), whoOf(d));
-  const c = g.spawn(q.def, f.x, f.y, a.level + (q.chief ? 1 : 0), q.chief, true); if (!c) return; c.home = { x: PISTE.x, y: PISTE.y }; c.aiState = 'chase'; const v = waveMight(a.wave); c.hp = c.hpMax = Math.round(c.hpMax * v * (q.chief ? 1.3 : 1)); c.k!.dmg *= v; if (q.chief) { g.toast(`${d.name} entre en piste.`, 'mauvais'); g.sfx('horn'); }
+  const c = g.spawn(q.def, f.x, f.y, a.level, q.chief, true); if (!c) return; c.home = { x: PISTE.x, y: PISTE.y }; c.aiState = 'chase'; const v = waveMight(a.wave); c.hp = c.hpMax = Math.round(c.hpMax * v * (q.chief ? MENEUR_HP : 1)); c.k!.dmg *= v; if (q.chief) { g.toast(`${d.name} entre en piste.`, 'mauvais'); g.sfx('horn'); }
 }
 export function updateArena(g: Sim, dt: number) {
   const a = g.arena; if (!a) return; a.t -= dt;
@@ -88,7 +94,7 @@ export function updateArena(g: Sim, dt: number) {
   if (!a.told && a.t <= 0) { a.told = true; g.emit({ type: 'open', panel: 'arene' }); }
 }
 
-/** Fin de vague : deniers, matériaux, et parfois une pièce d'équipement au niveau du joueur. Une vague de champion en donne toujours une, rare au moins. Vie, mana et souffle reviennent. */
+/** Fin de vague : deniers, matériaux, et parfois une pièce d'équipement au niveau du joueur. Une vague de meneur en donne toujours une, rare au moins. Vie, mana et souffle reviennent. */
 function reward(g: Sim, a: Arena) {
   const s = g.state, p = s.player, w = a.wave, chief = w % CHEF === 0, items: ItemStack[] = [], add = (it: ItemStack) => { const o = items.find(q => q.id === it.id && !q.rarity && g.content.items[q.id].stack > 1); if (o) o.qty += it.qty; else items.push(it); };
   const gold = Math.round(a.total * (1 + 0.22 * a.level) * g.rng.range(0.9, 1.1) * (1 + p.derived.goldPct / 100)), loot = g.content.arena.loot.filter(l => l.from <= p.level);
@@ -101,6 +107,6 @@ function reward(g: Sim, a: Arena) {
 }
 
 export function arenaInfo(g: Sim): ArenaInfo {
-  const a = g.arena, wave = a?.wave ?? 0, next = wave + 1, base = { record: record(g), next: { wave: next, level: waveLevel(g, next), count: waveSize(g, next) - (next % CHEF === 0 ? 1 : 0), chief: next % CHEF === 0 } };
+  const a = g.arena, wave = a?.wave ?? 0, next = wave + 1, base = { record: record(g), next: { wave: next, level: waveLevel(g, next), count: waveSize(g, next), kind: waveKind(next), chief: next % CHEF === 0 } };
   return a ? { ...base, inside: true, wave, phase: a.phase, name: a.pack.name, level: a.level, left: a.queue.length + foes(g).length, total: a.total, count: Math.max(0, Math.ceil(a.t)), reward: a.reward } : { ...base, inside: false, wave: 0, phase: 'repit', name: '', level: 0, left: 0, total: 0, count: 0, reward: null };
 }

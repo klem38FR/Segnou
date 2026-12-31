@@ -11,7 +11,9 @@
     "test:ui": "node tests/ui.mjs",
     "equilibrage": "tsx tests/equilibrage.ts",
     "equilibrage:arene": "tsx tests/arene.ts",
-    "equilibrage:boss": "tsx tests/boss.ts"
+    "equilibrage:boss": "tsx tests/boss.ts",
+    "equilibrage:difficulte": "tsx tests/progression.ts",
+    "equilibrage:xp": "tsx tests/xp.ts"
   },
   "devDependencies": { "esbuild": "^0.28.2", "playwright": "^1.63.0", "tsx": "^4.23.15", "typescript": "^6.0.3" }
 }

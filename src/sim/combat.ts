@@ -10,6 +10,7 @@ import { dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { assaultKill, questEvent, surplus } from './quests';
 import { SHOT_CD } from '../core/types';
 import { RARES, groupLevel, tensHp, tensTaken, wildGap } from '../core/scaling';
+import { DOT_LEVEL, foeHp, mode, passes, resist, softPct } from '../core/balance';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
 import { familyOf, isWeaponTree, statusList } from '../core/skills';
 import { ease, effective, multiplier, taken } from '../core/damage';
@@ -36,7 +37,7 @@ export function hurtRaw(g: Sim, n: number, _why: string) { const p = g.state.pla
 export function hurtPlayer(g: Sim, base: number, type: DamageType, from: { x: number; y: number; def?: string; hp?: number; ally?: boolean }, status?: StatusApply): boolean {
   const p = g.state.player, d = p.derived; if (g.state.over || p.dodgeT > 0 || base <= 0) return false;
   if (g.rng.chance(d.dodgePct / 100)) { g.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: 'Esquive', color: '#bfe3ff' }); return false; }
-  let n = base * (g.state.difficulty === 'paisible' ? 0.6 : g.state.difficulty === 'rude' ? 1.25 : 1);
+  let n = base * mode(g.state.difficulty, p.level).dmg;
   n *= taken(type, d) * ease(type, p.level);
   let parry = false;
   if (p.blocking && angDiff(Math.atan2(from.y - p.y, from.x - p.x), p.dir) < 1.25) {
@@ -58,7 +59,7 @@ export function hurtCreature(g: Sim, c: Cr, h: Hit): number {
   // même ordre que League of Legends : dégâts bruts, puis multiplicateur de résistance de la cible
   const phys = h.type === 'physique', q = h.player ? h.arme ? g.state.player.derived : skillStats(g) : null, own = !phys && h.type !== 'sacre' && h.type === d.dmgType ? 65 : 0;
   const arm = d.armor * ((c as Cr).k?.armor ?? 1), R = effective(phys ? arm : arm * 0.4 + own, phys ? { shred: c.shred && c.shred.t > g.clock ? c.shred.pct : 0, penPct: q?.penPct, pen: q?.letalite } : { penPct: q?.penMagPct });
-  let n = h.dmg * multiplier(R) * (h.type === 'sacre' && d.family === 'mort' ? 1.35 : 1) * (h.domain ? tensHp(c.k?.tens) : tensTaken(c.k?.tens));
+  let n = h.dmg * multiplier(R) * passes(resist(d, h.type, c.level), phys ? q?.penPct : q?.penMagPct) * (h.domain ? tensHp(c.k?.tens) * (c.k ? foeHp(d, c.level) : 1) : tensTaken(c.k?.tens));
   n = Math.max(1, Math.round(n)); c.hp -= n; c.flash = 0.18; g.emit({ type: 'damage', x: c.x, y: c.y, amount: n, crit: !!h.crit, on: 'ennemi', dmgType: h.type });
   if (h.knock && !c.boss && (d.scale ?? 1) < 1.5) { const a = Math.atan2(c.y - f.y, c.x - f.x); g.ix.move(c, Math.cos(a) * h.knock, Math.sin(a) * h.knock, crRadius(d), whoOf(d)); }
   applyStatus(g, c, h.status, c.boss); if (!c.ally) c.seen = true;
@@ -152,7 +153,7 @@ export function frontNode(g: Sim, aimX: number, aimY: number, reach: number): No
 /** Fourchette de dégâts d'une compétence avant armure : fourchette de l'arme x bonus x multiplicateur. L'usure de l'arme n'y change rien : une compétence rattachée à une arme hors d'usage ne se lance pas, les autres gardent leur puissance. */
 export function hitRange(g: Sim, mult: number, type: DamageType, withElem = true, trait = false /* munition élémentaire : elle suit les bonus de tir */): [number, number] {
   const d = skillStats(g), { w, def, stack } = asIntact(g, () => activeWeapon(g)), [a, b] = def && stack ? weaponDamage(def, stack)! : [w.min, w.max];
-  const k = type === 'physique' ? (w.style === 'tir' ? d.rangedPct : d.meleePct) : (type === 'poison' || trait) && w.style === 'tir' ? d.rangedPct : Math.max(d.spellPct, w.style === 'magie' ? 0 : d.meleePct * 0.6), f = (1 + (d.dmgPct + k + typePct(g, { def, w })) / 100) * mult * (withElem ? 1 + elem(g, type, d) / 100 : 1); return [(a + d.dmgFlat) * f, (b + d.dmgFlat) * f];
+  const k = type === 'physique' ? (w.style === 'tir' ? d.rangedPct : d.meleePct) : (type === 'poison' || trait) && w.style === 'tir' ? d.rangedPct : Math.max(d.spellPct, w.style === 'magie' ? 0 : d.meleePct * 0.6), f = (1 + softPct(d.dmgPct + k + typePct(g, { def, w })) / 100) * mult * (withElem ? 1 + elem(g, type, d) / 100 : 1); return [(a + d.dmgFlat) * f, (b + d.dmgFlat) * f];
 }
 export function rollHit(g: Sim, mult = 1, type: DamageType = 'physique', skill = false, trait = false): { dmg: number; crit: boolean } {
   const own = g.state.player.derived, d = skill ? skillStats(g) : own, m = (g.hand === 2 && own.off) || own, [lo, hi] = skill ? hitRange(g, 1, type, false, trait) : [m.minDmg, m.maxDmg]; let n = g.rng.range(lo, hi);
@@ -270,5 +271,5 @@ export function tickStatuses(g: Sim, dt: number, second: boolean) {
   const p = g.state.player, d = p.derived, sp = skillStats(g);
   for (const s of p.statuses) { s.t -= dt; if (s.dps > 0 && !g.state.over) { const res = s.id === 'brulure' ? d.resFeu : s.id === 'poison' ? d.resPoison : 0, n = s.dps * multiplier(res); hurtRaw(g, n * dt, s.id); if (second && !g.state.over) g.emit({ type: 'damage', x: p.x, y: p.y, amount: Math.max(1, Math.round(n)), crit: false, on: 'joueur', dmgType: DOT[s.id] }); } }
   if (p.statuses.some(s => s.t <= 0)) p.statuses = p.statuses.filter(s => s.t > 0);
-  for (const c of g.state.map.creatures as Cr[]) { if (!c.statuses.length || c.hp <= 0) continue; for (const s of c.statuses) { s.t -= dt; if (s.dps > 0 && c.hp > 0) { const n = s.dps * (1 + (g.state.player.level - 1) * 0.06) * (1 + (s.id === 'brulure' ? sp.feuPct : s.id === 'poison' ? sp.poisonPct : s.id === 'saignement' ? (sp.meleePct + sp.rangedPct) * 0.3 : 0) / 100) * tensTaken(c.k?.tens); c.hp -= n * dt; if (second) g.emit({ type: 'damage', x: c.x, y: c.y, amount: Math.max(1, Math.round(n)), crit: false, on: 'ennemi', dmgType: DOT[s.id] }); if (c.hp <= 0) killCreature(g, c, true); } } c.statuses = c.statuses.filter(s => s.t > 0); }
+  for (const c of g.state.map.creatures as Cr[]) { if (!c.statuses.length || c.hp <= 0) continue; for (const s of c.statuses) { s.t -= dt; if (s.dps > 0 && c.hp > 0) { const n = s.dps * (1 + (g.state.player.level - 1) * DOT_LEVEL) * (1 + (s.id === 'brulure' ? sp.feuPct : s.id === 'poison' ? sp.poisonPct : s.id === 'saignement' ? (sp.meleePct + sp.rangedPct) * 0.3 : 0) / 100) * passes(resist(g.content.enemies[c.def], DOT[s.id], c.level), sp.penMagPct) * tensTaken(c.k?.tens); c.hp -= n * dt; if (second) g.emit({ type: 'damage', x: c.x, y: c.y, amount: Math.max(1, Math.round(n)), crit: false, on: 'ennemi', dmgType: DOT[s.id] }); if (c.hp <= 0) killCreature(g, c, true); } } c.statuses = c.statuses.filter(s => s.t > 0); }
 }
