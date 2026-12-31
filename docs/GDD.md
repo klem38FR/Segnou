@@ -970,15 +970,17 @@ Grottes, tours et donjons prennent le niveau du joueur à l'entrée ; il reste f
 
 ### Portes gardées
 
-Le Gué-Perdu et Tisseranges sont ouverts. Les autres ont une porte et un garde à chaque entrée :
+Le Gué-Perdu et Tisseranges sont ouverts. Les autres ont une porte et un garde à chaque entrée. Il faut le niveau **et** le prestige :
 
-| Lieu | Niveau | ou prestige |
-|---|---|---|
-| Roselières | 6 | 60 |
-| Fontforge | 8 | 90 |
-| Le Col-Transi | 12 | 150 |
+| Lieu, dans l'ordre de l'histoire | Niveau | et prestige | Arrivée d'un joueur qui ne fait que l'histoire |
+|---|---|---|---|
+| Le Col-Transi (La main courte) | 10 | 40 | niveau 8,4 |
+| Roselières (Le moulin noyé) | 12 | 60 | niveau 10,3 |
+| Fontforge (Le dernier repas) | 15 | 90 | niveau 14,3 |
 
-L'histoire n'est jamais bloquée : une quête en cours, ou la prochaine quête principale, ouvre la porte du lieu où elle mène. Une porte ouverte le reste. Les rouliers n'emmènent pas dans un lieu fermé. Règles : `src/sim/gates.ts`.
+Aucune quête n'ouvre une porte, pas même l'histoire : qui ne fait qu'elle s'arrête devant chaque ville et doit progresser autrement (quêtes uniques, panneaux du Gué-Perdu et de Tisseranges, chasse, domaine). Les niveaux d'arrivée sont calculés, pas joués, sur la courbe d'expérience du rééquilibrage : à recaler si elle change. Le prestige demandé se bâtit au rang de Tenancier.
+
+Une porte ouverte le reste. Tant qu'elle est fermée, les rouliers n'y emmènent pas, et ni les panneaux ni les doléances ne proposent d'affaire qui y mène. Une annonce déjà acceptée reste au journal. Les gardes rappellent la consigne de leur ville, jamais ce que vaut le joueur. Règles : `src/sim/gates.ts`, seuils et répliques : `src/data/settlements.ts`.
 
 ### Donjons
 

@@ -150,7 +150,7 @@ export const nextStory = (g: Sim) => Object.values(g.content.quests).find(q => q
 export function questsAt(g: Sim, npc: number): { offer: QuestDef[]; active: QuestDef[]; ready: QuestDef[] } {
   const n = g.state.map.npcs[npc], out = { offer: [] as QuestDef[], active: [] as QuestDef[], ready: [] as QuestDef[] }; const def = n && g.content.npcs[n.def]; if (!def) return out;
   for (const id of def.quests ?? []) { const d = g.content.quests[id]; if (d && unlocked(g, d)) out.offer.push(d); }
-  if (def.board) out.offer.push(...g.contracts(n.def, n.settlement).filter(d => !g.state.quests[d.id]));
+  if (def.board) out.offer.push(...g.contracts(n.def, n.settlement).filter(d => !g.state.quests[d.id] && !barred(g, d)));
   for (const q of Object.values(g.state.quests)) { const d = questDef(g, q.id); if (q.status === 'prete' && (d.turnIn ?? d.giver) === n.def) out.ready.push(d); else if (q.status === 'active' && ((d.turnIn ?? d.giver) === n.def || d.giver === n.def)) out.active.push(d); }
   return out;
 }
@@ -195,8 +195,10 @@ const posted = (d: QuestDef, day: number) => d.id.split(':')[2] === { jour: `j${
 function asked(g: Sim, day: number, npc?: string, but?: string): Set<string> {
   const l = [...Object.values(g.state.quests).flatMap(q => (q.contract && q.status !== 'finie' && q.id !== but ? [q.contract] : [])), ...Object.entries(g.priv.boards).flatMap(([n, b]) => (n === npc ? [] : b.defs.filter(d => d.id !== but && posted(d, day))))]; return new Set(l.flatMap(d => asks(g, d)));
 }
+/** Une affaire qui revient ne mène jamais dans une ville dont la porte est fermée : ni étape, ni remise. Le lieu du panneau lui-même ne compte pas : qui le lit y est déjà. */
+export const barred = (g: Sim, d: QuestDef) => [npcPlace(g, d.turnIn), ...d.objectives.map(o => ('npc' in o ? npcPlace(g, o.npc) : 'place' in o ? o.place : undefined))].some(p => !!p && p !== npcPlace(g, d.giver) && !g.gateOpen(p));
 /** Un panneau garde ce qui court encore et ne renouvelle que le reste. */
-export const refreshBoard = (g: Sim, npc: string, place: string, day: number): QuestDef[] => makeContracts(g, npc, place, day, asked(g, day, npc), (g.priv.boards[npc]?.defs ?? []).filter(d => posted(d, day)));
+export const refreshBoard = (g: Sim, npc: string, place: string, day: number): QuestDef[] => makeContracts(g, npc, place, day, asked(g, day, npc), (g.priv.boards[npc]?.defs ?? []).filter(d => posted(d, day) && (!!g.state.quests[d.id] || !barred(g, d))));
 /**
  * Annonces : ce qu'un panneau propose un jour donné, et à qui le rendre (data/boards.ts). Chaque panneau a son caractère, et trois rythmes :
  * une corvée du jour, trois contrats renouvelés tous les deux jours, une grosse affaire de la semaine. Tout suit le niveau du joueur.
@@ -207,7 +209,7 @@ export function makeContracts(g: Sim, npc: string, place: string, day: number, b
   const pris = new Set([...busy, ...keep.flatMap(d => asks(g, d))]), libre = (...k: string[]) => !k.some(x => pris.has(x)), take = (d: QuestDef) => { for (const k of asks(g, d)) pris.add(k); return d; };
   const foes = fitFoes(g), B = boards[place];
   const res = Object.values(c.items).filter(i => (i.cat === 'ressource' || i.cat === 'nourriture' || i.cat === 'composant') && i.value > 0 && i.tier <= Math.min(3, 1 + Math.floor(lvl / 5))), crafts = c.recipes.filter(r => r.known && (r.profLevel ?? 0) <= 3 + lvl / 2 && c.items[r.out.id] && !c.items[r.out.id].loot && c.items[r.out.id].tier <= Math.min(4, 1 + Math.floor(lvl / 4)));
-  const seen = c.caves.filter(k => g.state.flags['visite:' + k.id] && (lvl >= LEVEL_MAX || (k.min ?? 0) <= lvl) /* jamais dans un donjon encore trop rude */), known = c.settlements.filter(s => s.id !== place && (g.state.flags['visite:' + s.id] || s.id === 'gue')), taste = B?.taste ?? ['prime', 'commande', 'ouvrage'];
+  const seen = c.caves.filter(k => g.state.flags['visite:' + k.id] && (lvl >= LEVEL_MAX || (k.min ?? 0) <= lvl) /* jamais dans un donjon encore trop rude */), known = c.settlements.filter(s => s.id !== place && (g.state.flags['visite:' + s.id] || s.id === 'gue') && g.gateOpen(s.id)), taste = B?.taste ?? ['prime', 'commande', 'ouvrage'];
   const make = (id: string, kind: Kind, rng: Rng, period: 'jour' | 'quinzaine', k: number): QuestDef => {
     const base = { id, kind: 'secondaire' as const, giver: npc, period }, to = (t: Topic) => ({ turnIn: B?.takers[t] ?? npc }), pay = (p: number, gold: number) => ({ xp: 0, part: p * k, gold: Math.round(gold * k), rep: period === 'jour' ? 2 : 3 }), wage = 14 + lvl * 7;
     if (kind === 'purge' && !seen.length) kind = 'prime'; if ((kind === 'livraison' || kind === 'ronde') && !known.length) kind = 'commande'; if (kind === 'ouvrage' && !crafts.length) kind = 'commande';

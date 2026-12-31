@@ -3,7 +3,7 @@ import type { QuestDef, Result, VillagerState } from '../core/types';
 import type { Sim } from './game';
 import { Rng, strSeed } from './rng';
 import { lessons, wants } from '../data/boards';
-import { fitFoes, handIn, lieu, questDef, startQuest } from './quests';
+import { barred, fitFoes, handIn, lieu, questDef, startQuest } from './quests';
 
 export const DAILY = 3; const KEY = 'domaine';
 const KINDS = ['besoin', 'bete', 'geste', 'nouvelles'] as const;
@@ -15,7 +15,7 @@ function make(g: Sim, v: VillagerState, day: number, slot: number): QuestDef {
   if (kind === 'bete') { const e = rng.pick(fitFoes(g)), n = rng.int(3, 5); return { ...base, name: `Doléance : ${e.name}`, intro: "J'ai compté les bêtes et les gredins qui rôdent autour du domaine. J'ai arrêté de compter, ça m'empêchait de dormir. Il en faudrait moins.", progress: 'Ils rôdent encore. Je les entends mâcher.', outro: "Je n'entends plus rien. C'est la première fois que ça me fait plaisir.", objectives: [{ type: 'kill', family: e.family, qty: n, text: `Éloigner : ${e.name} et semblables` }], rewards: pay(0.12, n * e.level * 0.6) }; }
   if (kind === 'geste') { const [id, n] = rng.pick(lessons.filter(([q]) => c.items[q])), it = c.items[id]; return { ...base, name: `Doléance : ${it.name}`, intro: "Montre-moi comment tu fais. Tu garderas l'ouvrage, je garderai le geste. J'ai essayé de mon côté, et le résultat fait peur aux poules.", progress: 'Je regarde. Vas-y quand tu veux.', outro: "Ah, d'accord. C'est dans l'autre sens. Tout s'explique.", objectives: [{ type: 'craft', id, qty: n, text: `Fabriquer : ${it.name}` }], rewards: pay(0.09, 0) }; }
   if (kind === 'nouvelles') {
-    const near = c.settlements.filter(s => s.id === 'gue' || g.state.flags['visite:' + s.id]), s = rng.pick(near), who = rng.pick(Object.values(s.npcs).filter(n => c.npcs[n].role === 'secondaire')), N = c.npcs[who];
+    const near = c.settlements.filter(s => s.id === 'gue' || (g.state.flags['visite:' + s.id] && g.gateOpen(s.id))), s = rng.pick(near), who = rng.pick(Object.values(s.npcs).filter(n => c.npcs[n].role === 'secondaire')), N = c.npcs[who];
     return { ...base, name: `Doléance : des nouvelles de ${N.name}`, intro: `Avant d'habiter ici, je passais souvent ${lieu(s.name, 'à')}. ${N.name} doit croire que je suis au fond d'un puits. Va lui dire que non, et raconte-moi.`, progress: `${N.name} se trouve ${lieu(s.name, 'à')}.`, outro: "Toujours là, toujours pareil ? C'est tout ce que je voulais savoir. On ne sait jamais, par les temps qui courent.", objectives: [{ type: 'talk', npc: who, text: `Donner des nouvelles à ${N.name}, ${lieu(s.name, 'à')}` }], rewards: pay(0.1, s.ring * 30) };
   }
   const [id, n] = rng.pick((wants[jobOf(g, v)] ?? wants.repos).filter(([q]) => c.items[q])), it = c.items[id];
@@ -24,7 +24,7 @@ function make(g: Sim, v: VillagerState, day: number, slot: number): QuestDef {
 /** Celles du jour. Une demande déjà prise compte dans les trois, même si son auteur est parti. */
 export function doleances(g: Sim): QuestDef[] {
   const day = g.day(), old = g.priv.boards[KEY], w = g.state.world.villagers, live = new Set(w.map(v => v.id));
-  const defs = old?.day === day ? old.defs.filter(d => g.state.quests[d.id] || live.has(d.citizen?.id ?? -1)) : [];
+  const defs = old?.day === day ? old.defs.filter(d => g.state.quests[d.id] || (live.has(d.citizen?.id ?? -1) && !barred(g, d))) : [];
   const has = new Set(defs.map(d => d.id.split(':')[3])), order = w.filter(v => !has.has(String(v.id))).map(v => ({ v, k: strSeed(`doleances:${day}:${v.id}`, g.state.seed) })).sort((a, b) => a.k - b.k || a.v.id - b.v.id);
   for (const { v } of order) { if (defs.length >= DAILY) break; defs.push(make(g, v, day, defs.length)); }
   g.priv.boards[KEY] = { day, defs }; return defs;

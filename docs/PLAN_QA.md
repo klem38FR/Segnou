@@ -191,6 +191,8 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | HIS-02 | Vaincre un maître avant l'heure, fuir un assaut, sauvegarder au milieu | L'étape compte dans n'importe quel ordre, ou dès qu'elle s'ouvre si le récit en impose une autre avant ; la vague repart de zéro ou se retrouve | A | P1 |
 | HIS-03 | Arriver à chaque palier sous le niveau, puis au niveau | Pause annoncée une fois, reprise signalée, donneur indiqué | A | P1 |
 | ANN-02 | Rendre une annonce au panneau, puis au destinataire affiché | Refus, puis paiement ; jamais un personnage de l'histoire | A | P1 |
+| ANN-04 | Lire les panneaux et les doléances sur 24 jours, villes gardées fermées puis ouvertes | Aucune affaire vers une ville fermée ; elles reviennent une fois la porte ouverte | A | P1 |
+| POR-01 | Se présenter devant chaque ville gardée : niveau seul, prestige seul, les deux ; avec chaque quête en cours | Seuls les deux ouvrent, la porte reste ouverte ensuite ; le garde dit la consigne, pas les chiffres du joueur | A | P1 |
 | ANN-03 | Doléances sur 24 jours, renvoi du signataire, sauvegarde | Trois par jour, rendues au bon villageois, reprises par un autre | A | P1 |
 | ANN-01 | Lire toutes les annonces de 30 jours à 5 niveaux | Faisables, françaises, payées sans excès | A | P2 |
 | EQU-01 | Porter une pièce sans le niveau ou l'attribut | Refus avec message | A | P1 |
