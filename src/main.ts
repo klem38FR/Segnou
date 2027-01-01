@@ -68,7 +68,7 @@ const range = (ok: boolean) => { if (ok) app.save(false); return ok; };
 function title(mot = '') {
   document.body.classList.remove('enjeu'); audio.setMood('titre');
   showTitle(CONTENT, saves, anciens, {
-    code: table.possible ? codeRecu() : null, mot, rejoint: (code, p) => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); table.rejoint(code, p); }, addPerso: o => { const d = newPerso(CONTENT, o); return saves.range(d) ? d.id : null; },
+    code: table.possible ? codeRecu() : null, mot, table, rejoint: code => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); table.rejoint(code); }, addPerso: o => { const d = newPerso(CONTENT, o); return saves.range(d) ? d.id : null; },
     play: (p, m) => range(start(() => loadGame(CONTENT, saves.load(p, m)))), options,
     point: p => { const t = saves.point(p); try { if (!t || saves.room(t).plein) return false; } catch { return false; } return range(start(() => loadGame(CONTENT, t))); },
     create: (o, m) => { if (start(() => m ? loadGame(CONTENT, saves.drop(newPerso(CONTENT, o), m)) : newGame(CONTENT, o))) intro(); },

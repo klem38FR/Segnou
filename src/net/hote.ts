@@ -25,16 +25,16 @@ export class Hote {
   invites: Invite[] = []; private gardees = new Map<string, { doc: PersoDoc; revs: Set<string> }>(); private n = 0; private cle = Math.random().toString(36).slice(2);
   constructor(public g: Sim, private content: Content, private version: string, private change: () => void = () => {}) {}
   /** Un joueur frappe à la porte : il montre sa fiche, il entre, ou il apprend pourquoi non. */
-  accueille(lien: Lien) {
-    lien.ecoute(m => {
-      if (m.t !== 'entre') return; const non = (msg: string) => { lien.envoie({ t: 'non', msg }); setTimeout(() => lien.ferme(), 500); };
-      if (m.v !== this.version) return non('Vos deux versions du jeu diffèrent : rechargez la page tous les deux.'); if (this.g.peers.length >= MAX_JOUEURS) return non('La partie est complète.');
-      let doc = m.fiche as Fiche; if (!doc || doc.jeu !== 'segnou-perso' || typeof doc.id !== 'string') return non('Cette fiche de personnage est illisible.'); const ici = this.invites.find(v => v.g.ids.perso === doc.id); if (ici) this.part(ici); // il revient avant qu'on l'ait su parti
-      const g0 = this.gardees.get(doc.id); if (g0 && doc.rev && g0.revs.has(doc.rev)) doc = g0.doc; // la dernière fiche reçue a pu lui manquer : la nôtre est plus fraîche
-      let g: Sim; try { g = join(this.g, this.content, doc); } catch (e) { console.error(e); return non(e instanceof Error ? e.message : 'Entrée impossible.'); }
-      const v: Invite = { g, lien, vue: new Vue(g), t: 0, dt: 0, fiche: 5, jour: g.day(), muet: 0 }; g.input = REPOS; this.invites.push(v); this.dire(`${g.state.player.name} rejoint la partie.`, g);
-      lien.envoie({ init: g.save(), monde: g.monde }); lien.ecoute(o => this.lit(v, o)); lien.fin(() => this.part(v)); this.change();
-    });
+  accueille(lien: Lien) { lien.ecoute(m => { if (m.t === 'entre') this.entre(lien, m); }); }
+  /** Vrai s'il est entré. */
+  entre(lien: Lien, m: Msg): boolean {
+    const non = (msg: string) => { lien.envoie({ t: 'non', msg }); setTimeout(() => lien.ferme(), 500); return false; };
+    if (m.v !== this.version) return non('Vos deux versions du jeu diffèrent : rechargez la page tous les deux.'); if (this.g.peers.length >= MAX_JOUEURS) return non('La partie est complète.');
+    let doc = m.fiche as Fiche; if (!doc || doc.jeu !== 'segnou-perso' || typeof doc.id !== 'string') return non('Cette fiche de personnage est illisible.'); const ici = this.invites.find(v => v.g.ids.perso === doc.id); if (ici) this.part(ici); // il revient avant qu'on l'ait su parti
+    const g0 = this.gardees.get(doc.id); if (g0 && doc.rev && g0.revs.has(doc.rev)) doc = g0.doc; // la dernière fiche reçue a pu lui manquer : la nôtre est plus fraîche
+    let g: Sim; try { g = join(this.g, this.content, doc); } catch (e) { console.error(e); return non(e instanceof Error ? e.message : 'Entrée impossible.'); }
+    const v: Invite = { g, lien, vue: new Vue(g), t: 0, dt: 0, fiche: 5, jour: g.day(), muet: 0 }; g.input = REPOS; this.invites.push(v); this.dire(`${g.state.player.name} rejoint la partie.`, g);
+    lien.envoie({ init: g.save(), monde: g.monde }); lien.ecoute(o => this.lit(v, o)); lien.fin(() => this.part(v)); this.change(); return true;
   }
   private dire(msg: string, sauf?: Sim) { for (const o of this.g.peers) if (o !== sauf) o.toast(msg, 'info'); }
   private lit(v: Invite, m: Msg) {

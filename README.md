@@ -44,7 +44,7 @@ Ouvrir ensuite `dist/index.html` dans un navigateur récent. Le jeu tient dans c
 
 ## Mettre le salon en ligne
 
-`wrangler.jsonc` décrit le Worker `segnou` : il sert `dist/` et le salon (`/api/`). Construction : `npm run build`, déploiement : `npx wrangler deploy`. « Rejoindre une partie » n'apparaît qu'à l'adresse du Worker, pas sur GitHub Pages. Les sauvegardes d'un navigateur sont propres à chaque adresse : pour passer de l'une à l'autre, exporter puis importer.
+`wrangler.jsonc` décrit le Worker `segnou` : il sert `dist/` et le salon (`/api/`). Construction : `npm run build`, déploiement : `npx wrangler deploy`. « Jouer à plusieurs » n'apparaît qu'à l'adresse du Worker, pas sur GitHub Pages. Les sauvegardes d'un navigateur sont propres à chaque adresse : pour passer de l'une à l'autre, exporter puis importer.
 
 Quand deux réseaux refusent la liaison directe, il faut un relais TURN : poser les secrets `TURN_KEY_ID` et `TURN_KEY_API_TOKEN` dans le Worker, jamais dans le dépôt.
 

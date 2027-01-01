@@ -1147,7 +1147,7 @@ Chaque donjon s'ouvre dans l'histoire dix niveaux sous son niveau minimum (30, 4
 
 ### À plusieurs
 
-Deux joueurs aujourd'hui, six à terme. Le monde vit chez l'hôte, chacun garde sa fiche (personnage et logis). On entre par un code, tant que la partie est ouverte. Si l'hôte est coupé, la partie se fige cinq minutes chez les invités, puis se ferme.
+Deux joueurs aujourd'hui, six à terme. Le monde vit chez l'hôte, chacun garde sa fiche (personnage et logis). **Le hub** : « Jouer à plusieurs », à l'accueil, ouvre un salon ou en rejoint un par son code. C'est là que chacun crée ou choisit son personnage. Tant que l'organisateur n'a pas lancé la partie, on attend au hub ; si le monde tourne déjà, un personnage créé y entre aussitôt. À sa première venue, il arrive sur la case libre la plus proche du point de départ ; ensuite, là où il était. Une partie déjà commencée s'ouvre aussi depuis le menu. Si l'hôte est coupé, la partie se fige cinq minutes chez les invités, puis se ferme.
 
 | Sujet | Règle |
 |---|---|

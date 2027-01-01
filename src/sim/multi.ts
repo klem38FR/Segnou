@@ -43,11 +43,17 @@ export function sharedState(s: GameState, root: GameState): GameState {
   }
   return o as unknown as GameState;
 }
+/** Première venue dans un monde : la case libre la plus proche du point de départ, sans marcher sur les pieds d'un autre joueur. */
+function depose(g: Sim) {
+  const p = g.state.player, l = g.peers.filter(o => o !== g && o.state.map === g.state.map).map(o => o.state.player), X = Math.floor(p.respawn.x), Y = Math.floor(p.respawn.y), R = 24; let best: { x: number; y: number } | null = null, bd = Infinity;
+  for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = i * i + j * j, x = X + i + 0.5, y = Y + j + 0.5; if (d < bd && !g.ix.blocked(X + i, Y + j, 'joueur') && !l.some(q => Math.hypot(q.x - x, q.y - y) < 0.8)) { bd = d; best = { x, y }; } }
+  if (best) { Object.assign(p, best); g.arrive(); }
+}
 /** Un joueur arrive avec sa fiche. Renvoie sa partie, branchée sur le monde de l'organisateur. */
 export function join(root: Sim, content: Content, perso: PersoDoc): Sim {
   if (root.peers.length >= MAX_JOUEURS) throw new Error('Le salon est complet.'); if (root.peers.some(p => p.ids.perso === perso.id)) throw new Error('Ce personnage est déjà dans la partie.');
   const { monde } = splitSave(root.save()), porte = perso.grotte && root.state.world.portals.find(q => q.cave === perso.grotte!.id), p = porte ? { ...perso, grotte: null, cave: null, player: { ...perso.player, x: porte.x, y: porte.y + 1.2 } } : perso; // parti d'une grotte : il en revient par l'entrée
-  const g = loadGame(content, joinSave(p, { ...monde, hote: root.ids.perso })) as Sim; g.adopt(root);
+  const g = loadGame(content, joinSave(p, { ...monde, hote: root.ids.perso })) as Sim; g.adopt(root); if (!perso.sejours[monde.id] && perso.monde !== monde.id) depose(g);
   for (const q of Object.values(g.state.quests)) if (q.autel) { const o = holders(root, q.id).find(h => h !== g)?.state.quests[q.id].autel; if (o) q.autel = o; }
   syncAltars(root); return g;
 }

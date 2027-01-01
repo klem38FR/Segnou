@@ -86,6 +86,7 @@ Une `Sim` par joueur, toutes sur le même monde, chez l'hôte. Tout s'y décide.
 | `net/lien.ts` | canal de données, découpe des gros messages, nettoyage de ce qui arrive, paire en mémoire pour les tests |
 | `net/vue.ts` | ce que l'hôte envoie à un invité : les écarts seulement, 15 fois par seconde pour ce qui bouge, toutes les 0,35 s pour le reste |
 | `net/hote.ts`, `net/invite.ts` | les deux bouts de la partie : entrée, ordres, fiches, reprise |
+| `net/hub.ts` | chez l'hôte, ceux qui ont passé le salon sans être encore en jeu ; il les confie à `Hote` au lancement |
 | `net/salon.ts` | mise en relation WebRTC par le salon |
 | `worker/index.ts` | salon Cloudflare, un Durable Object par code ; aucune donnée de jeu n'y passe |
 | `ui/table.ts`, `ui/chat.ts` | ouvrir, rejoindre, quitter ; conversation |
