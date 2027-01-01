@@ -12,7 +12,7 @@ import { npcMark, villagerMark, type QuestMark } from './marks';
 import { CLUE_BOX, clueTop, drawClue, drawClueLive, drawClueSpark } from './indices';
 import { NODE_BOX, SWAY, TREES, drawBoard, drawDecor, drawFishSpot, drawNode, drawPortal } from './props';
 import { FLAT, WALLISH, drawCrop, drawStruct, drawStructAnim, smokeAt, structUp } from './structs';
-import { FUMEE, drawFond, drawVie, maquette, type Maquette } from './maquettes';
+import { FUMEE, drawFond, drawNature, drawVie, maquette, ressource, type Maquette } from './maquettes';
 import { Terrain } from './tiles';
 import { GARDEN } from '../sim/logis';
 import { PISTE } from '../sim/arene';
@@ -110,7 +110,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   // ---- ressources et constructions
   function node(n: NodeState) {
     const d = game!.content.nodes[n.def]; if (!d) return; const fxX = n.x + 0.5, fy = n.y + 0.88, spent = n.respawnAt != null, sp = d.sprite; if (sp === 'fishspot') { if (!spent) { at(fxX, fy); drawFishSpot(ctx, time, hash(n.x, n.y)); } return; }
-    const v = (hash(n.x, n.y, 21) * 5) | 0, clue = sp === 'indice', bx = clue ? CLUE_BOX : spent ? [1.4, 1.2] : NODE_BOX[sp] ?? [1.5, 1.5], s = sprite(`n|${clue ? d.id : sp}|${v}|${season}|${spent}|${d.tint ?? ''}`, bx[0], bx[1] + 0.3, bx[0] / 2, bx[1], c => clue ? drawClue(c, d.id, v, spent) : drawNode(c, sp, v, game!.season(), spent, d.tint)); const hit = struck(n), jit = hit < 0.28 ? Math.sin(hit * 60) * 0.045 * (1 - hit / 0.28) : 0;
+    const v = (hash(n.x, n.y, 21) * 5) | 0, clue = sp === 'indice', mq = ressource(d.id, v, game!.season(), spent), bx = clue ? CLUE_BOX : spent ? [1.4, 1.2] : NODE_BOX[sp] ?? [1.5, 1.5], s = sprite(`n|${clue || mq ? d.id : sp}|${v}|${season}|${spent}|${mq ? 'b' : d.tint ?? ''}`, bx[0], bx[1] + 0.4, bx[0] / 2, bx[1], c => mq ? drawNature(c, mq, TREES.has(sp) && !spent ? 0.75 : 0) : clue ? drawClue(c, d.id, v, spent) : drawNode(c, sp, v, game!.season(), spent, d.tint)); const hit = struck(n), jit = hit < 0.28 ? Math.sin(hit * 60) * 0.045 * (1 - hit / 0.28) : 0;
     const big = TREES.has(sp) && !spent; if (big) { const p = game!.state.player, dy = fy - p.y, dx = Math.abs(fxX - p.x); if (dy > -0.1 && dy < bx[1]) { const k = clamp((bx[0] * 0.55 - dx) * 2.5, 0, 1) * clamp((bx[1] - 0.2 - dy) * 2, 0, 1); ctx.globalAlpha = 1 - k * 0.6; } }
     if (SWAY.has(sp) && !spent) { const w = calm ? 0 : (big ? 0.016 : 0.045) * (Math.sin(time * 1.3 + n.x * 0.7 + n.y * 0.4) + 0.4 * Math.sin(time * 2.9 + n.x)) * (game!.state.weather === 'pluie' ? 1.9 : 1), q = S / s.px; ctx.setTransform(q, 0, -w - jit * 1.2, q, X(fxX), Y(fy)); ctx.drawImage(s.cv, -s.ax * s.px, -s.ay * s.px); } else blit(s, fxX + jit, fy);
     if (clue && !spent) { at(fxX + jit, fy); setLine(LINE); drawClueLive(ctx, d.id, v, calm ? 0 : time); }

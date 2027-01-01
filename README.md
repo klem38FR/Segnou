@@ -50,7 +50,8 @@ tests/               tests automatisés
 docs/                documentation
 .claude/agents/      fiches des six agents
 assets/batiments/    images des bâtiments, rendues par tools/blender
-tools/blender/       modèles et rendu des bâtiments (Python, Blender)
+assets/ressources/   images du chêne, du chêne ancien, du rocher et des cailloux, rendues de même
+tools/blender/       modèles et rendu des bâtiments et ressources (Python, Blender)
 build.mjs            assemblage en un seul fichier
 ```
 
