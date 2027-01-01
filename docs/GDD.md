@@ -450,8 +450,8 @@ Chaque rang de nature améliore d'abord l'usage de l'arme : deux passives monten
 
 Deux natures ajoutent un bonus propre à chaque rang, arme en main (`PER_RANK`, `src/data/weapons.ts`) :
 
-- **Arc** : +3 % de chances, à chaque tir, de lancer la Flèche perçante (60 % au rang 20), en plus de celle garantie tous les 5 tirs. Jamais deux sur le même tir.
-- **Arbalète** : +3 % de dégâts contre les ennemis des donjons (60 % au rang 20), tirs et compétences. Les huit donjons comptent, pas les grottes, l'arène ni l'extérieur.
+- **Arc** : +3 % de chances, à chaque tir, de lancer la Flèche perçante (60 % au rang 20), en plus de celle garantie tous les 5 tirs. Jamais deux sur le même tir. La chance vaut aussi, une fois par attaque, pour toute autre attaque de flèches : compétences de l'arc et de la voie de la chasse (Pluie de flèches comprise), Flèche sœur, capacité de l'arme ou d'un objet, flèches élémentaires. Pas pour la flèche de soin, les pièges, ni les sorts de magie lancés arc en main.
+- **Arbalète** : +3 % de dégâts contre les ennemis des donjons (60 % au rang 20) : tirs, compétences, sorts, carreaux élémentaires, et les brûlures, poisons et saignements qu'ils laissent. Pas pour les invocations ni les épines. Les huit donjons comptent, pas les grottes, l'arène ni l'extérieur.
 
 **Compétences portées par les armes** (`src/data/armskills.ts`), sans point à placer, pour qui tient l'arme :
 
