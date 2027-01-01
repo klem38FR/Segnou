@@ -12,8 +12,8 @@ export const CRIT_MAX = 60;
 /** Bonus de dégâts en % : pleins jusqu'à SOFT_FROM, puis de moins en moins. +100 % en donne 87, +200 % en donne 133, +400 % en donne 177. Rien n'est jamais perdu, mais empiler paie de moins en moins. */
 export const SOFT_FROM = 40, SOFT_HALF = 220;
 export const softPct = (s: number) => (s <= SOFT_FROM ? s : SOFT_FROM + (s - SOFT_FROM) / (1 + (s - SOFT_FROM) / SOFT_HALF));
-/** Force de compétence : (dégâts par seconde de l'arme + attribut, qui la double au plus) x ce coefficient, selon que le coup est physique ou non. Ils gardent les dégâts moyens d'avant la règle. */
-export const SKILL_K = { physique: 0.67, magie: 0.38 };
+/** Force de compétence : (dégâts par seconde de l'arme + attribut, qui la double au plus) x ce coefficient, selon que le coup est physique ou non. Les dégâts moyens d'avant la règle correspondaient à 0,67 et 0,38. */
+export const SKILL_K = { physique: 0.7, magie: 0.4 };
 /** Effets sur la durée (poison, brûlure, saignement) infligés par le joueur : ce qu'ajoute chaque niveau. */
 export const DOT_LEVEL = 0.025;
 /** Gardes : ils partagent les formules du joueur, mais le domaine doit tenir comme avant. Leurs coups regagnent ce que les nouvelles règles leur retirent, soit jusqu'à +60 % au niveau 25. */
