@@ -424,7 +424,7 @@ export class Sim implements IGame {
   workArea(sid: number) { return Cf.workArea(this, sid); }
   gateOpen(place: string) { return Gt.gateOpen(this, place); }
   unequip(s: WornSlot, sid?: number) { return Inv.unequip(this, s, sid); }
-  sortInv() { Inv.sortInv(this); }
+  sortInv(by?: SortKey) { Inv.sortInv(this, by); }
   sortSpace(space: 'base' | 'sac' | number, by: SortKey) { return Inv.sortSpace(this, space, by); }
   setBar(slot: number, b: BarSlot | null) { return Br.setBar(this, slot, b); }
   useBar(slot: number) { return Br.useBar(this, slot); }

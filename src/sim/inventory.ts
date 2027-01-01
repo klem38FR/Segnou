@@ -177,6 +177,7 @@ function orderBy(g: Sim, by: SortKey): Order {
   // ce qui n'a pas de puissance reste derrière, dans les deux sens
   if (by === 'puissance') return (a, b) => pts(b) - pts(a) || nom(a, b); if (by === 'puissanceInverse') return (a, b) => Number(!pts(a)) - Number(!pts(b)) || pts(a) - pts(b) || nom(a, b);
   if (by === 'rarete') return (a, b) => rank(b.rarity) - rank(a.rarity) || pts(b) - pts(a) || nom(a, b); if (by === 'quantite') return (a, b) => b.qty - a.qty || nom(a, b);
+  if (by === 'poids') { const kg = (s: ItemStack) => (I[s.id]?.weight ?? 0) * s.qty; return (a, b) => kg(b) - kg(a) || nom(a, b); } // toute la pile
   return (a, b) => { const x = I[a.id], y = I[b.id]; return C.indexOf(x?.cat ?? '') - C.indexOf(y?.cat ?? '') || (y?.tier ?? 0) - (x?.tier ?? 0) || a.id.localeCompare(b.id) || b.qty - a.qty; };
 }
 /** Range des cases : piles regroupées, puis triées, cases vides à la fin. Rien n'est jamais perdu : si le regroupement déborde, les piles restent telles quelles. */
@@ -185,9 +186,9 @@ function sorted(g: Sim, bag: Bag, by: SortKey, pile = 0): Bag {
   for (const s of all) left += addTo(g, out, s, true, pile);
   const l = (left ? all : out.filter((s): s is ItemStack => !!s)).sort(orderBy(g, by)); return bag.map((_, i) => l[i] ?? null);
 }
-/** Trie tout ce que porte le joueur : les cases du sac d'abord, car leur contenu pèse moins, puis l'inventaire de base. Sans sac, l'inventaire de base seul. */
-export function sortInv(g: Sim) {
-  const p = g.state.player, l = sorted(g, p.inv, 'type'), n = Math.max(0, Math.min(Math.floor(p.derived.sac), l.length - INV_SIZE));
+/** Trie tout ce que porte le joueur : les cases du sac d'abord, car leur contenu pèse moins, puis l'inventaire de base. Sans autre choix, les piles les plus lourdes en tête : le sac les allège. Sans sac, l'inventaire de base seul. */
+export function sortInv(g: Sim, by: SortKey = 'poids') {
+  const p = g.state.player, l = sorted(g, p.inv, by), n = Math.max(0, Math.min(Math.floor(p.derived.sac), l.length - INV_SIZE));
   p.inv = [...l.slice(n, n + INV_SIZE), ...l.slice(0, n), ...l.slice(n + INV_SIZE)]; g.invChanged(); // les cases en trop (voir fitInv) restent au bout
 }
 /** Trie un seul espace, sans toucher aux autres : l'inventaire de base, le sac porté ou un rangement (son numéro). */
