@@ -12,6 +12,7 @@
     "test:reseau": "tsx tests/reseau.ts",
     "test:salon": "node tests/multi-ui.mjs",
     "test:ui": "node tests/ui.mjs",
+    "test:pwa": "node tests/pwa.mjs",
     "equilibrage": "tsx tests/equilibrage.ts",
     "equilibrage:arene": "tsx tests/arene.ts",
     "equilibrage:boss": "tsx tests/boss.ts",

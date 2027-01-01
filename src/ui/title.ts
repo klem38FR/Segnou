@@ -4,6 +4,7 @@ import type { Options } from './dom';
 import { drawCharacter } from '../render';
 import { LOOK_BASE, fullLook } from '../core/look';
 import { allureClic, allureHtml } from './allure';
+import { bouton, verifie } from './pwa';
 import type { Table } from './table';
 import { MAX_MONDES, MAX_PERSOS, mondeDe, type Duree, type Saves } from './saves';
 const st = { name: '', look: fullLook(LOOK_BASE), diff: 'normal' as Difficulty, seed: '', monde: '' /* emplacement choisi, vide pour un monde neuf */, nom: '' };
@@ -28,10 +29,10 @@ export function showTitle(content: Content, saves: Saves, anciens: string[], cb:
   const home = () => {
     const c = saves.courant, jouable = c && c.monde, vide = !saves.persos().length;
     root.innerHTML = `<canvas id="decor"></canvas><div class="titre"><h1>Sègnou</h1><p>Tu arrives sans terre, sans toit et sans nom. Le reste se bâtit.</p>
-    <div class="choix">${jouable ? `<button class="fort" id="continuer">Continuer, ${esc(c.nom)} niv. ${c.niveau}<small>${esc(c.lieu)}</small></button>` : ''}${vide ? '' : `<button class="${jouable ? '' : 'fort'}" id="choisir">Personnages et mondes</button>`}<button class="${vide ? 'fort' : ''}" id="neuf">Nouvelle partie</button>${cb.code === null ? '' : '<button id="ami">Jouer à plusieurs</button>'}<button id="imp">Importer une sauvegarde</button></div>
+    <div class="choix">${jouable ? `<button class="fort" id="continuer">Continuer, ${esc(c.nom)} niv. ${c.niveau}<small>${esc(c.lieu)}</small></button>` : ''}${vide ? '' : `<button class="${jouable ? '' : 'fort'}" id="choisir">Personnages et mondes</button>`}<button class="${vide ? 'fort' : ''}" id="neuf">Nouvelle partie</button>${cb.code === null ? '' : '<button id="ami">Jouer à plusieurs</button>'}<button id="imp">Importer une sauvegarde</button><button id="installer" hidden>Installer l'application</button></div>
     <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg" role="status">${anciens.length ? "Une ancienne partie n'a pas pu être reprise. Elle reste dans ce navigateur, intacte." : esc(cb.mot)}</p>
     <div class="sons">${volumeHtml('Musique', cb.options.musique, 'data-vol="musique"')}${volumeHtml('Sons', cb.options.effets, 'data-vol="effets"')}</div></div>`;
-    scene($<HTMLCanvasElement>('#decor')); const err = (t: string) => { const p = $('#err-imp'); if (p) p.textContent = t; };
+    bouton(); scene($<HTMLCanvasElement>('#decor')); const err = (t: string) => { const p = $('#err-imp'); if (p) p.textContent = t; };
     if (jouable) $('#continuer').onclick = () => { if (!cb.play(c.id)) err('Cette sauvegarde est illisible.'); }; if (!vide) $('#choisir').onclick = () => { perso = c?.id ?? ''; monde = c?.monde ?? ''; sure = ''; choose(); };
     if (cb.code !== null) $('#ami').onclick = () => porte();
     $('#neuf').onclick = () => { if (saves.persos().length >= MAX_PERSOS) return err(`Il y a déjà ${MAX_PERSOS} personnages. Ouvre « Personnages et mondes » pour en supprimer un, ou emmène l'un d'eux dans un monde neuf.`); st.monde = saves.mondes().length >= MAX_MONDES ? saves.mondes()[0].id : ''; create(home); };
@@ -72,7 +73,7 @@ export function showTitle(content: Content, saves: Saves, anciens: string[], cb:
   const IP = '<p class="sous">Vos navigateurs se relient directement : les autres joueurs peuvent connaître ton adresse Internet. Ne joue qu\'avec des gens de confiance.</p>';
   /** La porte du multijoueur : ouvrir son salon, ou entrer dans celui d'un ami. Personne n'y choisit encore rien. */
   const porte = (msg = '') => {
-    T.montre = null; root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Jouer à plusieurs</h2></header>
+    void verifie(true); T.montre = null; root.innerHTML = `<canvas id="decor"></canvas><form class="creation"><header><h2>Jouer à plusieurs</h2></header>
       <section class="porte"><h3>Rejoindre un salon</h3><div class="ligne"><label for="code">Code du salon</label><input id="code" class="code" maxlength="7" value="${esc(ami)}" placeholder="6 signes" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="${ami ? 'fort' : ''}">Rejoindre</button></div></section>
       <section class="porte"><h3>Ouvrir un salon</h3><p class="sous">Six joueurs au plus. Tu reçois un code à donner à tes amis, et tu lances la partie quand ils sont là. Le monde reste enregistré chez toi.</p><button type="button" id="ouvrir" class="${ami ? '' : 'fort'}">Ouvrir un salon</button></section>
       ${IP}<p id="err-choix" class="neg" role="status">${esc(msg)}</p><footer><button type="button" id="retour">Retour</button></footer></form>`;
