@@ -4,6 +4,7 @@ import type { Options } from './dom';
 import { drawCharacter } from '../render';
 import { LOOK_BASE, fullLook } from '../core/look';
 import { allureClic, allureHtml } from './allure';
+import { bouton } from './pwa';
 import { MAX_MONDES, MAX_PERSOS, mondeDe, type Duree, type Saves } from './saves';
 const st = { name: '', look: fullLook(LOOK_BASE), diff: 'normal' as Difficulty, seed: '', monde: '' /* emplacement choisi, vide pour un monde neuf */, nom: '' };
 const SAISON: Record<string, string> = { printemps: 'printemps', ete: 'été', automne: 'automne', hiver: 'hiver' };
@@ -25,10 +26,10 @@ export function showTitle(content: Content, saves: Saves, anciens: string[], cb:
   const home = () => {
     const c = saves.courant, jouable = c && c.monde, vide = !saves.persos().length;
     root.innerHTML = `<canvas id="decor"></canvas><div class="titre"><h1>Sègnou</h1><p>Tu arrives sans terre, sans toit et sans nom. Le reste se bâtit.</p>
-    <div class="choix">${jouable ? `<button class="fort" id="continuer">Continuer, ${esc(c.nom)} niv. ${c.niveau}<small>${esc(c.lieu)}</small></button>` : ''}${vide ? '' : `<button class="${jouable ? '' : 'fort'}" id="choisir">Personnages et mondes</button>`}<button class="${vide ? 'fort' : ''}" id="neuf">Nouvelle partie</button><button id="imp">Importer une sauvegarde</button></div>
+    <div class="choix">${jouable ? `<button class="fort" id="continuer">Continuer, ${esc(c.nom)} niv. ${c.niveau}<small>${esc(c.lieu)}</small></button>` : ''}${vide ? '' : `<button class="${jouable ? '' : 'fort'}" id="choisir">Personnages et mondes</button>`}<button class="${vide ? 'fort' : ''}" id="neuf">Nouvelle partie</button><button id="imp">Importer une sauvegarde</button><button id="installer" hidden>Installer l'application</button></div>
     <input type="file" id="fic-imp" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"><p id="err-imp" class="neg" role="status">${anciens.length ? "Une ancienne partie n'a pas pu être reprise. Elle reste dans ce navigateur, intacte." : ''}</p>
     <div class="sons">${volumeHtml('Musique', cb.options.musique, 'data-vol="musique"')}${volumeHtml('Sons', cb.options.effets, 'data-vol="effets"')}</div></div>`;
-    scene($<HTMLCanvasElement>('#decor')); const err = (t: string) => { const p = $('#err-imp'); if (p) p.textContent = t; };
+    bouton(); scene($<HTMLCanvasElement>('#decor')); const err = (t: string) => { const p = $('#err-imp'); if (p) p.textContent = t; };
     if (jouable) $('#continuer').onclick = () => { if (!cb.play(c.id)) err('Cette sauvegarde est illisible.'); }; if (!vide) $('#choisir').onclick = () => { perso = c?.id ?? ''; monde = c?.monde ?? ''; sure = ''; choose(); };
     $('#neuf').onclick = () => { if (saves.persos().length >= MAX_PERSOS) return err(`Il y a déjà ${MAX_PERSOS} personnages. Ouvre « Personnages et mondes » pour en supprimer un, ou emmène l'un d'eux dans un monde neuf.`); st.monde = saves.mondes().length >= MAX_MONDES ? saves.mondes()[0].id : ''; create(home); };
     $('#imp').onclick = () => $('#fic-imp').click();

@@ -10,6 +10,7 @@ Référence de l'attendu : `src/core/types.ts`, puis `docs/GDD.md`. Si l'attendu
 | Données | Références, plans ASCII, prérequis, bornes | `npm test` | À chaque modification de `src/data` |
 | Simulation | Règles via `IGame`, sans DOM, graine fixe | `npm test` | À chaque modification de `src/sim` ou `src/data` |
 | Construction | Production de `dist/index.html` | `npm run build` | Avant chaque livraison |
+| Application | Installation, hors connexion, mise à jour | `npm run test:pwa` | Après un changement de `src/sw.js`, `src/ui/pwa.ts` ou `build.mjs` |
 | Bout en bout | Interface, rendu, son, parcours | `npm run test:ui` après le build, puis à la main | Avant chaque jalon |
 | Exploration | Bornes, enchaînements imprévus, plaisir de jeu | Sessions avec un objectif noté | Avant chaque jalon |
 
