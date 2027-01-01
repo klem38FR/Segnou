@@ -1,8 +1,8 @@
 /** Tri et filtre des cases : l'inventaire de base, le sac porté et les coffres. */
 import type { ItemCat, ItemDef } from './types';
 
-export type SortKey = 'recent' | 'nom' | 'nomInverse' | 'puissance' | 'puissanceInverse' | 'type' | 'rarete' | 'quantite';
-export const SORTS: Record<SortKey, string> = { recent: 'Derniers récupérés', nom: 'Nom, A à Z', nomInverse: 'Nom, Z à A', puissance: 'Puissance, forte en tête', puissanceInverse: 'Puissance, faible en tête', type: 'Type', rarete: 'Rareté', quantite: 'Quantité' };
+export type SortKey = 'recent' | 'nom' | 'nomInverse' | 'puissance' | 'puissanceInverse' | 'type' | 'rarete' | 'quantite' | 'poids';
+export const SORTS: Record<SortKey, string> = { recent: 'Derniers récupérés', nom: 'Nom, A à Z', nomInverse: 'Nom, Z à A', puissance: 'Puissance, forte en tête', puissanceInverse: 'Puissance, faible en tête', type: 'Type', rarete: 'Rareté', quantite: 'Quantité', poids: 'Poids, lourd en tête' };
 /** Ordre des catégories, dans le tri par type comme dans la liste du filtre. */
 export const CATS: ItemCat[] = ['arme', 'bouclier', 'armure', 'bijou', 'munition', 'outil', 'potion', 'nourriture', 'livre', 'quete', 'graine', 'composant', 'ressource'];
 

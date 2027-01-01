@@ -73,7 +73,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | INV-07 | Dépasser la charge maximale | Effet voir GDD, revient à la normale une fois allégé | A | P2 |
 | INV-08 | Indices invalides, emplacement vide, quantité 0 ou négative | Refus, état inchangé | A | P2 |
 | INV-09 | Trier et filtrer un coffre, l'inventaire de base, le sac porté | Seul l'espace choisi change, contenu intact ; le filtre estompe sans déplacer | A | P1 |
-| INV-10 | « Trier tout » avec un sac porté, plein ou non, puis sans sac | Le sac se remplit d'abord, l'inventaire de base prend le reste, contenu intact | A | P1 |
+| INV-10 | « Trier tout » avec un sac porté, plein ou non, puis sans sac | Le sac se remplit d'abord, par les piles les plus lourdes sauf autre ordre choisi, l'inventaire de base prend le reste, contenu intact | A | P1 |
 
 ### Artisanat
 | Id | Préparation et action | Attendu | Mode | Prio |
