@@ -368,6 +368,8 @@ export interface ArenaInfo {
   inside: boolean; record: number /* plus haute vague remportée */; next: { wave: number; level: number; count: number; kind: WaveKind; chief: boolean /* menée par un champion */ };
   wave: number; phase: 'annonce' | 'combat' | 'repit'; name: string /* troupe */; level: number; left: number; total: number; count: number /* secondes avant l'arrivée */; reward: { gold: number; items: ItemStack[] } | null;
 }
+/** Réparation d'un objet : ce qu'elle coûte, ce que le joueur a sous la main, et s'il est près d'un établi ou d'une forge. */
+export interface RepairNeeds { near: boolean; cost: { id: string; qty: number; have: number }[] }
 export interface IGame {
   readonly content: Content; state: GameState;
   on(fn: (e: GameEvent) => void): () => void;
@@ -382,7 +384,7 @@ export interface IGame {
   interactTarget(): InteractTarget | null; interact(): Result;
   // inventaire
   count(id: string): number; moveItem(from: number, to: number): void; splitItem(i: number): Result; dropItem(i: number, qty?: number): Result; useItem(i: number): Result; equipItem(i: number, hand?: 1 | 2, sid?: number /* case de cet arsenal, au lieu du sac */): Result; swapHands(): Result; gearMods(): StatMods /* tout ce que donne l'équipement porté */; unequip(slot: WornSlot, sid?: number /* vers cet arsenal */): Result; sortInv(): void /* tout, par type */; sortSpace(space: 'base' | 'sac' | number /* rangement */, by: SortKey): Result;
-  setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; nextHand(): Result /* passe de l'arme à chaque outil porté, puis à l'arme */; twoHanded(): boolean /* arme à deux mains */; rightBar(): boolean /* le clic droit lance la case 0 : arme à deux mains sans attaque secondaire */; repairItem(i: number | WornSlot): Result /* établi/forge à proximité, coûte des matériaux */;
+  setBar(slot: number, b: BarSlot | null): Result; useBar(slot: number): Result; nextHand(): Result /* passe de l'arme à chaque outil porté, puis à l'arme */; twoHanded(): boolean /* arme à deux mains */; rightBar(): boolean /* le clic droit lance la case 0 : arme à deux mains sans attaque secondaire */; repairItem(i: number | WornSlot): Result /* établi/forge à proximité, coûte des matériaux */; repairNeeds(s: ItemStack): RepairNeeds | null /* null : rien à réparer */;
   itemName(s: ItemStack): string; itemMods(s: ItemStack): StatMods /* base × qualité + affixes */; weaponDamage(s: ItemStack): [number, number] | null;
   itemScore(s: ItemStack): number /* puissance, voir sim/score.ts */; upgrade(s: ItemStack): Upgrade | null; power(s: ItemStack): { v: number; cap: boolean } /* puissance pour ce personnage : sans l'armure qui passe le plafond */; rivals(s: ItemStack): { s: ItemStack; slot: WornSlot }[] /* objets portés qu'il remplacerait */;
   // conteneurs
