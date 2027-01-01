@@ -5,7 +5,7 @@ import { SHOT_CD } from '../core/types';
 import type { BellDef, IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
 import { drawIcon, miniature } from '../render';
 import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, summonLevel, times, plus, typeOf } from '../core/skills';
-import { ARMOR_CAP, MITIG_MAX } from '../core/damage';
+import { MITIG_MAX } from '../core/damage';
 import { keyName, slotKey, type Bind } from './touches';
 import type { PadOptions } from './manette';
 import type { BarSlot, ToolKind, SkillMod, SpecId, StatusApply, WeaponFam, WeaponType } from '../core/types';
@@ -175,7 +175,7 @@ export function verdict(g: IGame, s: ItemStack): string {
   return `<svg class="verdict ${n ? (up ? 'v-haut' : 'v-bas') : 'v-egal'} ${u.ready ? '' : 'pas-encore'}" data-pas="${u.step}" viewBox="0 0 12 12" role="img" aria-label="${t}"><path class="bord" d="${d}"/><path d="${d}"/></svg>`;
 }
 /** Dit pourquoi l'armure d'une pièce compte moins que ce qu'elle affiche. */
-const PLAFOND = `Armure au plafond (-${MITIG_MAX} % de dégâts physiques) : au-delà de ${ARMOR_CAP}, elle ne compte plus`;
+const PLAFOND = `Armure au maximum (-${MITIG_MAX} %)`;
 /** Totaux d'un objet : base, bonus et capacités passives. Une passive déjà donnée par un autre objet porté ne compte que pour ce qu'elle ajoute. */
 function totals(g: IGame, s: ItemStack, others: ItemStack[]): StatMods {
   let m = g.itemMods(s); const rang = (o: ItemStack) => powerRank(g.content, o);
