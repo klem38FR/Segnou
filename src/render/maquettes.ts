@@ -1,5 +1,7 @@
-/** Bâtiments rendus sous Blender (tools/blender) : un fond, un voile de neige, une planche d'images pour ce qui bouge. Tant que l'image n'est pas décodée, `structs.ts` dessine l'ancienne version. */
+/** Bâtiments et ressources rendus sous Blender (tools/blender) : un fond, un voile de neige, une planche d'images pour ce qui bouge. Tant que l'image n'est pas décodée, `structs.ts` dessine l'ancienne version. */
 import FICHES from '../../assets/batiments/index.json';
+import NATURE from '../../assets/ressources/index.json';
+import type { SeasonId } from '../core/types';
 import { Ctx, mkCanvas } from './util';
 
 /** Pixels par tuile des images. */
@@ -7,8 +9,8 @@ const PX = 80;
 /** `x`, `y` : coin nord-ouest de l'emprise dans l'image ; `u` : hauteur au-dessus de l'emprise, en tuiles ; `h` : a un voile de neige ; `m` : x, y, largeur, hauteur, images, colonnes, durée de la boucle. */
 interface Fiche { x: number; y: number; u: number; h?: number; m?: number[] }
 /** Images en base64, posées par build.mjs ; absentes hors du jeu assemblé. */
-declare const __BATIMENTS__: Record<string, string>;
-const SRC: Record<string, string> = typeof __BATIMENTS__ === 'undefined' ? {} : __BATIMENTS__, fiches = FICHES as Record<string, Fiche>;
+declare const __BATIMENTS__: Record<string, string>, __RESSOURCES__: Record<string, string>;
+const SRC: Record<string, string> = typeof __BATIMENTS__ === 'undefined' ? {} : { ...__BATIMENTS__, ...__RESSOURCES__ }, fiches = FICHES as Record<string, Fiche>;
 
 type Img = ImageBitmap | HTMLImageElement;
 /** Images mobiles, une par une : tirées d'une planche commune, elles baveraient l'une sur l'autre à la réduction. */
@@ -45,3 +47,18 @@ function teinte(m: Maquette, i: number, couleur: string) {
 }
 /** Sommet des cheminées et des feux, en tuiles depuis l'emprise. */
 export const FUMEE: Record<string, [number, number]> = { chaumiere: [3, -1.75], maison_longue: [4.5, -1.8], logis: [4.45, -2.1], manoir: [1.2, -2.3], cabane_bucheron: [0.55, -1.4], forge: [0.7, -1.65], fourneau: [1, -0.75], feu_camp: [0.5, -0.1], foyer_pierre: [0.5, -0.2] };
+
+// ---- ressources : une image complète par état (saison, récoltée) et par forme, ancrée au pied
+export interface Nature { img: Img; w: number; h: number; ax: number; ay: number }
+const nature = NATURE as unknown as Record<string, Record<string, number[]> & { n: number }>, vues = new Map<string, Nature>(), SAISON: Record<SeasonId, string> = { printemps: 'p', ete: 'e', automne: 'a', hiver: 'h' };
+/** Image d'une ressource, ou null si elle n'en a pas ou si elle se décode encore : `drawNode` prend alors le relais. */
+export function ressource(def: string, variante: number, saison: SeasonId, recoltee: boolean): Nature | null {
+  const f = nature[def]; if (!f) return null; const q = recoltee ? (saison === 'hiver' ? 't0' : 's0') : SAISON[saison] + variante % f.n, e = f[q] ? q : 'e' + variante % f.n, k = `${def}-${e}`, v = vues.get(k); if (v) return v;
+  for (const o in f) if (o !== 'n') image(`${def}-${o}`); // tous les états d'un coup : ni la récolte ni la saison ne font réapparaître l'ancien dessin
+  const img = image(k); if (!img) return null; const r = { img, w: img.width / PX, h: img.height / PX, ax: f[e][0] / PX, ay: f[e][1] / PX }; vues.set(k, r); return r;
+}
+/** Pied en (0,0). Sous un arbre, l'ombre ronde du jeu : une ombre portée noircirait les voisins. */
+export function drawNature(c: Ctx, m: Nature, ombre: number) {
+  if (ombre) { c.fillStyle = 'rgba(32,20,30,.27)'; c.beginPath(); c.ellipse(0, 0, ombre, ombre * 0.32, 0, 0, Math.PI * 2); c.fill(); }
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(m.img, -m.ax, -m.ay, m.w, m.h);
+}
