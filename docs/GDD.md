@@ -656,13 +656,13 @@ Le calcul suit la logique de League of Legends.
 
 **Force de compétence** (`skillForce` et `hitRange`, `src/sim/combat.ts` ; `SKILL_K`, `src/core/balance.ts`). Une compétence, magique ou physique, ne part pas des dégâts d'un coup d'arme mais de sa cadence et d'un attribut :
 
-`(DPS + min(DPS ; attribut)) x 0,67 (physique) ou 0,38 (autres types) x bonus en % x multiplicateur de la compétence`
+`(DPS + min(DPS ; attribut)) x 0,7 (physique) ou 0,4 (autres types) x bonus en % x multiplicateur de la compétence`
 
 - **DPS** : dégâts moyens d'un coup, dégâts plats compris, x coups par attaque / intervalle de base de l'arme. Les bonus de vitesse d'attaque n'y comptent pas. La fourchette affichée garde l'étalement de celle de l'arme.
 - **Attribut** : il double la force au plus. Intelligence pour la magie ; Force pour le physique, ou Dextérité pour les armes de Dextérité (dague, lance, griffes, arc, arbalète, pistolet-arbalète) ; la meilleure des deux avec une arme de magie ; Dextérité pour le poison avec une arme de Dextérité, sinon Intelligence.
 - **Bonus en %** : dégâts de mêlée ou à distance pour le physique, des sorts pour la magie. Les bonus de mêlée ne servent plus aux sorts (ils comptaient pour 60 %). Le poison garde les bonus à distance avec une arme de tir.
 - Même règle pour les auras, les pièges, les capacités d'objets et les coups spéciaux. Coups de base, coup de bâton et munitions élémentaires gardent la fourchette de l'arme.
-- Les deux coefficients sont réglés pour garder les dégâts d'un guerrier au marteau et d'un mage au bâton au niveau 60.
+- Avec 0,67 et 0,38, un guerrier au marteau et un mage au bâton gardaient leurs dégâts d'avant au niveau 60. Arrondis à 0,7 et 0,4, ils gagnent environ 5 %.
 
 Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâts de Braise, Givre, Foi et Sylve ont un multiplicateur réduit de 20 %, améliorations et auras comprises. Trait de feu au maximum passe de 295 % à 236 % de la force de compétence. Brûlures, soins, invocations et coups de bâton ne changent pas.
 
