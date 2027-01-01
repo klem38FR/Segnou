@@ -50,6 +50,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | SUR-04 | Neige ou nuit, avec puis sans source de chaleur et équipement chaud | La chaleur évolue dans le sens attendu | A | P1 |
 | SUR-05 | `wait` puis `sleepInn` | Temps avancé, besoins cohérents, or débité pour l'auberge | A | P2 |
 | SUR-06 | Mourir puis `respawn` | Événement `death`, retour au point `respawn`, `deaths` augmenté d'une unité, jeu contrôlable ; pertes voir GDD | A+M | P1 |
+| SUR-07 | Laisser la faim, la soif, puis les deux tomber à 4 % ou moins ; manger, boire ; avec un chef et dans l'arène, sur ordinateur et téléphone | Alerte en très grand en haut, qui part dès que la jauge remonte, sans couvrir jauges, minicarte ni barre du chef, et qui laisse passer les clics | A | P1 |
 
 ### Récolte
 | Id | Préparation et action | Attendu | Mode | Prio |
@@ -73,7 +74,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | INV-07 | Dépasser la charge maximale | Effet voir GDD, revient à la normale une fois allégé | A | P2 |
 | INV-08 | Indices invalides, emplacement vide, quantité 0 ou négative | Refus, état inchangé | A | P2 |
 | INV-09 | Trier et filtrer un coffre, l'inventaire de base, le sac porté | Seul l'espace choisi change, contenu intact ; le filtre estompe sans déplacer | A | P1 |
-| INV-10 | « Trier tout » avec un sac porté, plein ou non, puis sans sac | Le sac se remplit d'abord, l'inventaire de base prend le reste, contenu intact | A | P1 |
+| INV-10 | « Trier tout » avec un sac porté, plein ou non, puis sans sac | Le sac se remplit d'abord, par les piles les plus lourdes sauf autre ordre choisi, l'inventaire de base prend le reste, contenu intact | A | P1 |
 
 ### Artisanat
 | Id | Préparation et action | Attendu | Mode | Prio |
