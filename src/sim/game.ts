@@ -544,6 +544,7 @@ export class Sim implements IGame {
   stallKeeper(sid: number) { return Ou.stallKeeper(this, this.wix.byId.get(sid)); }
   handWork(sid: number) { return Ou.handWork(this, sid); }
   work(sid: number) { return Ou.work(this, sid); }
+  workInfo() { return Ou.workInfo(this); }
   setTask(sid: number, task: string) { return Po.setTask(this, sid, task); }
   assignVillager(id: number, sid: number | null) { return Vi.assign(this, id, sid); }
   guardPosts() { return Gu.guardPosts(this); }
