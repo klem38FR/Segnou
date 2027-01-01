@@ -3,7 +3,7 @@ import type { MapState, NodeSprite, SeasonId } from '../core/types';
 import { Ctx, DYE, INK, TAU, blob, box, clipped, ell, flame, ink, limb, ln, mix, poly, rngOf, shade } from './util';
 
 /** Emprise (largeur, hauteur au-dessus du pied) pour le cache. */
-export const NODE_BOX: Partial<Record<NodeSprite, [number, number]>> = { oak: [2.9, 3], pine: [2.4, 3.5], birch: [2.2, 3.1], deadtree: [2.2, 2.6] };
+export const NODE_BOX: Partial<Record<NodeSprite, [number, number]>> = { oak: [3.1, 3], pine: [2.4, 3.5], birch: [2.2, 3.1], deadtree: [2.2, 2.6] };
 export const TREES = new Set<NodeSprite>(['oak', 'pine', 'birch', 'deadtree']);
 export const SWAY = new Set<NodeSprite>(['oak', 'pine', 'birch', 'deadtree', 'bush', 'berrybush', 'reeds', 'flax', 'herb', 'flower']);
 

@@ -122,7 +122,7 @@ Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `f
 
 ## Images des bâtiments
 
-`build.mjs` embarque `assets/batiments/*.webp` en base64 (constante `__BATIMENTS__`) : le jeu reste un seul fichier, lisible par double-clic. `render/maquettes.ts` décode une image à sa première apparition ; d'ici là, `structs.ts` dessine le repli. Le fond passe par le cache de `sprite()` (saison et usure comprises), les images mobiles sont copiées de la planche à chaque image affichée. Production des images : `docs/DIRECTION_ARTISTIQUE.md`, section 6.
+`build.mjs` embarque `assets/batiments/*.webp` et `assets/ressources/*.webp` en base64 (constantes `__BATIMENTS__` et `__RESSOURCES__`) : le jeu reste un seul fichier, lisible par double-clic. `render/maquettes.ts` décode une image à sa première apparition ; d'ici là, `structs.ts` dessine le repli. Le fond passe par le cache de `sprite()` (saison et usure comprises), les images mobiles sont copiées de la planche à chaque image affichée. Production des images : `docs/DIRECTION_ARTISTIQUE.md`, section 6.
 
 ## Vers un rendu 3D
 
