@@ -10,7 +10,7 @@ import { PISTE, makeArene } from './arene';
 export interface Duel { phase: 'salon' | 'annonce' | 'combat' | 'fin'; mode: 'equipes' | 'ffa'; camps: Map<Sim, number>; t: number; gagnants: string }
 export const SOIN_DUEL = 0.5;
 /** Part des dégâts qui passe entre joueurs, pour une douzaine de coups ordinaires en moyenne à niveau égal. Mesurée sur trois voies de personnage, équipées simplement puis avec soin à leur niveau (tests/multi.ts). */
-const K: [number, number][] = [[1, 0.84], [5, 0.82], [10, 0.78], [20, 0.69], [35, 0.68], [60, 0.47]];
+const K: [number, number][] = [[1, 0.79], [5, 0.77], [10, 0.74], [20, 0.65], [35, 0.63], [60, 0.43]];
 export function duelK(level: number): number { for (let i = 1; i < K.length; i++) if (level <= K[i][0]) { const [a, u] = K[i - 1], [b, v] = K[i]; return u + (v - u) * Math.max(0, level - a) / (b - a); } return K[K.length - 1][1]; }
 /** Un joueur, vu comme une cible par les attaques des autres. Hors du bestiaire : aucune liste ne le montre. */
 export const JOUEUR = 'joueur_duel';
