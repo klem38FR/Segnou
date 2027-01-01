@@ -12,7 +12,7 @@ import { SHOT_CD } from '../core/types';
 import { RARES, groupLevel, tensHp, tensTaken, wildGap } from '../core/scaling';
 import { DOT_LEVEL, foeHp, mode, passes, resist, softPct } from '../core/balance';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
-import { familyOf, isWeaponTree, statusList } from '../core/skills';
+import { familyOf, isWeaponTree, statusList, summonLevel } from '../core/skills';
 import { ease, effective, multiplier, taken } from '../core/damage';
 import { onBar } from './bar';
 import { guardsUp, hurtGuard } from './guards';
@@ -257,7 +257,7 @@ function runEffect(g: Sim, s: SkillDef | null, e: ActiveEffect, r: number, ax: n
     case 'heal': { g.healPlayer(((p.hpMax * (e.pct + e.pctPerRank * (r - 1))) / 100) * (1 + skillStats(g).soinPct / 100)); g.sfx('holy'); g.emit({ type: 'fx', kind: 'heal', x: p.x, y: p.y, r: 1.2 }); break; }
     case 'buff': { const mods = { ...e.mods }; for (const m in e.modsPerRank) mods[m as 'str'] = (mods[m as 'str'] ?? 0) + (e.modsPerRank[m as 'str'] ?? 0) * (r - 1); g.addBuff({ name: e.name, t: e.duration, duration: e.duration, mods }); g.sfx(s?.mana ? 'holy' : !s || s.kind === 'declenche' ? 'swing' : 'horn'); g.emit({ type: 'fx', kind: s?.icon.shape === 'shout' ? 'shout' : 'buff', x: p.x, y: p.y, r: 1.6 }); break; }
     case 'dash': { const x0 = p.x, y0 = p.y; p.dodgeT = Math.max(p.dodgeT, 0.25); g.ix.move(p, Math.cos(a) * e.distance, Math.sin(a) * e.distance, 0.3, 'joueur'); g.emit({ type: 'fx', kind: 'dash', x: x0, y: y0, r: e.distance, dir: a, dmgType: e.dmgType }); snd(e.dmgType); const dx = p.x - x0, dy = p.y - y0, L2 = dx * dx + dy * dy || 1; for (const c of foes(g)) { const t = Math.max(0, Math.min(1, ((c.x - x0) * dx + (c.y - y0) * dy) / L2)); if (Math.hypot(c.x - x0 - dx * t, c.y - y0 - dy * t) < 0.9 + hitR(g.content.enemies[c.def])) hurtCreature(g, c, { ...rollHit(g, k, e.dmgType, true), type: e.dmgType, status: e.status, knock: 0.4, player: true }); } break; }
-    case 'summon': { const m = g.state.map; m.creatures = m.creatures.filter(c => !(c.ally && c.def === e.enemy)); for (let i = 0; i < e.count; i++) { const f = g.ix.nearestFree(p.x + Math.cos(a + i) * 1.3, p.y + Math.sin(a + i) * 1.3, 'creature', 4); const c = g.spawn(e.enemy, f.x, f.y, Math.max(p.level, 1) + r - 1); if (c) { const f = 1 + ((e.power ?? 0) + skillStats(g).invocPct) / 100; c.ally = true; c.life = e.duration; c.aiState = 'follow'; c.boost = f; c.hp = c.hpMax = Math.round(c.hpMax * f); } } g.sfx('holy'); g.emit({ type: 'fx', kind: 'summon', x: p.x, y: p.y, r: 1.5 }); break; }
+    case 'summon': { const m = g.state.map; m.creatures = m.creatures.filter(c => !(c.ally && c.def === e.enemy)); for (let i = 0; i < e.count; i++) { const f = g.ix.nearestFree(p.x + Math.cos(a + i) * 1.3, p.y + Math.sin(a + i) * 1.3, 'creature', 4); const c = g.spawn(e.enemy, f.x, f.y, summonLevel(g.content, e.enemy, p.level, r)); if (c) { const f = 1 + ((e.power ?? 0) + skillStats(g).invocPct) / 100; c.ally = true; c.life = e.duration; c.aiState = 'follow'; c.boost = f; c.hp = c.hpMax = Math.round(c.hpMax * f); } } g.sfx('holy'); g.emit({ type: 'fx', kind: 'summon', x: p.x, y: p.y, r: 1.5 }); break; }
   }
 }
 export interface Zone { x: number; y: number; r: number; k: number; type: DamageType; status?: Statuses; left: number; t: number; self: boolean; hand: 1 | 2 }
