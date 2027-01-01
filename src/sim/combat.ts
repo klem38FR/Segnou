@@ -178,7 +178,7 @@ function strike(g: Sim, aimX: number, aimY: number, hand: 1 | 2) {
   if (nd && (w.style === 'melee' || hd?.tool || Math.hypot(nd.x + 0.5 - aimX, nd.y + 0.5 - aimY) < 1.1)) { hitNode(g, nd); return; }
   const st = w.style === 'tir' ? 5 : w.style === 'magie' ? 4 : 5 + (w.twoHanded ? 3 : 0); const weak = p.stamina < st ? 0.55 : 1;
   if (w.style !== 'melee') {
-    const r = rollHit(g, 1, w.dmgType ?? 'physique'), sp = w.projectileSpeed ?? 14; shoot(g, p.x, p.y, aim, sp, w.range, r.dmg * weak, w.dmgType ?? 'physique', 'joueur', { crit: r.crit, status: w.status, basic: true, aoe: w.aoe }); countCombo(g, aimX, aimY); g.sfx(w.style === 'tir' ? 'arrow' : w.dmgType === 'givre' ? 'frost' : w.dmgType === 'sacre' ? 'holy' : 'fire');
+    const r = rollHit(g, 1, w.dmgType ?? 'physique'), sp = w.projectileSpeed ?? 14; shoot(g, p.x, p.y, aim, sp, w.range, r.dmg * weak, w.dmgType ?? 'physique', 'joueur', { crit: r.crit, status: w.status, basic: true, aoe: w.aoe }); countCombo(g, aimX, aimY); if (w.style !== 'tir') /* arcs et arbalètes tirent sans bruit, seul l'impact s'entend */ g.sfx(w.dmgType === 'givre' ? 'frost' : w.dmgType === 'sacre' ? 'holy' : 'fire');
   } else {
     let any = false, first: { c: Cr; dmg: number } | null = null as { c: Cr; dmg: number } | null; const arc = ((w.arc ?? 90) * Math.PI) / 360; g.sfx('swing'); g.emit({ type: 'fx', kind: 'slash', x: p.x, y: p.y, r: w.range, dir: aim });
     for (const c of list) { const e = g.content.enemies[c.def], d = Math.hypot(c.x - p.x, c.y - p.y); if (d > w.range + hitR(e) || (d > 0.7 && angDiff(Math.atan2(c.y - p.y, c.x - p.x), aim) > arc + 0.2) || !g.ix.clear(p.x, p.y, c.x, c.y, false)) continue; if (w.shred) c.shred = { pct: Math.max(w.shred, c.shred && c.shred.t > g.clock ? c.shred.pct : 0), t: g.clock + 6 }; for (let k = 1; k < (w.hits ?? 1); k++) { const r2 = rollHit(g, 1, w.dmgType ?? 'physique'); steal(g, hurtCreature(g, c, { dmg: r2.dmg * weak, crit: r2.crit, type: w.dmgType ?? 'physique', player: true, arme: true })); } const r = rollHit(g, 1, w.dmgType ?? 'physique'); steal(g, hurtCreature(g, c, { dmg: r.dmg * weak, crit: r.crit, type: w.dmgType ?? 'physique', status: w.status, knock: 0.18, player: true, arme: true })); if (!any) first = { c, dmg: r.dmg * weak }; any = true; }
@@ -227,7 +227,7 @@ export function fireShot(g: Sim, id: string): Result {
   g.hand = hand; try {
     const { w, stack } = activeWeapon(g), a = Math.atan2(g.aim.y - p.y, g.aim.x - p.x), r = rollHit(g, s.mult, s.dmgType, true, true);
     shoot(g, p.x, p.y, a, w.projectileSpeed ?? 16, w.range, r.dmg, s.dmgType, 'joueur', { crit: r.crit, status: s.status, aoe: s.aoe, pierce: s.pierce, trait: true }); wear(g, stack, 0.5); gainProf(g, 'tir', 4 * rival(g, aimedFoe(g)));
-    p.cooldowns.munition = SHOT_CD; p.dir = a; p.anim = 'attack'; p.animT = 0; p.swing = hand; p.atkCd = Math.max(p.atkCd, 0.3); p.atkCd2 = Math.max(p.atkCd2 ?? 0, 0.3); g.sfx('arrow');
+    p.cooldowns.munition = SHOT_CD; p.dir = a; p.anim = 'attack'; p.animT = 0; p.swing = hand; p.atkCd = Math.max(p.atkCd, 0.3); p.atkCd2 = Math.max(p.atkCd2 ?? 0, 0.3);
   } finally { g.hand = 1; } g.invChanged(); return { ok: true };
 }
 
@@ -248,8 +248,8 @@ function cast(g: Sim, id: string): Result {
 }
 /** Exécute l'effet d'une compétence, lancée ou déclenchée, vers le point visé. */
 function runEffect(g: Sim, s: SkillDef | null, e: ActiveEffect, r: number, ax: number, ay: number) {
-  const p = g.state.player, a = Math.atan2(ay - p.y, ax - p.x), k = 'mult' in e ? e.mult + e.multPerRank * (r - 1) : 1, { stack } = activeWeapon(g);
-  const snd = (t: DamageType) => g.sfx(t === 'feu' ? 'fire' : t === 'givre' ? 'frost' : t === 'sacre' ? 'holy' : t === 'poison' ? 'arrow' : 'swing');
+  const p = g.state.player, a = Math.atan2(ay - p.y, ax - p.x), k = 'mult' in e ? e.mult + e.multPerRank * (r - 1) : 1, { w, stack } = activeWeapon(g), muet = s?.style === 'tir' || (e.type === 'projectile' && w.style === 'tir');
+  const snd = (t: DamageType) => muet || g.sfx(t === 'feu' ? 'fire' : t === 'givre' ? 'frost' : t === 'sacre' ? 'holy' : t === 'poison' ? 'arrow' : 'swing');
   switch (e.type) {
     case 'melee': { const full = e.arc >= 300, rng = e.range; snd(e.dmgType); g.emit({ type: 'fx', kind: full ? 'whirl' : 'slash', x: p.x, y: p.y, r: rng, dir: a, dmgType: e.dmgType }); for (const c of foes(g)) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d > rng + hitR(g.content.enemies[c.def]) || (!full && d > 0.7 && angDiff(Math.atan2(c.y - p.y, c.x - p.x), a) > (e.arc * Math.PI) / 360 + 0.2) || !g.ix.clear(p.x, p.y, c.x, c.y, false)) continue; const h = rollHit(g, k, e.dmgType, true); steal(g, hurtCreature(g, c, { ...h, type: e.dmgType, status: e.status, knock: e.knockback ?? 0.2, player: true })); } wear(g, stack); break; }
     case 'projectile': { snd(e.dmgType === 'physique' ? 'poison' : e.dmgType); const n = e.count, sp = (e.spread * Math.PI) / 180; for (let i = 0; i < n; i++) { const h = rollHit(g, k, e.dmgType, true); shoot(g, p.x, p.y, a + (n > 1 ? (i / (n - 1) - 0.5) * sp : 0), e.speed, e.range, h.dmg, e.dmgType, 'joueur', { crit: h.crit, status: e.status, pierce: e.pierce, aoe: e.aoe }); } wear(g, stack, 0.5); break; }

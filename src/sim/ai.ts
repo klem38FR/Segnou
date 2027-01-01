@@ -42,7 +42,7 @@ function breakAt(g: Sim, c: C, d: EnemyDef, x: number, y: number, dt: number): b
 }
 function strike(g: Sim, c: C, d: EnemyDef, t: C | VillagerState | null) {
   const p = g.state.player, a = t ?? p, dmg = g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d), type = d.dmgType ?? 'physique';
-  if (d.projectileSpeed) { const lead = Math.hypot(a.x - c.x, a.y - c.y) / d.projectileSpeed * 0.5; const ang = Math.atan2(a.y + a.vy * lead - c.y, a.x + a.vx * lead - c.x) + g.rng.range(-0.06, 0.06); shoot(g, c.x, c.y, ang, d.projectileSpeed, d.range + 2, dmg, type, c.ally ? 'joueur' : 'ennemi', { status: statusOf(c, d), ally: c.ally, src: c.def }); g.sfx(type === 'feu' ? 'fire' : 'arrow'); return; }
+  if (d.projectileSpeed) { const lead = Math.hypot(a.x - c.x, a.y - c.y) / d.projectileSpeed * 0.5; const ang = Math.atan2(a.y + a.vy * lead - c.y, a.x + a.vx * lead - c.x) + g.rng.range(-0.06, 0.06); shoot(g, c.x, c.y, ang, d.projectileSpeed, d.range + 2, dmg, type, c.ally ? 'joueur' : 'ennemi', { status: statusOf(c, d), ally: c.ally, src: c.def }); if (type !== 'physique') g.sfx(type === 'feu' ? 'fire' : 'arrow'); return; }
   if (Math.hypot(a.x - c.x, a.y - c.y) > d.range + 0.55 + (t ? 0.3 : 0)) return;
   g.emit({ type: 'fx', kind: 'slash', x: c.x, y: c.y, r: d.range, dir: c.dir, dmgType: type });
   if (t && 'job' in t) hurtGuard(g, t, dmg, type, c, statusOf(c, d)); else if (t) hurtCreature(g, t, { dmg, type, status: d.status, from: c }); else hurtPlayer(g, dmg, type, c, statusOf(c, d));
@@ -145,6 +145,6 @@ export function updateTowers(g: Sim, dt: number) {
     const cx = s.x + d.w / 2, cy = s.y + d.h / 2; let b: Cr | null = null, bd = t.range;
     for (const c of g.state.world.creatures) if (!c.ally && c.hp > 0 && (c.raid || c.aiState === 'chase' || g.content.enemies[c.def]?.ai === 'agressif')) { const e = Math.hypot(c.x - cx, c.y - cy); if (e < bd) { bd = e; b = c; } }
     if (!b) { g.towerCd.set(s.sid, 0.3); continue; }
-    g.towerCd.set(s.sid, t.interval); hurtCreature(g, b, { dmg: t.dmg * (b.k?.hp ?? 1), /* le domaine tient, quel que soit le niveau du joueur */ type: 'physique', from: { x: cx, y: cy }, domain: true }); g.sfx('arrow'); g.emit({ type: 'fx', kind: 'hit', x: b.x, y: b.y });
+    g.towerCd.set(s.sid, t.interval); hurtCreature(g, b, { dmg: t.dmg * (b.k?.hp ?? 1), /* le domaine tient, quel que soit le niveau du joueur */ type: 'physique', from: { x: cx, y: cy }, domain: true }); g.emit({ type: 'fx', kind: 'hit', x: b.x, y: b.y });
   }
 }
