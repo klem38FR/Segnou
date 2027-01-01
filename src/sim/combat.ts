@@ -71,18 +71,26 @@ export function hurtCreature(g: Sim, c: Cr, h: Hit): number {
 const elem = (g: Sim, t: DamageType, d = g.state.player.derived) => t === 'feu' ? d.feuPct : t === 'givre' ? d.givrePct : t === 'poison' ? d.poisonPct : t === 'sacre' ? d.sacrePct : 0;
 /** Coup d'arme ordinaire porté : dégâts élémentaires ajoutés, puis effets déclenchés. */
 function onWeaponHit(g: Sim, c: Cr, dmg: number) {
-  const p = g.state.player; for (const id in p.skills) { const s = g.content.skills[id]; if (!s?.hit || !(p.skills[id] > 0) || (s.kind === 'aura' && !p.auras.includes(id)) || !treeActive(g, s) || c.hp <= 0) continue; const h = s.hit; hurtCreature(g, c, { dmg: dmg * (h.pct * p.skills[id] / 100) * (1 + elem(g, h.dmgType) / 100), type: h.dmgType, status: h.status && h.status.dps ? { ...h.status, dps: h.status.dps * p.skills[id] } : h.status, player: true, arme: true }); }
+  const p = g.state.player; for (const id in p.skills) { const s = g.content.skills[id]; if (!s?.hit || !(p.skills[id] > 0) || (s.kind === 'aura' && !p.auras.includes(id)) || !treeActive(g, s) || c.hp <= 0) continue; const h = s.hit; hurtCreature(g, c, { dmg: dmg * (h.pct * p.skills[id] / 100) * (1 + elem(g, h.dmgType) / 100), type: h.dmgType, status: donjonSts(g, h.status && h.status.dps ? { ...h.status, dps: h.status.dps * p.skills[id] } : h.status), player: true, arme: true }); }
   procs(g, 'frappe', c.x, c.y);
 }
 /** Coup spécial de la famille d'arme : tous les n coups portés, ou après une parade au bouclier. */
 const combos = { 1: { fam: '', n: 0 }, 2: { fam: '', n: 0 } };
 function special(g: Sim, f: keyof Sim['content']['weapons'], x: number, y: number) {
-  const p = g.state.player, k = g.content.weapons[f].special; if (deep) return; deep = true; let e = k.effect; const own = activeWeapon(g).w.dmgType; if ('dmgType' in e && e.dmgType !== 'physique' && own) e = { ...e, dmgType: own };
-  try { g.emit({ type: 'text', x: p.x, y: p.y - 1, msg: k.name, color: '#ffd27a' }); runEffect(g, null, e, 1, x, y); } finally { deep = false; }
+  const p = g.state.player, k = g.content.weapons[f].special; if (deep) return; deep = perce = true; let e = k.effect; const own = activeWeapon(g).w.dmgType; if ('dmgType' in e && e.dmgType !== 'physique' && own) e = { ...e, dmgType: own };
+  try { g.emit({ type: 'text', x: p.x, y: p.y - 1, msg: k.name, color: '#ffd27a' }); runEffect(g, null, e, 1, x, y); } finally { deep = perce = false; }
 }
 function countCombo(g: Sim, x: number, y: number) { const f = familyOf(g.content, activeWeapon(g).def?.id); if (!f || deep) return; const o = combos[g.hand]; if (o.fam !== f) { o.fam = f; o.n = 0; } const k = g.content.weapons[f].special, luck = ownBonus(g, 'special'); if (k.every && ++o.n >= k.every) { o.n = 0; special(g, f, x, y); } else if (luck > 0 && g.rng.chance(luck / 100)) special(g, f, x, y); }
 /** Bonus propre à l'arme en main, en % : celui de chaque rang de sa nature, fois le rang. */
 function ownBonus(g: Sim, k: 'special' | 'donjon'): number { const f = familyOf(g.content, activeWeapon(g).def?.id), n = f && g.content.weapons[f].perRank?.[k]; return f && n ? n * (g.state.player.skills[natureId(f)] ?? 0) : 0; }
+/** Attaque de flèches autre que le tir ordinaire (compétence, capacité, flèche élémentaire) : même chance de Flèche perçante, une fois par attaque, même au milieu d'un effet déclenché. */
+let perce = false; // la Flèche perçante n'en appelle pas une autre
+function luckyArrow(g: Sim, x: number, y: number) {
+  const luck = perce ? 0 : ownBonus(g, 'special'), f = familyOf(g.content, activeWeapon(g).def?.id); if (!f || luck <= 0 || !g.rng.chance(luck / 100)) return;
+  const d = deep; deep = false; try { special(g, f, x, y); } finally { deep = d; }
+}
+/** Brûlure, poison ou saignement posés par l'arbalète dans un donjon : même bonus que ses coups. */
+const donjonSts = (g: Sim, l: Statuses | undefined): Statuses | undefined => { const k = l && g.caveDef()?.donjon ? 1 + asIntact(g, () => ownBonus(g, 'donjon')) / 100 : 1; return k > 1 ? statusList(l).map(s => (s.dps ? { ...s, dps: s.dps * k } : s)) : l; };
 let deep = false; // un effet déclenché n'en déclenche pas d'autre
 function procs(g: Sim, on: 'frappe' | 'blesse', x: number, y: number) {
   const p = g.state.player; if (deep || g.state.over) return; deep = true;
@@ -159,7 +167,7 @@ export function hitRange(g: Sim, mult: number, type: DamageType, withElem = true
 }
 export function rollHit(g: Sim, mult = 1, type: DamageType = 'physique', skill = false, trait = false): { dmg: number; crit: boolean } {
   const own = g.state.player.derived, d = skill ? skillStats(g) : own, m = (g.hand === 2 && own.off) || own, [lo, hi] = skill ? hitRange(g, 1, type, false, trait) : [m.minDmg, m.maxDmg]; let n = g.rng.range(lo, hi);
-  n *= 1 + elem(g, type, d) / 100; if (g.caveDef()?.donjon) n *= 1 + ownBonus(g, 'donjon') / 100; const crit = g.rng.chance(d.critPct / 100); return { dmg: n * mult * (crit ? 1 + d.critDmgPct / 100 : 1), crit };
+  n *= 1 + elem(g, type, d) / 100; if (g.caveDef()?.donjon) n *= 1 + (skill ? asIntact(g, () => ownBonus(g, 'donjon')) : ownBonus(g, 'donjon')) / 100; const crit = g.rng.chance(d.critPct / 100); return { dmg: n * mult * (crit ? 1 + d.critDmgPct / 100 : 1), crit };
 }
 const steal = (g: Sim, n: number) => { const l = g.state.player.derived.lifestealPct; if (l > 0) g.healPlayer((n * l) / 100, true); };
 /** Part de pratique selon l'écart de niveau ; sans adversaire, gain de base. */
@@ -228,7 +236,7 @@ export function fireShot(g: Sim, id: string): Result {
   const hand = shotHand(g, id); if (!hand) return g.fail(`${d.name} : il te faut ${s.ammo === 'fleche' ? 'un arc' : 'une arbalète ou un pistolet-arbalète'} en main, en état.`); const cd = p.cooldowns.munition ?? 0; if (cd > 0) return g.fail(`${d.name} : encore ${cd.toFixed(1)} s.`); if (!takeFrom(p.inv, id, 1)) return g.fail(`Tu n'as plus : ${d.name}.`);
   g.hand = hand; try {
     const { w, stack } = activeWeapon(g), a = Math.atan2(g.aim.y - p.y, g.aim.x - p.x), r = rollHit(g, s.mult, s.dmgType, true, true);
-    shoot(g, p.x, p.y, a, w.projectileSpeed ?? 16, w.range, r.dmg, s.dmgType, 'joueur', { crit: r.crit, status: s.status, aoe: s.aoe, pierce: s.pierce, trait: true }); wear(g, stack, 0.5); gainProf(g, 'tir', 4 * rival(g, aimedFoe(g)));
+    shoot(g, p.x, p.y, a, w.projectileSpeed ?? 16, w.range, r.dmg, s.dmgType, 'joueur', { crit: r.crit, status: donjonSts(g, s.status), aoe: s.aoe, pierce: s.pierce, trait: true }); luckyArrow(g, g.aim.x, g.aim.y); wear(g, stack, 0.5); gainProf(g, 'tir', 4 * rival(g, aimedFoe(g)));
     p.cooldowns.munition = SHOT_CD; p.dir = a; p.anim = 'attack'; p.animT = 0; p.swing = hand; p.atkCd = Math.max(p.atkCd, 0.3); p.atkCd2 = Math.max(p.atkCd2 ?? 0, 0.3);
   } finally { g.hand = 1; } g.invChanged(); return { ok: true };
 }
@@ -251,6 +259,7 @@ function cast(g: Sim, id: string): Result {
 /** Exécute l'effet d'une compétence, lancée ou déclenchée, vers le point visé. */
 function runEffect(g: Sim, s: SkillDef | null, e: ActiveEffect, r: number, ax: number, ay: number) {
   const p = g.state.player, a = Math.atan2(ay - p.y, ax - p.x), k = 'mult' in e ? e.mult + e.multPerRank * (r - 1) : 1, { w, stack } = activeWeapon(g), muet = s?.style === 'tir' || (e.type === 'projectile' && w.style === 'tir');
+  if ('status' in e && e.status) e = { ...e, status: donjonSts(g, e.status) }; if (s?.style === 'tir' || (e.type === 'projectile' && e.dmgType === 'physique')) luckyArrow(g, ax, ay); // des flèches, pas une boule de feu lancée arc en main
   const snd = (t: DamageType) => muet || g.sfx(t === 'feu' ? 'fire' : t === 'givre' ? 'frost' : t === 'sacre' ? 'holy' : t === 'poison' ? 'arrow' : 'swing');
   switch (e.type) {
     case 'melee': { const full = e.arc >= 300, rng = e.range; snd(e.dmgType); g.emit({ type: 'fx', kind: full ? 'whirl' : 'slash', x: p.x, y: p.y, r: rng, dir: a, dmgType: e.dmgType }); for (const c of foes(g)) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d > rng + hitR(g.content.enemies[c.def]) || (!full && d > 0.7 && angDiff(Math.atan2(c.y - p.y, c.x - p.x), a) > (e.arc * Math.PI) / 360 + 0.2) || !g.ix.clear(p.x, p.y, c.x, c.y, false)) continue; const h = rollHit(g, k, e.dmgType, true); steal(g, hurtCreature(g, c, { ...h, type: e.dmgType, status: e.status, knock: e.knockback ?? 0.2, player: true })); } wear(g, stack); break; }
