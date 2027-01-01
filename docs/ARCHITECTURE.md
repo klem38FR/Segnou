@@ -32,7 +32,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `npc.ts`, `quests.ts`, `villagers.ts` | commerce et services ; quêtes, contrats, rangs, victoire ; villageois |
 | `guards.ts` | gardes : places aux tours et au poste de garde, équipement confié (`StructState.kits`, une entrée par place), caractéristiques, combat, mise hors de combat jusqu'à 6 h. `VillagerState.place` et `down` sont facultatifs : la version de sauvegarde ne change pas |
 | `posts.ts` | postes de travail : groupes de parcelles (recalculés, jamais sauvés), production choisie (`StructState.task`), travail des champs, ce qui bloque |
-| `ouvrage.ts` | bâtiments de production vus du joueur : étal (`BuildDef.stall`, marchand désigné par `-sid` dans `npc.ts`, stock dans `shops['etal:<sid>']`) et coup de main (`StructState.helped`, dernier jour travaillé). Champs facultatifs : la version de sauvegarde ne change pas |
+| `ouvrage.ts` | bâtiments de production vus du joueur : étal (`BuildDef.stall`, marchand désigné par `-sid` dans `npc.ts`, stock dans `shops['etal:<sid>']`) et coup de main (`StructState.helped`, dernier jour travaillé ; `seances`, séances faites ce jour-là, un bit chacune). Champs facultatifs : la version de sauvegarde ne change pas |
 | `orders.ts` | commandes d'artisanat confiées aux villageois (`StructState.orders`) : avancées par `runOrders` à chaque pas d'horloge, d'après les heures de jour écoulées |
 | `mason.ts` | maçon : ordre des chantiers du monde, transport depuis les coffres, achèvement (`finish` dans `build.ts`) |
 | `priest.ts` | prêtre : soins à chaque image autour des chapelles tenues ; rien de plus dans la sauvegarde |
