@@ -40,9 +40,11 @@ export function updateNeeds(g: Sim, dt: number, rate = 1) {
   const n = (p.hunger <= 0 ? 1 : 0) + (p.thirst <= 0 ? 1.4 : 0) + (p.warmth <= 3 ? 1.2 : 0);
   if (n > 0 && !s.over) hurtRaw(g, p.hpMax * 0.0035 * n * dt * (s.difficulty === 'paisible' ? 0.5 : 1), 'privation');
 }
+/** Jauge de faim ou de soif à partir de laquelle on prévient que le joueur en meurt. */
+export const A_BOUT = 4;
 const WARN: ['hunger' | 'thirst' | 'warmth', string, string][] = [['hunger', 'Tu as faim : tes forces baissent.', 'Tu meurs de faim !'], ['thirst', 'Tu as soif : tes forces baissent.', 'Tu meurs de soif !'], ['warmth', 'Tu as froid : cherche un feu.', 'Tu gèles sur place !']];
 export function warnNeeds(g: Sim) {
-  const p = g.state.player; for (const [k, a, b] of WARN) { const l = p[k] <= 4 ? 2 : p[k] < 25 ? 1 : 0, o = g.warned[k] ?? 0; if (l > o) g.toast(l === 2 ? b : a, 'mauvais'); if (l !== o) { g.warned[k] = l; g.dirtyStats = true; } }
+  const p = g.state.player; for (const [k, a, b] of WARN) { const l = p[k] <= A_BOUT ? 2 : p[k] < 25 ? 1 : 0, o = g.warned[k] ?? 0; if (l > o) g.toast(l === 2 ? b : a, 'mauvais'); if (l !== o) { g.warned[k] = l; g.dirtyStats = true; } }
 }
 
 /** Une heure de jeu vient de s'écouler (monde extérieur, même si le joueur est sous terre). */

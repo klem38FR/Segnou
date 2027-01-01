@@ -6,6 +6,7 @@ import { TIER_COLOR, tierLabel } from '../core/scaling';
 import { resolveSkill } from '../core/skills';
 import { drawMap, drawCharacter } from '../render';
 import { carried, isOpen, target } from '../sim/quests';
+import { A_BOUT } from '../sim/survival';
 import { BAR_SLOTS, keyName, keyTag, rev, slotAction, withKeys } from './touches';
 
 /** Fenêtres de la barre du bas, dans leur ordre à l'écran ; sur téléphone, la moitié se range sous « Plus ». */
@@ -26,7 +27,7 @@ export class Hud {
     <section class="coin"><canvas id="minicarte" data-a="panel" data-p="carte"></canvas><p id="h-temps"></p><p id="h-palier"></p><p id="h-lieu"></p></section>
     <section id="suivi"></section>
     <section id="boss" hidden><p></p><div class="barre vie"><i></i></div></section>
-    <div id="vague" hidden></div><div id="banniere" hidden></div><div id="cap" hidden><i></i><span></span></div>
+    <div id="privation" hidden></div><div id="vague" hidden></div><div id="banniere" hidden></div><div id="cap" hidden><i></i><span></span></div>
     <section class="bas">
       <div class="xp"><i id="b-xp"></i></div>
       <button id="choix-b" class="fort" data-a="panel" data-p="choix" hidden></button><button id="poste-b" hidden></button><div id="barres"></div>
@@ -94,6 +95,9 @@ export class Hud {
     if (b) { this.set('#boss p', 't', g.content.enemies[b.def].name); this.set('#boss .barre i', 'w', pc(b.hp, b.hpMax)); be.classList.toggle('phases', !!g.content.enemies[b.def].boss); be.classList.toggle('furie', !!b.fury); }
     // arène : où en est la vague
     const V = s.map.kind === 'arene' && !s.over ? g.arenaInfo() : null, ve = $('#vague', this.root); ve.hidden = !V; if (V) this.set('#vague', 'h', `<b>Vague ${V.wave}</b>${V.phase === 'annonce' ? `<span>${esc(V.name)}, niveau ${V.level}. Les herses se lèvent dans ${V.count}</span>` : V.phase === 'combat' ? `<span>${esc(V.name)}, niveau ${V.level}. Encore ${V.left} sur ${V.total}</span>` : '<span>remportée</span><button data-a="panel" data-p="arene">Continuer ou sortir</button>'}`);
+    // faim et soif à bout : en grand en haut, sous la barre d'un chef ou la vague d'arène, tant que le joueur n'a pas mangé ou bu
+    const bout = s.over ? '' : [p.hunger <= A_BOUT && 'de faim', p.thirst <= A_BOUT && 'de soif'].filter(Boolean).join(' et '), pv = $('#privation', this.root); pv.hidden = !bout;
+    if (bout) { this.set('#privation', 't', `Tu meurs ${bout} !`); if (!document.body.classList.contains('mobile')) { const bas = Math.max(be.hidden ? 0 : be.getBoundingClientRect().bottom, ve.hidden ? 0 : ve.getBoundingClientRect().bottom); pv.style.top = bas ? bas + 8 + 'px' : ''; } }
     const ban = $('#banniere', this.root); ban.hidden = !mode; if (mode) this.set('#banniere', 'h', mode);
     const lk = JSON.stringify(p.look) ;
     if (lk !== this.lookKey) { this.lookKey = lk; const c = $<HTMLCanvasElement>('#portrait', this.root).getContext('2d')!; c.clearRect(0, 0, 120, 120); c.save(); c.translate(-48, -20); drawCharacter(c, p.look, 216, { dir: Math.PI / 2 }); c.restore(); }
@@ -102,9 +106,9 @@ export class Hud {
   }
   /** Téléphone : ce qui s'affiche en haut s'empile sous les jauges sans jamais se recouvrir, et les commandes se calent sur la barre du bas. */
   cale() {
-    const seul = document.body.classList.contains('mobile'), etroit = seul && innerWidth <= innerHeight, pile = ['#suivi', '#vague', '#boss', '#banniere', '#unite', '#messages'].map(s => $(s)), libre = etroit ? pile : pile.filter(e => e.id !== 'banniere'); // couché : le suivi sous les jauges, le reste à leur droite
+    const seul = document.body.classList.contains('mobile'), etroit = seul && innerWidth <= innerHeight, pile = [...(etroit ? ['#privation', '#suivi'] : ['#suivi', '#privation']), '#vague', '#boss', '#banniere', '#unite', '#messages'].map(s => $(s)), libre = etroit ? pile : pile.filter(e => e.id !== 'banniere'); // couché : le suivi sous les jauges, le reste à leur droite
     document.body.style.setProperty('--bas', Math.ceil($('.bas', this.root).offsetHeight) + 'px'); let y = $('.etat', this.root).getBoundingClientRect().bottom + 6;
-    for (const e of pile) { if (!seul || !libre.includes(e)) { if (e.id !== 'unite') e.style.top = ''; continue; } e.style.top = y + 'px'; if (e.id === 'unite') e.style.left = etroit ? '10px' : '234px'; if (!etroit && e.id === 'suivi') y = 10; else if (e.offsetHeight) y += e.offsetHeight + 6; }
+    for (const e of pile) { if (!seul || !libre.includes(e)) { if (e.id !== 'unite' && e.id !== 'privation') e.style.top = ''; continue; } e.style.top = y + 'px'; if (e.id === 'unite') e.style.left = etroit ? '10px' : '234px'; if (!etroit && e.id === 'suivi') y = 10; else if (e.offsetHeight) y += e.offsetHeight + 6; }
   }
   reset() { this.last.clear(); this.lookKey = ''; }
 }
