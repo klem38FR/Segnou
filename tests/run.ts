@@ -44,7 +44,7 @@ import { Combos, Saisie, idsFenetre, idsJeu, lire, loadPad, padBindOf, rebindPad
 import { MATTER, SORTS, matterOf, passes, pieceOf, type SortKey } from '../src/core/tri';
 import { readFileSync } from 'node:fs';
 import { domaine, observe, passe, satiete, total } from './domaine';
-import { bestTool, hitRange, hurtCreature, hurtPlayer, rollHit, tickFoes } from '../src/sim/combat';
+import { bestTool, fireShot, hitRange, hurtCreature, hurtPlayer, playerAttack, rollHit, tickFoes, updateProjectiles } from '../src/sim/combat';
 
 declare const process: { argv: string[]; env: Record<string, string | undefined>; exit(n: number): void };
 const only = process.argv[2], [part, parts] = (process.env.PART ?? '1/1').split('/').map(Number) /* PART=2/4 : un quart des tests, pour en lancer quatre de front */; let fails = 0, checks = 0, rang = 0;
@@ -747,6 +747,14 @@ test('tri par espace : ordre, contenu intact, espaces voisins inchangés, matiè
   const b = JSON.stringify(p.inv.slice(0, 40)); good(g.sortSpace('sac', 'nom'), 'sac'); ok(p.inv[40]?.id === 'argile' && p.inv[41]?.id === 'pierre' && JSON.stringify(p.inv.slice(0, 40)) === b, 'sac seul');
   st.items![0] = { id: 'bois', qty: 9999 }; g.sortSpace(st.sid, 'nom'); ok(st.items!.reduce((n, s) => n + (s?.id === 'bois' ? s.qty : 0), 0) >= 9999, 'pile hors norme gardée'); ok(!g.sortSpace(-5, 'nom').ok, 'coffre inconnu'); p.x += 30; ok(!g.sortSpace(st.sid, 'nom').ok, 'trop loin');
 });
+test('trier tout : le sac porté se remplit d\'abord, puis l\'inventaire de base', () => {
+  const g = make('guerrier', 3), p = g.state.player, n = (l: (ItemStack | null)[]) => l.filter(Boolean).length, bois = () => g.count('bois'), serre = (l: (ItemStack | null)[]) => l.slice(0, n(l)).every(Boolean);
+  p.inv.fill(null); p.inv[5] = { id: 'bois', qty: 7 }; p.inv[9] = makeStack(g, 'epee_fer'); g.sortInv(); ok(p.inv.length === 40 && p.inv[0]?.id === 'epee_fer' && p.inv[1]?.id === 'bois' && n(p.inv) === 2, 'sans sac');
+  p.equip.dos = makeStack(g, 'sac_grand_5'); g.recalc(); const place = p.inv.length - 40; ok(place > 2, 'sac porté'); p.inv[30] = { id: 'bois', qty: 5 }; g.invChanged(); const lourd = p.weight; g.sortInv();
+  ok(n(p.inv.slice(0, 40)) === 0 && p.inv[40]?.id === 'epee_fer' && p.inv[41]?.qty === 12 && bois() === 12, 'tout dans le sac'); ok(p.weight < lourd, `poids : ${lourd} puis ${p.weight}`);
+  for (let i = 0; i < place; i++) p.inv[i] = makeStack(g, 'epee_fer'); g.sortInv(); ok(n(p.inv.slice(40)) === place && p.inv.slice(40).every(s => s?.id === 'epee_fer') && n(p.inv) === place + 2 && serre(p.inv.slice(0, 40)), 'le reste en base'); ok(p.inv[0]?.id === 'epee_fer' && p.inv[1]?.id === 'bois' && bois() === 12, 'suite du tri en base');
+  const avant = JSON.stringify(p.inv); g.sortInv(); ok(JSON.stringify(p.inv) === avant, 'tri stable'); for (let i = 0; i < p.inv.length; i++) p.inv[i] ??= makeStack(g, 'epee_cuivre'); g.sortInv(); ok(p.inv.every(Boolean) && p.inv.length === 40 + place && bois() === 12, 'tout plein : rien de perdu');
+});
 test('tri par arrivée : derniers récupérés en tête, objets sans date derrière, sauvegarde et coffre', () => {
   const g = make('guerrier', 3), p = g.state.player; has(g, 'planche', 6); const sid = buildNear(g, 'coffre'), st = g.state.map.structs.find(s => s.sid === sid)!, ids = (l: (ItemStack | null)[]) => l.filter(Boolean).map(s => s!.id).join(' '), tri = () => { good(g.sortSpace('base', 'recent'), 'tri'); return ids(p.inv); };
   p.inv.fill(null); p.inv[0] = { id: 'corde', qty: 2 }; p.inv[3] = { id: 'argile', qty: 1 }; for (const id of ['bois', 'epee_fer', 'baies']) has(g, id); ok(tri() === 'baies epee_fer bois corde argile', tri()); has(g, 'bois', 4); ok(tri() === 'bois baies epee_fer corde argile', 'pile complétée : ' + tri()); has(g, 'corde'); ok(tri().startsWith('corde bois '), 'ancienne pile complétée');
@@ -815,15 +823,15 @@ test('étal : le colporteur achète et vend, sans villageois ou sans solde rien 
   const h = loadGame(C, g.save()) as Sim; ok(JSON.stringify(h.shopStock(-sid)) === JSON.stringify(g.shopStock(-sid)), 'étalage sauvé'); s.time += 48; ok(g.shopStock(-sid).find(q => q.id === 'sel')!.qty === q0, 'étalage renouvelé');
   p.x += 12; ok(!g.buy(-sid, i, 1).ok, 'de loin'); p.x -= 12; v.unpaid = true; ok(!g.stallKeeper(sid) && !g.buy(-sid, i, 1).ok, 'solde impayée'); delete v.unpaid; good(g.assignVillager(v.id, null), 'repos'); ok(!g.buy(-sid, i, 1).ok, 'étal vide'); good(g.interact() && g.demolish(sid), 'démoli'); ok(!Object.keys(s.shops).some(k => k.startsWith('etal:')) && !g.shopStock(-sid).length, 'étalage oublié'); sane(g);
 });
-test('coup de main : une journée de production par jour, matières prises, chantiers servis', () => {
+test('coup de main : une journée de production en deux séances, matières prises, chantiers servis', () => {
   const D = ['cabane_bucheron', 'carriere', 'puits_mine', 'loge_chasse', 'hutte_pecheur', 'poulailler', 'maconnerie'], { g, chest } = domaine(D, 7, { pain: 200 }), s = g.state, p = s.player, W = s.world, at = (def: string) => { const st = W.structs.find(q => q.def === def)!; p.x = st.x + 1; p.y = st.y + C.builds[def].h + 0.8; calm(g); return st.sid; }; s.time = 24; p.hunger = p.thirst = 100; let ouvert = ''; g.on(e => { if (e.type === 'open') ouvert = e.panel; });
   for (const def of D.slice(0, 6)) {
     const sid = at(def), d = C.builds[def]; p.dir = -Math.PI / 2; for (const v of W.villagers) v.x = 20; ok(g.interactTarget()?.label === `Travailler : ${d.name}`, `${def} : ${g.interactTarget()?.label}`); good(g.interact(), def); ok(ouvert === 'ouvrage', ouvert); p.inv.fill(null); p.hunger = p.thirst = 100;
-    for (const n of d.job!.needs ?? []) { ok(!g.work(sid).ok, `${def} sans matières`); has(g, n.id, n.qty); } const t = s.time; good(g.work(sid), def); ok(Math.abs(s.time - t - 2) < 0.01, `${def} : temps`);
-    for (const o of d.job!.perDay) ok(g.count(o.id) >= o.qty && g.count(o.id) <= o.qty * 1.7 + 1, `${def} ${o.id} : ${g.count(o.id)}`); for (const n of d.job!.needs ?? []) ok(g.count(n.id) === 0, 'matières prises'); ok(!g.work(sid).ok, `${def} deux fois`);
+    for (const n of d.job!.needs ?? []) { ok(!g.work(sid).ok, `${def} sans matières`); has(g, n.id, n.qty); } const t = s.time; good(g.work(sid), def); ok(Math.abs(s.time - t - 1) < 0.01, `${def} : temps`); for (const o of d.job!.perDay) ok(g.count(o.id) >= Math.ceil(o.qty / 2) && g.count(o.id) <= Math.ceil(o.qty / 2) * 1.7 + 1, `${def} ${o.id}, une séance : ${g.count(o.id)}`); ok(g.handWork(sid)!.reste === 1, 'une séance reste'); p.hunger = p.thirst = 100; calm(g); good(g.work(sid), `${def} à la suite`); ok(Math.abs(s.time - t - 2) < 0.01, `${def} : temps des deux`);
+    for (const o of d.job!.perDay) ok(g.count(o.id) >= o.qty && g.count(o.id) <= o.qty * 1.7 + 2, `${def} ${o.id} : ${g.count(o.id)}`); for (const n of d.job!.needs ?? []) ok(g.count(n.id) === 0, 'matières prises'); ok(!g.work(sid).ok, `${def} trois fois`);
   }
-  const h = loadGame(C, g.save()) as Sim, cab = W.structs.find(q => q.def === 'cabane_bucheron')!.sid; ok(h.wix.byId.get(cab)!.helped === g.wix.byId.get(cab)!.helped, 'jour sauvé'); s.time = 24 * 3; at('cabane_bucheron'); p.hunger = 1; ok(!g.work(cab).ok, 'trop affamé'); p.hunger = p.thirst = 100; p.x += 9; ok(!g.work(cab).ok, 'de loin'); p.x -= 9; good(g.work(cab), 'le lendemain');
-  const mac = at('maconnerie'); W.villagers.forEach(v => { v.job = null; }); W.plans = []; ok(!g.work(mac).ok, 'aucun chantier'); W.plans = [{ pid: g.nextId(), def: 'cabane_bucheron', x: 130, y: 100, given: {} }]; ok(!g.work(mac).ok, 'coffres vides'); chest.items![5] = { id: 'bois', qty: 30 }; chest.items![6] = { id: 'planche', qty: 9 }; const n = W.structs.length; p.hunger = p.thirst = 100; good(g.work(mac), 'porter'); ok(!W.plans.length && W.structs.length === n + 1 && total(g, 'bois') === 10 && total(g, 'planche') === 1, 'chantier achevé, juste ce qu\'il faut'); sane(g);
+  const h = loadGame(C, g.save()) as Sim, cab = W.structs.find(q => q.def === 'cabane_bucheron')!.sid; ok(h.wix.byId.get(cab)!.helped === g.wix.byId.get(cab)!.helped, 'jour sauvé'); ok(!h.handWork(cab)!.reste, 'séances sauvées'); delete h.wix.byId.get(cab)!.seances; ok(!h.handWork(cab)!.reste, 'sauvegarde d\'avant les séances'); s.time = 24 * 3; at('cabane_bucheron'); p.hunger = 1; ok(!g.work(cab).ok, 'trop affamé'); p.hunger = p.thirst = 100; p.x += 9; ok(!g.work(cab).ok, 'de loin'); p.x -= 9; good(g.work(cab), 'le lendemain');
+  const mac = at('maconnerie'); W.villagers.forEach(v => { v.job = null; }); W.plans = []; ok(!g.work(mac).ok, 'aucun chantier'); W.plans = [{ pid: g.nextId(), def: 'cabane_bucheron', x: 130, y: 100, given: {} }]; ok(!g.work(mac).ok, 'coffres vides'); chest.items![5] = { id: 'bois', qty: 30 }; chest.items![6] = { id: 'planche', qty: 9 }; const n = W.structs.length; p.hunger = p.thirst = 100; good(g.work(mac), 'porter'); ok(W.plans.length === 1 && total(g, 'bois') + total(g, 'planche') === 19, 'vingt par séance'); p.hunger = p.thirst = 100; calm(g); good(g.work(mac), 'porter encore'); ok(!W.plans.length && W.structs.length === n + 1 && total(g, 'bois') === 10 && total(g, 'planche') === 1, 'chantier achevé, juste ce qu\'il faut'); sane(g);
   ok(!g.handWork(chest.sid) && Object.values(C.builds).filter(b => b.cat === 'production').every(b => b.farm || b.storage || b.stall || b.board || D.includes(b.id)), 'chaque bâtiment de production a son usage');
 });
 // ---------- Non-régressions QA (docs/RAPPORT_QA.md) ----------
@@ -1037,6 +1045,10 @@ test('plafond : armure et résistances retirent 80 % au plus, au joueur et dans 
   p.equip.tete = S('plaque_tete_5', { mods: { armor: 900 } }); g.recalc(); const u = g.upgrade(plus(500))!; ok(u.cap && u.step === 0 && u.mine === u.worn && u.vs[0].armor === 0 && u.full === g.itemScore(a) && g.power(a).v === u.worn && g.power(a).cap && u.worn < g.itemScore(a), 'au plafond : plus d\'armure n\'apporte rien'); ok(g.upgrade({ ...a, mods: { hpMax: 100 } })!.step > 0, 'le reste compte toujours');
   delete p.equip.tete; const own = p.derived.armor; g.recalc(); const without = p.derived.armor - g.itemMods(a).armor!; p.equip.tete = S('plaque_tete_5', { mods: { armor: 0 } }); g.recalc(); const autres = p.derived.armor - g.itemMods(a).armor!; p.equip.tete.mods = { armor: 800 - autres - 30 }; g.recalc(); const v = g.upgrade(plus(500))!, w = g.itemMods(a).armor!; ok(own > without && v.cap && Math.abs(v.vs[0].armor - (30 - Math.min(30, w))) < 0.2, `seule la part sous 800 compte : ${v.vs[0].armor}`);
   p.buffs = [{ id: 'x', name: 'x', t: 9, mods: { armor: 5000 } } as never]; delete p.equip.tete; g.recalc(); ok(!g.upgrade(plus(50))!.cap, 'un effet passager ne change pas le comparatif');
+  // des dixièmes qui tombent mal (18,4) ne font pas croire au plafond : il faut passer 800 pour de bon
+  p.buffs = []; let vus = 0; const casque = (n: number) => S('plaque_tete_5', { mods: { armor: n } }), sous: number[] = [], sur: number[] = [];
+  for (let n = 0; n < 1400; n++) { p.equip = { torse: S('plaque_torse_5', { mods: { armor: n * 0.7 } }), tete: casque(18.4) }; g.recalc(); const t = p.derived.armor, porte = g.power(p.equip.tete!), cible = g.upgrade(casque(18.4))!, nu2 = { ...casque(18.4) }; vus++; if (porte.cap !== t > 800.05 || cible.cap !== porte.cap) (t > 800.05 ? sur : sous).push(t); ok(cible.step === 0 && cible.vs[0].armor === 0 && (t > 800.05 || porte.v === g.itemScore(nu2)), `même pièce, armure ${t}`); }
+  ok(!sous.length && !sur.length, `mention du plafond : ${sous.length} à tort, ${sur.length} oubliée(s) sur ${vus}`);
 });
 test('sacs : cases selon le palier et la rareté, grand sac à la Force, rien de perdu', () => {
   const g = make('guerrier', 8), p = g.state.player; calm(g); p.level = 60; p.inv.fill(null); const by = (k: string) => Array.from({ length: 10 }, (_, t) => C.items[`sac_${k}_${t}`]).filter(Boolean);
@@ -1568,5 +1580,71 @@ test('musique : partitions justes, mesures pleines, temps forts sur l\'accord', 
   }
   const z = MORCEAUX.arene, entree = z.sections[z.entree!].ch.split(' ').length * z.temps * 60 / z.bpm; ok(z.annonce && entree > 2.5 && entree <= 3, `arène : l'entrée dure ${entree} s pour 3 s d'annonce`); ok(z.bpm > MORCEAUX.combat.bpm, 'arène : plus lente que le combat ordinaire');
   ok(degre(accord('F'), 0, 36, true) === 41 && degre(accord('Dm'), 3, 50) === 62, 'notes d\'accord');
+});
+test('Son : arcs et arbalètes tirent sans bruit, l\'impact et les sorts s\'entendent', () => {
+  const coup = (arme: string, skill?: string, munition?: string) => {
+    const g = make('rodeur', 3), p = g.state.player, sons: string[] = []; p.level = 60; for (const k in p.attrs) p.attrs[k as 'dex'] = 80; g.recalc(); p.equip.arme = makeStack(g, arme, 1); delete p.equip.bouclier; if (munition) has(g, munition, 5); if (skill) p.skills[skill] = 1; g.recalc(); calm(g); p.mana = p.stamina = 999; p.atkCd = 0; p.cooldowns = {}; g.aim = { x: p.x + 4, y: p.y }; g.state.map.projectiles = []; g.zones = [];
+    g.on(e => { if (e.type === 'sfx') sons.push(e.id); }); if (skill) good(g.castSkill(skill), skill); else if (munition) good(fireShot(g, munition), munition); else playerAttack(g, p.x + 4, p.y); ok(g.state.map.projectiles.length || g.zones.length, `${arme} ${skill ?? munition ?? ''} : rien n'est parti`); return sons.join();
+  };
+  for (const a of ['arc_court', 'arbalete', 'pistolet_bricole']) ok(!coup(a), `${a} : ${coup(a)}`);
+  for (const k of Object.values(C.skills).filter(k => k.style === 'tir' && k.effect)) ok(!coup(k.tree === 'arbalete' ? 'arbalete' : k.tree === 'pistolet' ? 'pistolet_bricole' : 'arc_court', k.id), k.id);
+  const fl = Object.values(C.items).find(d => d.shot?.ammo === 'fleche')!; ok(!coup('arc_court', undefined, fl.id), fl.id); ok(coup('baton_noueux') === 'fire', 'le bâton s\'entend');
+  const tireur = (id: string) => { const g = make('rodeur', 3), p = g.state.player, sons: string[] = []; calm(g); const c = g.spawn(id, p.x + 4, p.y, 1, false, true)!; g.on(e => { if (e.type === 'sfx') sons.push(e.id); }); g.shootAt(c, C.enemies[id], p, 1); return sons.join(); };
+  ok(!tireur('archer_brigand') && tireur('cultiste') === 'fire', 'ennemis : archer muet, sort sonore');
+  const g = make('rodeur', 3), p = g.state.player, sons: string[] = []; p.equip.arme = makeStack(g, 'arc_court', 1); g.recalc(); calm(g); const c = g.spawn('loup', p.x + 2, p.y, 1, false, true)!; c.hp = c.hpMax = 5000; g.on(e => { if (e.type === 'sfx') sons.push(e.id); }); g.state.map.projectiles = []; playerAttack(g, c.x, c.y); for (let i = 0; i < 20 && !sons.length; i++) updateProjectiles(g, 0.02); ok(sons[0] === 'hit', `impact : ${sons.join()}`);
+});
+// ---------- Trajets des créatures ----------
+/** Carte fermée dessinée à la main : # mur, ~ eau, le reste est du sol. Les lettres donnent des points. */
+const plan = (g: Sim, rows: string[]) => {
+  const h = rows.length, w = rows[0].length, tiles = new Uint8Array(w * h), pt: Record<string, { x: number; y: number }> = {}; rows.forEach((l, y) => [...l].forEach((k, x) => { tiles[y * w + x] = k === '#' ? T.CRYPTWALL : k === '~' ? T.WATER : T.CRYPTFLOOR; if (/[a-z]/i.test(k)) pt[k] = { x: x + 0.5, y: y + 0.5 }; }));
+  const m: MapState = { id: 'plan', kind: 'grotte', name: 'Plan', w, h, tiles, explored: new Uint8Array(w * h), dark: false, nodes: new Map(), creatures: [], npcs: [], villagers: [], structs: [], drops: [], projectiles: [], portals: [], places: [], decor: [] }; g.state.map = m; g.ix = new MapIndex(m, C);
+  Object.assign(g.state.player, pt.P); g.arrive(); g.state.player.hp = g.state.player.hpMax = 1e6; return pt;
+};
+/** Secondes passées à marcher sans avancer. */
+const colle = (g: Sim, c: { x: number; y: number; anim: string; hp: number }, s: number, fin: () => boolean = () => false) => { let n = 0, t = 0; for (; t < s && !fin(); t += DT) { const x = c.x, y = c.y; g.update(DT, I({ aimX: g.state.player.x + 1, aimY: g.state.player.y })); if (c.hp > 0 && c.anim === 'walk' && Math.hypot(c.x - x, c.y - y) < 0.02) n += DT; } return { n, t }; };
+const fige = (c: { statuses: { id: 'etourdi'; t: number; dps: number }[] | unknown[]; hp: number; hpMax: number }) => { (c.statuses as unknown[]).push({ id: 'etourdi', t: 9999, dps: 0 }); c.hp = c.hpMax = 1e6; };
+const MANOIR = [
+  '##########################',
+  '#........#.......#.......#',
+  '#........#..P....#.......#',
+  '#...........L............#',
+  '#........#.......#.......#',
+  '#........#################',
+  '#........#......E#.......#',
+  '#........#.......#.......#',
+  '#........#.......#.......#',
+  '#........#.......#.......#',
+  '#........####.####.......#',
+  '#........................#',
+  '#........#.......#.......#',
+  '##########################'];
+const loup = (g: Sim, q: { x: number; y: number }) => { const l = g.spawn('loup_allie', q.x, q.y, 5)!; l.ally = true; l.life = 9999; l.hp = l.hpMax = 1e6; return l; };
+test('trajets : un loup invoqué fait le tour par les portes', () => {
+  const g = neuf(5), q = plan(g, MANOIR), l = loup(g, q.L), e = g.spawn('loup', q.E.x, q.E.y, 5)!; fige(e); const r = colle(g, l, 25, () => e.hp < 1e6);
+  ok(e.hp < 1e6, `jamais arrivé : ${l.x.toFixed(1)}, ${l.y.toFixed(1)}`); ok(r.n < 0.6, `collé au mur ${r.n.toFixed(1)} s`); return `${r.t.toFixed(1)} s, collé ${r.n.toFixed(1)} s`;
+});
+test('trajets : proie murée, le loup en choisit une autre, sinon il revient vers son maître', () => {
+  const g = neuf(5), q = plan(g, MANOIR.map((l, y) => (y === 10 ? l.replace('####.####', '#########') : l))), l = loup(g, q.L), e = g.spawn('loup', q.E.x, q.E.y, 5)!; fige(e); const r = colle(g, l, 8), p = g.state.player;
+  ok(e.hp === 1e6 && r.n < 0.6, `collé au mur ${r.n.toFixed(1)} s`); ok(Math.hypot(l.x - p.x, l.y - p.y) < 3, 'près de son maître'); const f = g.spawn('loup', 5.5, 3.5, 5)!; fige(f); colle(g, l, 8, () => f.hp < 1e6); ok(f.hp < 1e6, 'il attaque celui qu\'il peut atteindre');
+});
+test('trajets : un loup va à la proie en vue avant celle qui est derrière le mur', () => {
+  const g = neuf(5), q = plan(g, MANOIR), l = loup(g, q.L), e = g.spawn('loup', 12.5, 6.5, 5)!, f = g.spawn('loup', 4.5, 3.5, 5)!; fige(e); fige(f); colle(g, l, 6, () => f.hp < 1e6 || e.hp < 1e6); ok(f.hp < 1e6 && e.hp === 1e6, 'celle qu\'il voit');
+});
+test('trajets : un adversaire contourne pour atteindre une invocation, puis rentre chez lui par les portes', () => {
+  const g = neuf(5), q = plan(g, MANOIR), p = g.state.player; Object.assign(p, { x: 22.5, y: 12.5 }); g.arrive(); const l = loup(g, q.L), e = g.spawn('loup', q.E.x, q.E.y, 5)!; fige(l); l.hp = l.hpMax; e.hp = e.hpMax = 1e6; e.aiState = 'chase';
+  let r = colle(g, e, 25, () => l.hp < 1e6 || p.hp < 1e6); ok(l.hp < 1e6 || p.hp < 1e6, 'il atteint quelqu\'un'); ok(r.n < 0.6, `collé ${r.n.toFixed(1)} s`);
+  l.hp = 0; Object.assign(p, { x: 2.5, y: 1.5 }); g.arrive(); Object.assign(e, { x: 15.5, y: 3.5, aiState: 'return', aiT: 0 }); e.home = { ...q.E }; r = colle(g, e, 20, () => Math.hypot(e.x - q.E.x, e.y - q.E.y) < 1.3); ok(Math.hypot(e.x - q.E.x, e.y - q.E.y) < 1.3 && r.n < 0.6, `retour : ${e.x.toFixed(1)}, ${e.y.toFixed(1)}, collé ${r.n.toFixed(1)} s`);
+});
+test('trajets : un adversaire sans accès au joueur renonce au lieu de pousser le mur', () => {
+  const g = neuf(5), q = plan(g, MANOIR.map((l, y) => (y === 10 ? l.replace('####.####', '#########') : l))), e = g.spawn('loup', q.E.x, q.E.y, 5)!; e.aiState = 'chase'; const r = colle(g, e, 12); ok(r.n < 0.6, `collé ${r.n.toFixed(1)} s`); ok(e.aiState !== 'chase', 'il abandonne');
+});
+test('trajets : dans tous les donjons, chacun rejoint le joueur, et le calcul reste léger', () => {
+  let n = 0, mal = 0, tot = 0, pire = 0, img = 0, sum = 0; for (const def of C.caves.filter(d => d.donjon)) {
+    const g = neuf(9), { map: m, entry } = generateDungeon(C, 77, def, 1); g.state.map = m; g.ix = new MapIndex(m, C); m.creatures = []; const p = g.state.player; Object.assign(p, g.ix.nearestFree(entry.x, entry.y + 1)); g.arrive(); p.hp = p.hpMax = 1e6;
+    const r = new Rng(3), l: ReturnType<typeof loup>[] = []; for (let k = 0; k < 400 && l.length < 12; k++) { const x = Math.floor(p.x + r.range(-18, 18)), y = Math.floor(p.y + r.range(-18, 18)); if (g.ix.blocked(x, y, 'terrestre') || Math.hypot(x - p.x, y - p.y) < 6 || Math.hypot(x - p.x, y - p.y) > 18) continue; const way = g.ix.route(x + 0.5, y + 0.5, p.x, p.y, 0.32, 'terrestre')!; if (way.some(q => Math.hypot(q.x - p.x, q.y - p.y) > 19)) continue; /* au-delà de 20 tuiles du joueur, un loup lâche prise : c'est voulu */ const e = g.spawn('loup', x + 0.5, y + 0.5, 5)!; e.hp = e.hpMax = 1e6; e.aiState = 'chase'; l.push(e); }
+    const vu = new Set<unknown>(); for (let t = 0; t < 20; t += DT) { const av = l.map(c => [c.x, c.y]), t0 = performance.now(); g.update(DT, I()); const ms = performance.now() - t0; img++; sum += ms; pire = Math.max(pire, ms); l.forEach((c, i) => { const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp < 2.5) vu.add(c); if (c.anim === 'walk' && dp > 4) { tot++; if (Math.hypot(c.x - av[i][0], c.y - av[i][1]) < 0.02) mal++; } }); }
+    n += l.length; ok(vu.size === l.length, `${def.id} : ${vu.size} arrivés sur ${l.length}`);
+  }
+  ok(mal / tot < 0.05, `collés ${(100 * mal / tot).toFixed(1)} % du temps`); ok(sum / img < 1, `moyenne ${(sum / img).toFixed(2)} ms`); return `${n} loups, collés ${(100 * mal / tot).toFixed(1)} % du temps de marche, ${(sum / img).toFixed(3)} ms par image, pire ${pire.toFixed(1)} ms`;
 });
 console.log(fails ? `\n${fails} test(s) en échec` : `\nTout est vert : ${checks} vérifications`); process.exit(fails ? 1 : 0);

@@ -1,7 +1,7 @@
 # Direction artistique et sonore de Sègnou
 
 ## 1. Parti pris
-**Vectoriel aplati, cerné d'encre**, entre tapisserie et enluminure. Tout est dessiné par le code, sauf les bâtiments, ateliers et meubles : des images rendues sous Blender puis ramenées au même style (section 6), embarquées dans le HTML.
+**Vectoriel aplati, cerné d'encre**, entre tapisserie et enluminure. Tout est dessiné par le code, sauf les bâtiments, ateliers et meubles, et quatre ressources (chêne, chêne ancien, rocher, cailloux) : des images rendues sous Blender puis ramenées au même style (section 6), embarquées dans le HTML.
 - Un seul cerne brun (`INK #2a1c19`), épaisseur 0,045 tuile.
 - Trois valeurs par matière : ombre, ton, lumière. Pas de dégradé dans les sprites, sauf halos et lumière.
 - Les ombres tirent vers le brun-violet, les lumières vers le crème. Jamais de gris neutre (`shade()`).
@@ -30,6 +30,7 @@ Raretés : magique `#6fa3e8`, rare `#f0cc4a`, unique `#f0823a`. Saisons : l'auto
 - Terrain : frontières ondulées calculées au pixel, cuites par morceaux de 8x8 tuiles. Les constructions restent orthogonales.
 - Un bâtiment, une silhouette : la carrière est un front de taille en gradins de gros blocs clairs, avec sa fosse sciée, son tas de blocs équarris et une grue à flèche qui pivote pour les ranger ; le puits de mine, un chevalement à molette sur un carreau noirci, wagonnet de minerai et lanterne. Molette et cuffat bougent. La loge de chasse est en rondins, avec un pignon aux grands bois de cerf, une peau tendue et du gibier pendu ; la hutte de pêcheur, en planches bleues sous un toit de roseau, avec barque, filet et poissons qui se balancent au séchoir.
 - Un indice de donjon, un objet (`indices.ts`) : registre du guet sur un tonnelet, bobine de fil noir, sac de farine trempé, bannière passée sur sa potence, lampe à huile sur trépied, portrait attablé, instrument de laiton (trois modèles), plaque gravée sur sa stèle. Tous partagent une étoile qui scintille et des poussières dorées, tracées au-dessus de l'ombre. Examiné, l'objet change d'état (refermé, éteint, retourné, brisé) et perd son étoile.
+- Là où un joueur est mort, une petite stèle bleu cyan (`drawTombe`) garde ses affaires jusqu'à ce qu'il les reprenne. Elle luit faiblement la nuit et sous terre. Le cyan la distingue des tombes de pierre grise du décor.
 - Matières : colombage pour les maisons, pierre crénelée pour les remparts, rondins pour le domaine.
 
 ## 4. Animation et effets
@@ -75,6 +76,12 @@ Nappes : vent, eau, pluie, feu, oiseaux, grillons, chouette, gouttes. Le volume 
 - Sorties, dans `assets/batiments/` : `<id>.webp` le bâtiment immobile, `<id>-h.webp` la neige posée par-dessus en hiver, `<id>-m.webp` la planche des images de ce qui bouge, avec ses ombres et ses lueurs, `index.json` les ancrages et la durée des boucles. `<id>` est l'identifiant de `src/data`, `<id>_ouvert` l'état ouvert d'un coffre.
 - Branchement : `src/render/maquettes.ts`. Le dessin par code de `structs.ts` reste le repli, le temps que l'image se décode et pour toute construction sans modèle : murs, sols, portes, palissades, parcelles, paillasse, pieux. Le tissu des bannières reste dessiné par le code (teintes et logos au choix).
 - Changer la hauteur d'une cheminée demande de reporter son sommet dans `FUMEE` (`maquettes.ts`).
+
+**Ressources : chêne, chêne ancien, rocher, cailloux.** Modèles et rendu dans `tools/blender/ressources.py`, avec le même style, la même caméra et la même échelle.
+- `python tools/blender/ressources.py chene rocher` rend ces ressources, sans nom il rend les quatre ; `--vite /tmp/vue` écrit un brouillon ailleurs.
+- Sorties, dans `assets/ressources/` : une image complète par état et par forme, `<id>-<état><forme>.webp`. États : `p`, `e`, `a`, `h` pour les saisons, `s` une fois récoltée, `t` récoltée sous la neige. `index.json` donne le nombre de formes et le pied de chaque image, en pixels.
+- L'ombre ronde des arbres reste posée par le jeu : une ombre portée noircirait les arbres voisins. Celle des pierres et des souches vient du rendu.
+- Branchement : `ressource()` dans `src/render/maquettes.ts`. Les autres ressources, et celles-ci le temps que l'image se décode, gardent le dessin par code de `props.ts`.
 
 La suite de cette section prépare les autres familles.
 

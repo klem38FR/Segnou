@@ -28,11 +28,12 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `banner.ts` | aspect des bannières (`StructState.banner`, absent : aspect d'origine) ; teintes et logos dans `../core/banner.ts`, dessin dans `render/banner.ts`. Champ facultatif : la version de sauvegarde ne change pas |
 | `boss.ts`, `bossroom.ts` | attaques annoncées, phases, téléportations, reflets (`CreatureState.leurre`, jamais rechargés) et renforts des maîtres, tables dans `data/bossmoves.ts`, dessins dans `render/bosses.ts` ; salle dégagée au dernier étage |
 | `combat.ts`, `ai.ts`, `raid.ts` | attaque, récolte, sorts, projectiles ; comportements, apparitions, tours ; raids |
+| `trajet.ts` | trajets des créatures hors poursuite directe du joueur (qui suit `Flow`) : détour par les portes, cible inaccessible écartée quelques secondes, trois recherches par image au plus |
 | `survival.ts` | horloge, saisons, météo, besoins, sommeil et attente, événements horaires |
 | `npc.ts`, `quests.ts`, `villagers.ts` | commerce et services ; quêtes, contrats, rangs, victoire ; villageois |
 | `guards.ts` | gardes : places aux tours et au poste de garde, équipement confié (`StructState.kits`, une entrée par place), caractéristiques, combat, mise hors de combat jusqu'à 6 h. `VillagerState.place` et `down` sont facultatifs : la version de sauvegarde ne change pas |
 | `posts.ts` | postes de travail : groupes de parcelles (recalculés, jamais sauvés), production choisie (`StructState.task`), travail des champs, ce qui bloque |
-| `ouvrage.ts` | bâtiments de production vus du joueur : étal (`BuildDef.stall`, marchand désigné par `-sid` dans `npc.ts`, stock dans `shops['etal:<sid>']`) et coup de main (`StructState.helped`, dernier jour travaillé). Champs facultatifs : la version de sauvegarde ne change pas |
+| `ouvrage.ts` | bâtiments de production vus du joueur : étal (`BuildDef.stall`, marchand désigné par `-sid` dans `npc.ts`, stock dans `shops['etal:<sid>']`) et coup de main (`StructState.helped`, dernier jour travaillé ; `seances`, séances faites ce jour-là, un bit chacune). Champs facultatifs : la version de sauvegarde ne change pas |
 | `orders.ts` | commandes d'artisanat confiées aux villageois (`StructState.orders`) : avancées par `runOrders` à chaque pas d'horloge, d'après les heures de jour écoulées |
 | `mason.ts` | maçon : ordre des chantiers du monde, transport depuis les coffres, achèvement (`finish` dans `build.ts`) |
 | `priest.ts` | prêtre : soins à chaque image autour des chapelles tenues ; rien de plus dans la sauvegarde |
@@ -122,7 +123,7 @@ Un donjon ajouté par une mise à jour peut occuper un terrain déjà bâti : `f
 
 ## Images des bâtiments
 
-`build.mjs` embarque `assets/batiments/*.webp` en base64 (constante `__BATIMENTS__`) : le jeu reste un seul fichier, lisible par double-clic. `render/maquettes.ts` décode une image à sa première apparition ; d'ici là, `structs.ts` dessine le repli. Le fond passe par le cache de `sprite()` (saison et usure comprises), les images mobiles sont copiées de la planche à chaque image affichée. Production des images : `docs/DIRECTION_ARTISTIQUE.md`, section 6.
+`build.mjs` embarque `assets/batiments/*.webp` et `assets/ressources/*.webp` en base64 (constantes `__BATIMENTS__` et `__RESSOURCES__`) : le jeu reste un seul fichier, lisible par double-clic. `render/maquettes.ts` décode une image à sa première apparition ; d'ici là, `structs.ts` dessine le repli. Le fond passe par le cache de `sprite()` (saison et usure comprises), les images mobiles sont copiées de la planche à chaque image affichée. Production des images : `docs/DIRECTION_ARTISTIQUE.md`, section 6.
 
 ## Vers un rendu 3D
 

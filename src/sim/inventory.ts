@@ -1,5 +1,5 @@
 /** Sac, équipement, objets, butin aléatoire, conteneurs. */
-import type { EquipSlot, ItemDef, ItemStack, ModKey, Rarity, Result, StationId, StatMods, StructState } from '../core/types';
+import type { EquipSlot, ItemDef, ItemStack, ModKey, Rarity, RepairNeeds, Result, StationId, StatMods, StructState } from '../core/types';
 import { GEAR_LEVEL, CHEST_NAME, WORK_RADIUS, tierFor } from '../core/types';
 import { RARITY, affinity, lineOf, rank } from '../core/rarity';
 import type { Sim } from './game';
@@ -185,7 +185,11 @@ function sorted(g: Sim, bag: Bag, by: SortKey, pile = 0): Bag {
   for (const s of all) left += addTo(g, out, s, true, pile);
   const l = (left ? all : out.filter((s): s is ItemStack => !!s)).sort(orderBy(g, by)); return bag.map((_, i) => l[i] ?? null);
 }
-export function sortInv(g: Sim) { const p = g.state.player; p.inv = sorted(g, p.inv, 'type'); g.invChanged(); }
+/** Trie tout ce que porte le joueur : les cases du sac d'abord, car leur contenu pèse moins, puis l'inventaire de base. Sans sac, l'inventaire de base seul. */
+export function sortInv(g: Sim) {
+  const p = g.state.player, l = sorted(g, p.inv, 'type'), n = Math.max(0, Math.min(Math.floor(p.derived.sac), l.length - INV_SIZE));
+  p.inv = [...l.slice(n, n + INV_SIZE), ...l.slice(0, n), ...l.slice(n + INV_SIZE)]; g.invChanged(); // les cases en trop (voir fitInv) restent au bout
+}
 /** Trie un seul espace, sans toucher aux autres : l'inventaire de base, le sac porté ou un rangement (son numéro). */
 export function sortSpace(g: Sim, space: 'base' | 'sac' | number, by: SortKey): Result {
   const p = g.state.player;
@@ -265,9 +269,15 @@ export function bestIndex(g: Sim, id: string): number { let b = -1, v = -1; g.st
 export function repairItem(g: Sim, i: number | WornSlot): Result {
   const s = typeof i === 'number' ? g.state.player.inv[i] : worn(g, i), d = s && g.content.items[s.id]; if (!s || !d) return g.fail('Emplacement vide.');
   if (!d.durability || s.dur === undefined || s.eternel) return g.fail("Cet objet ne s'use pas."); if (s.dur >= d.durability) return g.fail('Cet objet est en parfait état.');
-  if (!g.nearbyStations().some(t => t === 'etabli' || t === 'forge')) return g.fail('Il faut un établi ou une forge à proximité.');
-  const from = [...new Set([...stores(g, 'etabli'), ...stores(g, 'forge')])], cost = repairCost(g, s); for (const c of cost) if (availCount(g, c.id, from) < c.qty) return g.fail(`Il manque : ${g.content.items[c.id]?.name ?? c.id} (${availCount(g, c.id, from)}/${c.qty}).`);
-  for (const c of cost) takeAvail(g, c.id, c.qty, from); s.dur = d.durability; g.sfx('craft'); g.invChanged(); return { ok: true, msg: `${itemName(g, s)} : réparé.` };
+  const r = repairNeeds(g, s)!; if (!r.near) return g.fail('Il faut un établi ou une forge à proximité.');
+  for (const c of r.cost) if (c.have < c.qty) return g.fail(`Il manque : ${g.content.items[c.id]?.name ?? c.id} (${c.have}/${c.qty}).`);
+  for (const c of r.cost) takeAvail(g, c.id, c.qty, repairStores(g)); s.dur = d.durability; g.sfx('craft'); g.invChanged(); return { ok: true, msg: `${itemName(g, s)} : réparé.` };
+}
+const repairStores = (g: Sim) => [...new Set([...stores(g, 'etabli'), ...stores(g, 'forge')])];
+/** Ce que demande la réparation d'un objet abîmé : matériaux, quantité à disposition, atelier à portée ou non. Rien à réparer : null. */
+export function repairNeeds(g: Sim, s: ItemStack): RepairNeeds | null {
+  const d = g.content.items[s.id]; if (!d?.durability || s.dur === undefined || s.eternel || s.dur >= d.durability) return null;
+  const from = repairStores(g); return { near: g.nearbyStations().some(t => t === 'etabli' || t === 'forge'), cost: repairCost(g, s).map(c => ({ ...c, have: availCount(g, c.id, from) })) };
 }
 export function repairCost(g: Sim, s: ItemStack): { id: string; qty: number }[] {
   const d = g.content.items[s.id], r = g.content.recipes.find(r => r.out.id === s.id); const miss = 1 - (s.dur ?? 0) / (d.durability ?? 1);

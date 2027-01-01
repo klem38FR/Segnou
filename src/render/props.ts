@@ -3,7 +3,7 @@ import type { MapState, NodeSprite, SeasonId } from '../core/types';
 import { Ctx, DYE, INK, TAU, blob, box, clipped, ell, flame, ink, limb, ln, mix, poly, rngOf, shade } from './util';
 
 /** Emprise (largeur, hauteur au-dessus du pied) pour le cache. */
-export const NODE_BOX: Partial<Record<NodeSprite, [number, number]>> = { oak: [2.9, 3], pine: [2.4, 3.5], birch: [2.2, 3.1], deadtree: [2.2, 2.6] };
+export const NODE_BOX: Partial<Record<NodeSprite, [number, number]>> = { oak: [3.1, 3], pine: [2.4, 3.5], birch: [2.2, 3.1], deadtree: [2.2, 2.6] };
 export const TREES = new Set<NodeSprite>(['oak', 'pine', 'birch', 'deadtree']);
 export const SWAY = new Set<NodeSprite>(['oak', 'pine', 'birch', 'deadtree', 'bush', 'berrybush', 'reeds', 'flax', 'herb', 'flower']);
 
@@ -76,6 +76,13 @@ export function drawFishSpot(c: Ctx, t: number, seed: number) {
   const a = t * 0.8 + seed * 9; for (let i = 0; i < 2; i++) { const q = a + i * Math.PI; c.save(); c.translate(Math.cos(q) * 0.22, -0.35 + Math.sin(q) * 0.12); c.rotate(q + Math.PI / 2 + 0.2); c.fillStyle = 'rgba(24,40,56,.55)'; c.beginPath(); c.ellipse(0, 0, 0.13, 0.05, 0, 0, TAU); c.moveTo(-0.1, 0); c.lineTo(-0.2, -0.06); c.lineTo(-0.2, 0.06); c.fill(); c.restore(); }
 }
 
+/** Là où un joueur est mort : petite stèle bleu cyan, plus basse que les tombes de pierre du décor. */
+export function drawTombe(c: Ctx) {
+  c.fillStyle = 'rgba(32,20,30,.27)'; c.beginPath(); c.ellipse(0, 0, 0.3, 0.1, 0, 0, TAU); c.fill();
+  const stele = () => { c.beginPath(); c.moveTo(-0.18, -0.06); c.lineTo(-0.18, -0.36); c.quadraticCurveTo(-0.17, -0.55, 0, -0.55); c.quadraticCurveTo(0.17, -0.55, 0.18, -0.36); c.lineTo(0.18, -0.06); c.closePath(); };
+  stele(); c.fillStyle = '#2cc9de'; c.fill(); c.save(); c.clip(); c.fillStyle = '#1795ad'; c.fillRect(0.09, -0.6, 0.1, 0.6); c.fillStyle = '#9af3fb'; c.fillRect(-0.18, -0.6, 0.06, 0.6); c.restore(); stele(); ink(c);
+  ln(c, [0, -0.45, 0, -0.17], 0.05, '#0d5c70'); ln(c, [-0.085, -0.35, 0.085, -0.35], 0.05, '#0d5c70'); box(c, -0.25, -0.1, 0.5, 0.12, '#22afc6', 1, 0.03);
+}
 export function drawDecor(c: Ctx, k: MapState['decor'][number]['kind'], t: number) {
   const sh = (r: number) => { c.fillStyle = 'rgba(32,20,30,.27)'; c.beginPath(); c.ellipse(0, 0, r, r * 0.32, 0, 0, TAU); c.fill(); };
   switch (k) {

@@ -1,10 +1,11 @@
 import { RARITY } from '../core/rarity';
 import type { PowerDef } from '../core/types';
+import type { BuildDef } from '../core/types';
 import { SHOT_CD } from '../core/types';
 import type { BellDef, IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
-import { drawIcon } from '../render';
-import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, times, plus, typeOf } from '../core/skills';
-import { ARMOR_CAP, MITIG_MAX } from '../core/damage';
+import { drawIcon, miniature } from '../render';
+import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, summonLevel, times, plus, typeOf } from '../core/skills';
+import { MITIG_MAX } from '../core/damage';
 import { keyName, slotKey, type Bind } from './touches';
 import type { PadOptions } from './manette';
 import type { BarSlot, ToolKind, SkillMod, SpecId, StatusApply, WeaponFam, WeaponType } from '../core/types';
@@ -43,6 +44,12 @@ export function iconUrl(ic: IconSpec): string {
   return u;
 }
 export const img = (ic: IconSpec, cls = '') => `<img class="ic ${cls}" alt="" draggable="false" src="${iconUrl(ic)}">`;
+const VIDE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+/** Miniature d'une construction. Si son image se décode encore, la case reste vide, puis se remplit d'elle-même. */
+export const buildImg = (d: BuildDef, cls = '') => `<img class="ic ${cls}" alt="" draggable="false" data-mini="${d.id}" src="${miniature(d, u => document.querySelectorAll<HTMLImageElement>(`img[data-mini="${d.id}"]`).forEach(i => { i.src = u; })) ?? VIDE}">`;
+const alpha = new Intl.Collator('fr');
+/** Ordre alphabétique français : É avec E, sans tenir compte des majuscules. */
+export const parNom = (a: { name: string }, b: { name: string }) => alpha.compare(a.name, b.name);
 /** Texte d'un fichier choisi par le joueur ; vide s'il est illisible. */
 export const readFile = (f: File): Promise<string> => f.text().then(t => t.trim(), () => '');
 /** Enregistre un texte dans un fichier. Sur la page Claude, le téléchargement passe par la fenêtre de confirmation de la plateforme ; ailleurs, par le navigateur. */
@@ -88,12 +95,13 @@ export function effectText(e: ActiveEffect, rank: number, g?: IGame): string {
     case 'heal': return `Rend ${n1(e.pct + e.pctPerRank * r)} % de la vie maximale.`;
     case 'buff': { const m: StatMods = { ...e.mods }; for (const k in e.modsPerRank) { const q = k as ModKey; m[q] = (m[q] ?? 0) + (e.modsPerRank[q] ?? 0) * r; } return `Pendant ${n1(e.duration)} s : ${(Object.entries(m) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ')}.`; }
     case 'dash': return `Bond de ${n1(e.distance)} m${e.mult ? `, ${pc(e.mult, e.multPerRank)} des dégâts d'arme sur le passage` : ''}.${st}`;
-    case 'summon': return `Appelle ${e.count} allié${e.count > 1 ? 's' : ''} pendant ${n1(e.duration)} s${e.power ? `, vie et dégâts +${Math.round(e.power)} %` : ''}.`;
+    case 'summon': return `Appelle ${e.count} allié${e.count > 1 ? 's' : ''}${g ? ` de <b>niveau ${summonLevel(g.content, e.enemy, g.state.player.level, rank)}</b>` : ''} pendant ${n1(e.duration)} s${e.power ? `, vie et dégâts +${Math.round(e.power)} %` : ''}.`;
   }
 }
-function modifText(m: SkillMod, r: number): string {
-  const L: string[] = [], f = (v: number | undefined, t: (x: string) => string, k = 1) => { if (v) { const x = v * r * k; L.push(t((x > 0 ? '+' : '') + n1(x))); } }, whole = (v: number | undefined, one: string, many: string) => { if (v) { const x = Math.floor(v * r + 1e-6); L.push(x ? `+${x} ${x > 1 ? many : one}` : `${one} supplémentaire au rang ${Math.ceil(1 / v - 1e-6)}`); } };
-  f(m.mult, x => `${x} % des dégâts d'arme`, 100); whole(m.count, 'projectile ou allié', 'projectiles ou alliés'); whole(m.ticks, 'seconde de durée', 'secondes de durée'); f(m.radius, x => `rayon ${x} m`); f(m.aoe, x => `explosion ${x} m`); f(m.range, x => `portée ${x} m`); f(m.arc, x => `ouverture ${x}°`); f(m.duration, x => `durée ${x} s`); f(m.pct, x => `soin ${x} % de la vie`); f(m.power, x => `vie et dégâts de l'allié ${x} %`); f(m.cdPct, x => `recharge -${x.slice(1)} %`); f(m.costPct, x => `coût ${x} %`);
+/** Ce qu'une amélioration ajoute au rang r. Un gain entier (projectile, allié, seconde) n'arrive qu'à certains rangs : on dit le prochain. */
+function modifText(m: SkillMod, r: number, max: number, ally: boolean): string {
+  const L: string[] = [], f = (v: number | undefined, t: (x: string) => string, k = 1) => { if (v) { const x = v * r * k; L.push(t((x > 0 ? '+' : '') + n1(x))); } }, whole = (v: number | undefined, one: string, many: string) => { if (v) { const x = Math.floor(v * r + 1e-6); const next = Math.ceil((x + 1) / v - 1e-6); L.push(x ? `+${x} ${x > 1 ? many : one}${next <= max ? ` (le prochain gain au rang ${next})` : ''}` : `${one} supplémentaire au rang ${next}`); } };
+  f(m.mult, x => `${x} % des dégâts d'arme`, 100); if (ally) whole(m.count, 'allié', 'alliés'); else whole(m.count, 'projectile', 'projectiles'); whole(m.ticks, 'seconde de durée', 'secondes de durée'); f(m.radius, x => `rayon ${x} m`); f(m.aoe, x => `explosion ${x} m`); f(m.range, x => `portée ${x} m`); f(m.arc, x => `ouverture ${x}°`); f(m.duration, x => `durée ${x} s`); f(m.pct, x => `soin ${x} % de la vie`); f(m.power, x => `vie et dégâts de l'allié ${x} %`); f(m.cdPct, x => `recharge -${x.slice(1)} %`); f(m.costPct, x => `coût ${x} %`);
   if (m.pierce) L.push('traverse les cibles'); for (const [k, v] of Object.entries(times(m.mods, r)) as [ModKey, number][]) L.push(modText(k, v));
   return L.join(', ') + (L.length ? '.' : '') + (m.status ? statusText([{ ...m.status, dps: m.status.dps ? m.status.dps * r : undefined }]) : '');
 }
@@ -106,11 +114,11 @@ export function slotLook(g: IGame, b: BarSlot): { name: string; icon: IconSpec }
 }
 /** Touche d'une capacité active : sa case dans la barre, sinon la touche commune. */
 const powerKey = (g: IGame, id: string) => { const i = g.state.player.bar.findIndex(b => b?.k === 'pouvoir' && b.id === id); return i < 0 ? keyName('pouvoir') : slotKey(i); };
-export function powerHtml(g: IGame, id: string): string { const q = g.content.powers[id], o = powerSource(g, id); if (!q) return ''; return `<h3>${esc(q.name)}</h3><p class="sous">Capacité active, touche ${esc(powerKey(g, id))}</p><p>${powerText(q, o ? powerRank(g.content, o.s) : 1)}</p><p class="${o?.worn ? 'sous' : 'neg'}">${o ? `${esc(g.itemName(o.s))}${o.worn ? '' : ' : à porter pour s\'en servir'}` : 'Tu n\'as plus l\'objet qui la donne.'}</p>`; }
+export function powerHtml(g: IGame, id: string): string { const q = g.content.powers[id], o = powerSource(g, id); if (!q) return ''; return `<h3>${esc(q.name)}</h3><p class="sous">Capacité active, touche ${esc(powerKey(g, id))}</p><p>${powerText(q, o ? powerRank(g.content, o.s) : 1, g)}</p><p class="${o?.worn ? 'sous' : 'neg'}">${o ? `${esc(g.itemName(o.s))}${o.worn ? '' : ' : à porter pour s\'en servir'}` : 'Tu n\'as plus l\'objet qui la donne.'}</p>`; }
 /** Capacité d'objet à un rang donné, en clair. */
-export function powerText(q: PowerDef, r: number): string {
+export function powerText(q: PowerDef, r: number, g: IGame): string {
   const L: string[] = []; if (q.proc) L.push(`${Math.round(q.proc.chance * 100)} % de chances ${q.proc.on === 'frappe' ? "à chaque coup d'arme porté" : 'à chaque coup reçu'}, au plus toutes les ${n1(q.cooldown ?? 5)} s :`);
-  if (q.effect) L.push(effectText(q.effect, r)); if (q.mods) L.push((Object.entries(plus(q.mods, q.perRank, r - 1)) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ') + '.');
+  if (q.effect) L.push(effectText(q.effect, r, q.effect.type === 'summon' ? g : undefined)); if (q.mods) L.push((Object.entries(plus(q.mods, q.perRank, r - 1)) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ') + '.');
   if (q.tool) L.push([q.tool.doublePct ? `${q.tool.doublePct + (q.tool.doublePerRank ?? 0) * (r - 1)} % de chances de doubler la récolte` : '', q.tool.free ? "récolter ne coûte plus d'endurance" : '', q.tool.wearPct ? "s'use deux fois moins vite" : ''].filter(Boolean).join(', ') + '.');
   if (q.kind === 'actif') L.push(`<span class="sous">Recharge ${n1(q.cooldown ?? 20)} s${q.mana ? `, ${q.mana} mana` : ''}${q.stamina ? `, ${q.stamina} endurance` : ''}.</span>`); return L.join(' ');
 }
@@ -133,8 +141,9 @@ export function skillHtml(g: IGame, d: SkillDef, rank = g.state.player.skills[d.
   if (d.nature) return natureHtml(g, d, rank);
   const c = g.content, q = resolveSkill(c, g.state.player.skills, d), up = rank > 0 && rank < d.maxRank, arme = isWeaponTree(c, d.tree);
   const cost = [q.mana ? `${q.mana} mana` : '', q.stamina ? `${q.stamina} endurance` : '', d.kind === 'actif' ? `recharge ${n1(q.cooldown)} s` : '', q.reserve ? `réserve ${q.reserve} mana` : ''].filter(Boolean).join(', ');
-  const say = (r: number) => { const L: string[] = []; if (d.kind === 'modif') L.push(modifText(d.mod!, r)); if (d.proc) L.push(`${Math.round((d.proc.chance + d.proc.chancePerRank * (r - 1)) * 100)} % de chances ${d.proc.on === 'frappe' ? "à chaque coup d'arme porté" : 'à chaque coup reçu'}, au plus toutes les ${n1(d.cooldown ?? 1)} s :`); if (d.effect) L.push(effectText(q.effect!, r, g)); if (d.hit) L.push(`Tes coups d'arme ajoutent ${n1(d.hit.pct * r)} % de dégâts ${DMG[d.hit.dmgType]}.${d.hit.status ? statusText([{ ...d.hit.status, dps: d.hit.status.dps ? d.hit.status.dps * r : undefined }]) : ''}`); if (d.pulse) L.push(`Chaque seconde, ${Math.round((d.pulse.mult + d.pulse.multPerRank * (r - 1)) * 100)} % des dégâts d'arme, dégâts ${DMG[d.pulse.dmgType]}, rayon ${n1(d.pulse.radius)} m.${d.pulse.status ? statusText([d.pulse.status]) : ''}`); return L.map(x => `<p>${x}</p>`).join('') + modsHtml(times(d.mods, r)); };
+  const say = (r: number) => { const L: string[] = []; if (d.kind === 'modif') L.push(modifText(d.mod!, r, d.maxRank, c.skills[d.of!].effect?.type === 'summon')); if (d.proc) L.push(`${Math.round((d.proc.chance + d.proc.chancePerRank * (r - 1)) * 100)} % de chances ${d.proc.on === 'frappe' ? "à chaque coup d'arme porté" : 'à chaque coup reçu'}, au plus toutes les ${n1(d.cooldown ?? 1)} s :`); if (d.effect) L.push(effectText(q.effect!, r, g)); if (d.hit) L.push(`Tes coups d'arme ajoutent ${n1(d.hit.pct * r)} % de dégâts ${DMG[d.hit.dmgType]}.${d.hit.status ? statusText([{ ...d.hit.status, dps: d.hit.status.dps ? d.hit.status.dps * r : undefined }]) : ''}`); if (d.pulse) L.push(`Chaque seconde, ${Math.round((d.pulse.mult + d.pulse.multPerRank * (r - 1)) * 100)} % des dégâts d'arme, dégâts ${DMG[d.pulse.dmgType]}, rayon ${n1(d.pulse.radius)} m.${d.pulse.status ? statusText([d.pulse.status]) : ''}`); return L.map(x => `<p>${x}</p>`).join('') + modsHtml(times(d.mods, r)); };
   let s = `<h3>${esc(d.name)}</h3><p class="sous">${KIND[d.kind]}${d.kind === 'modif' ? ` de « ${esc(c.skills[d.of!].name)} »` : ''}, rang ${rank}/${d.maxRank}${cost ? ', ' + cost : ''}</p><p class="dit">${esc(d.desc)}</p>${say(Math.max(1, rank))}`;
+  if (d.effect?.type === 'summon') { const min = c.enemies[d.effect.enemy].level; s += `<p class="sous">Niveau de l'allié : le tien au rang 1, puis +1 par rang${g.state.player.level < min ? `, et jamais moins de ${min}` : ''}.</p>`; }
   if (d.style === 'tir') s += '<p class="sous">Demande un arc, une arbalète ou un pistolet-arbalète.</p>'; if (d.shield) s += '<p class="sous">Demande un bouclier.</p>'; if (arme) s += `<p class="${g.armActive(d.tree as WeaponFam) ? 'sous' : 'neg'}">N'agit qu'avec cette arme en main : ${c.weapons[d.tree as 'epee'].name.toLowerCase()}.</p>`;
   if (d.kind === 'aura') s += '<p class="sous">S\'allume et s\'éteint depuis la barre. Le mana réservé reste indisponible tant qu\'elle brûle.</p>';
   if (up) s += `<div class="suivant"><p class="sous">Rang suivant</p>${say(rank + 1)}</div>`;
@@ -152,7 +161,7 @@ function reqHtml(g: IGame, s: ItemStack): string {
   if (d.equip?.reqAttr) h += Object.entries(d.equip.reqAttr).map(([k, v]) => `<p class="${g.state.player.derived[k as ModKey] < v! ? 'neg' : 'sous'}">${MOD[k as ModKey]} ${v} ${k === 'spi' ? 'requis' : 'requise'}</p>`).join('');
   return h;
 }
-const powersHtml = (g: IGame, s: ItemStack) => powersOf(g.content, s).map(id => { const q = g.content.powers[id]; return q ? `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(powerKey(g, id))}`, passif: 'passive', declenche: 'déclenchée' }[q.kind]}</span><br>${powerText(q, powerRank(g.content, s))}</p>` : ''; }).join('');
+const powersHtml = (g: IGame, s: ItemStack) => powersOf(g.content, s).map(id => { const q = g.content.powers[id]; return q ? `<p class="capacite"><b>${esc(q.name)}</b> <span class="sous">${{ actif: `active, touche ${esc(powerKey(g, id))}`, passif: 'passive', declenche: 'déclenchée' }[q.kind]}</span><br>${powerText(q, powerRank(g.content, s), g)}</p>` : ''; }).join('');
 
 // ---------- Comparatif : l'objet ciblé à gauche, ce qu'il remplacerait à droite ----------
 interface Rival { s: ItemStack; slot: string }
@@ -166,7 +175,7 @@ export function verdict(g: IGame, s: ItemStack): string {
   return `<svg class="verdict ${n ? (up ? 'v-haut' : 'v-bas') : 'v-egal'} ${u.ready ? '' : 'pas-encore'}" data-pas="${u.step}" viewBox="0 0 12 12" role="img" aria-label="${t}"><path class="bord" d="${d}"/><path d="${d}"/></svg>`;
 }
 /** Dit pourquoi l'armure d'une pièce compte moins que ce qu'elle affiche. */
-const PLAFOND = `Armure au plafond (-${MITIG_MAX} % de dégâts physiques) : au-delà de ${ARMOR_CAP}, elle ne compte plus`;
+const PLAFOND = `Armure au maximum (-${MITIG_MAX} %)`;
 /** Totaux d'un objet : base, bonus et capacités passives. Une passive déjà donnée par un autre objet porté ne compte que pour ce qu'elle ajoute. */
 function totals(g: IGame, s: ItemStack, others: ItemStack[]): StatMods {
   let m = g.itemMods(s); const rang = (o: ItemStack) => powerRank(g.content, o);
