@@ -1,8 +1,9 @@
 import { RARITY } from '../core/rarity';
 import type { PowerDef } from '../core/types';
+import type { BuildDef } from '../core/types';
 import { SHOT_CD } from '../core/types';
 import type { BellDef, IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
-import { drawIcon } from '../render';
+import { drawIcon, miniature } from '../render';
 import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, times, plus, typeOf } from '../core/skills';
 import { ARMOR_CAP, MITIG_MAX } from '../core/damage';
 import { keyName, slotKey, type Bind } from './touches';
@@ -43,6 +44,12 @@ export function iconUrl(ic: IconSpec): string {
   return u;
 }
 export const img = (ic: IconSpec, cls = '') => `<img class="ic ${cls}" alt="" draggable="false" src="${iconUrl(ic)}">`;
+const VIDE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+/** Miniature d'une construction. Si son image se décode encore, la case reste vide, puis se remplit d'elle-même. */
+export const buildImg = (d: BuildDef, cls = '') => `<img class="ic ${cls}" alt="" draggable="false" data-mini="${d.id}" src="${miniature(d, u => document.querySelectorAll<HTMLImageElement>(`img[data-mini="${d.id}"]`).forEach(i => { i.src = u; })) ?? VIDE}">`;
+const alpha = new Intl.Collator('fr');
+/** Ordre alphabétique français : É avec E, sans tenir compte des majuscules. */
+export const parNom = (a: { name: string }, b: { name: string }) => alpha.compare(a.name, b.name);
 /** Texte d'un fichier choisi par le joueur ; vide s'il est illisible. */
 export const readFile = (f: File): Promise<string> => f.text().then(t => t.trim(), () => '');
 /** Enregistre un texte dans un fichier. Sur la page Claude, le téléchargement passe par la fenêtre de confirmation de la plateforme ; ailleurs, par le navigateur. */
