@@ -30,6 +30,7 @@ Raretés : magique `#6fa3e8`, rare `#f0cc4a`, unique `#f0823a`. Saisons : l'auto
 - Terrain : frontières ondulées calculées au pixel, cuites par morceaux de 8x8 tuiles. Les constructions restent orthogonales.
 - Un bâtiment, une silhouette : la carrière est un front de taille en gradins de gros blocs clairs, avec sa fosse sciée, son tas de blocs équarris et une grue à flèche qui pivote pour les ranger ; le puits de mine, un chevalement à molette sur un carreau noirci, wagonnet de minerai et lanterne. Molette et cuffat bougent. La loge de chasse est en rondins, avec un pignon aux grands bois de cerf, une peau tendue et du gibier pendu ; la hutte de pêcheur, en planches bleues sous un toit de roseau, avec barque, filet et poissons qui se balancent au séchoir.
 - Un indice de donjon, un objet (`indices.ts`) : registre du guet sur un tonnelet, bobine de fil noir, sac de farine trempé, bannière passée sur sa potence, lampe à huile sur trépied, portrait attablé, instrument de laiton (trois modèles), plaque gravée sur sa stèle. Tous partagent une étoile qui scintille et des poussières dorées, tracées au-dessus de l'ombre. Examiné, l'objet change d'état (refermé, éteint, retourné, brisé) et perd son étoile.
+- Là où un joueur est mort, une petite stèle bleu cyan (`drawTombe`) garde ses affaires jusqu'à ce qu'il les reprenne. Elle luit faiblement la nuit et sous terre. Le cyan la distingue des tombes de pierre grise du décor.
 - Matières : colombage pour les maisons, pierre crénelée pour les remparts, rondins pour le domaine.
 
 ## 4. Animation et effets
