@@ -185,7 +185,11 @@ function sorted(g: Sim, bag: Bag, by: SortKey, pile = 0): Bag {
   for (const s of all) left += addTo(g, out, s, true, pile);
   const l = (left ? all : out.filter((s): s is ItemStack => !!s)).sort(orderBy(g, by)); return bag.map((_, i) => l[i] ?? null);
 }
-export function sortInv(g: Sim) { const p = g.state.player; p.inv = sorted(g, p.inv, 'type'); g.invChanged(); }
+/** Trie tout ce que porte le joueur : les cases du sac d'abord, car leur contenu pèse moins, puis l'inventaire de base. Sans sac, l'inventaire de base seul. */
+export function sortInv(g: Sim) {
+  const p = g.state.player, l = sorted(g, p.inv, 'type'), n = Math.max(0, Math.min(Math.floor(p.derived.sac), l.length - INV_SIZE));
+  p.inv = [...l.slice(n, n + INV_SIZE), ...l.slice(0, n), ...l.slice(n + INV_SIZE)]; g.invChanged(); // les cases en trop (voir fitInv) restent au bout
+}
 /** Trie un seul espace, sans toucher aux autres : l'inventaire de base, le sac porté ou un rangement (son numéro). */
 export function sortSpace(g: Sim, space: 'base' | 'sac' | number, by: SortKey): Result {
   const p = g.state.player;

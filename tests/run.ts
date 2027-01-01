@@ -747,6 +747,14 @@ test('tri par espace : ordre, contenu intact, espaces voisins inchangés, matiè
   const b = JSON.stringify(p.inv.slice(0, 40)); good(g.sortSpace('sac', 'nom'), 'sac'); ok(p.inv[40]?.id === 'argile' && p.inv[41]?.id === 'pierre' && JSON.stringify(p.inv.slice(0, 40)) === b, 'sac seul');
   st.items![0] = { id: 'bois', qty: 9999 }; g.sortSpace(st.sid, 'nom'); ok(st.items!.reduce((n, s) => n + (s?.id === 'bois' ? s.qty : 0), 0) >= 9999, 'pile hors norme gardée'); ok(!g.sortSpace(-5, 'nom').ok, 'coffre inconnu'); p.x += 30; ok(!g.sortSpace(st.sid, 'nom').ok, 'trop loin');
 });
+test('trier tout : le sac porté se remplit d\'abord, puis l\'inventaire de base', () => {
+  const g = make('guerrier', 3), p = g.state.player, n = (l: (ItemStack | null)[]) => l.filter(Boolean).length, bois = () => g.count('bois'), serre = (l: (ItemStack | null)[]) => l.slice(0, n(l)).every(Boolean);
+  p.inv.fill(null); p.inv[5] = { id: 'bois', qty: 7 }; p.inv[9] = makeStack(g, 'epee_fer'); g.sortInv(); ok(p.inv.length === 40 && p.inv[0]?.id === 'epee_fer' && p.inv[1]?.id === 'bois' && n(p.inv) === 2, 'sans sac');
+  p.equip.dos = makeStack(g, 'sac_grand_5'); g.recalc(); const place = p.inv.length - 40; ok(place > 2, 'sac porté'); p.inv[30] = { id: 'bois', qty: 5 }; g.invChanged(); const lourd = p.weight; g.sortInv();
+  ok(n(p.inv.slice(0, 40)) === 0 && p.inv[40]?.id === 'epee_fer' && p.inv[41]?.qty === 12 && bois() === 12, 'tout dans le sac'); ok(p.weight < lourd, `poids : ${lourd} puis ${p.weight}`);
+  for (let i = 0; i < place; i++) p.inv[i] = makeStack(g, 'epee_fer'); g.sortInv(); ok(n(p.inv.slice(40)) === place && p.inv.slice(40).every(s => s?.id === 'epee_fer') && n(p.inv) === place + 2 && serre(p.inv.slice(0, 40)), 'le reste en base'); ok(p.inv[0]?.id === 'epee_fer' && p.inv[1]?.id === 'bois' && bois() === 12, 'suite du tri en base');
+  const avant = JSON.stringify(p.inv); g.sortInv(); ok(JSON.stringify(p.inv) === avant, 'tri stable'); for (let i = 0; i < p.inv.length; i++) p.inv[i] ??= makeStack(g, 'epee_cuivre'); g.sortInv(); ok(p.inv.every(Boolean) && p.inv.length === 40 + place && bois() === 12, 'tout plein : rien de perdu');
+});
 test('tri par arrivée : derniers récupérés en tête, objets sans date derrière, sauvegarde et coffre', () => {
   const g = make('guerrier', 3), p = g.state.player; has(g, 'planche', 6); const sid = buildNear(g, 'coffre'), st = g.state.map.structs.find(s => s.sid === sid)!, ids = (l: (ItemStack | null)[]) => l.filter(Boolean).map(s => s!.id).join(' '), tri = () => { good(g.sortSpace('base', 'recent'), 'tri'); return ids(p.inv); };
   p.inv.fill(null); p.inv[0] = { id: 'corde', qty: 2 }; p.inv[3] = { id: 'argile', qty: 1 }; for (const id of ['bois', 'epee_fer', 'baies']) has(g, id); ok(tri() === 'baies epee_fer bois corde argile', tri()); has(g, 'bois', 4); ok(tri() === 'bois baies epee_fer corde argile', 'pile complétée : ' + tri()); has(g, 'corde'); ok(tri().startsWith('corde bois '), 'ancienne pile complétée');
