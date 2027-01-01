@@ -60,10 +60,12 @@ function armorWithout(g: Sim, slots: string[]): number {
   const kept = Object.fromEntries(Object.entries(p.equip).filter(([k, s]) => s && !slots.includes(k)).map(([k, s]) => [k, { ...s!, dur: undefined }])) as typeof p.equip;
   const v = p.derived.armor - p.buffs.reduce((n, b) => n + (b.mods.armor ?? 0), 0) - (gearMods(g).armor ?? 0) + (gearMods(g, kept).armor ?? 0); m.set(key, v); return v;
 }
+/** Le total passe-t-il le plafond ? L'armure se compte au dixième : un écart plus petit ne vient que des arrondis de calcul. */
+const over = (base: number, add: number) => base + add > ARMOR_CAP + 0.05;
 /** Ce que `add` d'armure apporte vraiment au-dessus de `base` : rien au-delà du plafond. */
-const useful = (base: number, add: number) => Math.min(ARMOR_CAP, base + add) - Math.min(ARMOR_CAP, base);
+const useful = (base: number, add: number) => (over(base, add) ? Math.max(0, ARMOR_CAP - base) : add);
 /** Part utile de l'armure ajoutée ; sans armure propre, celle que vaudrait une capacité qui en donne. */
-const share = (base: number, add: number) => (add ? useful(base, add) / add : base < ARMOR_CAP ? 1 : 0);
+const share = (base: number, add: number) => (add ? (over(base, add) ? useful(base, add) / add : 1) : base < ARMOR_CAP ? 1 : 0);
 /** Puissance d'une pièce pour ce personnage : à sa place si elle est portée, sinon face à ce qu'elle remplacerait. */
 export function power(g: Sim, s: ItemStack): { v: number; cap: boolean } {
   const u = upgrade(g, s); if (u) return { v: u.mine, cap: u.cap }; const slot = Object.entries(g.state.player.equip).find(e => e[1] === s)?.[0]; if (!slot) return { v: itemScore(g, s), cap: false };
