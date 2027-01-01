@@ -200,6 +200,7 @@ export interface SkillDef {
   of?: string; mod?: SkillMod; // modif
   reserve?: number; pulse?: { radius: number; mult: number; multPerRank: number; dmgType: DamageType; status?: StatusApply }; // aura : mana réservé, dégâts chaque seconde
   type?: WeaponType; pct?: number; // page Armes, par type : % de dégâts par rang avec une arme de ce type
+  pct2?: number; // même chose quand l'arme de ce type occupe les deux mains (arc, arbalète)
   nature?: WeaponFam; // page Armes, par nature : son rang fixe celui des compétences de cette arme (natureRank)
   hit?: { dmgType: DamageType; pct: number /* par rang, % du coup d'arme ajouté */; status?: StatusApply }; // passif et aura
   proc?: { on: 'frappe' | 'blesse'; chance: number /* 0..1 */; chancePerRank: number }; // declenche : cooldown = délai minimal entre deux

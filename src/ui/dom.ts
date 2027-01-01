@@ -4,7 +4,7 @@ import type { BuildDef } from '../core/types';
 import { SHOT_CD } from '../core/types';
 import type { BellDef, IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
 import { drawIcon, miniature } from '../render';
-import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, summonLevel, times, plus, typeOf } from '../core/skills';
+import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, summonLevel, times, plus, typeOf, typeRate } from '../core/skills';
 import { MITIG_MAX } from '../core/damage';
 import { keyName, slotKey, type Bind } from './touches';
 import type { PadOptions } from './manette';
@@ -125,6 +125,8 @@ export function powerText(q: PowerDef, r: number, g: IGame): string {
 const KIND = { actif: 'Active', passif: 'Passive', modif: 'Amélioration', aura: 'Aura', declenche: 'Déclenchée' } as const;
 /** Armes d'un type, d'après l'arme de base de chaque nature ; le bouclier n'en a pas. */
 export const typeArms = (g: IGame, t: WeaponType) => Object.values(g.content.weapons).filter(f => { const w = g.content.items[f.start[0].id].weapon; return !!w && typeOf(w) === t; });
+/** Armes d'un type, réunies par gain de dégâts par rang : l'arc et l'arbalète gagnent plus que le pistolet-arbalète. */
+function typeGains(g: IGame, d: SkillDef): [number, string][] { const m = new Map<number, string[]>(); for (const f of typeArms(g, d.type!)) { const k = typeRate(d, g.content.items[f.start[0].id].weapon!.twoHanded); m.set(k, [...(m.get(k) ?? []), f.name.toLowerCase()]); } return [...m].sort((a, b) => b[0] - a[0]).map(([k, l]) => [k, l.join(', ')]); }
 /** Fiche d'une nature d'arme : ce qu'elle ajoute à chaque rang, ses deux compétences, puis celles que portent les armes elles-mêmes. */
 function natureHtml(g: IGame, d: SkillDef, r: number): string {
   const c = g.content, f = c.weapons[d.nature!], L = Object.values(c.skills).filter(s => s.tree === f.id).sort((a, b) => a.row - b.row), don = L.filter(s => s.kind !== 'passif'), mien = g.itemPowers().filter(q => q.def.grip === f.id);
@@ -137,7 +139,7 @@ function natureHtml(g: IGame, d: SkillDef, r: number): string {
 }
 /** Fiche d'une compétence : effet au rang actuel, améliorations comprises, puis au rang suivant. */
 export function skillHtml(g: IGame, d: SkillDef, rank = g.state.player.skills[d.id] ?? 0): string {
-  if (d.type) return `<h3>${esc(d.name)}</h3><p class="sous">Amélioration par type, rang ${rank}/${d.maxRank}</p><p class="dit">${esc(d.desc)}</p><p>Dégâts <b>+${d.pct! * rank} %</b>${rank < d.maxRank ? `, puis +${d.pct! * (rank + 1)} % au rang suivant` : ''}, coups et compétences.</p><p class="sous">Avec : ${typeArms(g, d.type).map(f => f.name.toLowerCase()).join(', ')}.</p>`;
+  if (d.type) return `<h3>${esc(d.name)}</h3><p class="sous">Amélioration par type, rang ${rank}/${d.maxRank}</p><p class="dit">${esc(d.desc)}</p>${typeGains(g, d).map(([k, l], _, all) => `<p style="break-inside:avoid">${all.length > 1 ? `${l[0].toUpperCase()}${l.slice(1)} : dégâts` : 'Dégâts'} <b>+${k * rank} %</b>${rank < d.maxRank ? `, puis +${k * (rank + 1)} % au rang suivant` : ''}, coups et compétences.</p>${all.length > 1 ? '' : `<p class="sous">Avec : ${l}.</p>`}`).join('')}`;
   if (d.nature) return natureHtml(g, d, rank);
   const c = g.content, q = resolveSkill(c, g.state.player.skills, d), up = rank > 0 && rank < d.maxRank, arme = isWeaponTree(c, d.tree);
   const cost = [q.mana ? `${q.mana} mana` : '', q.stamina ? `${q.stamina} endurance` : '', d.kind === 'actif' ? `recharge ${n1(q.cooldown)} s` : '', q.reserve ? `réserve ${q.reserve} mana` : ''].filter(Boolean).join(', ');

@@ -441,7 +441,7 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 |---|---|---|
 | Corps à corps à une main | 10 | +2 % de dégâts avec ces armes, dans la main qui les tient |
 | Corps à corps à deux mains | 10 | +4 % |
-| Armes à distance (arc, arbalète, pistolet-arbalète) | 10 | +2 % |
+| Armes à distance (arc, arbalète, pistolet-arbalète) | 10 | +4 % pour l'arc et l'arbalète, à deux mains ; +2 % pour le pistolet-arbalète |
 | Armes de magie (bâton, grimoire, baguette) | 10 | +2 % |
 | Nature d'arme, une pour chacune des 17 familles | 20 | Un gain de performance propre à l'arme (dégâts, vitesse, critique, blocage...), puis ses deux compétences |
 | Double arme | 5 | +10 points de dégâts pour la main 2, de 50 à 100 % |
