@@ -441,12 +441,17 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 |---|---|---|
 | Corps à corps à une main | 10 | +2 % de dégâts avec ces armes, dans la main qui les tient |
 | Corps à corps à deux mains | 10 | +4 % |
-| Armes à distance (arc, arbalète, pistolet-arbalète) | 10 | +2 % |
+| Armes à distance (arc, arbalète, pistolet-arbalète) | 10 | +4 % pour l'arc et l'arbalète, à deux mains ; +2 % pour le pistolet-arbalète |
 | Armes de magie (bâton, grimoire, baguette) | 10 | +2 % |
 | Nature d'arme, une pour chacune des 17 familles | 20 | Un gain de performance propre à l'arme (dégâts, vitesse, critique, blocage...), puis ses deux compétences |
 | Double arme | 5 | +10 points de dégâts pour la main 2, de 50 à 100 % |
 
 Chaque rang de nature améliore d'abord l'usage de l'arme : deux passives montent tour à tour, dix rangs chacune. Les compétences viennent ensuite : une déclenchée au rang 12, une active au rang 16, toutes deux au maximum au rang 20. Un rang de nature demande un niveau égal jusqu'à 10, puis trois niveaux par rang : rang 12 au niveau 16, 16 au niveau 28, 20 au niveau 40. Un rang de type ne dépasse pas le niveau. Les deux mains gagnent plus par rang, car elles se privent d'une seconde arme ou d'un bouclier.
+
+Deux natures ajoutent un bonus propre à chaque rang, arme en main (`PER_RANK`, `src/data/weapons.ts`) :
+
+- **Arc** : +3 % de chances, à chaque tir, de lancer la Flèche perçante (60 % au rang 20), en plus de celle garantie tous les 5 tirs. Jamais deux sur le même tir.
+- **Arbalète** : +3 % de dégâts contre les ennemis des donjons (60 % au rang 20), tirs et compétences. Les huit donjons comptent, pas les grottes, l'arène ni l'extérieur.
 
 **Compétences portées par les armes** (`src/data/armskills.ts`), sans point à placer, pour qui tient l'arme :
 

@@ -5,6 +5,8 @@ import { rank } from './rarity';
 /** Page Armes : ouverte dès la première arme. Une amélioration par type, une par nature d'arme, et la double arme. */
 export const ARMES: { id: 'armes'; name: string; color: string; icon: IconSpec; desc: string } = { id: 'armes', name: 'Armes', color: '#8a7a5a', icon: { shape: 'crossblades', color: '#e6d9c2', color2: '#b9964a' }, desc: "Un type renforce toutes ses armes. Une nature renforce une seule arme à chaque rang, puis ouvre ses deux compétences." };
 export const typeOf = (w: NonNullable<ItemDef['weapon']>): WeaponType => (w.style === 'tir' ? 'distance' : w.style === 'magie' ? 'magie' : w.twoHanded ? 'cac2' : 'cac1');
+/** Dégâts par rang de l'amélioration de type, en % : un type peut mieux servir ses armes à deux mains. */
+export const typeRate = (s: SkillDef | undefined, twoHanded?: boolean): number => (twoHanded ? s?.pct2 : undefined) ?? s?.pct ?? 0;
 export const natureId = (f: WeaponFam) => `nature_${f}`;
 export const NATURE_MAX = 20;
 /** Niveau demandé par un rang de nature : le même jusqu'à 10, puis trois niveaux par rang (rang 12 au niveau 16, 16 au niveau 28, 20 au niveau 40). */
