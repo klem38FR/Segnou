@@ -11,6 +11,7 @@ import { showTitle, hideTitle } from './ui/title';
 import { Saves } from './ui/saves';
 import { Table } from './ui/table';
 import { Chat } from './ui/chat';
+import { pwa } from './ui/pwa';
 import { codeRecu } from './net/salon';
 import type { Sim } from './sim/game';
 import { newMonde, newPerso } from './sim/docs';
@@ -307,6 +308,6 @@ function mode() {
 document.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('[data-stop]')) stopMode(); else if ((e.target as HTMLElement).closest('[data-pivot]')) pivote(); else if ((e.target as HTMLElement).closest('[data-reveil]')) game?.wake(); });
 addEventListener('visibilitychange', () => { if (document.hidden && game && !story) app.save(false); }); addEventListener('pagehide', () => { if (game) app.save(false); });
 addEventListener('hashchange', () => { if (!game && table.mode === 'seul' && codeRecu()) title(); });
-const anciens = saves.migrate(); title(); requestAnimationFrame(frame);
+const anciens = saves.migrate(); title(); pwa({ avant: () => !game || dead || app.save(false), plusieurs: () => table.plusieurs, toast }); requestAnimationFrame(frame);
 type Hot = { snapshot(f: () => unknown): void; ready?(f: (d: { save?: string }) => void): void }; const hotApi = (window as unknown as { claude?: { hot?: Hot } }).claude?.hot;
 hotApi?.snapshot(() => ({ save: game && !dead && table.mode !== 'invite' ? game.save() : undefined })); hotApi?.ready?.(d => { if (d?.save) app.loadText(d.save); });

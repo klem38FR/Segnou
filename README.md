@@ -30,7 +30,7 @@ npm install
 npm run build
 ```
 
-Ouvrir ensuite `dist/index.html` dans un navigateur récent. Le jeu tient dans ce seul fichier.
+Ouvrir ensuite `dist/index.html` dans un navigateur récent. Le jeu tient dans ce seul fichier ; les autres fichiers de `dist/` ne servent qu'à l'installer comme application.
 
 | Commande | Rôle |
 |---|---|
@@ -40,13 +40,24 @@ Ouvrir ensuite `dist/index.html` dans un navigateur récent. Le jeu tient dans c
 | `npm run test:reseau` | Hôte et invités reliés en mémoire : copie du monde, reprises, débit |
 | `npm run test:salon` | Deux vrais navigateurs, par le salon local (`wrangler dev`) |
 | `npm run test:ui` | Interface dans un navigateur |
-| `npm run build` | Assemble `dist/index.html` |
+| `npm run test:pwa` | Installation, hors connexion et mise à jour, dans un navigateur |
+| `npm run build` | Assemble `dist/` : la page du jeu et ses fichiers d'application |
 
 ## Mettre le salon en ligne
 
 `wrangler.jsonc` décrit le Worker `segnou` : il sert `dist/` et le salon (`/api/`). Construction : `npm run build`, déploiement : `npx wrangler deploy`. « Jouer à plusieurs » n'apparaît qu'à l'adresse du Worker, pas sur GitHub Pages. Les sauvegardes d'un navigateur sont propres à chaque adresse : pour passer de l'une à l'autre, exporter puis importer.
 
 Quand deux réseaux refusent la liaison directe, il faut un relais TURN : poser les secrets `TURN_KEY_ID` et `TURN_KEY_API_TOKEN` dans le Worker, jamais dans le dépôt.
+
+## Installer le jeu comme une application
+
+Deux applications distinctes, une par adresse : « Sègnou » (GitHub Pages, branche `main`) et « Sègnou Multi » (Worker, branche `multi`). `build.mjs` choisit le nom et l'icône selon la présence de `wrangler.jsonc`.
+
+- Chrome et Edge : bouton « Installer l'application » de l'accueil, ou icône dans la barre d'adresse. iPhone et iPad : menu Partager, puis « Sur l'écran d'accueil ». Safari sur Mac : Fichier, puis « Ajouter au Dock ».
+- Hors connexion : après une première ouverture en ligne, `src/sw.js` garde la page et les polices. Le solo marche alors sans Internet ; un salon en a toujours besoin.
+- Mises à jour : en ligne, recharger donne toujours la dernière version. `dist/version.json` permet à une page restée ouverte de proposer « Recharger ».
+- Sauvegardes : elles sont propres à chaque adresse, et sur iPhone ou Safari Mac à l'application elle-même. Pour les reprendre : « Télécharger la sauvegarde », puis « Importer une sauvegarde ».
+- Ne pas changer d'adresse ensuite : l'application et ses sauvegardes y sont liées.
 
 ## Arborescence
 
@@ -61,11 +72,13 @@ src/net/             partie à plusieurs : liaison, hôte, invité, salon
 worker/              salon Cloudflare (mise en relation seulement)
 src/main.ts          point d'entrée
 src/index.html       page modèle
+src/sw.js            copie hors connexion
 tests/               tests automatisés
 docs/                documentation
 .claude/agents/      fiches des six agents
 assets/batiments/    images des bâtiments, rendues par tools/blender
 assets/ressources/   images du chêne, du chêne ancien, du rocher et des cailloux, rendues de même
+assets/icones/       icônes des deux applications, dessinées par tools/icones.mjs
 tools/blender/       modèles et rendu des bâtiments et ressources (Python, Blender)
 build.mjs            assemblage en un seul fichier
 ```
