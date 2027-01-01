@@ -20,6 +20,7 @@ import { RING, areneGround, drawBanners, drawFire, drawPiece } from './arene';
 import { Ctx, DYE, INK, TAU, box, clamp, ell, hash, lerp, ln, mkCanvas, poly, rgba, setLine } from './util';
 
 export { drawIcon } from './icons';
+export { miniature } from './miniatures';
 export { drawCharacter } from './characters';
 export { drawMap } from './map';
 export { drawLogo } from './banner';
