@@ -71,6 +71,12 @@ await test('tapis : à plat sous les pieds, on marche dessus sans passer derriè
     ok(s2 > 0.8, `tapis absent (y ${y}, ${s2})`); ok(c2 < 0.35, `le tapis recouvre le héros (y ${y}, ${c2})`); await p.screenshot({ path: `${OUT}/tapis-${y}.png`, clip: { x: 520, y: 250, width: 240, height: 200 } });
   }
 });
+await test('mort : une petite tombe bleu cyan marque les affaires laissées, de jour, de nuit et en hiver', async () => {
+  await open(); await neuf('novice'); await E(() => { plaine(); const g = SEGNOU.game, P = g.state.player; g.state.quests = {}; g.state.world.npcs = []; g.state.world.decor = []; give('bois', 5); P.gold = 100; g.die(); }); await p.click('#ecran button'); await E(() => { const P = SEGNOU.game.state.player; P.x = 145.6; P.y = 144.5; });
+  const cyan = () => E(() => { const c = document.querySelector('canvas'), q = SEGNOU.game.state.map.drops.find(d => d.bag), k = c.width / c.clientWidth, n = Math.round(SEGNOU.renderer.zoom * k * 0.6), s = SEGNOU.renderer.worldToScreen(q.x, q.y - 0.3), d = c.getContext('2d').getImageData(Math.round(s.x * k - n / 2), Math.round(s.y * k - n / 2), n, n).data; let v = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > d[i] + 40 && d[i + 2] > d[i] + 40) v++; return v / (d.length / 4); });
+  for (const [nom, t] of [['jour', 4], ['nuit', 17], ['hiver', 24 * 12 + 4]]) { await E(t => { const g = SEGNOU.game; g.state.time = t; g.state.weather = 'clair'; g.state.world.creatures = []; }, t); await w(900); ok(await E(() => Math.floor(SEGNOU.game.hour())) === (nom === 'nuit' ? 1 : 12), 'heure'); const s = await monde(144.5, 144.5); await p.screenshot({ path: `${OUT}/tombe-${nom}.png`, clip: { x: s.x - 130, y: s.y - 110, width: 320, height: 200 } }); const v = await cyan(); ok(v > 0.25, `tombe peu visible (${nom}, ${v})`); }
+  await p.keyboard.press('KeyE'); await until(() => !SEGNOU.game.state.map.drops.some(d => d.bag), null, 'sac non repris'); ok(await count('bois') === 5 && await E(() => SEGNOU.game.state.player.gold) === 100, 'contenu rendu');
+});
 await test('carte : « Ton domaine » marque la dernière couche où l\'on a dormi, pas le point de départ', async () => {
   await open(); await neuf(); await E(() => { plaine(); const g = SEGNOU.game; g.state.quests = {}; g.state.world.npcs = []; give('fibre', 40); give('branche', 20); g.state.player.x = 139.5; }); await poser('paillasse', 141, 143); await fermer(); await p.keyboard.press('Escape'); await fermer();
   // pixels bleus du repère (guède) autour d'un point du monde, sur la minicarte (64 cases, centrée sur le joueur)

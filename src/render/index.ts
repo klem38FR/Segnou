@@ -1,5 +1,5 @@
 /** Rendu Canvas 2D de Sègnou : orchestrateur (caméra, tri, caches, lumière, météo). */
-import { CLUE_GLOW, CRYSTAL_GLOW, DECOR_GLOW, GLOW, HOUSE_GLOW, LANTERNE, LAVA_GLOW, ROOM_GLOW } from '../core/light';
+import { CLUE_GLOW, CRYSTAL_GLOW, DECOR_GLOW, GLOW, HOUSE_GLOW, LANTERNE, LAVA_GLOW, ROOM_GLOW, TOMBE_GLOW } from '../core/light';
 import { RARITIES } from '../core/rarity';
 import { TIER_COLOR, tierLabel } from '../core/scaling';
 import { QUEST_COLOR, ROLL, T, type Actor, type CreatureState, type DangerZone, type EnemyDef, type Ghost, type IGame, type IRenderer, type IconSpec, type InteractTarget, type ItemStack, type MapState, type NodeState, type QuestKind, type SpriteLook, type StatusId, type StructState, type VillagerState, type GuardKit, type PlanState, type PlayerState } from '../core/types';
@@ -10,7 +10,7 @@ import { DMG_COL, FONT, Fx } from './fx';
 import { drawHeld, drawIcon, HELD } from './icons';
 import { npcMark, villagerMark, type QuestMark } from './marks';
 import { CLUE_BOX, clueTop, drawClue, drawClueLive, drawClueSpark } from './indices';
-import { NODE_BOX, SWAY, TREES, drawBoard, drawDecor, drawFishSpot, drawNode, drawPortal } from './props';
+import { NODE_BOX, SWAY, TREES, drawBoard, drawDecor, drawFishSpot, drawNode, drawPortal, drawTombe } from './props';
 import { FLAT, WALLISH, drawCrop, drawStruct, drawStructAnim, smokeAt, structUp } from './structs';
 import { FUMEE, drawFond, drawNature, drawVie, maquette, ressource, type Maquette } from './maquettes';
 import { Terrain } from './tiles';
@@ -143,6 +143,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     if (p.y < a.y + 0.6 && p.y > a.y - up && p.x > a.x - 0.2 && p.x < a.x + 2.2) ctx.globalAlpha = 0.55; blit(s, a.x + jit, a.y); if (!a.bas && mq) vie(mq, s, a.x + jit, a.y, time); else if (!a.bas) { at(a.x + jit, a.y); setLine(LINE); drawStructAnim(ctx, 'altar', 2, 2, calm ? 1 : time, false, night); } ctx.globalAlpha = 1;
   }
   function drop(o: MapState['drops'][number]) {
+    if (o.bag) return blit(sprite('tombe', 1, 1, 0.5, 0.75, drawTombe), o.x, o.y);
     const g = !o.item, ic: IconSpec = g ? { shape: 'coin', color: '#e2b83c' } : game!.content.items[o.item!.id]?.icon ?? { shape: 'gear', color: '#a59b88' }, c = o.item?.rarity ? RAR[o.item.rarity] : undefined, b = Math.sin(time * 3 + o.did) * 0.05; shadow(o.x, o.y, 0.2); screen();
     if (c) { const r = 0.62 * S, q = 0.65 + 0.2 * Math.sin(time * 4 + o.did), x = X(o.x), y = Y(o.y - 0.25), gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(c, 0.75 * q)); gr.addColorStop(1, rgba(c, 0)); ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2); if (o.item!.rarity !== 'magique') { const h = 1.7 * S, l = ctx.createLinearGradient(0, y - h, 0, y); l.addColorStop(0, rgba(c, 0)); l.addColorStop(1, rgba(c, 0.6 * q)); ctx.fillStyle = l; ctx.fillRect(x - S * 0.07, y - h, S * 0.14, h); } }
     const z = 0.56 * S, v = icon(ic, z); ctx.drawImage(v, Math.round(X(o.x) - v.width / 2), Math.round(Y(o.y - 0.28 + b) - v.height / 2));
@@ -187,6 +188,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     for (const e of m.creatures) if (e.hp > 0) { const s = g.content.enemies[e.def]?.sprite, lu = BOSS_ART[e.def]?.lueur; if (lu) L(e.x, e.y - 0.8, e.boss || e.leurre !== undefined ? 3.8 : 2.8, lu, 0.6 * f); else if (s === 'ghost' || s === 'spiritwolf') L(e.x, e.y - 0.6, 2.4, '#8fd6dc', 0.6 * f); else if (e.boss) L(e.x, e.y - 0.6, 3.4, '#e08a6a', 0.45 * f); } for (const s of fx.shapes) if (s.k === 'burst' || s.k === 'ring') L(s.x, s.y, s.r * 2, s.col, (1 - s.t / s.life) * 0.7 * f);
     for (let y = Math.max(0, Math.floor(y0) - 2); y <= Math.min(m.h - 1, y1 + 2); y++) for (let x = Math.max(0, Math.floor(x0) - 2); x <= Math.min(m.w - 1, x1 + 2); x++) if (m.tiles[y * m.w + x] === T.LAVA && (x + y) % 2 === 0) L(x + 0.5, y + 0.5, LAVA_GLOW, '#ff7a3a', 0.5 * f, x);
     if (!m.dark) for (const n of m.npcs) if (m.tiles[(n.y | 0) * m.w + (n.x | 0)] === T.WOODFLOOR) L(n.x, n.y - 0.4, ROOM_GLOW, WARM, 0.75 * f, n.eid + 1); // chandelles des logis
+    for (const q of m.drops) if (q.bag) L(q.x, q.y - 0.25, TOMBE_GLOW, '#5fe3f2', 0.75 * f);
     for (const q of glowNodes) L(q.x + 0.5, q.y + 0.4, CRYSTAL_GLOW, '#7fd0dc', 0.65 * f, q.x); for (const q of clueNodes) if (q.def === 'veilleuse') L(q.x + 0.5, q.y + 0.05, CLUE_GLOW, WARM, 0.8 * f, q.x + q.y * 3);
     c.globalAlpha = 1; c.globalCompositeOperation = 'darken'; c.fillStyle = `rgb(255,${lerp(255, 238, f) | 0},${lerp(255, 204, f) | 0})`; c.fillRect(0, 0, w, h); // la nuit reste chaude au coeur des feux
     screen(); ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingEnabled = true; ctx.drawImage(lightCv, 0, 0, w * DIV, h * DIV); ctx.globalCompositeOperation = 'source-over';

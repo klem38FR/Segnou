@@ -316,7 +316,7 @@ export interface OrderInfo { sid: number; worker: string; job: string; ok: boole
 export interface OrderRow { sid: number; i: number; recipe: string; qty: number; grade: number; by?: string /* maçon qui la demande */; worker: string /* vide : personne */; job: string; t: number; total: number; hours: number /* de travail restantes */; wait: string /* ce qui l'arrête */; doing: string }
 /** Chantier : plan posé, matériaux apportés peu à peu. Sans collision ni effet tant qu'il n'est pas fini. */
 export interface PlanState { pid: number; def: string; x: number; y: number; given: Record<string, number> }
-export interface DropState { did: number; x: number; y: number; item: ItemStack | null; gold?: number; t: number }
+export interface DropState { did: number; x: number; y: number; item: ItemStack | null; gold?: number; t: number; bag?: ItemStack[] /* ce que laisse un joueur mort : une tombe le marque */ }
 export interface ProjectileState { pid: number; x: number; y: number; vx: number; vy: number; life: number; from: 'joueur' | 'ennemi'; kind: 'arrow' | 'fire' | 'frost' | 'poison' | 'holy' | 'bolt'; r: number; trait?: true /* flèche ou carreau élémentaire */ }
 export interface MapState {
   id: string /* 'monde', 'logis', 'arene' ou 'cave:<caveId>:<étage>' */; kind: 'monde' | 'grotte' | 'logis' | 'arene'; name: string; w: number; h: number; tiles: Uint8Array; explored: Uint8Array; dark: boolean; theme?: CaveDef['theme'];
