@@ -476,6 +476,7 @@ export class Sim implements IGame {
   chooseWeapon(f: WeaponFam) { return Pg.chooseWeapon(this, f); }
   armActive(f: WeaponFam) { return Pg.armActive(this, f); }
   hitRange(m: number, t: DamageType) { return Cb.hitRange(this, m, t); }
+  skillForce(t: DamageType) { return Cb.skillForce(this, t); }
   questTargets() { return Gd.questTargets(this); }
   unitAt(x: number, y: number) { return Gd.unitAt(this, x, y); }
   contribute(pid: number) { return Bd.contribute(this, pid); }
