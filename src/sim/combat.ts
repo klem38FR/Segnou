@@ -12,7 +12,7 @@ import { SHOT_CD } from '../core/types';
 import { RARES, groupLevel, tensHp, tensTaken, wildGap } from '../core/scaling';
 import { DOT_LEVEL, foeHp, mode, passes, resist, softPct } from '../core/balance';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
-import { familyOf, isWeaponTree, statusList, summonLevel } from '../core/skills';
+import { familyOf, isWeaponTree, natureId, statusList, summonLevel } from '../core/skills';
 import { ease, effective, multiplier, taken } from '../core/damage';
 import { onBar } from './bar';
 import { guardsUp, hurtGuard } from './guards';
@@ -80,7 +80,9 @@ function special(g: Sim, f: keyof Sim['content']['weapons'], x: number, y: numbe
   const p = g.state.player, k = g.content.weapons[f].special; if (deep) return; deep = true; let e = k.effect; const own = activeWeapon(g).w.dmgType; if ('dmgType' in e && e.dmgType !== 'physique' && own) e = { ...e, dmgType: own };
   try { g.emit({ type: 'text', x: p.x, y: p.y - 1, msg: k.name, color: '#ffd27a' }); runEffect(g, null, e, 1, x, y); } finally { deep = false; }
 }
-function countCombo(g: Sim, x: number, y: number) { const f = familyOf(g.content, activeWeapon(g).def?.id); if (!f || deep) return; const o = combos[g.hand]; if (o.fam !== f) { o.fam = f; o.n = 0; } const k = g.content.weapons[f].special; if (k.every && ++o.n >= k.every) { o.n = 0; special(g, f, x, y); } }
+function countCombo(g: Sim, x: number, y: number) { const f = familyOf(g.content, activeWeapon(g).def?.id); if (!f || deep) return; const o = combos[g.hand]; if (o.fam !== f) { o.fam = f; o.n = 0; } const k = g.content.weapons[f].special, luck = ownBonus(g, 'special'); if (k.every && ++o.n >= k.every) { o.n = 0; special(g, f, x, y); } else if (luck > 0 && g.rng.chance(luck / 100)) special(g, f, x, y); }
+/** Bonus propre à l'arme en main, en % : celui de chaque rang de sa nature, fois le rang. */
+function ownBonus(g: Sim, k: 'special' | 'donjon'): number { const f = familyOf(g.content, activeWeapon(g).def?.id), n = f && g.content.weapons[f].perRank?.[k]; return f && n ? n * (g.state.player.skills[natureId(f)] ?? 0) : 0; }
 let deep = false; // un effet déclenché n'en déclenche pas d'autre
 function procs(g: Sim, on: 'frappe' | 'blesse', x: number, y: number) {
   const p = g.state.player; if (deep || g.state.over) return; deep = true;
@@ -157,7 +159,7 @@ export function hitRange(g: Sim, mult: number, type: DamageType, withElem = true
 }
 export function rollHit(g: Sim, mult = 1, type: DamageType = 'physique', skill = false, trait = false): { dmg: number; crit: boolean } {
   const own = g.state.player.derived, d = skill ? skillStats(g) : own, m = (g.hand === 2 && own.off) || own, [lo, hi] = skill ? hitRange(g, 1, type, false, trait) : [m.minDmg, m.maxDmg]; let n = g.rng.range(lo, hi);
-  n *= 1 + elem(g, type, d) / 100; const crit = g.rng.chance(d.critPct / 100); return { dmg: n * mult * (crit ? 1 + d.critDmgPct / 100 : 1), crit };
+  n *= 1 + elem(g, type, d) / 100; if (g.caveDef()?.donjon) n *= 1 + ownBonus(g, 'donjon') / 100; const crit = g.rng.chance(d.critPct / 100); return { dmg: n * mult * (crit ? 1 + d.critDmgPct / 100 : 1), crit };
 }
 const steal = (g: Sim, n: number) => { const l = g.state.player.derived.lifestealPct; if (l > 0) g.healPlayer((n * l) / 100, true); };
 /** Part de pratique selon l'écart de niveau ; sans adversaire, gain de base. */

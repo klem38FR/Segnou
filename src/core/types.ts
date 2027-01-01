@@ -174,6 +174,7 @@ export const CHEST_NAME = 24;         // longueur du nom donné à un coffre
 export const WORK_RADIUS = 10;        // tuiles : coffres rattachés à un atelier, et présence nécessaire du joueur
 export const ORDER_RADIUS = 50;       // cases : coffres où un villageois puise pour une commande
 export interface WeaponFamDef { id: WeaponFam; name: string; desc: string; icon: IconSpec; color: string; shapes: IconShape[] /* armes concernées */; start: Cost[] /* arme de base d'abord */; secondary?: boolean /* main secondaire : pas proposée comme première arme */; stat: AttrKey /* attribut favorisé par la facture */; traits: string /* façon de frapper, en une ligne */;
+  perRank?: { special?: number /* % de chances, à chaque coup, de partir en plus du coup garanti */; donjon?: number /* % de dégâts contre les ennemis d'un donjon */ } /* par rang de nature, arme en main */;
   special: { every: number /* tous les n coups d'arme ; 0 = après une parade */; name: string; effect: ActiveEffect } }
 export interface SpecDef { id: SpecId; name: string; title: string /* titre tant qu'on n'a qu'une spécialisation */; desc: string; style: string /* façon de jouer, en une ligne */; icon: IconSpec; color: string; bar: StatMods /* par rang de maîtrise */ }
 export interface ClassDef { a: SpecId; b: SpecId; name: string; desc: string; mods: StatMods }
@@ -200,6 +201,7 @@ export interface SkillDef {
   of?: string; mod?: SkillMod; // modif
   reserve?: number; pulse?: { radius: number; mult: number; multPerRank: number; dmgType: DamageType; status?: StatusApply }; // aura : mana réservé, dégâts chaque seconde
   type?: WeaponType; pct?: number; // page Armes, par type : % de dégâts par rang avec une arme de ce type
+  pct2?: number; // même chose quand l'arme de ce type occupe les deux mains (arc, arbalète)
   nature?: WeaponFam; // page Armes, par nature : son rang fixe celui des compétences de cette arme (natureRank)
   hit?: { dmgType: DamageType; pct: number /* par rang, % du coup d'arme ajouté */; status?: StatusApply }; // passif et aura
   proc?: { on: 'frappe' | 'blesse'; chance: number /* 0..1 */; chancePerRank: number }; // declenche : cooldown = délai minimal entre deux

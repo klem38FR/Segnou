@@ -4,7 +4,7 @@ import type { EquipSlot, PowerDef, AttrKey, Derived, ItemDef, ItemStack, ModKey,
 import { HAND2, SKILL_POINTS } from '../core/types';
 import { activityXp, profXpFor, xpFor } from '../core/xp';
 import { baseMult, rank } from '../core/rarity';
-import { plus, powerRank, powersOf, typeOf } from '../core/skills';
+import { plus, powerRank, powersOf, typeOf, typeRate } from '../core/skills';
 import { syncGrip } from './bar';
 import type { Sim } from './game';
 import { INV_SIZE, fitInv } from './inventory';
@@ -59,7 +59,7 @@ export function asIntact<T>(g: Sim, fn: () => T): T {
 export const skillStats = (g: Sim): Derived => g.state.player.derived.intact ?? g.state.player.derived;
 
 /** Bonus de dégâts de la page Armes pour le type de l'arme tenue, en %. Il ne vaut que pour la main qui la tient. */
-export const typePct = (g: Sim, { def, w }: { def: ItemDef | null; w: NonNullable<ItemDef['weapon']> }): number => { const id = `type_${typeOf(w)}`; return def ? (g.content.skills[id]?.pct ?? 0) * (g.state.player.skills[id] ?? 0) : 0; };
+export const typePct = (g: Sim, { def, w }: { def: ItemDef | null; w: NonNullable<ItemDef['weapon']> }): number => { const id = `type_${typeOf(w)}`; return def ? typeRate(g.content.skills[id], w.twoHanded) * (g.state.player.skills[id] ?? 0) : 0; };
 
 /** Malus de besoins : 0 (comblé) à 1 (à zéro), progressif sous 25. */
 export const lack = (v: number) => Math.max(0, Math.min(1, (25 - v) / 25));
