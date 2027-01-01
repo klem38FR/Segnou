@@ -1181,6 +1181,8 @@ Messages (touche H, « Plus » au téléphone) : les 200 derniers messages affic
 
 Personnage a deux onglets, chacun sur une page sans défiler sur un écran d'ordinateur. Statistiques : attributs à gauche, puis les caractéristiques par thème (Corps, Défense, Armes, Charge, Magie et éléments, Vie courante). Pratiques : Récolte, Artisanat, Combat et négoce, avec le gain par niveau. Le nom, le niveau et l'expérience restent visibles dans les deux.
 
+Quand la faim ou la soif tombe à 4 % ou moins, « Tu meurs de faim ! », « Tu meurs de soif ! » ou « Tu meurs de faim et de soif ! » s'affiche en très grand en haut au centre, et y reste tant que le joueur n'a pas mangé ou bu. Chacun ne voit que sa propre alerte.
+
 En haut à gauche : faim, soif, chaleur, et le poids en pourcentage. 100 % est le seuil exact de la surcharge, au-delà duquel le pas ralentit.
 
 Toutes les commandes se changent dans Menu, Clavier-souris (deux touches par action, clavier, souris ou molette). Une touche déjà prise est échangée. Les réglages restent dans le navigateur, communs à toutes les parties. Par défaut, la barre et le déplacement suivent la position physique des touches (`e.code`), les panneaux la lettre tapée. Les étiquettes sont celles du clavier du joueur quand le navigateur les donne, AZERTY sinon.

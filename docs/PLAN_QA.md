@@ -50,6 +50,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | SUR-04 | Neige ou nuit, avec puis sans source de chaleur et équipement chaud | La chaleur évolue dans le sens attendu | A | P1 |
 | SUR-05 | `wait` puis `sleepInn` | Temps avancé, besoins cohérents, or débité pour l'auberge | A | P2 |
 | SUR-06 | Mourir puis `respawn` | Événement `death`, retour au point `respawn`, `deaths` augmenté d'une unité, jeu contrôlable ; pertes voir GDD | A+M | P1 |
+| SUR-07 | Laisser la faim, la soif, puis les deux tomber à 4 % ou moins ; manger, boire ; avec un chef et dans l'arène, sur ordinateur et téléphone | Alerte en très grand en haut, qui part dès que la jauge remonte, sans couvrir jauges, minicarte ni barre du chef, et qui laisse passer les clics | A | P1 |
 
 ### Récolte
 | Id | Préparation et action | Attendu | Mode | Prio |
