@@ -305,10 +305,10 @@ M(5, 2, 'gardien', 'vieux_moussu', 'Vieux moussu', 'heart', { power: 22, duratio
 
 // ==================== PAGE ARMES ====================
 const page = (x: Partial<SkillDef> & Pick<SkillDef, 'id' | 'name' | 'maxRank' | 'desc'>, shape: IconShape) => out.push({ tree: 'armes', kind: 'passif', row: 0, col: 0, need: 1, icon: { shape, color: ARMES.color }, ...x });
-// les deux mains prises valent plus : elles se privent d'une seconde arme ou d'un bouclier
+// les deux mains prises valent plus : elles se privent d'une seconde arme ou d'un bouclier ; pct2 le donne aussi à l'arc et à l'arbalète, pas au bâton
 page({ id: 'type_cac1', name: 'Corps à corps à une main', maxRank: 10, type: 'cac1', pct: 2, desc: "Une main pour frapper, l'autre pour ce qu'on veut." }, 'fist');
 page({ id: 'type_cac2', name: 'Corps à corps à deux mains', maxRank: 10, type: 'cac2', pct: 4, desc: "Tout le dos passe dans le coup." }, 'cleave');
-page({ id: 'type_distance', name: 'Armes à distance', maxRank: 10, type: 'distance', pct: 2, desc: "Le plus sûr moyen de gagner une dispute." }, 'target');
+page({ id: 'type_distance', name: 'Armes à distance', maxRank: 10, type: 'distance', pct: 2, pct2: 4, desc: "Le plus sûr moyen de gagner une dispute." }, 'target');
 page({ id: 'type_magie', name: 'Armes de magie', maxRank: 10, type: 'magie', pct: 2, desc: "Bâton, page ou baguette : le geste compte autant que le mot." }, 'spiral');
 for (const f of Object.values(weapons)) page({ id: natureId(f.id), name: f.name, maxRank: NATURE_MAX, nature: f.id, desc: f.desc }, f.icon.shape);
 page({ id: 'ambidextrie', name: 'Double arme', maxRank: 5, mods: { main2Pct: 10 }, desc: "La main 2 frappe à 50 % des dégâts. Chaque rang ajoute 10 points : 60, 70, 80, 90, puis 100 % au rang 5." }, 'blades');
