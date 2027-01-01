@@ -81,7 +81,7 @@ export class Vue {
     const tout = this.presse || this.lent <= 0; if (tout) { this.presse = false; this.lent = 0.35; }
     if (this.saut !== g.saut) { this.saut = g.saut; im.p = [arrondi(p.x) as number, arrondi(p.y) as number, g.saut]; }
     // --- à chaque image : le joueur et ce qui bouge autour de lui
-    this.objet(im, 'p', 'moi', p as unknown as Obj, VIFS); this.objet(im, 'c', 'recharges', p.cooldowns); this.objet(im, 's', 'monde', { time: s.time, over: s.over, raidActive: s.raidActive });
+    this.objet(im, 'p', 'moi', p as unknown as Obj, VIFS); this.objet(im, 'c', 'recharges', p.cooldowns); this.objet(im, 's', 'monde', { time: s.time, over: s.over, raidActive: s.raidActive }, ['time', 'over', 'raidActive']); /* clés nommées : sans elles, le reste du monde (temps qu'il fait, rang...) serait tenu pour disparu jusqu'à l'envoi suivant */
     const pres = (a: { x: number; y: number }) => Math.abs(a.x - p.x) < PORTEE && Math.abs(a.y - p.y) < PORTEE;
     this.liste(im, 'm.creatures', m.creatures.filter(c => pres(c) || c.boss || !!c.quest), 'eid', CREATURE); this.liste(im, 'm.projectiles', m.projectiles.filter(pres), 'pid', ['pid', 'x', 'y', 'vx', 'vy', 'life', 'from', 'kind', 'r', 'trait', 'soin']); this.liste(im, 'm.drops', m.drops, 'did', ['did', 'x', 'y', 'item', 'gold', 't', 'own', 'bag']);
     const loin = tout ? () => true : pres; if (m === s.world) this.liste2(im, 'w.villagers', s.world.villagers, 'id', loin); this.liste2(im, 'm.npcs', m.npcs.map((q, i) => ({ i, x: q.x, y: q.y, vx: q.vx, vy: q.vy, dir: q.dir, anim: q.anim, animT: q.animT })), 'i', loin);
