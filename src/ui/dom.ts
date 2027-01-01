@@ -6,6 +6,7 @@ import { SHOT_CD } from '../core/types';
 import type { BellDef, IconSpec, IGame, ItemStack, ModKey, Result, SkillDef, StatMods, ActiveEffect, ItemDef, IRenderer, IAudio, PanelId, StationId, DamageType, StatusId } from '../core/types';
 import { drawIcon, miniature } from '../render';
 import { gripOf, isWeaponTree, natureLevel, natureRank, NATURE_MAX, opensAt, powerRank, powersOf, resolveSkill, statusList, summonLevel, times, plus, typeOf, typeRate } from '../core/skills';
+import { SKILL_K } from '../core/balance';
 import { MITIG_MAX } from '../core/damage';
 import { keyName, slotKey, type Bind } from './touches';
 import type { PadOptions } from './manette';
@@ -87,22 +88,28 @@ export const avail = (g: IGame, id: string, station?: StationId): number => g.av
 const dur = (s: number) => s >= 60 ? `${n1(s / 60)} min` : `${n1(s)} s`;
 
 const statusText = (l: StatusApply[]) => l.map(x => ` ${STATUS[x.id]} : ${Math.round(x.chance * 100)} % de chances pendant ${n1(x.duration)} s${x.dps ? `, ${n1(x.dps)} dégâts par seconde` : ''}.`).join('');
+/** D'où vient la force des compétences d'un type de dégâts, avec l'arme tenue : une ligne sous la fiche. */
+export function forceText(g: IGame, t: DamageType): string {
+  const q = g.skillForce(t), x = t === 'physique' ? SKILL_K.physique : SKILL_K.magie, plein = q.stat > q.dps;
+  const nom = q.attr === 'str' ? 'Force' : q.attr === 'dex' ? 'Dextérité' : 'Intelligence';
+  return `<p class="sous">100 % = (DPS ${n1(q.dps)} + ${nom} ${n1(q.add)}) x ${String(x).replace('.', ',')} x bonus.${plein ? ` Plafonné : tu as ${n0(q.stat)}.` : ''}${q.own ? ` Grimoire : +${n1(q.own)} %.` : ''}</p>`;
+}
 export function effectText(e: ActiveEffect, rank: number, g?: IGame): string {
-  const r = Math.max(1, rank) - 1, pc = (m: number, p: number) => { const k = m + p * r; if (!g || !('dmgType' in e)) return Math.round(k * 100) + ' %'; const [a, b] = g.hitRange(k, e.dmgType); return `<b>${n0(a)} à ${n0(b)}</b> dégâts (${Math.round(k * 100)} %)`; }, st = 'status' in e ? statusText(statusList(e.status)) : '';
+  const r = Math.max(1, rank) - 1, pc = (m: number, p: number) => { const k = m + p * r; if (!g || !('dmgType' in e)) return Math.round(k * 100) + ' %'; const [a, b] = g.hitRange(k, e.dmgType); return `<b>${n0(a)} à ${n0(b)}</b> dégâts (${Math.round(k * 100)} %)`; }, st = 'status' in e ? statusText(statusList(e.status)) : '', base = g ? '' : ' de ta force de compétence';
   switch (e.type) {
-    case 'melee': return `${pc(e.mult, e.multPerRank)} des dégâts d'arme, ${DMG[e.dmgType]}, portée ${n1(e.range)} m ${e.arc >= 300 ? 'tout autour de toi' : `sur ${Math.round(e.arc)}°`}.${st}`;
-    case 'projectile': return `${e.count > 1 ? e.count + ' projectiles à ' : ''}${pc(e.mult, e.multPerRank)} des dégâts d'arme, ${DMG[e.dmgType]}, portée ${n1(e.range)} m.${e.pierce ? ' Traverse les cibles.' : ''}${e.aoe ? ` Explose sur ${n1(e.aoe)} m.` : ''}${st}`;
-    case 'aoe': return `${pc(e.mult, e.multPerRank)} des dégâts d'arme${e.ticks && e.ticks > 1 ? ` par seconde pendant ${e.ticks} s` : ''}, ${DMG[e.dmgType]}, rayon ${n1(e.radius)} m ${e.at === 'self' ? 'autour de toi' : 'autour du point visé'}.${st}`;
+    case 'melee': return `${pc(e.mult, e.multPerRank)}${base}, ${DMG[e.dmgType]}, portée ${n1(e.range)} m ${e.arc >= 300 ? 'tout autour de toi' : `sur ${Math.round(e.arc)}°`}.${st}`;
+    case 'projectile': return `${e.count > 1 ? e.count + ' projectiles à ' : ''}${pc(e.mult, e.multPerRank)}${base}, ${DMG[e.dmgType]}, portée ${n1(e.range)} m.${e.pierce ? ' Traverse les cibles.' : ''}${e.aoe ? ` Explose sur ${n1(e.aoe)} m.` : ''}${st}`;
+    case 'aoe': return `${pc(e.mult, e.multPerRank)}${base}${e.ticks && e.ticks > 1 ? ` par seconde pendant ${e.ticks} s` : ''}, ${DMG[e.dmgType]}, rayon ${n1(e.radius)} m ${e.at === 'self' ? 'autour de toi' : 'autour du point visé'}.${st}`;
     case 'heal': return `Rend ${n1(e.pct + e.pctPerRank * r)} % de la vie maximale.`;
     case 'buff': { const m: StatMods = { ...e.mods }; for (const k in e.modsPerRank) { const q = k as ModKey; m[q] = (m[q] ?? 0) + (e.modsPerRank[q] ?? 0) * r; } return `Pendant ${n1(e.duration)} s : ${(Object.entries(m) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ')}.`; }
-    case 'dash': return `Bond de ${n1(e.distance)} m${e.mult ? `, ${pc(e.mult, e.multPerRank)} des dégâts d'arme sur le passage` : ''}.${st}`;
+    case 'dash': return `Bond de ${n1(e.distance)} m${e.mult ? `, ${pc(e.mult, e.multPerRank)}${base} sur le passage` : ''}.${st}`;
     case 'summon': return `Appelle ${e.count} allié${e.count > 1 ? 's' : ''}${g ? ` de <b>niveau ${summonLevel(g.content, e.enemy, g.state.player.level, rank)}</b>` : ''} pendant ${n1(e.duration)} s${e.power ? `, vie et dégâts +${Math.round(e.power)} %` : ''}.`;
   }
 }
 /** Ce qu'une amélioration ajoute au rang r. Un gain entier (projectile, allié, seconde) n'arrive qu'à certains rangs : on dit le prochain. */
 function modifText(m: SkillMod, r: number, max: number, ally: boolean): string {
   const L: string[] = [], f = (v: number | undefined, t: (x: string) => string, k = 1) => { if (v) { const x = v * r * k; L.push(t((x > 0 ? '+' : '') + n1(x))); } }, whole = (v: number | undefined, one: string, many: string) => { if (v) { const x = Math.floor(v * r + 1e-6); const next = Math.ceil((x + 1) / v - 1e-6); L.push(x ? `+${x} ${x > 1 ? many : one}${next <= max ? ` (le prochain gain au rang ${next})` : ''}` : `${one} supplémentaire au rang ${next}`); } };
-  f(m.mult, x => `${x} % des dégâts d'arme`, 100); if (ally) whole(m.count, 'allié', 'alliés'); else whole(m.count, 'projectile', 'projectiles'); whole(m.ticks, 'seconde de durée', 'secondes de durée'); f(m.radius, x => `rayon ${x} m`); f(m.aoe, x => `explosion ${x} m`); f(m.range, x => `portée ${x} m`); f(m.arc, x => `ouverture ${x}°`); f(m.duration, x => `durée ${x} s`); f(m.pct, x => `soin ${x} % de la vie`); f(m.power, x => `vie et dégâts de l'allié ${x} %`); f(m.cdPct, x => `recharge -${x.slice(1)} %`); f(m.costPct, x => `coût ${x} %`);
+  f(m.mult, x => `${x} % de ta force de compétence`, 100); if (ally) whole(m.count, 'allié', 'alliés'); else whole(m.count, 'projectile', 'projectiles'); whole(m.ticks, 'seconde de durée', 'secondes de durée'); f(m.radius, x => `rayon ${x} m`); f(m.aoe, x => `explosion ${x} m`); f(m.range, x => `portée ${x} m`); f(m.arc, x => `ouverture ${x}°`); f(m.duration, x => `durée ${x} s`); f(m.pct, x => `soin ${x} % de la vie`); f(m.power, x => `vie et dégâts de l'allié ${x} %`); f(m.cdPct, x => `recharge -${x.slice(1)} %`); f(m.costPct, x => `coût ${x} %`);
   if (m.pierce) L.push('traverse les cibles'); for (const [k, v] of Object.entries(times(m.mods, r)) as [ModKey, number][]) L.push(modText(k, v));
   return L.join(', ') + (L.length ? '.' : '') + (m.status ? statusText([{ ...m.status, dps: m.status.dps ? m.status.dps * r : undefined }]) : '');
 }
@@ -132,7 +139,7 @@ function typeGains(g: IGame, d: SkillDef): [number, string][] { const m = new Ma
 function natureHtml(g: IGame, d: SkillDef, r: number): string {
   const c = g.content, f = c.weapons[d.nature!], L = Object.values(c.skills).filter(s => s.tree === f.id).sort((a, b) => a.row - b.row), don = L.filter(s => s.kind !== 'passif'), mien = g.itemPowers().filter(q => q.def.grip === f.id);
   const perf = (n: number, from = 0) => { let m: StatMods = {}; for (const s of L) if (s.mods) m = plus(m, s.mods, natureRank(s, n) - natureRank(s, from)); return (Object.entries(m) as [ModKey, number][]).filter(([, v]) => v).map(([k, v]) => modText(k, v)).join(', '); }, next = don.map(s => [s, natureRank(s, r), natureRank(s, r + 1)] as const).filter(([, a, b]) => b > a);
-  const b = f.perRank, own: [string, number, string] | null = b?.special ? [`Chances de ${esc(f.special.name)} à chaque attaque de flèches`, b.special, `, en plus de celle garantie tous les ${f.special.every} tirs. Tirs, compétences et flèches élémentaires comptent.`] : b?.donjon ? ['Dégâts en plus contre les ennemis des donjons', b.donjon, '. Tirs, compétences, sorts et carreaux élémentaires comptent.'] : null;
+  const b = f.perRank, own: [string, number, string] | null = b?.special ? [`Chances de ${esc(f.special.name)} à chaque attaque de flèches`, b.special, `, en plus de celle garantie tous les ${f.special.every} tirs. Tirs, compétences et flèches élémentaires comptent.`] : b?.donjon ? ['Dégâts en plus contre les ennemis des donjons', b.donjon, '. Tirs, compétences, sorts et carreaux élémentaires comptent.'] : b?.competence ? ['Dégâts de toutes tes compétences, grimoire en main 1', b.competence, '. Rien en main 2. Les coups de base et les munitions élémentaires ne changent pas.'] : null;
   return `<h3>${esc(d.name)}</h3><p class="sous">Amélioration par nature, rang ${r}/${d.maxRank}${r ? (g.armActive(f.id) ? ', en main' : ', dort sans cette arme en main') : ''}</p>
     ${r ? `<p><b>${perf(r)}</b></p>` : `<p><b>${esc(f.traits)}</b></p>`}${r < NATURE_MAX ? `<p>Rang ${r + 1}${natureLevel(r + 1) > g.state.player.level ? `, au niveau ${natureLevel(r + 1)}` : ''} : ${perf(r + 1, r)}${next.map(([s, a, b]) => `${a ? ', ' : ', ouvre '}${esc(s.name)}${a ? ` ${b}/${s.maxRank}` : ''}`).join('')}.</p>` : ''}
     ${own ? `<p>${own[0]} : <b>${own[1] * r} %</b>${r < NATURE_MAX ? `, puis ${own[1] * (r + 1)} % au rang suivant` : ''}${own[2]}</p>` : ''}
@@ -146,11 +153,12 @@ export function skillHtml(g: IGame, d: SkillDef, rank = g.state.player.skills[d.
   if (d.nature) return natureHtml(g, d, rank);
   const c = g.content, q = resolveSkill(c, g.state.player.skills, d), up = rank > 0 && rank < d.maxRank, arme = isWeaponTree(c, d.tree);
   const cost = [q.mana ? `${q.mana} mana` : '', q.stamina ? `${q.stamina} endurance` : '', d.kind === 'actif' ? `recharge ${n1(q.cooldown)} s` : '', q.reserve ? `réserve ${q.reserve} mana` : ''].filter(Boolean).join(', ');
-  const say = (r: number) => { const L: string[] = []; if (d.kind === 'modif') L.push(modifText(d.mod!, r, d.maxRank, c.skills[d.of!].effect?.type === 'summon')); if (d.proc) L.push(`${Math.round((d.proc.chance + d.proc.chancePerRank * (r - 1)) * 100)} % de chances ${d.proc.on === 'frappe' ? "à chaque coup d'arme porté" : 'à chaque coup reçu'}, au plus toutes les ${n1(d.cooldown ?? 1)} s :`); if (d.effect) L.push(effectText(q.effect!, r, g)); if (d.hit) L.push(`Tes coups d'arme ajoutent ${n1(d.hit.pct * r)} % de dégâts ${DMG[d.hit.dmgType]}.${d.hit.status ? statusText([{ ...d.hit.status, dps: d.hit.status.dps ? d.hit.status.dps * r : undefined }]) : ''}`); if (d.pulse) L.push(`Chaque seconde, ${Math.round((d.pulse.mult + d.pulse.multPerRank * (r - 1)) * 100)} % des dégâts d'arme, dégâts ${DMG[d.pulse.dmgType]}, rayon ${n1(d.pulse.radius)} m.${d.pulse.status ? statusText([d.pulse.status]) : ''}`); return L.map(x => `<p>${x}</p>`).join('') + modsHtml(times(d.mods, r)); };
+  const say = (r: number) => { const L: string[] = []; if (d.kind === 'modif') L.push(modifText(d.mod!, r, d.maxRank, c.skills[d.of!].effect?.type === 'summon')); if (d.proc) L.push(`${Math.round((d.proc.chance + d.proc.chancePerRank * (r - 1)) * 100)} % de chances ${d.proc.on === 'frappe' ? "à chaque coup d'arme porté" : 'à chaque coup reçu'}, au plus toutes les ${n1(d.cooldown ?? 1)} s :`); if (d.effect) L.push(effectText(q.effect!, r, g)); if (d.hit) L.push(`Tes coups d'arme ajoutent ${n1(d.hit.pct * r)} % de dégâts ${DMG[d.hit.dmgType]}.${d.hit.status ? statusText([{ ...d.hit.status, dps: d.hit.status.dps ? d.hit.status.dps * r : undefined }]) : ''}`); if (d.pulse) L.push(`Chaque seconde, ${((k: number) => { const [a, b] = g.hitRange(k, d.pulse.dmgType); return `<b>${n0(a)} à ${n0(b)}</b> dégâts (${Math.round(k * 100)} %)`; })(d.pulse.mult + d.pulse.multPerRank * (r - 1))}, ${DMG[d.pulse.dmgType]}, rayon ${n1(d.pulse.radius)} m.${d.pulse.status ? statusText([d.pulse.status]) : ''}`); return L.map(x => `<p>${x}</p>`).join('') + modsHtml(times(d.mods, r)); };
   let s = `<h3>${esc(d.name)}</h3><p class="sous">${KIND[d.kind]}${d.kind === 'modif' ? ` de « ${esc(c.skills[d.of!].name)} »` : ''}, rang ${rank}/${d.maxRank}${cost ? ', ' + cost : ''}</p><p class="dit">${esc(d.desc)}</p>${say(Math.max(1, rank))}`;
+  const el = d.pulse ?? (q.effect && 'dmgType' in q.effect && (q.effect.type !== 'dash' || q.effect.mult) ? q.effect : null); if (el) s += forceText(g, el.dmgType);
   if (d.effect?.type === 'summon') { const min = c.enemies[d.effect.enemy].level; s += `<p class="sous">Niveau de l'allié : le tien au rang 1, puis +1 par rang${g.state.player.level < min ? `, et jamais moins de ${min}` : ''}.</p>`; }
   if (d.style === 'tir') s += '<p class="sous">Demande un arc, une arbalète ou un pistolet-arbalète.</p>'; if (d.shield) s += '<p class="sous">Demande un bouclier.</p>'; if (arme) s += `<p class="${g.armActive(d.tree as WeaponFam) ? 'sous' : 'neg'}">N'agit qu'avec cette arme en main : ${c.weapons[d.tree as 'epee'].name.toLowerCase()}.</p>`;
-  if (d.kind === 'aura') s += '<p class="sous">S\'allume et s\'éteint depuis la barre. Le mana réservé reste indisponible tant qu\'elle brûle.</p>';
+  if (d.kind === 'aura') s += '<p class="sous">S\'allume et s\'éteint depuis la barre. Le mana réservé revient une fois éteinte.</p>';
   if (up) s += `<div class="suivant"><p class="sous">Rang suivant</p>${say(rank + 1)}</div>`;
   return s;
 }

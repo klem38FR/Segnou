@@ -448,10 +448,11 @@ Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donn
 
 Chaque rang de nature améliore d'abord l'usage de l'arme : deux passives montent tour à tour, dix rangs chacune. Les compétences viennent ensuite : une déclenchée au rang 12, une active au rang 16, toutes deux au maximum au rang 20. Un rang de nature demande un niveau égal jusqu'à 10, puis trois niveaux par rang : rang 12 au niveau 16, 16 au niveau 28, 20 au niveau 40. Un rang de type ne dépasse pas le niveau. Les deux mains gagnent plus par rang, car elles se privent d'une seconde arme ou d'un bouclier.
 
-Deux natures ajoutent un bonus propre à chaque rang, arme en main (`PER_RANK`, `src/data/weapons.ts`) :
+Trois natures ajoutent un bonus propre à chaque rang, arme en main (`PER_RANK`, `src/data/weapons.ts`) :
 
 - **Arc** : +3 % de chances, à chaque tir, de lancer la Flèche perçante (60 % au rang 20), en plus de celle garantie tous les 5 tirs. Jamais deux sur le même tir. La chance vaut aussi, une fois par attaque, pour toute autre attaque de flèches : compétences de l'arc et de la voie de la chasse (Pluie de flèches comprise), Flèche sœur, capacité de l'arme ou d'un objet, flèches élémentaires. Pas pour les pièges, ni les sorts de magie lancés arc en main.
 - **Arbalète** : +3 % de dégâts contre les ennemis des donjons (60 % au rang 20) : tirs, compétences, sorts, carreaux élémentaires, et les brûlures, poisons et saignements qu'ils laissent. Pas pour les invocations ni les épines. Les huit donjons comptent, pas les grottes, l'arène ni l'extérieur.
+- **Grimoire** : +1 % de dégâts de toutes les compétences (20 % au rang 20), grimoire en main 1 seulement. Il multiplie le total, après les autres bonus. Il vaut aussi pour les compétences que sert l'arme de la main 2. Pas pour les coups de base ni les munitions élémentaires.
 
 **Compétences portées par les armes** (`src/data/armskills.ts`), sans point à placer, pour qui tient l'arme :
 
@@ -646,14 +647,24 @@ Coût d'un niveau : `U(1) = 20`, puis `U(n+1) = U(n) + 12 n`, plafond 30. Mêlé
 
 Le calcul suit la logique de League of Legends.
 
-1. Tirage dans la fourchette de l'arme (minimum à maximum), déplacée par la qualité et la facture.
+1. Tirage dans la fourchette de l'arme (minimum à maximum), déplacée par la qualité et la facture. Une compétence part de sa force, voir « Force de compétence ».
 2. Bonus en pourcentage, à rendement décroissant (`softPct`, `src/core/balance.ts`) : pleins jusqu'à +40 %, puis +100 % en donne 87, +200 % en donne 133, +400 % en donne 177. Puis multiplicateur de la compétence, critique et bonus d'élément.
 3. Résistance de la cible, dans cet ordre : armure entamée (%), pénétration (%), létalité (plate). La pénétration ne descend pas sous 0.
 4. Multiplicateur final : 100 / (100 + R) si R est positif ou nul, 2 - 100 / (100 - R) si R est négatif. Cette formule vaut pour les créatures et pour les résistances ; l'armure du joueur et de ses gardes suit la règle ci-dessous.
 5. Résistance de famille, en % (voir « Résistances des adversaires »). La pénétration l'entame, jamais une faiblesse.
 6. Renfort par dizaine du niveau de référence (voir « Mise à l'échelle des instances ») : 5 % de dégâts en moins par dizaine, de tous types, brûlure et poison compris. Ni la pénétration ni l'armure entamée ne le réduisent.
 
-Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâts de Braise, Givre, Foi et Sylve ont un multiplicateur réduit de 20 %, améliorations et auras comprises. Trait de feu au maximum passe de 295 % à 236 % des dégâts d'arme. Brûlures, soins, invocations et coups de bâton ne changent pas.
+**Force de compétence** (`skillForce` et `hitRange`, `src/sim/combat.ts` ; `SKILL_K`, `src/core/balance.ts`). Une compétence, magique ou physique, ne part pas des dégâts d'un coup d'arme mais de sa cadence et d'un attribut :
+
+`(DPS + min(DPS ; attribut)) x 0,67 (physique) ou 0,38 (autres types) x bonus en % x multiplicateur de la compétence`
+
+- **DPS** : dégâts moyens d'un coup, dégâts plats compris, x coups par attaque / intervalle de base de l'arme. Les bonus de vitesse d'attaque n'y comptent pas. La fourchette affichée garde l'étalement de celle de l'arme.
+- **Attribut** : il double la force au plus. Intelligence pour la magie ; Force pour le physique, ou Dextérité pour les armes de Dextérité (dague, lance, griffes, arc, arbalète, pistolet-arbalète) ; la meilleure des deux avec une arme de magie ; Dextérité pour le poison avec une arme de Dextérité, sinon Intelligence.
+- **Bonus en %** : dégâts de mêlée ou à distance pour le physique, des sorts pour la magie. Les bonus de mêlée ne servent plus aux sorts (ils comptaient pour 60 %). Le poison garde les bonus à distance avec une arme de tir.
+- Même règle pour les auras, les pièges, les capacités d'objets et les coups spéciaux. Coups de base, coup de bâton et munitions élémentaires gardent la fourchette de l'arme.
+- Les deux coefficients sont réglés pour garder les dégâts d'un guerrier au marteau et d'un mage au bâton au niveau 60.
+
+Réglage de la magie (`MAGIC_POWER`, `src/data/skills.ts`) : les sorts de dégâts de Braise, Givre, Foi et Sylve ont un multiplicateur réduit de 20 %, améliorations et auras comprises. Trait de feu au maximum passe de 295 % à 236 % de la force de compétence. Brûlures, soins, invocations et coups de bâton ne changent pas.
 
 Quand une arme est hors d'usage, seuls perdent en puissance les coups de cette arme, qui retombent sur les poings, et les compétences qui lui sont rattachées : celles de sa famille (page Armes), son coup spécial et sa capacité, indisponibles jusqu'à la réparation. Toutes les autres compétences, magiques ou physiques, gardent la fourchette et les bonus qu'aurait l'arme en état, dans l'une ou l'autre main : dégâts, critique, pénétration, soins, invocations, effets sur la durée. Celles qui demandent un arc ou un bouclier se lancent encore avec un arc ou un bouclier usé en main. Les autres bonus de l'arme (mana, vie, recharge) reviennent avec la réparation.
 

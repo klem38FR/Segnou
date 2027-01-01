@@ -1,7 +1,7 @@
 /** Combat du joueur, récolte par coups, projectiles, compétences, statuts, dégâts et butin. */
 import { altarAt, damageAltar } from './autel';
 import { absent, dissipe, dissipeTous } from './boss';
-import type { PowerDef, ActiveEffect, Actor, DamageType, EnemyDef, ItemStack, NodeState, Result, SkillDef, StatusApply, Statuses, StatusId, ToolKind } from '../core/types';
+import type { PowerDef, ActiveEffect, Actor, DamageType, EnemyDef, ItemStack, NodeState, Result, SkillDef, SkillForce, StatusApply, Statuses, StatusId, ToolKind } from '../core/types';
 import type { Sim } from './game';
 import type { Cr, Pr } from './grid';
 import { whoOf } from './grid';
@@ -10,7 +10,7 @@ import { dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { assaultKill, questEvent, surplus } from './quests';
 import { SHOT_CD } from '../core/types';
 import { RARES, groupLevel, tensHp, tensTaken, wildGap } from '../core/scaling';
-import { DOT_LEVEL, foeHp, mode, passes, resist, softPct } from '../core/balance';
+import { DOT_LEVEL, foeHp, mode, passes, resist, SKILL_K, softPct } from '../core/balance';
 import { rivalFactor, scaledFoeXp } from '../core/xp';
 import { familyOf, isWeaponTree, natureId, statusList, summonLevel } from '../core/skills';
 import { ease, effective, multiplier, taken } from '../core/damage';
@@ -82,7 +82,7 @@ function special(g: Sim, f: keyof Sim['content']['weapons'], x: number, y: numbe
 }
 function countCombo(g: Sim, x: number, y: number) { const f = familyOf(g.content, activeWeapon(g).def?.id); if (!f || deep) return; const o = combos[g.hand]; if (o.fam !== f) { o.fam = f; o.n = 0; } const k = g.content.weapons[f].special, luck = ownBonus(g, 'special'); if (k.every && ++o.n >= k.every) { o.n = 0; special(g, f, x, y); } else if (luck > 0 && g.rng.chance(luck / 100)) special(g, f, x, y); }
 /** Bonus propre à l'arme en main, en % : celui de chaque rang de sa nature, fois le rang. */
-function ownBonus(g: Sim, k: 'special' | 'donjon'): number { const f = familyOf(g.content, activeWeapon(g).def?.id), n = f && g.content.weapons[f].perRank?.[k]; return f && n ? n * (g.state.player.skills[natureId(f)] ?? 0) : 0; }
+function ownBonus(g: Sim, k: 'special' | 'donjon' | 'competence', hand: 1 | 2 = g.hand): number { const f = familyOf(g.content, activeWeapon(g, hand).def?.id), n = f && g.content.weapons[f].perRank?.[k]; return f && n ? n * (g.state.player.skills[natureId(f)] ?? 0) : 0; }
 /** Attaque de flèches autre que le tir ordinaire (compétence, capacité, flèche élémentaire) : même chance de Flèche perçante, une fois par attaque, même au milieu d'un effet déclenché. */
 let perce = false; // la Flèche perçante n'en appelle pas une autre
 function luckyArrow(g: Sim, x: number, y: number) {
@@ -160,10 +160,19 @@ export function frontNode(g: Sim, aimX: number, aimY: number, reach: number): No
 }
 
 // ---------- Attaque du joueur ----------
-/** Fourchette de dégâts d'une compétence avant armure : fourchette de l'arme x bonus x multiplicateur. L'usure de l'arme n'y change rien : une compétence rattachée à une arme hors d'usage ne se lance pas, les autres gardent leur puissance. */
-export function hitRange(g: Sim, mult: number, type: DamageType, withElem = true, trait = false /* munition élémentaire : elle suit les bonus de tir */): [number, number] {
-  const d = skillStats(g), { w, def, stack } = asIntact(g, () => activeWeapon(g)), [a, b] = def && stack ? weaponDamage(def, stack)! : [w.min, w.max];
-  const k = type === 'physique' ? (w.style === 'tir' ? d.rangedPct : d.meleePct) : (type === 'poison' || trait) && w.style === 'tir' ? d.rangedPct : Math.max(d.spellPct, w.style === 'magie' ? 0 : d.meleePct * 0.6), f = (1 + softPct(d.dmgPct + k + typePct(g, { def, w })) / 100) * mult * (withElem ? 1 + elem(g, type, d) / 100 : 1); return [(a + d.dmgFlat) * f, (b + d.dmgFlat) * f];
+/** Arme de la main qui agit, comme en état, et sa fourchette, dégâts plats compris. L'usure de l'arme n'y change rien : une compétence rattachée à une arme hors d'usage ne se lance pas, les autres gardent leur puissance. */
+function skillArm(g: Sim) { const { w, def, stack } = asIntact(g, () => activeWeapon(g)), flat = skillStats(g).dmgFlat, [a, b] = def && stack ? weaponDamage(def, stack)! : [w.min, w.max]; return { w, def, lo: a + flat, hi: b + flat, rate: (w.hits ?? 1) / w.interval }; }
+/** Force d'une compétence : dégâts par seconde de l'arme, plus l'attribut, qui les double au plus. Magie : Intelligence. Physique : Force, ou Dextérité si c'est l'attribut de sa famille d'arme (une arme de magie prend la meilleure des deux). Poison : Dextérité avec une arme de Dextérité, sinon Intelligence. */
+export function skillForce(g: Sim, type: DamageType): SkillForce {
+  const d = skillStats(g), { w, def, lo, hi, rate } = skillArm(g), f = familyOf(g.content, def?.id), dex = !!f && g.content.weapons[f].stat === 'dex', attr = type === 'physique' ? (w.style === 'magie' ? (d.dex > d.str ? 'dex' : 'str') : dex ? 'dex' : 'str') : type === 'poison' && dex ? 'dex' : 'int';
+  const dps = ((lo + hi) / 2) * rate, stat = Math.max(0, d[attr]); return { dps, attr, stat, add: Math.min(dps, stat), own: asIntact(g, () => ownBonus(g, 'competence', 1)) };
+}
+/** Fourchette de dégâts d'une compétence avant armure : sa force, étalée comme la fourchette de l'arme, x bonus x multiplicateur. Une munition élémentaire n'est pas une compétence : elle part de la fourchette de l'arme et suit les bonus de tir. */
+export function hitRange(g: Sim, mult: number, type: DamageType, withElem = true, trait = false): [number, number] {
+  const d = skillStats(g), { w, def, lo, hi, rate } = skillArm(g), tir = w.style === 'tir', k = type === 'physique' ? (tir ? d.rangedPct : d.meleePct) : (type === 'poison' || trait) && tir ? d.rangedPct : d.spellPct;
+  let f = (1 + softPct(d.dmgPct + k + typePct(g, { def, w })) / 100) * mult * (withElem ? 1 + elem(g, type, d) / 100 : 1);
+  if (!trait) { const q = skillForce(g, type); f *= rate * (1 + (q.dps > 0 ? q.add / q.dps : 0)) * (type === 'physique' ? SKILL_K.physique : SKILL_K.magie) * (1 + q.own / 100); }
+  return [lo * f, hi * f];
 }
 export function rollHit(g: Sim, mult = 1, type: DamageType = 'physique', skill = false, trait = false): { dmg: number; crit: boolean } {
   const own = g.state.player.derived, d = skill ? skillStats(g) : own, m = (g.hand === 2 && own.off) || own, [lo, hi] = skill ? hitRange(g, 1, type, false, trait) : [m.minDmg, m.maxDmg]; let n = g.rng.range(lo, hi);
