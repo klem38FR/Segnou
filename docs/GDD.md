@@ -1110,7 +1110,7 @@ Trois familles, trois couleurs, partout les mêmes (tête des personnages, nom, 
 | Quête unique | jaune, rond | les autres habitants |
 | Annonce ou doléance | jaune pâle, carré | un panneau de village, ou la Maison des doléances |
 
-Ces repères n'apparaissent que si le personnage a une quête disponible, en cours (repère creux) ou à rendre. Sinon, rien ne le distingue : nom en teinte neutre, aucun point sur les cartes, aucune mention dans le dialogue.
+Ces repères n'apparaissent que si le personnage a une quête à prendre (« ! ») ou à rendre (« ? »). Une quête acceptée et pas encore terminée n'en montre aucun. Sinon, rien ne le distingue : nom en teinte neutre, aucun point sur les cartes, aucune mention dans le dialogue.
 
 Un personnage de l'histoire garde ses services (commerce, entraînement, soins), jamais de quête unique ni d'annonce. `validate.ts` le vérifie.
 
