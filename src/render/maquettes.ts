@@ -45,3 +45,11 @@ function teinte(m: Maquette, i: number, couleur: string) {
 }
 /** Sommet des cheminées et des feux, en tuiles depuis l'emprise. */
 export const FUMEE: Record<string, [number, number]> = { chaumiere: [3, -1.75], maison_longue: [4.5, -1.8], logis: [4.45, -2.1], manoir: [1.2, -2.3], cabane_bucheron: [0.55, -1.4], forge: [0.7, -1.65], fourneau: [1, -0.75], feu_camp: [0.5, -0.1], foyer_pierre: [0.5, -0.2] };
+/** Image fixe d'une construction pour les menus, sans rien garder en mémoire ; null si elle n'a pas d'image Blender. Le dessin rendu répond faux si rien n'y bouge. */
+export function portrait(def: string): Promise<(c: Ctx) => boolean> | null {
+  const f = fiches[def]; if (!f || !SRC[def]) return null; const lire = async (nom: string) => { const i = new Image(); i.src = 'data:image/webp;base64,' + SRC[nom]; await i.decode(); return i; };
+  return Promise.all([lire(def), f.m ? lire(def + '-m') : null]).then(([fond, vie]) => c => {
+    c.drawImage(fond, -f.x / PX, -f.y / PX, fond.width / PX, fond.height / PX); if (!vie || !f.m) return false;
+    const [x, y, w, h] = f.m; c.drawImage(vie, 0, 0, w, h, (x - f.x) / PX, (y - f.y) / PX, w / PX, h / PX); return true;
+  });
+}

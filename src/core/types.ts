@@ -10,7 +10,9 @@ import type { BannerLook } from './banner';
 // ---------- Icônes et sprites ----------
 /** Symboles réservés aux compétences, voir render/glyphs.ts. */
 export type GlyphShape = 'salve' | 'impact' | 'thrust' | 'sweep' | 'fan' | 'lightning' | 'blades' | 'axethrow' | 'doublespin' | 'anvil' | 'timber' | 'hourglass' | 'scratch' | 'paw' | 'bomb' | 'page' | 'spiral' | 'cleave' | 'bull' | 'tornado' | 'angry' | 'quake' | 'shieldbash' | 'tower' | 'banner' | 'breath' | 'castle' | 'target' | 'wolf' | 'volley' | 'arrowrain' | 'comet' | 'backstab' | 'footsteps' | 'shuriken' | 'cloud' | 'moon' | 'crossblades' | 'mask' | 'fireball' | 'firering' | 'sparks' | 'imp' | 'meteor' | 'explosion' | 'shard' | 'frostring' | 'icicles' | 'wind' | 'snow' | 'golem' | 'halo' | 'sunring' | 'candle' | 'pillar' | 'temple' | 'hand' | 'thorns' | 'treant' | 'bee' | 'sprout' | 'tree' | 'roots';
-export type IconShape = GlyphShape
+/** Objets à silhouette propre (src/render/objets.ts). */
+export type ObjetShape = 'lantern' | 'crystal' | 'resin' | 'salt' | 'wisp' | 'scale' | 'core' | 'dust' | 'amber' | 'flint' | 'silk' | 'reed' | 'turnip' | 'cabbage' | 'onion' | 'squash' | 'ointment' | 'feast' | 'pie' | 'flatbread' | 'cup' | 'runestone' | 'crownshard' | 'gland' | 'jerky' | 'tallow';
+export type IconShape = GlyphShape | ObjetShape
   | 'log' | 'plank' | 'stick' | 'stone' | 'ore' | 'ingot' | 'coal' | 'fiber' | 'cloth' | 'hide' | 'leather' | 'bone' | 'feather'
   | 'clay' | 'brick' | 'rope' | 'nail' | 'gem' | 'coin' | 'herb' | 'flower' | 'mushroom' | 'berry' | 'apple' | 'wheat' | 'seed'
   | 'vegetable' | 'flour' | 'bread' | 'meat' | 'cookedmeat' | 'fish' | 'stew' | 'cheese' | 'egg' | 'waterskin' | 'mug'
@@ -128,7 +130,7 @@ export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tan
   | 'woodcutter' | 'quarry' | 'hunterlodge' | 'fisherhut' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost' | 'arena' | 'mineshaft' | 'chapel' | 'warehouse' | 'armory' | 'altar';
 export type BuildCat = 'survie' | 'atelier' | 'village' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
-  id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec; w: number; h: number; cost: Cost[];
+  id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec /* repli : les menus montrent l'ouvrage lui-même, voir render/miniatures.ts */; w: number; h: number; cost: Cost[];
   hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
   storage?: number; pile?: number /* entrepôt : taille de toutes ses piles ; ni équipement ni outil, et les villageois y déposent d'abord */; arsenal?: boolean /* ne prend qu'équipement et outils, une pièce par case ; son villageois les fusionne */; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */; arena?: boolean /* ouvre sur la piste, voir sim/arene.ts */; stall?: Shop /* étal : son villageois y commerce avec le joueur */;
   altar?: boolean /* autel du domaine : un seul, ouvre Village et Production, visé par les raids, s'éteint au lieu de disparaître */;

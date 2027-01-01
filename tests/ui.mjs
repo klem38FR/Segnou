@@ -213,6 +213,14 @@ await test('sac : glisser, équiper, barre rapide, jeter, arme gardée au premie
   await glisse(inv(await idx('corde')), [18, 330]); ok(await count('corde') === 0 && await p.isVisible('.fenetre'), 'jeter hors de la fenêtre');
   await fermer(); await p.mouse.move(700, 300); await p.mouse.down(); await w(400); await p.mouse.up(); ok(await E(() => SEGNOU.game.state.player.equip.arme.id) === 'epee_cuivre', "l'ancienne arme est revenue");
 });
+await test('construction : chaque ouvrage a sa miniature, aucune en double', async () => {
+  await open(); await neuf(); await p.keyboard.press('KeyB'); const vues = new Map();
+  for (const c of ['survie', 'atelier', 'village', 'production', 'defense', 'decor']) {
+    await E(c => { const b = document.querySelector(`[data-a=bcat][data-id=${c}]`); b?.click(); }, c); await until(() => [...document.querySelectorAll('.p-construction img[data-mini]')].every(i => i.src.startsWith('data:image/png') && i.naturalWidth === 112), null, 'miniatures prêtes : ' + c);
+    for (const [id, src] of await p.$$eval('.p-construction .liste img[data-mini]', l => l.map(i => [i.dataset.mini, i.src]))) { ok(!vues.has(src) || vues.get(src) === id, `${id} ressemble à ${vues.get(src)}`); vues.set(src, id); }
+  }
+  ok(vues.size >= 45, `${vues.size} miniatures`);
+});
 await test('construction, coffre, artisanat pendant des mises à jour continues', async () => {
   await open(); await neuf(); await E(() => { plaine(); give('bois', 60); give('planche', 50); give('pierre', 40); give('corde', 5); }); await w(700);
   await poser('etabli', 142, 141); await poser('coffre', 145, 142); await poser('sol_bois', 147, 144); await poser('mur_bois', 147, 144); await poser('porte_bois', 140, 144); ok(await E(() => SEGNOU.game.state.map.structs.length) === 5, 'cinq constructions attendues');
