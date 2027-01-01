@@ -432,6 +432,7 @@ export class Sim implements IGame {
   twoHanded() { return Br.twoHanded(this); }
   rightBar() { return Br.rightBar(this); }
   repairItem(i: number | WornSlot) { return Inv.repairItem(this, i); }
+  repairNeeds(s: ItemStack) { return Inv.repairNeeds(this, s); }
   itemName(s: ItemStack) { return Inv.itemName(this, s); }
   itemMods(s: ItemStack) { return St.itemMods(this.content.items[s.id], s); }
   itemScore(s: ItemStack) { return Sc.itemScore(this, s); }

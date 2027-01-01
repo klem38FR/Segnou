@@ -364,6 +364,17 @@ await test('comparatif : ciblé et équipé côte à côte, écarts verts et rou
     await clic('.fenetre [data-slot=eq][data-i=torse]'); ok(!await p.isVisible('.fiche-l .duel'), 'un objet porté ne se compare pas à lui-même');
   }
 });
+await test('réparation : un objet abîmé choisi montre ses matériaux, ce qu\'on en a et où aller', async () => {
+  for (const [width, height] of [[1280, 720], [390, 844]]) {
+    await open({ viewport: { width, height } }); await neuf(); await E(() => { plaine(); const g = SEGNOU.game, P = g.state.player; P.level = 30; P.equip.arme = { id: 'epee_cuivre', qty: 1, dur: 1 }; P.inv.fill(null); P.inv[0] = { id: 'epee_fer', qty: 1, dur: 0 }; P.inv[1] = { id: 'epee_fer', qty: 1, dur: g.content.items.epee_fer.durability }; g.recalc(); });
+    await p.keyboard.press('KeyI'); await clic(inv(1)); ok(!await p.isVisible('.reparation') && !await p.isVisible('.fiche-l [data-a=reparer]'), 'rien à réparer sur un objet neuf');
+    await clic('.fenetre [data-slot=eq][data-i=arme]'); ok(await p.isVisible('.reparation'), 'objet porté'); await clic(inv(0)); const lu = () => E(() => [...document.querySelectorAll('.reparation li')].map(l => [l.querySelector('span').textContent, l.querySelector('b').textContent, l.className].join('|')));
+    const dû = await E(() => SEGNOU.game.repairNeeds(SEGNOU.game.state.player.inv[0]).cost.map(c => ({ ...c, nom: SEGNOU.game.content.items[c.id].name }))); ok(dû.length && (await lu()).join() === dû.map(c => `${c.nom}|0/${c.qty}|neg`).join(), 'matériaux manquants : ' + await lu()); ok(/établi ou d'une forge/.test(await p.textContent('.reparation .neg:not(li)')), 'où réparer');
+    await p.screenshot({ path: `${OUT}/reparation-loin-${width}.png` }); await fermer(); await E(l => { const g = SEGNOU.game; g.state.world.structs.push({ sid: g.nextId(), def: 'etabli', x: 146, y: 144, hp: 100, hitT: 9 }); g.wix.syncStructs(); for (const c of l) give(c.id, c.qty + 2); }, dû);
+    await w(600) /* sinon le jeu y voit un double-clic, qui équipe */; await p.keyboard.press('KeyI'); await clic(inv(0)); ok((await lu()).join() === dû.map(c => `${c.nom}|${c.qty + 2}/${c.qty}|`).join() && /Atelier à portée/.test(await p.textContent('.reparation')), 'tout est là : ' + await lu()); await p.screenshot({ path: `${OUT}/reparation-pret-${width}.png` });
+    await clic('.fiche-l [data-a=reparer]'); ok(await E(l => { const g = SEGNOU.game, s = g.state.player.inv[0]; return s.dur === g.content.items.epee_fer.durability && l.every(c => g.count(c.id) === 2); }, dû), 'prélève exactement ce qui est affiché'); ok(!await p.isVisible('.reparation'), 'réparé : plus rien à afficher');
+  }
+});
 await test('grilles : dix cases par ligne partout, coffre de 30, grand coffre de 100', async () => {
   for (const [width, height] of [[1280, 720], [1024, 700], [390, 844]]) {
     await open({ viewport: { width, height } }); await neuf(); await E(() => { plaine(); const g = SEGNOU.game, W = g.state.world, box = (sid, def, x) => ({ sid, def, x, y: 143, hp: 100, hitT: 9, items: new Array(g.content.builds[def].storage).fill(null) }); W.structs = [box(9001, 'coffre', 146), box(9002, 'grand_coffre', 148)]; W.structs[1].items[57] = { id: 'bois', qty: 40 }; g.ix.syncStructs(); g.state.player.equip.dos = { id: 'sac_besace_5', qty: 1 }; g.recalc(); });
