@@ -28,6 +28,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `banner.ts` | aspect des bannières (`StructState.banner`, absent : aspect d'origine) ; teintes et logos dans `../core/banner.ts`, dessin dans `render/banner.ts`. Champ facultatif : la version de sauvegarde ne change pas |
 | `boss.ts`, `bossroom.ts` | attaques annoncées, phases, téléportations, reflets (`CreatureState.leurre`, jamais rechargés) et renforts des maîtres, tables dans `data/bossmoves.ts`, dessins dans `render/bosses.ts` ; salle dégagée au dernier étage |
 | `combat.ts`, `ai.ts`, `raid.ts` | attaque, récolte, sorts, projectiles ; comportements, apparitions, tours ; raids |
+| `trajet.ts` | trajets des créatures hors poursuite directe du joueur (qui suit `Flow`) : détour par les portes, cible inaccessible écartée quelques secondes, trois recherches par image au plus |
 | `survival.ts` | horloge, saisons, météo, besoins, sommeil et attente, événements horaires |
 | `npc.ts`, `quests.ts`, `villagers.ts` | commerce et services ; quêtes, contrats, rangs, victoire ; villageois |
 | `guards.ts` | gardes : places aux tours et au poste de garde, équipement confié (`StructState.kits`, une entrée par place), caractéristiques, combat, mise hors de combat jusqu'à 6 h. `VillagerState.place` et `down` sont facultatifs : la version de sauvegarde ne change pas |

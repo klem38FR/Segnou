@@ -1568,4 +1568,58 @@ test('musique : partitions justes, mesures pleines, temps forts sur l\'accord', 
   const z = MORCEAUX.arene, entree = z.sections[z.entree!].ch.split(' ').length * z.temps * 60 / z.bpm; ok(z.annonce && entree > 2.5 && entree <= 3, `arène : l'entrée dure ${entree} s pour 3 s d'annonce`); ok(z.bpm > MORCEAUX.combat.bpm, 'arène : plus lente que le combat ordinaire');
   ok(degre(accord('F'), 0, 36, true) === 41 && degre(accord('Dm'), 3, 50) === 62, 'notes d\'accord');
 });
+// ---------- Trajets des créatures ----------
+/** Carte fermée dessinée à la main : # mur, ~ eau, le reste est du sol. Les lettres donnent des points. */
+const plan = (g: Sim, rows: string[]) => {
+  const h = rows.length, w = rows[0].length, tiles = new Uint8Array(w * h), pt: Record<string, { x: number; y: number }> = {}; rows.forEach((l, y) => [...l].forEach((k, x) => { tiles[y * w + x] = k === '#' ? T.CRYPTWALL : k === '~' ? T.WATER : T.CRYPTFLOOR; if (/[a-z]/i.test(k)) pt[k] = { x: x + 0.5, y: y + 0.5 }; }));
+  const m: MapState = { id: 'plan', kind: 'grotte', name: 'Plan', w, h, tiles, explored: new Uint8Array(w * h), dark: false, nodes: new Map(), creatures: [], npcs: [], villagers: [], structs: [], drops: [], projectiles: [], portals: [], places: [], decor: [] }; g.state.map = m; g.ix = new MapIndex(m, C);
+  Object.assign(g.state.player, pt.P); g.arrive(); g.state.player.hp = g.state.player.hpMax = 1e6; return pt;
+};
+/** Secondes passées à marcher sans avancer. */
+const colle = (g: Sim, c: { x: number; y: number; anim: string; hp: number }, s: number, fin: () => boolean = () => false) => { let n = 0, t = 0; for (; t < s && !fin(); t += DT) { const x = c.x, y = c.y; g.update(DT, I({ aimX: g.state.player.x + 1, aimY: g.state.player.y })); if (c.hp > 0 && c.anim === 'walk' && Math.hypot(c.x - x, c.y - y) < 0.02) n += DT; } return { n, t }; };
+const fige = (c: { statuses: { id: 'etourdi'; t: number; dps: number }[] | unknown[]; hp: number; hpMax: number }) => { (c.statuses as unknown[]).push({ id: 'etourdi', t: 9999, dps: 0 }); c.hp = c.hpMax = 1e6; };
+const MANOIR = [
+  '##########################',
+  '#........#.......#.......#',
+  '#........#..P....#.......#',
+  '#...........L............#',
+  '#........#.......#.......#',
+  '#........#################',
+  '#........#......E#.......#',
+  '#........#.......#.......#',
+  '#........#.......#.......#',
+  '#........#.......#.......#',
+  '#........####.####.......#',
+  '#........................#',
+  '#........#.......#.......#',
+  '##########################'];
+const loup = (g: Sim, q: { x: number; y: number }) => { const l = g.spawn('loup_allie', q.x, q.y, 5)!; l.ally = true; l.life = 9999; l.hp = l.hpMax = 1e6; return l; };
+test('trajets : un loup invoqué fait le tour par les portes', () => {
+  const g = neuf(5), q = plan(g, MANOIR), l = loup(g, q.L), e = g.spawn('loup', q.E.x, q.E.y, 5)!; fige(e); const r = colle(g, l, 25, () => e.hp < 1e6);
+  ok(e.hp < 1e6, `jamais arrivé : ${l.x.toFixed(1)}, ${l.y.toFixed(1)}`); ok(r.n < 0.6, `collé au mur ${r.n.toFixed(1)} s`); return `${r.t.toFixed(1)} s, collé ${r.n.toFixed(1)} s`;
+});
+test('trajets : proie murée, le loup en choisit une autre, sinon il revient vers son maître', () => {
+  const g = neuf(5), q = plan(g, MANOIR.map((l, y) => (y === 10 ? l.replace('####.####', '#########') : l))), l = loup(g, q.L), e = g.spawn('loup', q.E.x, q.E.y, 5)!; fige(e); const r = colle(g, l, 8), p = g.state.player;
+  ok(e.hp === 1e6 && r.n < 0.6, `collé au mur ${r.n.toFixed(1)} s`); ok(Math.hypot(l.x - p.x, l.y - p.y) < 3, 'près de son maître'); const f = g.spawn('loup', 5.5, 3.5, 5)!; fige(f); colle(g, l, 8, () => f.hp < 1e6); ok(f.hp < 1e6, 'il attaque celui qu\'il peut atteindre');
+});
+test('trajets : un loup va à la proie en vue avant celle qui est derrière le mur', () => {
+  const g = neuf(5), q = plan(g, MANOIR), l = loup(g, q.L), e = g.spawn('loup', 12.5, 6.5, 5)!, f = g.spawn('loup', 4.5, 3.5, 5)!; fige(e); fige(f); colle(g, l, 6, () => f.hp < 1e6 || e.hp < 1e6); ok(f.hp < 1e6 && e.hp === 1e6, 'celle qu\'il voit');
+});
+test('trajets : un adversaire contourne pour atteindre une invocation, puis rentre chez lui par les portes', () => {
+  const g = neuf(5), q = plan(g, MANOIR), p = g.state.player; Object.assign(p, { x: 22.5, y: 12.5 }); g.arrive(); const l = loup(g, q.L), e = g.spawn('loup', q.E.x, q.E.y, 5)!; fige(l); l.hp = l.hpMax; e.hp = e.hpMax = 1e6; e.aiState = 'chase';
+  let r = colle(g, e, 25, () => l.hp < 1e6 || p.hp < 1e6); ok(l.hp < 1e6 || p.hp < 1e6, 'il atteint quelqu\'un'); ok(r.n < 0.6, `collé ${r.n.toFixed(1)} s`);
+  l.hp = 0; Object.assign(p, { x: 2.5, y: 1.5 }); g.arrive(); Object.assign(e, { x: 15.5, y: 3.5, aiState: 'return', aiT: 0 }); e.home = { ...q.E }; r = colle(g, e, 20, () => Math.hypot(e.x - q.E.x, e.y - q.E.y) < 1.3); ok(Math.hypot(e.x - q.E.x, e.y - q.E.y) < 1.3 && r.n < 0.6, `retour : ${e.x.toFixed(1)}, ${e.y.toFixed(1)}, collé ${r.n.toFixed(1)} s`);
+});
+test('trajets : un adversaire sans accès au joueur renonce au lieu de pousser le mur', () => {
+  const g = neuf(5), q = plan(g, MANOIR.map((l, y) => (y === 10 ? l.replace('####.####', '#########') : l))), e = g.spawn('loup', q.E.x, q.E.y, 5)!; e.aiState = 'chase'; const r = colle(g, e, 12); ok(r.n < 0.6, `collé ${r.n.toFixed(1)} s`); ok(e.aiState !== 'chase', 'il abandonne');
+});
+test('trajets : dans tous les donjons, chacun rejoint le joueur, et le calcul reste léger', () => {
+  let n = 0, mal = 0, tot = 0, pire = 0, img = 0, sum = 0; for (const def of C.caves.filter(d => d.donjon)) {
+    const g = neuf(9), { map: m, entry } = generateDungeon(C, 77, def, 1); g.state.map = m; g.ix = new MapIndex(m, C); m.creatures = []; const p = g.state.player; Object.assign(p, g.ix.nearestFree(entry.x, entry.y + 1)); g.arrive(); p.hp = p.hpMax = 1e6;
+    const r = new Rng(3), l: ReturnType<typeof loup>[] = []; for (let k = 0; k < 400 && l.length < 12; k++) { const x = Math.floor(p.x + r.range(-18, 18)), y = Math.floor(p.y + r.range(-18, 18)); if (g.ix.blocked(x, y, 'terrestre') || Math.hypot(x - p.x, y - p.y) < 6 || Math.hypot(x - p.x, y - p.y) > 18) continue; const way = g.ix.route(x + 0.5, y + 0.5, p.x, p.y, 0.32, 'terrestre')!; if (way.some(q => Math.hypot(q.x - p.x, q.y - p.y) > 19)) continue; /* au-delà de 20 tuiles du joueur, un loup lâche prise : c'est voulu */ const e = g.spawn('loup', x + 0.5, y + 0.5, 5)!; e.hp = e.hpMax = 1e6; e.aiState = 'chase'; l.push(e); }
+    const vu = new Set<unknown>(); for (let t = 0; t < 20; t += DT) { const av = l.map(c => [c.x, c.y]), t0 = performance.now(); g.update(DT, I()); const ms = performance.now() - t0; img++; sum += ms; pire = Math.max(pire, ms); l.forEach((c, i) => { const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp < 2.5) vu.add(c); if (c.anim === 'walk' && dp > 4) { tot++; if (Math.hypot(c.x - av[i][0], c.y - av[i][1]) < 0.02) mal++; } }); }
+    n += l.length; ok(vu.size === l.length, `${def.id} : ${vu.size} arrivés sur ${l.length}`);
+  }
+  ok(mal / tot < 0.05, `collés ${(100 * mal / tot).toFixed(1)} % du temps`); ok(sum / img < 1, `moyenne ${(sum / img).toFixed(2)} ms`); return `${n} loups, collés ${(100 * mal / tot).toFixed(1)} % du temps de marche, ${(sum / img).toFixed(3)} ms par image, pire ${pire.toFixed(1)} ms`;
+});
 console.log(fails ? `\n${fails} test(s) en échec` : `\nTout est vert : ${checks} vérifications`); process.exit(fails ? 1 : 0);
