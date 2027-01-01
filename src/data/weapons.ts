@@ -31,7 +31,9 @@ const LIST: F[] = [
   F('grimoire', 'Grimoire', 'tome', '#7b4a3a', '#7a4a7a', 'int', 'carnet_tache potion_mana:1', 'Lent, à une main, chaque trait explose sur une petite zone.', "Chaque page tournée fait une victime. Parfois plusieurs.", 4, 'Chapitre final', { type: 'projectile', count: 5, spread: 60, speed: 11, range: 7, mult: 0.5, multPerRank: 0, dmgType: 'feu' }),
   F('baguette', 'Baguette', 'wand', '#8a6a4a', '#4a7a8a', 'int', 'baguette_noisetier potion_mana:1', 'Très rapide, traits légers, à une main.', "Petite, vive, et persuadée d'être un bâton.", 5, 'Rafale', { type: 'projectile', count: 3, spread: 16, speed: 15, range: 8, mult: 0.7, multPerRank: 0, dmgType: 'givre', status: st('gel', 0.5, 1.5) }),
 ];
-export const weapons = Object.fromEntries(LIST.map(({ shape, metal, start, ...f }) => [f.id, { ...f, icon: { shape, color: metal, color2: '#6b4a2b' }, shapes: [shape], start: costs(start) }])) as unknown as Record<WeaponFam, WeaponFamDef>;
+/** Ce que chaque rang de nature ajoute en propre à une arme, arme en main. */
+const PER_RANK: Partial<Record<WeaponFam, WeaponFamDef['perRank']>> = { arc: { special: 3 }, arbalete: { donjon: 3 } };
+export const weapons = Object.fromEntries(LIST.map(({ shape, metal, start, ...f }) => [f.id, { ...f, icon: { shape, color: metal, color2: '#6b4a2b' }, shapes: [shape], start: costs(start), ...(PER_RANK[f.id] ? { perRank: PER_RANK[f.id] } : {}) }])) as unknown as Record<WeaponFam, WeaponFamDef>;
 
 // ---------- Objets ----------
 /** Trois derniers paliers, communs à tout l'équipement : niveaux 40, 50 et 60. */
