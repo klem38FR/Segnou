@@ -41,6 +41,8 @@ export function applyMod(e: ActiveEffect, m: SkillMod, r: number): ActiveEffect 
   }
   return o;
 }
+/** Niveau d'une créature appelée : celui du joueur, plus un par rang au-delà du premier, jamais moins que le niveau de base de la créature. */
+export const summonLevel = (c: Content, enemy: string, level: number, r: number): number => Math.max(c.enemies[enemy]?.level ?? 1, Math.max(level, 1) + Math.max(1, r) - 1);
 export interface Resolved { effect: ActiveEffect | undefined; mana: number; stamina: number; cooldown: number; reserve: number }
 /** Effet, coûts et recharge une fois les améliorations prises en compte. Aura : la réserve de mana. */
 export function resolveSkill(c: Content, ranks: Record<string, number>, s: SkillDef): Resolved {
