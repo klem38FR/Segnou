@@ -183,3 +183,5 @@ body:has(#panneau:not([hidden]) .p-historique) #messages{visibility:hidden}.note
 .mobile #privation{left:10px;transform:none;width:min(300px,100vw - 122px);max-width:none;padding:.08em .2em .16em;font-size:35px;border-radius:3px;background:#8a1d10e8}@media(orientation:landscape){.mobile #privation{left:234px;width:min(420px,100vw - 350px)}}
 /* Nouvelle version : sur l'accueil et les fenêtres, jamais en plein jeu */
 #maj{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:24;width:max-content;max-width:calc(100vw - 16px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;background:#26201bf7;border:2px solid var(--ocre);border-radius:4px;padding:8px 12px}#maj p{flex:0 1 auto;line-height:1.25}.enjeu:not(.panneau-ouvert) #maj{display:none}
+/* Construire : l'outil qui détruit se repère à son encadré */
+.onglets [data-id=demolir]{border:2px solid #e0523a}
