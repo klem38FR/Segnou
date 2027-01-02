@@ -10,6 +10,7 @@ import { damageStruct } from './build';
 import { domainAltar, siege, wantsAltar } from './autel';
 import { guardNear, guardsUp, hurtGuard } from './guards';
 import { enRoute, etape, FOUILLE, oublie, refuse, renonce } from './trajet';
+import { coupDe, tickBonus } from './partage';
 import { BOSS_SLOW, BOSS_WIND, groupLevel, wildGap } from '../core/scaling';
 
 export const ACTIVE = 30, DESPAWN = 46;
@@ -50,7 +51,7 @@ function breakAt(g: Sim, c: C, d: EnemyDef, x: number, y: number, dt: number): b
   rest(c); c.dir = Math.atan2(y + 0.5 - c.y, x + 0.5 - c.x); if (c.atkCd <= 0) { c.atkCd = d.interval; c.anim = 'attack'; c.animT = 0; damageStruct(g, s, g.rng.range(d.dmg[0], d.dmg[1]) * (c.raid ? 1 : scaleOf(c, d))); g.sfx('hit'); } return true;
 }
 function strike(g: Sim, c: C, d: EnemyDef, t: C | VillagerState | null) {
-  const p = g.state.player, a = t ?? p, dmg = g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d), type = d.dmgType ?? 'physique';
+  const p = g.state.player, a = t ?? p, dmg = g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d) * coupDe(c, d.dmgType ?? 'physique'), type = d.dmgType ?? 'physique';
   if (d.projectileSpeed) { const lead = Math.hypot(a.x - c.x, a.y - c.y) / d.projectileSpeed * 0.5; const ang = Math.atan2(a.y + a.vy * lead - c.y, a.x + a.vx * lead - c.x) + g.rng.range(-0.06, 0.06); shoot(g, c.x, c.y, ang, d.projectileSpeed, d.range + 2, dmg, type, c.ally ? 'joueur' : 'ennemi', { status: statusOf(c, d), ally: c.ally, src: c.def }); if (type !== 'physique') g.sfx(type === 'feu' ? 'fire' : 'arrow'); return; }
   if (Math.hypot(a.x - c.x, a.y - c.y) > d.range + 0.55 + (t ? 0.3 : 0)) return;
   g.emit({ type: 'fx', kind: 'slash', x: c.x, y: c.y, r: d.range, dir: c.dir, dmgType: type });
@@ -64,7 +65,7 @@ export function updateCreatures(g: Sim, dt: number) {
     c.animT += dt; if (c.flash > 0) c.flash = Math.max(0, c.flash - dt); if (c.hp <= 0) { if (c.animT > 1.2) gone = true; continue; }
     const dp = Math.hypot(c.x - p.x, c.y - p.y); if (dp > ACTIVE && !c.ally && !c.raid && !c.quest && !guardNear(g, c.x, c.y, 12) /* un garde se bat même au loin : sa proie ne reste pas figée */) { c.vx = c.vy = 0; if (m === g.state.world && dp > DESPAWN) { c.hp = -1; c.animT = 9; gone = true; } continue; }
     const d = g.content.enemies[c.def]; if (!d) { gone = true; c.hp = -1; c.animT = 9; continue; } act.push(c); c.atkCd = Math.max(0, c.atkCd - dt); c.aiT += dt;
-    if (c.life !== undefined) { c.life -= dt; if (c.life <= 0) { c.hp = 0; c.animT = 0.6; c.anim = 'dead'; g.emit({ type: 'fx', kind: 'summon', x: c.x, y: c.y, r: 0.8 }); continue; } }
+    tickBonus(c, dt); if (c.life !== undefined) { c.life -= dt; if (c.life <= 0) { c.hp = 0; c.animT = 0.6; c.anim = 'dead'; g.emit({ type: 'fx', kind: 'summon', x: c.x, y: c.y, r: 0.8 }); continue; } }
     if (c.traces) updateTraces(g, c, d, dt); if (c.leurre !== undefined && !c.telegraph) { dissipe(g, c); gone = true; continue; }
     if (c.telegraph) { rest(c); if (d.boss) updateTelegraph(g, c, d, dt); else c.telegraph = undefined; continue; }
     if (has(c, 'etourdi')) { rest(c); c.wind = undefined; continue; }

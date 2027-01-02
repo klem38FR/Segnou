@@ -25,6 +25,8 @@ import * as Rc from './recycle';
 import * as Qu from './quests';
 import * as Dl from './doleances';
 import * as Ou from './ouvrage';
+import { poser } from '../core/bonus';
+import { eclatDe, rayonner } from './partage';
 import { updatePriests } from './priest';
 import * as Vi from './villagers';
 import * as Gu from './guards';
@@ -101,7 +103,8 @@ export class Sim implements IGame {
   distStruct(s: StructState) { const d = this.content.builds[s.def], p = this.state.player, w = d?.w ?? 1, h = d?.h ?? 1; return Math.hypot(Math.max(s.x - p.x, 0, p.x - s.x - w), Math.max(s.y - p.y, 0, p.y - s.y - h)); }
   damageStruct(s: StructState, n: number) { Bd.damageStruct(this, s, n); }
   healPlayer(n: number, quiet = false) { const p = this.state.player; if (this.state.over || n <= 0) return; const v = Math.min(n, p.hpMax - p.hp); p.hp += v; if (!quiet && v >= 1) this.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: `+${Math.round(v)}`, color: '#7fd67f' }); }
-  addBuff(b: Buff) { const p = this.state.player; p.buffs = p.buffs.filter(o => o.name !== b.name); p.buffs.push({ ...b, mods: { ...b.mods } }); this.recalc(); this.changed(); }
+  /** Une de ses auras sert à un compagnon, jusqu'à cette heure. */ rayonne = 0;
+  addBuff(b: Buff) { const p = this.state.player; p.buffs = poser(p.buffs, b); this.recalc(); this.changed(); }
   addRep(place: string, v: number, quiet = false) { const r = this.state.player.rep; r[place] = Math.max(0, Math.min(100, Math.round(((r[place] ?? 0) + v) * 100) / 100)); if (!quiet) this.toast(`Réputation ${Qu.lieu(this.content.settlements.find(s => s.id === place)?.name ?? place, 'à')} : +${v}.`, 'bon'); }
   learnRecipe(id: string) { const p = this.state.player, r = this.recipe(id); if (!r || p.recipes.includes(id)) return; p.recipes.push(id); this.toast(`Recette apprise : ${this.content.items[r.out.id]?.name ?? id}.`, 'bon'); this.sfx('quest'); this.changed(); }
   torchLit() { const p = this.state.player, h = p.held; return Object.values(p.equip).some(s => s && this.content.items[s.id]?.light) || (!!h && !!this.content.items[h]?.light && p.inv.some(s => s?.id === h)); }
@@ -141,9 +144,9 @@ export class Sim implements IGame {
       if (s.map === s.world) { Vi.updateVillagers(this, dt); updatePriests(this, dt); }
       this.updateDrops(dt); Cf.updateCraft(this, dt); Sv.updateNeeds(this, dt); if (s.over) return;
       for (const nd of this.hitNodes) { nd.hitT += dt; if (nd.hitT > 1) this.hitNodes.delete(nd); } for (const st of s.world.structs) if (st.hitT < 9) st.hitT += dt; if (s.map === s.logis) for (const st of s.map.structs) if (st.hitT < 9) st.hitT += dt;
-      let ended = false; for (const b of p.buffs) { b.t -= dt; if (b.t <= 0) ended = true; } if (ended) { p.buffs = p.buffs.filter(b => b.t > 0); this.dirtyStats = true; this.changed(); }
+      let ended = false; for (const b of p.buffs) { b.t -= dt; if (b.t <= 0) ended = true; } if (ended) { p.buffs = p.buffs.filter(b => b.t > 0); this.dirtyStats = true; this.changed(); } p.dore = Math.max(eclatDe(p.buffs), this.rayonne > this.clock ? 1 : 0);
       for (const k in p.cooldowns) if (p.cooldowns[k] > 0) p.cooldowns[k] = Math.max(0, p.cooldowns[k] - dt);
-      this.slow += dt; if (this.slow > 0.5) { this.slow = 0; Sv.warnNeeds(this); Rd.updateRaid(this); Dl.heirs(this); Qu.refreshQuests(this); Qu.tickStory(this); Pg.announce(this); Gt.updateGates(this); if (p.hunger < 26 || p.thirst < 26 || p.warmth < 26) this.dirtyStats = true; }
+      this.slow += dt; if (this.slow > 0.5) { this.slow = 0; rayonner(this); Sv.warnNeeds(this); Rd.updateRaid(this); Dl.heirs(this); Qu.refreshQuests(this); Qu.tickStory(this); Pg.announce(this); Gt.updateGates(this); if (p.hunger < 26 || p.thirst < 26 || p.warmth < 26) this.dirtyStats = true; }
       if (this.dirtyStats) this.recalc();
       this.spawnT += dt; if (this.spawnT > 1.4) { this.spawnT = 0; Ai.spawnWild(this); }
       Sv.advance(this, dt); this.explore();

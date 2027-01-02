@@ -4,6 +4,7 @@
  * Le score ne dépend que de l'objet : il est le même pour tous les personnages, quelle que soit leur arme.
  * Une comparaison, elle, tient compte de ce que porte le personnage : l'armure qui passe le plafond de réduction (ARMOR_CAP) n'y vaut rien.
  */
+import { actifs } from '../core/bonus';
 import { PER_ATTR } from '../core/balance';
 import { HAND2, type EquipSlot, type ItemDef, type ItemStack, type ModKey, type PowerDef, type StatMods, type ToolKind, type Upgrade } from '../core/types';
 import { ARMOR_CAP } from '../core/damage';
@@ -58,7 +59,7 @@ const bases = new WeakMap<object, Map<string, number>>();
 function armorWithout(g: Sim, slots: string[]): number {
   const p = g.state.player, key = slots.join(); let m = bases.get(p.derived); if (!m) bases.set(p.derived, m = new Map()); const old = m.get(key); if (old !== undefined) return old;
   const kept = Object.fromEntries(Object.entries(p.equip).filter(([k, s]) => s && !slots.includes(k)).map(([k, s]) => [k, { ...s!, dur: undefined }])) as typeof p.equip;
-  const v = p.derived.armor - p.buffs.reduce((n, b) => n + (b.mods.armor ?? 0), 0) - (gearMods(g).armor ?? 0) + (gearMods(g, kept).armor ?? 0); m.set(key, v); return v;
+  const v = p.derived.armor - actifs(p.buffs).reduce((n, b) => n + (b.mods.armor ?? 0), 0) - (gearMods(g).armor ?? 0) + (gearMods(g, kept).armor ?? 0); m.set(key, v); return v;
 }
 /** Le total passe-t-il le plafond ? L'armure se compte au dixième : un écart plus petit ne vient que des arrondis de calcul. */
 const over = (base: number, add: number) => base + add > ARMOR_CAP + 0.05;

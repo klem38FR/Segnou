@@ -1,6 +1,7 @@
 import type { NeedKey } from './needs';
 import { NEEDS } from './needs';
 import { App, $, img, esc, n0, n1, slotLook, SEASON, STATUS } from './dom';
+import { actifs } from '../core/bonus';
 import type { PowerDef } from '../core/types';
 import { TIER_COLOR, tierLabel } from '../core/scaling';
 import { resolveSkill } from '../core/skills';
@@ -56,7 +57,7 @@ export class Hud {
     for (const n of NEEDS) { const v = p[n.k as NeedKey]; this.set(`#n-${n.k} i i`, 'w', v.toFixed(0) + '%'); this.set(`#n-${n.k}`, 'c', v < 12 ? 'crit' : v < 30 ? 'faible' : ''); this.set(`#n-${n.k}`, 'title', `${n.label} : ${v.toFixed(0)} %${n.k === 'warmth' ? '' : '. Sous 25 %, tu perds vitesse, dégâts et récupération d\'endurance.'}`); }
     // 100 % est le seuil exact de la surcharge : on n'arrondit jamais par-dessus
     const trop = p.weight > p.derived.carry, part = 100 * p.weight / p.derived.carry, charge = trop ? Math.max(101, Math.ceil(part - 1e-6)) : Math.floor(part); this.set('#n-poids b', 't', charge + ' %'); this.set('#n-poids', 'c', trop ? 'crit' : charge >= 90 ? 'faible' : ''); this.set('#n-poids', 'title', `Poids porté : ${n1(p.weight)} sur ${n0(p.derived.carry)}.${trop ? ' Surchargé : tu ralentis.' : ' Au-delà de 100 %, tu ralentis.'}`);
-    this.set('#effets', 'h', p.statuses.map(x => `<span class="mal">${STATUS[x.id]} ${Math.ceil(x.t)}</span>`).join('') + p.buffs.map(b => `<span>${esc(b.name)} ${b.t > 90 ? Math.ceil(b.t / 60) + ' min' : Math.ceil(b.t)}</span>`).join('') + (p.weight > d.carry ? '<span class="mal">Surchargé</span>' : ''));
+    this.set('#effets', 'h', p.statuses.map(x => `<span class="mal">${STATUS[x.id]} ${Math.ceil(x.t)}</span>`).join('') + actifs(p.buffs).map(b => `<span>${esc(b.name)} ${b.aura ? '' : b.t > 90 ? Math.ceil(b.t / 60) + ' min' : Math.ceil(b.t)}</span>`).join('') + (p.weight > d.carry ? '<span class="mal">Surchargé</span>' : ''));
     const h = g.hour(), W = { clair: '', pluie: ', pluie', neige: ', neige', brume: ', brume' }[s.weather];
     this.set('#h-temps', 't', `Jour ${g.day()}, ${String(Math.floor(h)).padStart(2, '0')} h ${String(Math.floor(h % 1 * 6) * 10).padStart(2, '0')}`);
     const pl = s.map.places.find(q => q.known && Math.hypot(q.x - p.x, q.y - p.y) < q.r + 2);

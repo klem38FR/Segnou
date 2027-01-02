@@ -68,9 +68,15 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     return ['idle', (Math.floor((time / 2.6 + a.eid * 0.31) * 16) % 16) / 16];
   }
   const shadow = (x: number, y: number, r: number, a = 0.28) => { screen(); ctx.fillStyle = `rgba(32,20,30,${a})`; ctx.beginPath(); ctx.ellipse(X(x), Y(y), r * S, r * 0.34 * S, 0, 0, TAU); ctx.fill(); };
+  /** Bonus partagé : des paillettes dorées montent du sol autour de qui en profite, sous ses pieds. */
+  function dorure(a: Actor, k = 1) {
+    const q = a.dore ?? 0; if (!q || a.hp <= 0 || a.anim === 'dead') return; world(); const n = q > 1 ? 16 : 8, rx = 0.56 * k, ry = 0.27 * k;
+    ctx.beginPath(); ctx.ellipse(a.x, a.y, rx, ry, 0, 0, TAU); ctx.fillStyle = q > 1 ? 'rgba(255,205,80,.3)' : 'rgba(255,205,80,.14)'; ctx.fill();
+    for (let i = 0; i < n; i++) { const u = calm ? 0.35 : (time * (0.55 + hash(i, a.eid, 2) * 0.35) + hash(i, a.eid, 1)) % 1, w = (i / n) * TAU + (calm ? 0 : time * 0.5), r = 0.85 + hash(i, a.eid, 3) * 0.35, z = 0.06 + hash(i, a.eid, 4) * 0.04; ctx.globalAlpha = Math.sin(u * Math.PI) * (q > 1 ? 1 : 0.75); ctx.fillStyle = i % 3 ? '#ffcf4a' : '#fff0b0'; ctx.fillRect(a.x + Math.cos(w) * rx * r - z / 2, a.y + Math.sin(w) * ry * r - u * 0.3 * k - z / 2, z, z); } ctx.globalAlpha = 1;
+  }
   function human(a: Actor, key: string, look: SpriteLook, o: HumanOpts, attack = 0.42, lift = 0) {
     const [anim, f] = phase(a, attack), { view, flip } = anim === 'roll' ? { view: 'side' as View, flip: Math.cos(a.dir) < -0.01 } : viewOf(a.dir), k = `h|${key}|${view}|${anim}|${f}|${o.blocking ? 1 : 0}`, s = sprite(k, 3, 2.9, 1.5, 2.25, c => drawHuman(c, look, { ...o, view, anim, f }));
-    shadow(a.x, a.y, 0.33); if (anim === 'dead') ctx.globalAlpha = clamp(2.6 - a.animT, 0.15, 1); blit(s, a.x, a.y - lift, flip); if (a.flash > 0 && anim !== 'dead') { ctx.globalAlpha = 0.6; blit(white(k, s), a.x, a.y - lift, flip); } ctx.globalAlpha = 1;
+    shadow(a.x, a.y, 0.33); dorure(a); if (anim === 'dead') ctx.globalAlpha = clamp(2.6 - a.animT, 0.15, 1); blit(s, a.x, a.y - lift, flip); if (a.flash > 0 && anim !== 'dead') { ctx.globalAlpha = 0.6; blit(white(k, s), a.x, a.y - lift, flip); } ctx.globalAlpha = 1;
   }
   /** Habit du prêtre : il le passe sur sa mise de tous les jours. */
   const ROBE = { cloth: '#ece4d0', cloth2: '#d9ad4e', hat: 'none', dress: true } as const;
@@ -102,7 +108,7 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
     let [anim, f] = phase(e, 0.5); const q = e.telegraph; if (q && e.hp > 0 && (e.animT > 0.5 || Math.abs(q.t - e.animT) < 0.05)) { anim = 'attack'; f = (art?.leve ? 0.5 : 0.08) + (!calm && Math.floor(time * 9) % 2 ? 0.03 : 0); } // le coup reste armé tant que la zone se remplit
     const bx = art?.box ?? CREATURE_BOX[d.sprite] ?? [2.6, 2.4], k = `c|${art ? d.id : d.sprite}|${art ? '' : d.tint ?? ''}|${view}|${anim}|${f}`, s = sprite(k, bx[0], bx[1] + 0.35, bx[0] / 2, bx[1], c => (art ? art.draw(c, view as View, anim, f) : drawCreature(c, d.sprite, view as View, anim, f, d.tint)));
     const v = envol(e), x = v?.x ?? e.x, y = v?.y ?? e.y, fly = art ? (art.vole ? 0.8 : 1) : FLYERS[d.sprite] ? 0.8 : 1; if (e.leurre === undefined) shadow(x, y, (art?.ombre ?? (d.sprite === 'rabbit' || d.sprite === 'rat' || d.sprite === 'chicken' ? 0.2 : !art && bx[0] > 3 ? 0.62 : !art && bx[0] < 2.6 ? 0.36 : hum ? 0.36 : 0.4)) * sc * fly * (v ? 1 - Math.min(0.5, Math.abs(v.h) * 0.12) : 1)); // un reflet n'a pas d'ombre
-    if (e.ally) { world(); ctx.beginPath(); ctx.ellipse(e.x, e.y, 0.45 * sc, 0.18 * sc, 0, 0, TAU); ctx.strokeStyle = 'rgba(150,220,110,.75)'; ctx.lineWidth = 0.05; ctx.stroke(); }
+    dorure(e, Math.max(0.8, sc)); if (e.ally) { world(); ctx.beginPath(); ctx.ellipse(e.x, e.y, 0.45 * sc, 0.18 * sc, 0, 0, TAU); ctx.strokeStyle = 'rgba(150,220,110,.75)'; ctx.lineWidth = 0.05; ctx.stroke(); }
     if (v && q?.move.saut === 'plafond' && v.h > 0.2) { world(); ln(ctx, [x, y - v.h - 0.8 * sc, x, y - v.h - 9], 0.05, 'rgba(236,230,244,.75)'); } else if (v && q?.move.saut === 'plongeon' && v.a < 1) { world(); for (const r of [0.6, 1]) { ctx.beginPath(); ctx.ellipse(x, y, r * sc * (0.6 + ((time * 0.8 + r) % 1) * 0.5), r * sc * 0.3, 0, 0, TAU); ctx.strokeStyle = 'rgba(180,232,238,.7)'; ctx.lineWidth = 0.06; ctx.stroke(); } }
     const alpha = (e.leurre !== undefined ? 0.78 : 1) * (v?.a ?? 1), h = v?.h ?? 0; ctx.globalAlpha = anim === 'dead' ? clamp(2.4 - e.animT, 0.1, 1) : e.life !== undefined && e.life < 2 ? 0.5 + 0.4 * Math.sin(time * 12) : alpha; blit(s, x, y - h, flip, sc); if (e.flash > 0 && anim !== 'dead') { ctx.globalAlpha = 0.65 * alpha; blit(white(k, s), x, y - h, flip, sc); } ctx.globalAlpha = 1;
   }
