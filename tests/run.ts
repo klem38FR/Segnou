@@ -1036,6 +1036,16 @@ test('force de compétence : dps + attribut plafonné, bon attribut, sorts sans 
   proche(gain('grimoire_fer', 'baguette_fer', 'feu'), 1.2, '+1 % par rang en main 1'); proche(gain('grimoire_fer', undefined, 'physique'), 1.2, 'compétences physiques aussi'); proche(gain('baguette_fer', 'grimoire_fer', 'feu'), 1, 'rien en main 2'); proche(gain('marteau2_fer', undefined, 'feu'), 1, 'rien sans grimoire');
   return out.join(', ');
 });
+test('compétences à distance : Lancer de lames en Dextérité avec toute arme, tir compté avec la main qui tire', () => {
+  const g = make('mage', 5), p = g.state.player, lames = C.skills.lancer_de_lames, tir = C.skills.tir_ajuste, out: string[] = []; p.skills = { lancer_de_lames: 1, tir_ajuste: 1 }; p.auras = [];
+  const nu = (arme: string, attr: 'str' | 'dex' | 'int', main2?: string) => { p.attrs = { str: 1, dex: 1, int: 1, vit: 5, spi: 5, [attr]: 60 } as typeof p.attrs; p.equip = { arme: makeStack(g, arme, 1, 1), ...(main2 ? { bouclier: makeStack(g, main2, 1, 1) } : {}) }; g.recalc(); p.derived.critPct = 0; };
+  const e = lames.effect!; ok(e.type === 'projectile' && e.dmgType === 'physique' && [e.status ?? []].flat().some(x => x.id === 'poison'), 'physique, avec du poison en plus'); const mult = e.type === 'projectile' ? e.mult : 0;
+  for (const id of ['marteau2_fer', 'baton_resine', 'dague_fer', 'arc_long']) { nu(id, 'dex'); const d = p.derived, q = g.skillForce('physique', lames); ok(q.attr === 'dex', `${id} : attribut`); const [a, b] = g.hitRange(mult, 'physique', lames), attendu = (q.dps + q.add) * 0.7 * mult * (1 + softPct(d.dmgPct + d.rangedPct) / 100); ok(Math.abs((a + b) / 2 - attendu) < 1e-6 * attendu, `${id} : ${(a + b) / 2} au lieu de ${attendu}`);
+    p.cooldowns = {}; p.stamina = d.staMax; g.state.map.projectiles = []; g.aim = { x: p.x + 5, y: p.y }; good(g.castSkill(lames.id), id); const l = g.state.map.projectiles.filter(q => q.lame).map(q => q.dmg); ok(l.length === 3 && g.state.map.projectiles.length === 3 && l.every(n => n > a * 0.999 && n < b * 1.001), `${id} : ${l} hors de ${a} à ${b}`); out.push(`${id} ${a.toFixed(0)} à ${b.toFixed(0)}`); }
+  nu('marteau2_fer', 'int'); ok(g.skillForce('poison').attr === 'int' && g.skillForce('physique').attr === 'str', 'les autres compétences ne changent pas'); ok(!g.canShoot() && !g.castSkill(tir.id).ok, 'pas de tir au marteau');
+  nu('epee_fer', 'dex', 'pistolet_fer'); ok(g.canShoot() && g.skillForce('physique', tir).attr === 'dex', 'pistolet en main 2'); const deux = g.skillForce('physique', tir).dps; ok(g.hand === 1, 'main rendue'); nu('pistolet_fer', 'dex'); ok(Math.abs(g.skillForce('physique', tir).dps - deux) < 1e-9, 'même force dans les deux mains');
+  return out.join(', ');
+});
 test('munitions élémentaires : bonne arme, une par tir, une seconde commune, effets, recettes', () => {
   const g = neuf(5), p = g.state.player; plat(g); mahaut(g); good(g.chooseWeapon('arc'), 'arc'); p.level = 30; g.recalc(); const L = Object.values(C.items).filter(d => d.shot); ok(L.length === 8, `${L.length} munitions`); const out: string[] = [], libre = () => { p.cooldowns = {}; p.atkCd = 0; g.state.map.projectiles = []; };
   p.inv = p.inv.map(s => (s?.id === 'fleche' ? null : s)); { const e = cible(g); run(g, 2, () => I({ aimX: e.x, aimY: e.y, attack: true })); ok(e.hp < 5000, 'coup de base sans une seule flèche'); }
