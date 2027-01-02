@@ -428,6 +428,14 @@ Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-têt
 - **Amélioration** : reliée à une active, elle en change la puissance, la portée, le nombre, la durée ou les effets.
 - **Passive** : toujours en action.
 - **Aura** : s'allume et s'éteint, réserve une part du mana.
+
+**Bonus partagés.** Certains bonus valent aussi pour les joueurs alliés et les compagnons invoqués à moins de 8 cases du lanceur (`allies` dans les données) :
+
+- Cris et capacités : Cri de guerre, Cri de ralliement, Tenez !, Couronnement.
+- Auras : Sous la bannière, Aura de grâce, Bosquet. Elles suivent leur porteur et quittent en une seconde environ qui s'éloigne.
+- Tous les autres restent personnels. Bénédiction garde sa règle : l'allié visé, sinon soi.
+
+Un même bonus reçu de plusieurs joueurs ne se cumule pas : le plus fort compte. En duel, seul le camp du lanceur en profite. Un compagnon en tire les dégâts, l'armure, les résistances et la régénération. Des particules dorées au sol entourent chaque bénéficiaire tant que le bonus dure, plus discrètes pour une aura. Les gardes du domaine n'en profitent pas.
 - **Déclenchée** : part seule, à un coup porté ou reçu, avec un délai minimal.
 
 Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donnent une classe) s'inspire de Titan Quest. Noms, textes, valeurs et compétences sont propres à Sègnou.

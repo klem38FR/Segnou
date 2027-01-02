@@ -58,6 +58,8 @@ const debout = (d: Duel) => combattants(d).filter(o => !o.state.over);
 const camp = (d: Duel, g: Sim) => (d.mode === 'ffa' ? 'j' + g.slot : 'c' + d.camps.get(g));
 /** Ces deux-là se combattent-ils en ce moment ? */
 export function hostile(g: Sim, o: Sim): boolean { const d = g.root.duelNow; return !!d && g !== o && d.phase === 'combat' && d.camps.has(g) && d.camps.has(o) && camp(d, g) !== camp(d, o); }
+/** Ces deux-là sont-ils du même bord ? Pendant un duel, de l'annonce à la fin : le même camp. */
+export function allie(g: Sim, o: Sim): boolean { const d = g.root.duelNow; return g === o || (!g.avant && !o.avant) || (!!d && d.camps.has(g) && d.camps.has(o) && camp(d, g) === camp(d, o)); }
 /** Le corps d'un joueur, tel que les attaques le visent. */
 export function corps(o: Sim): Cr { const p = o.state.player, c = o.body ??= { eid: -1 - o.slot, def: JOUEUR, level: 1, home: { x: 0, y: 0 }, target: null, aiState: 'chase', aiT: 0, atkCd: 0 } as unknown as Cr; Object.assign(c, { x: p.x, y: p.y, vx: p.vx, vy: p.vy, dir: p.dir, hp: o.state.over ? 0 : p.hp, hpMax: p.hpMax, level: p.level, statuses: p.statuses, qui: o.slot }); return c; }
 export function updateDuel(r: Sim, dt: number) {

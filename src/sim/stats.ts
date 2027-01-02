@@ -3,6 +3,7 @@ import { CRIT_MAX, PER_ATTR, softPct } from '../core/balance';
 import type { EquipSlot, PowerDef, AttrKey, Derived, ItemDef, ItemStack, ModKey, ProfId, Result, StatMods } from '../core/types';
 import { HAND2, SKILL_POINTS } from '../core/types';
 import { activityXp, profXpFor, xpFor } from '../core/xp';
+import { actifs } from '../core/bonus';
 import { baseMult, rank } from '../core/rarity';
 import { plus, powerRank, powersOf, typeOf, typeRate } from '../core/skills';
 import { syncGrip } from './bar';
@@ -93,7 +94,7 @@ export function computeDerived(g: Sim): Derived {
   for (const id in p.skills) { const sk = c.skills[id]; if (sk?.mods && (sk.kind === 'passif' || (sk.kind === 'aura' && p.auras.includes(id))) && treeActive(g, sk)) addMods(a, sk.mods, p.skills[id]); }
   for (const s of p.specs) addMods(a, c.specs[s]?.bar, p.mastery[s] ?? 0); addMods(a, classOf(g)?.mods);
   for (const id in p.profs) addMods(a, c.profs[id as ProfId]?.perLevel, p.profs[id as ProfId].level - 1);
-  for (const b of p.buffs) addMods(a, b.mods);
+  for (const b of actifs(p.buffs)) addMods(a, b.mods);
   for (const r of c.ranks) if (r.rank === p.rank) addMods(a, r.mods);
   body(a, p.level);
   // besoins : malus progressifs sous 25 %, visibles dans la fiche ; faim et soif s'ajoutent
