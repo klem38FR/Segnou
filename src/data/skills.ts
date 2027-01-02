@@ -62,13 +62,13 @@ tree = 'dague';
 P(0, 1, 'doigts_agiles', 'Doigts agiles', 'knife', { critPct: 1.5, atkSpeedPct: 1.5 }, "Ils savaient déjà couper les bourses.", { maxRank: 10 });
 P(1, 1, 'pas_feutre', 'Pas feutré', 'boots', { dodgePct: 1.5, moveSpeedPct: 1 }, "Les planches ne grincent que pour les honnêtes gens.", { maxRank: 10 });
 D(2, 0, 'revers', 'Revers', 'star', 'frappe', 0.1, 0.02, 1.5, mel(1.6, 120, 0.7, 0.1), "L'autre main avait aussi une idée.", { maxRank: 5 });
-A(3, 1, 'jet_de_lames', 'Jet de lames', 'arrow', { e: 20 }, 6, tir('physique', 3, 22, 16, 7, 0.9, 0.12, { status: st('saignement', 0.5, 4, 3) }), "Tu en avais donc combien ?", { maxRank: 5 });
+A(3, 1, 'jet_de_lames', 'Jet de lames', 'arrow', { e: 20 }, 6, tir('physique', 3, 22, 16, 7, 0.9, 0.12, { status: st('saignement', 0.5, 4, 3) }), "Tu en avais donc combien ?", { maxRank: 5, lance: 'couteau' });
 
 tree = 'hachette';
 P(0, 1, 'main_calleuse', 'Main calleuse', 'fist', { meleePct: 4, critPct: 0.6 }, "Le manche a fini par prendre ta forme. Ou l'inverse.", { maxRank: 10 });
 P(1, 1, 'mauvaise_foi', 'Mauvaise foi', 'eye', { critDmgPct: 6, letalite: 1.5 }, "Tu vises ce que l'armure ne couvre pas.", { maxRank: 10 });
 D(2, 0, 'coup_en_travers', 'Coup en travers', 'star', 'frappe', 0.09, 0.02, 2, mel(1.8, 160, 0.8, 0.1), "Celui-là n'était pas prévu.", { maxRank: 5 });
-A(3, 1, 'lancer_de_hachette', 'Lancer de hachette', 'waraxe', { e: 22 }, 6, tir('physique', 1, 0, 15, 8, 2.3, 0.28, { pierce: true, status: st('saignement', 1, 5, 6) }), "Elle revient toujours. À pied, avec toi.", { maxRank: 5 });
+A(3, 1, 'lancer_de_hachette', 'Lancer de hachette', 'waraxe', { e: 22 }, 6, tir('physique', 1, 0, 15, 8, 2.3, 0.28, { pierce: true, status: st('saignement', 1, 5, 6) }), "Elle revient toujours. À pied, avec toi.", { maxRank: 5, lance: 'hachette' });
 tree = 'bouclier';
 P(0, 1, 'garde_sure', 'Garde sûre', 'shield', { blockPct: 3, armor: 4 }, "Il se lève avant que tu y penses.", { maxRank: 10 });
 P(1, 1, 'dos_au_mur', 'Dos au mur', 'wall', { hpMax: 8, epines: 2 }, "Acculé, tu es à ton aise.", { maxRank: 10 });
@@ -199,7 +199,7 @@ P(1, 1, 'venin_tenace', 'Venin tenace', 'potion', { poisonPct: 5, resPoison: 2 }
 M(1, 2, 'pas_ombre', 'pas_double', 'Pas double', 'boots', { range: 0.3, cdPct: 6 }, "Ton ombre a un peu de retard sur toi.");
 P(1, 3, 'souplesse', 'Souplesse', 'hood', { dodgePct: 1.8 }, "On ne frappe que ce qui reste en place.");
 M(2, 0, 'coup_bas', 'point_vital', 'Point vital', 'eye', { mult: 0.1, status: st('etourdi', 0.6, 1) }, "Entre la troisième et la quatrième côte. À gauche.");
-A(2, 1, 'lancer_de_lames', 'Lancer de lames', 'arrow', { e: 18 }, 5, tir('physique', 3, 26, 16, 8, 0.75, 0.08, { status: st('poison', 0.7, 5, 3) }), "Des couteaux qui ont trempé là où il ne fallait pas.", { jet: true });
+A(2, 1, 'lancer_de_lames', 'Lancer de lames', 'arrow', { e: 18 }, 5, tir('physique', 3, 26, 16, 8, 0.75, 0.08, { status: st('poison', 0.7, 5, 3) }), "Des couteaux qui ont trempé là où il ne fallait pas.", { jet: true, lance: 'couteau_poison' });
 P(2, 2, 'opportuniste', 'Opportuniste', 'coin', { critPct: 1, critDmgPct: 6, goldPct: 3 }, "Une faille, une bourse, un ourlet : tout s'ouvre.");
 M(3, 1, 'lancer_de_lames', 'eventail_mortel', 'Éventail mortel', 'feather', { count: 0.5, spread: 5 }, "Une lame de plus tous les deux rangs.");
 A(3, 0, 'nuage_acre', 'Nuage âcre', 'poison', { m: 20 }, 11, zone('poison', 2.4, 8, 0.45, 0.06, { ticks: 5, status: st('poison', 0.8, 4, 3) }), "Une fiole, un caillou, et le vent dans le bon sens.");

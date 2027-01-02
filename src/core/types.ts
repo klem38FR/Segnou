@@ -197,7 +197,7 @@ export interface SkillDef {
   row: number; col: number; // position : row 0..5 (haut vers bas), col 0..3
   need: number; // spécialisation : rang de maîtrise requis ; arme : niveau du personnage
   requires?: string[]; // ids, rang 1 minimum
-  mana?: number; stamina?: number; cooldown?: number; effect?: ActiveEffect; style?: WeaponStyle /* type d'arme exigé */; jet?: true /* arme de jet : Dextérité et bonus à distance, quelle que soit l'arme en main */; shield?: boolean /* bouclier exigé */;
+  mana?: number; stamina?: number; cooldown?: number; effect?: ActiveEffect; style?: WeaponStyle /* type d'arme exigé */; jet?: true /* arme de jet : Dextérité et bonus à distance, quelle que soit l'arme en main */; lance?: Lance /* arme que l'on voit voler, sinon une flèche */; shield?: boolean /* bouclier exigé */;
   mods?: StatMods /* passif et aura : par rang */;
   of?: string; mod?: SkillMod; // modif
   reserve?: number; pulse?: { radius: number; mult: number; multPerRank: number; dmgType: DamageType; status?: StatusApply }; // aura : mana réservé, dégâts chaque seconde
@@ -320,7 +320,9 @@ export interface OrderRow { sid: number; i: number; recipe: string; qty: number;
 /** Chantier : plan posé, matériaux apportés peu à peu. Sans collision ni effet tant qu'il n'est pas fini. */
 export interface PlanState { pid: number; def: string; x: number; y: number; given: Record<string, number> }
 export interface DropState { did: number; x: number; y: number; item: ItemStack | null; gold?: number; t: number; bag?: ItemStack[] /* ce que laisse un joueur mort : une tombe le marque */ }
-export interface ProjectileState { pid: number; x: number; y: number; vx: number; vy: number; life: number; from: 'joueur' | 'ennemi'; kind: 'arrow' | 'fire' | 'frost' | 'poison' | 'holy' | 'bolt'; r: number; trait?: true /* flèche ou carreau élémentaire */; lame?: true /* couteau lancé */ }
+/** Arme que l'on voit voler. */
+export type Lance = 'couteau' | 'couteau_poison' | 'hachette';
+export interface ProjectileState { pid: number; x: number; y: number; vx: number; vy: number; life: number; from: 'joueur' | 'ennemi'; kind: 'arrow' | 'fire' | 'frost' | 'poison' | 'holy' | 'bolt'; r: number; trait?: true /* flèche ou carreau élémentaire */; lance?: Lance /* arme lancée : elle vole à la place d'une flèche */ }
 export interface MapState {
   id: string /* 'monde', 'logis', 'arene' ou 'cave:<caveId>:<étage>' */; kind: 'monde' | 'grotte' | 'logis' | 'arene'; name: string; w: number; h: number; tiles: Uint8Array; explored: Uint8Array; dark: boolean; theme?: CaveDef['theme'];
   nodes: Map<number, NodeState>; creatures: CreatureState[]; npcs: NpcState[]; villagers: VillagerState[]; structs: StructState[]; plans?: PlanState[]; drops: DropState[]; projectiles: ProjectileState[];
