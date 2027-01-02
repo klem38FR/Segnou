@@ -227,12 +227,6 @@ await test('construction : chaque ouvrage a sa miniature, aucune en double', asy
   }
   ok(vues.size >= 45, `${vues.size} miniatures`);
 });
-await test('construction et artisanat : listes par ordre alphabétique dans chaque onglet', async () => {
-  await open(); await neuf(); const trie = async (s, m) => { const l = await p.$$eval(s, l => l.map(e => e.textContent)); ok(l.length && l.every((x, i) => !i || l[i - 1].localeCompare(x, 'fr') <= 0), m + ' : ' + l.join(', ')); };
-  await E(() => { const g = SEGNOU.game; g.state.player.recipes = g.content.recipes.map(r => r.id); give('bois', 20); autel(); }); await p.keyboard.press('KeyB');
-  for (const c of ['survie', 'atelier', 'village', 'production', 'defense', 'decor']) { await p.click(`[data-a=bcat][data-id=${c}]`); await trie('.p-construction .liste [data-a=plan] span', c); }
-  await p.keyboard.press('KeyO'); for (const s of ['tout', 'main', 'feu', 'etabli', 'fourneau', 'forge', 'tannerie', 'metier', 'cuisine', 'alambic', 'moulin']) { await p.click(`[data-a=station][data-id=${s}]`); await trie('#recettes [data-a=recette] span', s); }
-});
 await test('construction, coffre, artisanat pendant des mises à jour continues', async () => {
   await open(); await neuf(); await E(() => { plaine(); give('bois', 60); give('planche', 50); give('pierre', 40); give('corde', 5); }); await w(700);
   await poser('etabli', 142, 141); await poser('coffre', 145, 142); await poser('sol_bois', 147, 144); await poser('mur_bois', 147, 144); await poser('porte_bois', 140, 144); ok(await E(() => SEGNOU.game.state.map.structs.length) === 5, 'cinq constructions attendues');

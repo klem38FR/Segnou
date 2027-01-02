@@ -1655,7 +1655,7 @@ test('musique : partitions justes, mesures pleines, temps forts sur l\'accord', 
   const z = MORCEAUX.arene, entree = z.sections[z.entree!].ch.split(' ').length * z.temps * 60 / z.bpm; ok(z.annonce && entree > 2.5 && entree <= 3, `arène : l'entrée dure ${entree} s pour 3 s d'annonce`); ok(z.bpm > MORCEAUX.combat.bpm, 'arène : plus lente que le combat ordinaire');
   ok(degre(accord('F'), 0, 36, true) === 41 && degre(accord('Dm'), 3, 50) === 62, 'notes d\'accord');
 });
-test('Son : arcs et arbalètes tirent sans bruit, l\'impact et les sorts s\'entendent', () => {
+test('Son : arcs, arbalètes et lancers partent sans bruit, l\'impact et les sorts s\'entendent', () => {
   const coup = (arme: string, skill?: string, munition?: string) => {
     const g = make('rodeur', 3), p = g.state.player, sons: string[] = []; p.level = 60; for (const k in p.attrs) p.attrs[k as 'dex'] = 80; g.recalc(); p.equip.arme = makeStack(g, arme, 1); delete p.equip.bouclier; if (munition) has(g, munition, 5); if (skill) p.skills[skill] = 1; g.recalc(); calm(g); p.mana = p.stamina = 999; p.atkCd = 0; p.cooldowns = {}; g.aim = { x: p.x + 4, y: p.y }; g.state.map.projectiles = []; g.zones = [];
     g.on(e => { if (e.type === 'sfx') sons.push(e.id); }); if (skill) good(g.castSkill(skill), skill); else if (munition) good(fireShot(g, munition), munition); else playerAttack(g, p.x + 4, p.y); ok(g.state.map.projectiles.length || g.zones.length, `${arme} ${skill ?? munition ?? ''} : rien n'est parti`); return sons.join();
@@ -1665,6 +1665,8 @@ test('Son : arcs et arbalètes tirent sans bruit, l\'impact et les sorts s\'ente
   const fl = Object.values(C.items).find(d => d.shot?.ammo === 'fleche')!; ok(!coup('arc_court', undefined, fl.id), fl.id); ok(coup('baton_noueux') === 'fire', 'le bâton s\'entend');
   const tireur = (id: string) => { const g = make('rodeur', 3), p = g.state.player, sons: string[] = []; calm(g); const c = g.spawn(id, p.x + 4, p.y, 1, false, true)!; g.on(e => { if (e.type === 'sfx') sons.push(e.id); }); g.shootAt(c, C.enemies[id], p, 1); return sons.join(); };
   ok(!tireur('archer_brigand') && tireur('cultiste') === 'fire', 'ennemis : archer muet, sort sonore');
+  for (const k of ['lancer_de_lames', 'jet_de_lames', 'lancer_de_hachette']) { const a = k === 'jet_de_lames' ? 'dague_cuivre' : 'hachette_silex', s = coup(a, k); ok(!s, `${k} : ${s}`); }
+  ok(coup('baton_noueux', 'essaim') === 'swing', 'essaim : son de sort'); ok(tireur('apprenti') === 'frost' && tireur('moine_veilleur') === 'holy', 'ennemis : chaque sort a son bruit');
   const g = make('rodeur', 3), p = g.state.player, sons: string[] = []; p.equip.arme = makeStack(g, 'arc_court', 1); g.recalc(); calm(g); const c = g.spawn('loup', p.x + 2, p.y, 1, false, true)!; c.hp = c.hpMax = 5000; g.on(e => { if (e.type === 'sfx') sons.push(e.id); }); g.state.map.projectiles = []; playerAttack(g, c.x, c.y); for (let i = 0; i < 20 && !sons.length; i++) updateProjectiles(g, 0.02); ok(sons[0] === 'hit', `impact : ${sons.join()}`);
 });
 // ---------- Trajets des créatures ----------
