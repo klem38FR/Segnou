@@ -655,6 +655,16 @@ Le calcul suit la logique de League of Legends.
 5. Résistance de famille, en % (voir « Résistances des adversaires »). La pénétration l'entame, jamais une faiblesse.
 6. Renfort par dizaine du niveau de référence (voir « Mise à l'échelle des instances ») : 5 % de dégâts en moins par dizaine, de tous types, brûlure et poison compris. Ni la pénétration ni l'armure entamée ne le réduisent.
 
+**Usure des armes** (`wear`, `src/sim/inventory.ts` ; `src/sim/combat.ts`). Une arme ne s'use que si elle touche :
+
+| Action | Usure |
+|---|---|
+| Coup de mêlée ou coup de bâton qui touche | 1 par coup, quel que soit le nombre de cibles |
+| Tir de base ou munition élémentaire qui touche | 0,5 par tir, à l'impact, sur l'arme qui a tiré |
+| Parade d'un coup reçu | 1 au bouclier, à l'arme sans bouclier |
+| Coup dans le vide, tir perdu, garde levée sans coup reçu | 0 |
+| Compétence, capacité d'objet, coup spécial, effet déclenché | 0 |
+
 **Force de compétence** (`skillForce` et `hitRange`, `src/sim/combat.ts` ; `SKILL_K`, `src/core/balance.ts`). Une compétence, magique ou physique, ne part pas des dégâts d'un coup d'arme mais de sa cadence et d'un attribut :
 
 `(DPS + min(DPS ; attribut)) x 0,7 (physique) ou 0,4 (autres types) x bonus en % x multiplicateur de la compétence`
