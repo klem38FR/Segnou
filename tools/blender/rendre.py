@@ -75,7 +75,7 @@ def batiment(s, id, m, vite=False):
     cx, cy, dx, dy = max(0, int(xs[0]) - 2), max(0, int(ys[0]) - 2), min(W, int(xs[-1]) + 2), min(H, int(ys[-1]) + 2)
     haut = np.where((fond[..., 3] > 0.8).any(1))[0][0]
     fiche = dict(x=round(-x0 * PX) - cx, y=round(-y0 * PX) - cy, u=round(max(0, -y0 - float(haut) / PX), 2))
-    poids = webp(T.octets(fond[cy:dy, cx:dx]), id)
+    poids = 0 if m.calque else webp(T.octets(fond[cy:dy, cx:dx]), id)
     cadres = []
     if mob:
         k.mobile = True
@@ -131,10 +131,12 @@ def batiment(s, id, m, vite=False):
 def apercu(id, fiche, fond, dossier):
     """Planche de contrôle : le bâtiment sur l'herbe, à trois instants."""
     g = 40
-    f = Image.open(f'{SORTIE}/{id}.webp').convert('RGBA')
+    import batiments
+    base = batiments.TOUS[id].calque or id
+    f = Image.open(f'{SORTIE}/{base}.webp').convert('RGBA')
     W, H = f.width + 2 * g, f.height + 2 * g
     mo = Image.open(f'{SORTIE}/{id}-m.webp').convert('RGBA') if 'm' in fiche else None
-    vues = [0, fiche['m'][4] // 3, 2 * fiche['m'][4] // 3] if mo else [0]
+    vues = (list(range(fiche['m'][4])) if base != id else [0, fiche['m'][4] // 3, 2 * fiche['m'][4] // 3]) if mo else [0]
     if 'h' in fiche: vues.append(-1)
     im = Image.new('RGBA', (W * len(vues), H), '#7da24a')
     for j, i in enumerate(vues):

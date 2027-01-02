@@ -19,11 +19,12 @@ class Modele:
     d: float  # durée de la boucle, en secondes
     neige: bool
     lueur: str  # teinte du feu sur ce qui l'entoure
+    calque: str = ''  # pièces posées par-dessus cet autre bâtiment : seule la planche est gardée, une image par état
 
 
-def bat(id, w, h_, haut=1.0, n=16, d=2.0, marge=(0.3, 0.55, 0.2), neige=True, lueur='#ffcc73'):
+def bat(id, w, h_, haut=1.0, n=16, d=2.0, marge=(0.3, 0.55, 0.2), neige=True, lueur='#ffcc73', calque=''):
     def deco(f):
-        TOUS[id] = Modele(f, w, h_, (marge[0], haut, marge[1], marge[2]), n, d, neige, lueur); return f
+        TOUS[id] = Modele(f, w, h_, (marge[0], haut, marge[1], marge[2]), n, d, neige, lueur, calque); return f
     return deco
 
 
@@ -223,6 +224,26 @@ def autel(k):
         B = ('#2f7fb0', '#83cde4', '#f0fbff'); k.flamme(1, 1.36, 0.95, 0.72, t, 0, B, 0.2, 9); k.flamme(0.84, 1.38, 0.95, 0.4, t, 1, B, 0.12); k.flamme(1.17, 1.38, 0.95, 0.36, t, 2, B, 0.11)
         for x in (0.52, 1.48): k.flamme(x, 1.47, 0.98, 0.15, t, x * 5, B)
     return vie
+
+
+@bat('autel_bourses', 2, 2, 1.7, n=4, d=1, neige=False, calque='autel')
+def autel_bourses(k):
+    """La caisse du domaine : une image par état, de la simple bourse au petit trésor. Seuils dans src/render/index.ts."""
+    autel(k); CUIR, ROUX, BLEU, OR = '#a8713f', '#8a4f33', '#5f7390', '#f0bf45'
+
+    def bourse(x, y, z, r, col, ouverte=False):
+        k.boule((x, y, z + r * 0.78), (r, r * 0.8, r * 0.84), col, n=18, m=11); k.tube((x, y, z + r * 1.38), (x, y, z + r * 1.56), r * 0.42, '#e9d3a0', r * 0.42, 12)
+        k.tube((x, y, z + r * 1.52), (x, y, z + r * 2.0), r * 0.36, shade(col, 0.14), r * (0.85 if ouverte else 0.66), 12)
+        if ouverte: k.tube((x, y, z + r * 2.0), (x, y, z + r * 2.06), r * 0.7, OR, n=12, mat='abri'); piece(x - r * 0.25, y, z + r * 2.06, 0.05); piece(x + r * 0.22, y + 0.02, z + r * 2.08, 0.05)
+
+    def piece(x, y, z, r=0.055, n=1): [k.tube((x + (i % 2) * 0.008, y, z + i * 0.034), (x + (i % 2) * 0.008, y, z + i * 0.034 + 0.03), r, shade(OR, 0.12 * (i % 2)), n=12, mat='abri') for i in range(n)]
+
+    def etat(k, t):
+        n = round(t * 4); bourse(0.5, 1.76, 0.2, 0.15, CUIR)
+        if n > 0: bourse(1.5, 1.75, 0.2, 0.17, ROUX, n > 2); piece(0.74, 1.8, 0.2); piece(1.24, 1.82, 0.2)
+        if n > 1: bourse(0.24, 1.72, 0.2, 0.16, BLEU); piece(0.74, 1.8, 0.23, n=3); piece(0.87, 1.82, 0.2); piece(1.76, 1.8, 0.2, n=2)
+        if n > 2: bourse(0.42, 1.36, 0.38, 0.13, ROUX, True); bourse(1.6, 1.34, 0.38, 0.12, BLEU); piece(1.24, 1.82, 0.23, n=3); piece(1.1, 1.8, 0.2, n=2); piece(1.76, 1.8, 0.26, n=3); piece(0.98, 1.83, 0.2)
+    return etat
 
 
 @bat('arene', 5, 5, 1.8, n=16, d=2.2, marge=(0.3, 0.55, 0.25))

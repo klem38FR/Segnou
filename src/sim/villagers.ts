@@ -4,6 +4,7 @@ import type { Sim } from './game';
 import { here } from './multi';
 import type { MapIndex } from './grid';
 import { makeStack, store, takeFrom } from './inventory';
+import { domainAltar } from './autel';
 import { bellYield, villageBell } from './bells';
 import { errand, freeShare } from './orders';
 import { haul, siteOf } from './mason';
@@ -16,8 +17,8 @@ export const bedCount = (g: Sim) => g.state.world.structs.reduce((n, s) => n + (
 export const villagerCap = (g: Sim) => g.content.ranks.find(r => r.rank === g.state.player.rank)?.villagerCap ?? 0;
 /** Prix d'embauche : 200 deniers, puis 150 de plus par villageois déjà là. La remise marchande n'y fait rien. */
 export const recruitPrice = (g: Sim) => 200 + 150 * g.state.world.villagers.length;
-/** Solde d'un villageois pour un jour. Elle suit le niveau du personnage, comme la valeur du butin. */
-export const wage = (g: Sim) => 5 * g.root.state.player.level;
+/** Solde d'un villageois pour un jour. Elle suit le niveau de référence de tous les joueurs de la partie, où qu'ils soient ; seul, c'est ton niveau. */
+export const wage = (g: Sim) => 5 * g.payLevel();
 /** Les couchages comptés excluent celui du joueur s'il en possède un. */
 export const freeBeds = (g: Sim) => Math.max(0, bedCount(g) - (g.state.world.structs.some(s => ['bed', 'bedroll'].includes(g.content.builds[s.def]?.sprite)) ? 1 : 0) - g.state.world.villagers.length);
 
@@ -74,11 +75,24 @@ export function dismiss(g: Sim, id: number): Result {
 }
 /** Part de la production que rend un villageois, selon son humeur. */
 export const workRate = (v: VillagerState) => (v.mood >= 60 ? 1 : v.mood >= 30 ? 0.7 : 0.4);
-/** À l'aube, avant le travail : la solde sort de la bourse du joueur, où qu'il soit ; à plusieurs, chaque villageois est payé par le plus riche du moment, ce qui partage la dépense. S'il n'y a pas de quoi payer tout le monde, ceux qui tiennent un poste passent d'abord. Rien n'est dû pour un jour impayé. */
+/** Nombre de soldes que la caisse et les bourses peuvent payer ensemble, dans l'ordre de `payday`. */
+export function payable(g: Sim): number {
+  const due = wage(g), box = g.vault()?.gold ?? 0, l = g.purses().sort((a, b) => b - a), rest = box % due; let n = Math.floor(box / due);
+  if (rest && rest + l[0] >= due) { l[0] -= due - rest; n++; } return l.reduce((a, b) => a + Math.floor(b / due), n);
+}
+/**
+ * À l'aube, avant le travail : la solde sort de la caisse de l'autel, puis de la bourse du joueur, où qu'il soit ; à plusieurs, du plus riche du moment, villageois par villageois, ce qui partage la dépense.
+ * S'il n'y a pas de quoi payer tout le monde, ceux qui tiennent un poste passent d'abord. Rien n'est dû pour un jour impayé.
+ */
 function payday(g: Sim) {
-  const riche = () => g.peers.map(o => o.state.player).reduce((a, b) => (b.gold > a.gold ? b : a)), l = g.state.world.villagers, due = wage(g), late: string[] = []; let paid = 0;
-  for (const v of [...l.filter(v => v.job !== null), ...l.filter(v => v.job === null)]) if (riche().gold >= due) { riche().gold -= due; paid++; delete v.unpaid; } else { v.unpaid = true; late.push(v.name); }
-  if (paid) g.toast(`Solde versée : ${paid * due} deniers pour ${paid} villageois.`, 'info');
+  const riche = () => g.peers.reduce((a, b) => (b.state.player.gold > a.state.player.gold ? b : a)), l = g.state.world.villagers, due = wage(g), late: string[] = [], box = domainAltar(g); let paid = 0, pris = 0; const par = new Map<Sim, number>();
+  for (const v of [...l.filter(v => v.job !== null), ...l.filter(v => v.job === null)]) {
+    const c = Math.min(due, box?.gold ?? 0), o = riche(), q = due - c; if (o.state.player.gold < q) { v.unpaid = true; late.push(v.name); continue; }
+    if (c) { box!.gold! -= c; pris += c; } if (q) { o.state.player.gold -= q; if (o.avant) o.avant.player.gold -= q; /* le duel lui rendra sa bourse d'avant */ par.set(o, (par.get(o) ?? 0) + q); } paid++; delete v.unpaid;
+  }
+  if (box && !box.gold) delete box.gold;
+  const d = (n: number) => `${n} denier${n > 1 ? 's' : ''}`, qui = [...(pris ? [`la caisse ${d(pris)}`] : []), ...[...par].map(([o, n]) => `${g.peers.length > 1 ? o.state.player.name : 'ta bourse'} ${d(n)}`)];
+  if (paid) g.toast(`Solde versée : ${paid * due} deniers pour ${paid} villageois.${pris || g.peers.length > 1 ? ` Ont payé : ${qui.join(', ')}.` : ''}`, 'info');
   if (late.length) g.toast(`Solde impayée : ${late.join(', ')} ${late.length > 1 ? 'cessent' : 'cesse'} le travail jusqu'à demain matin. Il faut ${due} deniers par villageois.`, 'mauvais');
 }
 /** À l'aube : solde, repas, humeur, production déposée dans les coffres. */

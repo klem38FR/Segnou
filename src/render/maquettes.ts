@@ -39,6 +39,8 @@ export function drawVie(c: Ctx, m: Maquette, t: number, cloche?: { color: string
   if (!m.vie || !m.f.m) return; const [x, y, w, h, n, , d] = m.f.m, i = Math.floor((((t / d) % 1) + 1) % 1 * n) % n;
   c.drawImage(cloche ? teinte(m, i, cloche.color) : m.vie[i], (x - m.f.x) / PX, (y - m.f.y) / PX, w / PX, h / PX);
 }
+/** Pièces posées par-dessus une maquette, une image par état (bourses de l'autel). Sans image prête, rien. */
+export function drawCalque(c: Ctx, id: string, etat: number) { const f = fiches[id], l = f?.m && film(id + '-m', f.m); if (!l) return; const [x, y, w, h, n] = f.m!; c.drawImage(l[Math.min(n - 1, etat)], (x - f.x) / PX, (y - f.y) / PX, w / PX, h / PX); }
 /** La cloche prend la couleur de son métal ; sa place dans l'image, en tuiles. */
 const CLOCHE = [1.1, 0.98, 0.8, 0.72], teintes = new Map<string, HTMLCanvasElement>();
 function teinte(m: Maquette, i: number, couleur: string) {
@@ -65,9 +67,9 @@ export function drawNature(c: Ctx, m: Nature, ombre: number) {
 
 /** Image fixe d'une construction pour les menus, sans rien garder en mémoire ; null si elle n'a pas d'image Blender. Le dessin rendu répond faux si rien n'y bouge. */
 export function portrait(def: string): Promise<(c: Ctx) => boolean> | null {
-  const f = fiches[def]; if (!f || !SRC[def]) return null; const lire = async (nom: string) => { const i = new Image(); i.src = 'data:image/webp;base64,' + SRC[nom]; await i.decode(); return i; };
-  return Promise.all([lire(def), f.m ? lire(def + '-m') : null]).then(([fond, vie]) => c => {
-    c.drawImage(fond, -f.x / PX, -f.y / PX, fond.width / PX, fond.height / PX); if (!vie || !f.m) return false;
+  const f = fiches[def], dessus = fiches[def + '_bourses']; if (!f || !SRC[def]) return null; const lire = async (nom: string) => { const i = new Image(); i.src = 'data:image/webp;base64,' + SRC[nom]; await i.decode(); return i; };
+  return Promise.all([lire(def), f.m ? lire(def + '-m') : null, dessus ? lire(def + '_bourses-m') : null]).then(([fond, vie, or]) => c => {
+    c.drawImage(fond, -f.x / PX, -f.y / PX, fond.width / PX, fond.height / PX); if (or) { const [x, y, w, h] = dessus.m!; c.drawImage(or, 0, 0, w, h, (x - f.x) / PX, (y - f.y) / PX, w / PX, h / PX); } if (!vie || !f.m) return false;
     const [x, y, w, h] = f.m; c.drawImage(vie, 0, 0, w, h, (x - f.x) / PX, (y - f.y) / PX, w / PX, h / PX); return true;
   });
 }
