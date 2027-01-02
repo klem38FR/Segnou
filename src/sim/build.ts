@@ -18,6 +18,9 @@ import { kitItems, standDown } from './guards';
 export const BUILD_RANGE = 12;
 /** Largeur de la ceinture qui ferme le monde : ni pont ni dynamite. */
 export const LISIERE = 9;
+/** Vie pleine d'une construction, la même pour tous les joueurs : celle que lui a donnée qui l'a bâtie ou réparée. */
+export const structMax = (d: BuildDef, st: StructState) => st.max ?? Math.max(d.hp, st.hp);
+/** Vie que lui donnerait ce joueur : 1,5 % de plus par niveau de Construction. */
 export const structHpMax = (g: Sim, d: BuildDef) => Math.round(d.hp * (1 + 0.015 * (profLevel(g, 'construction') - 1)));
 
 /** Zone neutre : lieu habité ou abord d'une entrée de grotte. */
@@ -131,13 +134,13 @@ export function turnStruct(g: Sim, id: number): Result {
 }
 export function repairStruct(g: Sim, sid: number): Result {
   const st = g.ix.byId.get(sid); if (!st) return g.fail('Construction introuvable.'); if (g.distStruct(st) > BUILD_RANGE) return g.fail('Trop loin.');
-  const d = g.content.builds[st.def], max = structHpMax(g, d); if (st.hp >= max) return g.fail('Aucune réparation nécessaire.');
+  const d = g.content.builds[st.def], max = Math.max(structMax(d, st), structHpMax(g, d)) /* un bâtisseur moins habile n'en retire pas */; if (st.hp >= max) return g.fail('Aucune réparation nécessaire.');
   const cost = d.cost.slice(0, 2).map(c => ({ id: c.id, qty: Math.max(1, Math.floor(c.qty * 0.4 * (1 - st.hp / max))) }));
   for (const c of cost) if (availCount(g, c.id) < c.qty) return g.fail(`Il manque : ${g.content.items[c.id]?.name ?? c.id} (${availCount(g, c.id)}/${c.qty}).`);
-  for (const c of cost) takeAvail(g, c.id, c.qty); st.hp = max; const relit = !!st.out; if (relit) { delete st.out; g.ix.syncStructs(); } gainWork(g, 'construction', 2); g.sfx('build'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: relit ? `${d.name} : rallumé. Village et Production sont de nouveau ouverts.` : `${d.name} : réparé.` };
+  for (const c of cost) takeAvail(g, c.id, c.qty); st.hp = max; delete st.max; const relit = !!st.out; if (relit) { delete st.out; g.ix.syncStructs(); } gainWork(g, 'construction', 2); g.sfx('build'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: relit ? `${d.name} : rallumé. Village et Production sont de nouveau ouverts.` : `${d.name} : réparé.` };
 }
 export function damageStruct(g: Sim, st: StructState, dmg: number) {
-  const d = g.content.builds[st.def]; if (!d || st.hp <= 0) return; const n = Math.max(1, Math.round(dmg)); st.hp -= n; st.hitT = 0; g.emit({ type: 'damage', x: st.x + d.w / 2, y: st.y + d.h / 2, amount: n, crit: false, on: 'struct' });
+  const d = g.content.builds[st.def]; if (!d || st.hp <= 0) return; const n = Math.max(1, Math.round(dmg)); st.max = structMax(d, st); st.hp -= n; st.hitT = 0; g.emit({ type: 'damage', x: st.x + d.w / 2, y: st.y + d.h / 2, amount: n, crit: false, on: 'struct' });
   if (st.hp <= 0 && d.altar) { st.hp = 0; st.out = true; g.ix.syncStructs(); g.sfx('break'); g.emit({ type: 'fx', kind: 'explosion', x: st.x + d.w / 2, y: st.y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); if (g.state.raidActive) altarLost(g); else g.toast(`${d.name} : éteint ! Répare-le pour bâtir de nouveau en Village et Production.`, 'mauvais'); g.changed(); return; }
   if (st.hp <= 0) { removeStruct(g, st); g.sfx('break'); g.emit({ type: 'fx', kind: 'explosion', x: st.x + d.w / 2, y: st.y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.toast(`${d.name} : détruit !${d.home ? " L'intérieur est intact, rebâtis-le pour y revenir." : ''}`, 'mauvais'); g.changed(); }
 }

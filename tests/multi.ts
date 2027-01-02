@@ -6,6 +6,7 @@ import { newPerso, splitSave } from '../src/sim/docs';
 import { makeStack } from '../src/sim/inventory';
 import { hurtCreature, hurtPlayer } from '../src/sim/combat';
 import { startRaid, endRaid } from '../src/sim/raid';
+import { structMax } from '../src/sim/build';
 import { questXp, startQuest } from '../src/sim/quests';
 import { dailyVillagers } from '../src/sim/villagers';
 import { T, type GameEvent, type InputState, type Result } from '../src/core/types';
@@ -126,6 +127,11 @@ test('solde : niveau de référence, caisse de l\'autel d\'abord, puis le plus r
   // dépôt, échange, refus
   autel.gold = 0; p.gold = 100; q.gold = 0; const B = ecoute(b); good(a.moveGold(60), 'dépôt'); ok(p.gold === 40 && autel.gold === 60 && B.some(e => e.type === 'toast' && /Hote dépose 60 deniers/.test(e.msg)), 'déposé, annoncé'); good(b.moveGold(-1e9), 'reprise'); ok(q.gold === 60 && !autel.gold, 'passé à l\'autre joueur'); ok(!b.moveGold(-5).ok && !b.moveGold(0).ok && !b.moveGold(0.4).ok && q.gold === 60, 'refus'); good(b.moveGold(1e9), 'tout'); ok(q.gold === 0 && autel.gold === 60, 'borné'); q.x += 20; ok(!b.moveGold(-10).ok && !b.vault()!.near, 'trop loin'); q.x -= 20;
   const s = JSON.parse(a.save()); ok(s.world.structs.find((x: { sid: number }) => x.sid === 9100).gold === 60, 'sauvegardée'); const or = q.gold; good(b.demolish(9100), 'démolir'); ok(q.gold === or + 60 && !a.vault() && !a.moveGold(5).ok, 'rien de perdu à la démolition');
+});
+test('solidité : même maximum pour tous, un bâtisseur moins habile ne l\'abaisse pas', () => {
+  const [g, q] = salle(2), W = g.state.world, d = C.builds.autel, p = g.state.player; W.structs.push({ sid: 9100, def: 'autel', x: 146, y: 148, hp: 2000, hitT: 9 } as never); g.wix.syncStructs(); const st = W.structs.find(s => s.sid === 9100)!; for (const o of g.peers) { o.state.player.x = 145; o.state.player.y = 149; o.moved(); } const garnir = (o: typeof q) => { d.cost.forEach((c, i) => { o.state.player.inv[i] = { id: c.id, qty: 50 } as never; }); o.invChanged(); };
+  p.profs.construction.level = 6; garnir(g); ok(structMax(d, st) === 2000 && g.repairStruct(9100).ok && st.hp === 2150 && structMax(d, st) === 2150, `${st.hp} / ${structMax(d, st)}`); g.damageStruct(st, 650); ok(st.hp === 1500 && structMax(d, st) === 2150, 'abîmé'); g.damageStruct(st, 100); ok(structMax(d, st) === 2150, 'encore');
+  garnir(q); ok(q.repairStruct(9100).ok && st.hp === 2150 && structMax(d, st) === 2150 && st.max === undefined, `réparé par l'autre : ${st.hp}`);
 });
 test('solde : payée pendant un duel, elle ne revient pas à la sortie', () => {
   const [a, b] = salle(2, 19, 20), W = a.state.world; W.structs.push({ sid: 9000, def: 'arene', x: 146, y: 152, hp: 900, hitT: 9 } as never); a.wix.syncStructs(); for (const g of [a, b]) { g.state.player.x = 147.5; g.state.player.y = 151.5; g.state.player.gold = 500; } good(a.duelJoin(1), 'a'); good(b.duelJoin(2), 'b'); good(a.duelStart(), 'go'); run(a, 5.2);

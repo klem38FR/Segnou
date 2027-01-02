@@ -12,6 +12,7 @@ import { TOOL_KINDS, CHEST_NAME, GUARD_SLOTS, HAND2, INV_SIZE, MASTERY_MAX, RESP
 import { drawBanner, drawLogo, drawMap, drawCharacter } from '../render';
 import { setLine } from '../render/util';
 import { BANNER_COLORS, BANNER_LOGOS, bannerColor, bannerLook } from '../core/banner';
+import { structMax } from '../sim/build';
 import { blockers, carried, target } from '../sim/quests';
 import { npcMark } from '../render/marks';
 import { drawBoard } from '../render/props';
@@ -444,13 +445,13 @@ export class Panels {
   }
   /** Ce que coûtent les villageois chaque matin, et combien de temps la caisse et les bourses suivront. */
   private solde(): string {
-    const g = this.app.game, w = g.wage(), n = g.state.world.villagers.length, k = g.payable(), days = Math.floor(k / n), box = (g.vault()?.gold ?? 0) > 0, multi = g.purses().length > 1, bourse = multi ? 'vos bourses' : 'ta bourse', qui = box ? `La caisse et ${bourse}` : multi ? 'Vos bourses' : 'Ta bourse', pl = box || multi;
-    return `<p class="solde">Solde : <b>${n0(w * n)} deniers</b> chaque matin${n > 1 ? `, soit ${n0(w)} par villageois` : ''}${multi ? ` (niveau de référence du groupe : ${g.payLevel()})` : ''}. ${days ? `${qui} ${pl ? 'couvrent' : 'couvre'} ${n0(days)} jour${days > 1 ? 's' : ''}.` : `<span class="neg">${qui} ne ${pl ? 'suffisent' : 'suffit'} pas pour demain${k ? ` : de quoi payer ${n0(k)} villageois sur ${n0(n)}` : ''}. Sans solde, ils ne travaillent pas.</span>`}</p>`;
+    const g = this.app.game, w = g.wage(), n = g.state.world.villagers.length, k = g.payable(), days = Math.floor(k / n), or = g.vault()?.gold, box = (or ?? 0) > 0, dc = Math.floor((or ?? 0) / (w * n)), j = (k: number) => `${n0(k)} jour${k > 1 ? 's' : ''}`, multi = g.purses().length > 1, bourse = multi ? 'vos bourses' : 'ta bourse', qui = box ? `La caisse et ${bourse}` : multi ? 'Vos bourses' : 'Ta bourse', pl = box || multi;
+    return `<p class="solde">Solde : <b>${n0(w * n)} deniers</b> chaque matin${n > 1 ? `, soit ${n0(w)} par villageois` : ''}${multi ? ` (niveau de référence du groupe : ${g.payLevel()})` : ''}. ${days ? (or === undefined ? `${qui} ${pl ? 'couvrent' : 'couvre'} ${j(days)}.` : `<br>La caisse couvre ${j(dc)}.<br>${multi ? 'Vos bourses' : 'Ta bourse'} ${j(days - dc)} supplémentaire${days - dc > 1 ? 's' : ''}.`) : `<span class="neg">${qui} ne ${pl ? 'suffisent' : 'suffit'} pas pour demain${k ? ` : de quoi payer ${n0(k)} villageois sur ${n0(n)}` : ''}. Sans solde, ils ne travaillent pas.</span>`}</p>`;
   }
   /** L'autel : sa flamme d'un côté, la caisse de l'autre. La solde y est prise d'abord ; chacun peut y déposer ou y reprendre. */
   private autel(): string {
     const g = this.app.game, c = g.vault(), st = c && g.state.world.structs.find(s => s.sid === c.sid); if (!c || !st) return "<p>L'autel n'est plus là.</p>";
-    const or = g.state.player.gold, multi = g.purses().length > 1, n = g.state.world.villagers.length, max = g.content.builds[st.def].hp, L = [10, 100, 1000], row = (t: string, s: 1 | -1, k: number) => `<div class="rang" role="group" aria-label="${t}"><span>${t}</span>${L.map(v => `<button data-a="caisse" data-q="${s * v}" ${!c.near || k < v ? 'disabled' : ''}>${n0(v)}</button>`).join('')}<button data-a="caisse" data-q="${s * 1e9}" ${!c.near || k < 1 ? 'disabled' : ''}>Tout</button></div>`;
+    const or = g.state.player.gold, multi = g.purses().length > 1, n = g.state.world.villagers.length, max = structMax(g.content.builds[st.def], st), L = [10, 100, 1000], row = (t: string, s: 1 | -1, k: number) => `<div class="rang" role="group" aria-label="${t}"><span>${t}</span>${L.map(v => `<button data-a="caisse" data-q="${s * v}" ${!c.near || k < v ? 'disabled' : ''}>${n0(v)}</button>`).join('')}<button data-a="caisse" data-q="${s * 1e9}" ${!c.near || k < 1 ? 'disabled' : ''}>Tout</button></div>`;
     return `<div class="col def"><h3>Caisse commune</h3><p class="rang-t">${n0(c.gold)} denier${c.gold > 1 ? 's' : ''}</p><p>La solde des villageois y est prise d'abord, puis ${multi ? 'dans la bourse du joueur le plus riche' : 'dans ta bourse'}.${multi ? " Chaque joueur peut y déposer et y reprendre : c'est aussi le moyen de se passer des deniers." : ''}</p><div class="caisse">${row('Déposer', 1, or)}${row('Reprendre', -1, c.gold)}</div>${c.near ? '' : "<p class=\"neg\">Tu es trop loin de l'autel.</p>"}</div>
     <div class="col def"><h3>Solde</h3>${n ? this.solde() : '<p>Aucun villageois à payer pour le moment.</p>'}<h3>Flamme</h3><p>Solidité : ${n0(st.hp)} / ${n0(max)}</p>${bar(st.hp, max, 'fine')}<p class="${st.out ? 'neg' : ''}">${st.out ? "Éteint : répare-le pour bâtir de nouveau en Village et Production. La caisse reste à l'abri." : 'Allumé : Village et Production sont ouverts. Les raids viendront pour lui, mais pas pour la caisse.'}</p><div class="rang"><button data-a="panel" data-p="domaine">Domaine</button><button data-a="panel" data-p="construction">Construction</button></div></div>`;
   }
