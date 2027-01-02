@@ -9,7 +9,7 @@ export const CATS: ItemCat[] = ['arme', 'bouclier', 'armure', 'bijou', 'munition
 export type Matter = 'bois' | 'pierre' | 'minerai' | 'metal' | 'textile' | 'bete' | 'plante' | 'gemme';
 export const MATTER: Record<Matter, string> = { bois: 'Bois', pierre: 'Pierre et terre', minerai: 'Minerais et charbon', metal: 'Métaux', textile: 'Fibres et étoffes', bete: 'Peaux et bêtes', plante: 'Plantes', gemme: 'Gemmes et magie' };
 const IDS: Record<Matter, string> = {
-  bois: 'branche bois bois_dur planche', pierre: 'pierre silex argile brique sel', minerai: 'charbon charbon_bois minerai_cuivre minerai_fer minerai_argent minerai_or',
+  bois: 'branche bois bois_dur planche', pierre: 'pierre silex argile brique sel', minerai: 'charbon charbon_bois dynamite minerai_cuivre minerai_fer minerai_argent minerai_or',
   metal: 'lingot_cuivre lingot_fer lingot_acier lingot_argent lingot_or lingot_runique lingot_ancien lingot_lunaire lingot_solaire lingot_royal alliage_or_argent alliage_or_runique alliage_or_solaire cloche_or_argent cloche_or_runique cloche_or_solaire clous',
   textile: 'fibre roseau lin soie corde toile etoffe', bete: 'peau fourrure cuir cuir_bouilli os plume suif venin', plante: 'herbe fleur_lune resine farine',
   gemme: 'cristal gemme essence ecaille noyau eclat_rune ame_ancienne poussiere_lune ambre_solaire fragment_couronne',

@@ -162,7 +162,7 @@ La liste est rangée par niveau de pratique requis, puis par ordre alphabétique
 | tannerie | Tannerie | 10 | Cuir, Cuir, Cuir bouilli, Coiffe de cuir |
 | metier | Métier à tisser | 10 | Toile de lin, Corde, Capuche de toile, Tunique de toile |
 | cuisine | Cuisine | 9 | Pain de campagne, Pain de campagne, Soupe de racines, Ragoût du chasseur |
-| alambic | Alambic | 10 | Potion de soin, Potion d'esprit, Potion de vigueur, Antidote |
+| alambic | Alambic | 11 | Potion de soin, Potion d'esprit, Potion de vigueur, Antidote |
 | moulin | Moulin | 4 | Farine, Farine, Semence de blé, Semence d'orge |
 
 Recettes à apprendre :
@@ -193,6 +193,7 @@ La palissade, le portail et les deux portes se tournent d'un quart de tour : R (
 | Collecteur de pluie | survie | 1x1 | 6 Planche, 6 Roseau | 90 | 2 | - |
 | Puits | survie | 2x2 | 40 Pierre, 8 Planche, 4 Corde | 500 | 8 | niveau 4 |
 | Plancher | survie | 1x1 | 2 Planche | 80 | 0 | - |
+| Pont | survie | 1x1 | 4 Planche, 1 Corde | 200 | 0 | sur l'eau seulement |
 | Dallage | survie | 1x1 | 3 Pierre | 160 | 0 | - |
 | Mur de bois | survie | 1x1 | 2 Bûche | 160 | 0 | - |
 | Mur de pierre | survie | 1x1 | 5 Pierre, 1 Argile | 420 | 1 | niveau 3 |
@@ -436,6 +437,7 @@ Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-têt
 - **Amélioration** : reliée à une active, elle en change la puissance, la portée, le nombre, la durée ou les effets.
 - **Passive** : toujours en action.
 - **Aura** : s'allume et s'éteint, réserve une part du mana.
+- **Déclenchée** : part seule, à un coup porté ou reçu, avec un délai minimal.
 
 **Bonus partagés.** Certains bonus valent aussi pour les joueurs alliés et les compagnons invoqués à moins de 8 cases du lanceur (`allies` dans les données) :
 
@@ -444,7 +446,6 @@ Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-têt
 - Tous les autres restent personnels. Bénédiction garde sa règle : l'allié visé, sinon soi.
 
 Un même bonus reçu de plusieurs joueurs ne se cumule pas : le plus fort compte. En duel, seul le camp du lanceur en profite. Un compagnon en tire les dégâts, l'armure, les résistances et la régénération. Des particules dorées au sol entourent chaque bénéficiaire tant que le bonus dure, plus discrètes pour une aura. Les gardes du domaine n'en profitent pas.
-- **Déclenchée** : part seule, à un coup porté ou reçu, avec un délai minimal.
 
 Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donnent une classe) s'inspire de Titan Quest. Noms, textes, valeurs et compétences sont propres à Sègnou.
 

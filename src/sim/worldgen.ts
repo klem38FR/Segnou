@@ -6,7 +6,7 @@ import { tileSolid, type Npc } from './grid';
 
 export const WORLD = 288;
 export const BIOMES: BiomeId[] = ['plaine', 'foret', 'marais', 'montagne', 'neige', 'rive'];
-const GROUND: Record<BiomeId, number> = { plaine: T.GRASS, foret: T.FOREST, marais: T.MARSH, montagne: T.ROCK, neige: T.SNOW, rive: T.SAND };
+export const GROUND: Record<BiomeId, number> = { plaine: T.GRASS, foret: T.FOREST, marais: T.MARSH, montagne: T.ROCK, neige: T.SNOW, rive: T.SAND };
 const NATURAL = new Set<number>([T.SAND, T.GRASS, T.FOREST, T.MARSH, T.ROCK, T.SNOW]);
 export const isNatural = (t: number) => NATURAL.has(t);
 export interface World { map: MapState; biomes: Uint8Array }

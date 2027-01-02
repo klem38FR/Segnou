@@ -256,6 +256,7 @@ export function itemHtml(g: IGame, s: ItemStack, extra = '', compare = true): st
   }
   if (d.shot) { const q = d.shot; L.push(q.soin ? `Rend ${q.soin} % de sa vie à l'allié touché. Traverse les adversaires sans les blesser.` : `${Math.round(q.mult * 100)} % des dégâts d'arme, ${DMG[q.dmgType]}.${q.pierce ? ' Traverse les cibles.' : ''}${q.aoe ? ` Explose sur ${n1(q.aoe)} m.` : ''}${statusText(statusList(q.status))}`, `Se tire depuis la barre rapide, avec ${q.ammo === 'fleche' ? 'un arc' : 'une arbalète ou un pistolet-arbalète'} en main : une de moins à chaque tir`, `Recharge ${n1(SHOT_CD)} s, commune aux munitions élémentaires`); }
   else if (d.cat === 'munition') L.push('Sert à fabriquer des munitions élémentaires, à l\'établi');
+  if (d.blast) L.push("Ouvre pour de bon une case de montagne", "Vise une paroi toute proche. Ne blesse personne");
   if (d.bell) L.push('Se suspend dans une chapelle', ...bellFacts(d.bell));
   if (d.seed) { const c = g.content.crops[d.seed.crop]; if (c) L.push(`Pousse en ${n1(c.days)} jours : ${c.seasons.map(x => SEASON[x].toLowerCase()).join(', ')}`); }
   if (L.length) h += `<ul class="faits">${L.map(x => `<li>${x}</li>`).join('')}</ul>`;

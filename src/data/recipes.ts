@@ -173,6 +173,7 @@ export const baseRecipes: RecipeDef[] = [
     ['potion_vigueur', 'champignon:3 pomme:1', 8, 1, 9],
     ['antidote', 'venin:1 herbe:2', 8, 2, 11],
     ['onguent', 'suif:1 herbe:2 resine:1', 8, 2, 10],
+    ['dynamite:2', 'charbon:4 resine:4 sel:2 corde:1', 10, 4, 14],
     ['philtre_chaleur', 'resine:3 suif:1 biere:1', 11, 5, 18],
     ['potion_soin_forte', 'potion_soin:2 essence:1 fleur_lune:2', 14, 10, 32, undefined, true],
     ['elixir_force', 'essence:1 champignon:4 noyau:1', 16, 12, 42, undefined, true],
