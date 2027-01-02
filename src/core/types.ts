@@ -355,7 +355,7 @@ export type GameEvent =
   | { type: 'sfx'; id: SfxId }
   | { type: 'open'; panel: PanelId; id?: number /* npc: index dans map.npcs ; struct: sid */; station?: StationId }
   | { type: 'map' } | { type: 'death' } | { type: 'debout' /* relevé, ou sorti d'un duel */ } | { type: 'ferme' /* fermer les fenêtres */ } | { type: 'chat'; who: string; msg: string } | { type: 'levelup'; level: number } | { type: 'raid'; name: string; on: boolean } | { type: 'rank'; rank: number } | { type: 'changed' /* inventaire/quêtes/etc. : rafraîchir l'UI */ } | { type: 'victory' } | { type: 'choice'; kind: 'arme' | 'spec' } /* un choix de progression attend */;
-export type SfxId = 'swing' | 'hit' | 'hurt' | 'chop' | 'mine' | 'pick' | 'pickup' | 'eat' | 'drink' | 'craft' | 'build' | 'break' | 'coin' | 'quest' | 'levelup' | 'open' | 'close' | 'arrow' | 'fire' | 'frost' | 'holy' | 'death' | 'horn' | 'splash' | 'error' | 'door' | 'click';
+export type SfxId = 'swing' | 'hit' | 'hurt' | 'chop' | 'mine' | 'pick' | 'pickup' | 'eat' | 'drink' | 'craft' | 'build' | 'break' | 'coin' | 'quest' | 'levelup' | 'open' | 'close' | 'fire' | 'frost' | 'holy' | 'death' | 'horn' | 'splash' | 'error' | 'door' | 'click';
 export interface NewGameOpts { name: string; seed: number; look: SpriteLook; difficulty: Difficulty; monde?: string /* nom du monde */ }
 
 export interface QuestTarget { quest: string; name: string; label: string; x: number; y: number; main: boolean; kind: QuestKind }

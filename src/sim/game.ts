@@ -107,7 +107,7 @@ export class Sim implements IGame {
   private fAutel = new Flow(false, 40);
   flowAltar(a: { x: number; y: number }) { const f = this.fAutel; if (f.tx !== a.x || f.ty !== a.y || f.age > 2) f.compute(this.wix, a.x, a.y); return f; }
   altarDown(q: import('../core/types').QuestState) { Qu.altarDown(this, q); }
-  shootAt(c: Cr, d: EnemyDef, at: { x: number; y: number }, dmg: number) { Cb.shoot(this, c.x, c.y, Math.atan2(at.y - c.y, at.x - c.x), d.projectileSpeed!, d.range + 2, dmg, d.dmgType ?? 'physique', 'ennemi', { src: c.def }); if ((d.dmgType ?? 'physique') !== 'physique') this.sfx(d.dmgType === 'feu' ? 'fire' : 'arrow'); }
+  shootAt(c: Cr, d: EnemyDef, at: { x: number; y: number }, dmg: number) { Cb.shoot(this, c.x, c.y, Math.atan2(at.y - c.y, at.x - c.x), d.projectileSpeed!, d.range + 2, dmg, d.dmgType ?? 'physique', 'ennemi', { src: c.def }); if (d.dmgType && d.dmgType !== 'physique') this.sfx(Cb.sonDe(d.dmgType)); }
   /** Autels de quête, pour le rendu et l'interface : le premier est celui qu'on assiège, s'il y en a un. */
   questAltars() { return altars(this).map(o => o.q).map(q => ({ ...q.autel!, quest: q.id, held: !!this.state.flags['assaut:' + q.id] })).sort((a, b) => Number(b.held) - Number(a.held)); }
   flowBase(force = false): Flow | null { return this.toBase(this.fBase, 2, force); }
