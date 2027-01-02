@@ -61,7 +61,7 @@ export function trainPrice(g: Sim, npc: number, prof: ProfId): number | null {
 }
 export function train(g: Sim, npc: number, prof: ProfId): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const pr = trainPrice(g, npc, prof), p = g.state.player; if (pr === null) return g.fail('Ce maître n\'a plus rien à t\'apprendre.'); if (p.gold < pr) return g.fail(`Il te faut ${pr} deniers.`); if (threat(g)) return g.fail('Ce n\'est pas le moment.');
-  p.gold -= pr; const s = p.profs[prof]; s.level++; s.next = profXpFor(s.level); s.xp = Math.min(s.xp, s.next - 1); skip(g, 1, 'attente'); recalc(g); g.sfx('levelup'); g.invChanged(); return { ok: true, msg: `${g.content.profs[prof].name} : niveau ${s.level}.` };
+  p.gold -= pr; const s = p.profs[prof]; s.level++; s.next = profXpFor(s.level, prof); s.xp = Math.min(s.xp, s.next - 1); skip(g, 1, 'attente'); recalc(g); g.sfx('levelup'); g.invChanged(); return { ok: true, msg: `${g.content.profs[prof].name} : niveau ${s.level}.` };
 }
 export function sleepInn(g: Sim, npc: number): Result {
   const a = g.npcAt(npc); if (!a.ok) return a; const p = g.state.player, inn = a.def.inn; if (!inn) return g.fail('Pas de chambre ici.'); if (p.gold < inn.price) return g.fail(`La chambre coûte ${inn.price} deniers.`); if (threat(g)) return g.fail('Impossible de dormir : le danger rôde.');

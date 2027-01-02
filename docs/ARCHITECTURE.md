@@ -63,7 +63,7 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 ## Formules
 
 - Temps : 1 h de jeu = 35 s, 1 jour = 14 min, saison = 4 jours.
-- Niveau suivant : `(120 + 15 n (n - 1)) x (1 + 0,06 (n - 5))`, dans `core/xp.ts` avec tous les gains ; pratique suivante : `U(1) = 20, U(n+1) = U(n) + 12 n`, plafond 30.
+- Niveau suivant : `(120 + 15 n (n - 1)) x (1 + 0,06 (n - 5))`, dans `core/xp.ts` avec tous les gains ; pratique suivante, plafond 30 : `U(1) = 20, U(n+1) = U(n) + 12 n` en mêlée, tir et magie ; pour les métiers, même début puis `+ 60` par niveau à partir du cinquième. Les gains des métiers passent par `gainWork` (gestes) et `gainCraft` (recettes), jamais par `gainProf` seul, sauf chasse et commerce.
 - Vie `72 + 6 Vit + 8 (niv - 1)`, endurance `78 + 2 Vit`, mana `20 + 4 Int + 2 (niv - 1)`, charge `60 + 3 For`.
 - Bonus de dégâts : mêlée 1,3 % par Force, tir 1,3 % par Dextérité, sorts 1,5 % par Intelligence.
 - Force d'une compétence : `(DPS + min(DPS ; attribut)) x SKILL_K x bonus` (`skillForce`, `hitRange`, `sim/combat.ts`), +1 % par rang de Grimoire tenu en main 1. Détail dans `GDD.md`, « Combat ».

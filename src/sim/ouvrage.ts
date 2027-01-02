@@ -4,7 +4,7 @@ import type { Sim } from './game';
 import { availCount, give, makeStack, takeAvail } from './inventory';
 import { carry, sites } from './mason';
 import { stock, stores, taskOf } from './posts';
-import { gainActivity, gainProf, profLevel } from './stats';
+import { gainActivity, gainWork, profLevel } from './stats';
 import { skip, threat } from './survival';
 
 /** Une séance dure HOURS. Chaque bâtiment en offre SEANCES par jour, qui se partagent une journée de production ; à la loge du maçon, chacune vaut HOURS de portage. */
@@ -44,5 +44,5 @@ export function work(g: Sim, sid: number): Result {
   st.seances = faites(g, st) | 1 << w.part; st.helped = g.day(); let msg: string;
   if (w.haul) { const n = carry(g, w.haul); msg = n ? `Tu as porté ${n} matériau${n > 1 ? 'x' : ''} à tes chantiers.` : 'Il ne restait rien à porter.'; }
   else { const bonus = 1 + 0.02 * (profLevel(g, w.prof) - 1), got = w.gives.map(o => { const f = o.qty * bonus; return { id: o.id, qty: Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0) }; }); for (const o of got) give(g, makeStack(g, o.id, o.qty)); msg = `${d.name} : ${got.map(o => `${g.content.items[o.id].name.toLowerCase()} x${o.qty}`).join(', ')}.`; }
-  gainActivity(g, 4); gainProf(g, w.prof, 5); g.sfx(w.haul ? 'build' : 'pick'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2, r: 0.6 }); g.invChanged(); return { ok: true, msg };
+  gainActivity(g, 4); gainWork(g, w.prof, 5); g.sfx(w.haul ? 'build' : 'pick'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2, r: 0.6 }); g.invChanged(); return { ok: true, msg };
 }
