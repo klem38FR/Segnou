@@ -143,6 +143,13 @@ Chaîne de progression : pierre, cuivre (niveau conseillé 2), fer (5), acier (1
 
 Recettes sur 10 stations. La pratique associée fixe le niveau requis et la qualité obtenue (0,6 à 1,6).
 
+**Rythme des métiers.** Un niveau de métier demande à peu près autant de travail du niveau 10 au niveau 30.
+
+- **Coût.** 20 points au niveau 1, 140 au niveau 5, puis 60 de plus par niveau : 440 au niveau 10, 1 040 au niveau 20, 1 580 au niveau 29. Mêlée, tir et magie gardent leur propre courbe.
+- **Gestes** (récolte, pêche, culture, chantier, coup de main). À partir du niveau 10, leur gain suit le coût du niveau : environ 63 chênes, 57 poissons ou 20 filons d'or par niveau.
+- **Recettes.** Chacune garde sa valeur pendant 5 niveaux après le sien, le temps d'atteindre le métal suivant. La dernière d'un métier (élixirs, festin) la garde jusqu'au niveau 30. Au-delà du niveau 19, le gain de base baisse de 6 % par niveau de recette : environ 8 armes par niveau, du runique au solaire.
+- **Chasse et commerce.** Leur gain suit déjà le niveau du gibier et la valeur échangée ; seul le coût a baissé.
+
 | Station | Bâtiment | Recettes | Exemples |
 |---|---|---|---|
 | main | aucun | 15 | Hache de pierre, Pioche de pierre, Faucille de silex, Marteau de pierre |
