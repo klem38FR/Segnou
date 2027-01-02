@@ -40,6 +40,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `bells.ts` | cloche d'une chapelle (`StructState.bell`, facultatif : la version de sauvegarde ne change pas) : soins renforcés, bonus de village lus par `villagers.ts`, `posts.ts` et `build.ts` |
 | `autel.ts` | autels : place et solidité de celui d'une quête, siège, vague ; accès à celui du domaine. L'état d'un autel de quête vit dans `QuestState.autel`, celui du domaine est une construction (`out` : éteint) |
 | `entraide.ts` | demandes du maçon : `help` cherche qui peut fournir ce qui manque (lecture seule, sert aussi à la fiche du poste), `rally` passe les commandes et fait travailler les postes du dehors, chaque heure de jour. Rien n'est sauvé, sauf `OrderState.by` et le réglage `StructState.task`, facultatifs |
+| `dynamite.ts` | case de montagne ouverte pour de bon : `priv.mined`, facultatif (la version de sauvegarde ne change pas), rejoué après la génération et envoyé aux invités (`Image.m`) |
 | `save.ts` | format de sauvegarde et validation |
 | `docs.ts` | coupe une sauvegarde en un personnage et un monde, remet un personnage dans un monde |
 | `logis.ts` | intérieur du Logis : carte rattachée au personnage, la même dans tous ses mondes |

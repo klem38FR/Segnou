@@ -13,7 +13,7 @@ export interface Ecart { u?: [number, Obj][]; z?: number[] }
 export interface Image {
   /** Carte où il est ; envoyée quand elle change, tout ce qui la peuple suit en entier. */ carte?: { id: string; cave: Sim['priv']['cave']; nue: boolean };
   /** Objets à clés : joueur, monde, quêtes, repères, boutiques, annonces, divers. */ o?: Record<string, Obj>;
-  l?: Record<string, Ecart>; /** Ressources entamées de la carte : numéro, vie, repousse. */ n?: [number, number, number | null][]; /** Ressources retirées pour bâtir. */ r?: number[]; /** Cases découvertes : début, longueur. */ e?: number[];
+  l?: Record<string, Ecart>; /** Ressources entamées de la carte : numéro, vie, repousse. */ n?: [number, number, number | null][]; /** Ressources retirées pour bâtir. */ r?: number[]; /** Cases de montagne ouvertes à la dynamite. */ m?: number[]; /** Cases découvertes : début, longueur. */ e?: number[];
   /** Position imposée. */ p?: [number, number, number]; /** Sons, messages, effets. */ ev?: unknown[];
 }
 export interface Divers { autres: Compagnon[]; niveaux: number[]; hote: number; /** Niveau qui règle la solde, et deniers de chacun. */ paie: number; bourses: number[]; arene: ArenaInfo; dansArene: boolean; duel: DuelInfo | null; enDuel: boolean; dort: { dort: boolean; n: number; faut: number } | null; releve: { nom: string; part: number; par: boolean } | null; vise: string | null; tache: WorkInfo | null; dit: Sim['said']; lieux: string[] }
@@ -55,9 +55,9 @@ export const A_MOI = new Set(['x', 'y', 'vx', 'vy', 'dir', 'dodgeT', 'dodgeCd', 
 const VIFS = ['hp', 'hpMax', 'stamina', 'mana', 'anim', 'animT', 'flash', 'atkCd', 'atkCd2', 'swing', 'held', 'statuses', 'xp', 'level', 'gold'];
 
 export class Vue {
-  private o = new Map<string, Connu>(); private l = new Map<string, Map<number, Connu>>(); private carte = ''; private map: MapState | null = null; private n = new Map<number, string>(); private r = 0; private vu: Uint8Array | null = null; private pas = -1; private saut = -1;
+  private o = new Map<string, Connu>(); private l = new Map<string, Map<number, Connu>>(); private carte = ''; private map: MapState | null = null; private n = new Map<number, string>(); private r = 0; private mines = 0; private vu: Uint8Array | null = null; private pas = -1; private saut = -1;
   private ev: unknown[] = []; private lent = 0; private noeuds = 0; private off: () => void; private presse = true;
-  constructor(private g: Sim) { this.r = g.priv.removed.length; this.off = g.on(e => { this.ev.push(e); if (e.type === 'changed' || e.type === 'open' || e.type === 'map' || e.type === 'choice') this.presse = true; if (e.type === 'open') this.prepare(e.panel, e.id); }); }
+  constructor(private g: Sim) { this.r = g.priv.removed.length; this.mines = g.priv.mined!.length; this.off = g.on(e => { this.ev.push(e); if (e.type === 'changed' || e.type === 'open' || e.type === 'map' || e.type === 'choice') this.presse = true; if (e.type === 'open') this.prepare(e.panel, e.id); }); }
   ferme() { this.off(); }
   /** Tirages que seul l'organisateur fait : annonces, étals et doléances de ce que l'invité regarde. */
   private prepare(panel: string, id?: number) { const g = this.g; if (panel === 'pnj' && id !== undefined) { g.questsAt(id); g.shopStock(id); } else if (panel === 'marche' && id !== undefined) g.shopStock(-id); else if (panel === 'doleances') g.doleances(); }
@@ -93,7 +93,7 @@ export class Vue {
       for (let i = 0; i < m.npcs.length; i++) if (Math.hypot(m.npcs[i].x - p.x, m.npcs[i].y - p.y) < 14) g.questsAt(i); if (m === s.world && m.structs.some(t => g.content.builds[t.def]?.board)) g.doleances();
       this.objet(im, 'q', '', s.quests as unknown as Obj); this.objet(im, 'f', '', { ...s.flags }); this.objet(im, 'h', '', s.shops); this.objet(im, 'b', '', g.priv.boards);
       const w = s.world; this.liste(im, 'w.structs', w.structs, 'sid', null); this.liste(im, 'w.plans', w.plans ?? [], 'pid', null); this.liste(im, 'w.villagers', w.villagers, 'id', null); this.liste(im, 'l.structs', s.logis.structs, 'sid', null); this.liste(im, 'l.plans', s.logis.plans ?? [], 'pid', null);
-      const R = g.priv.removed; if (R.length > this.r) { im.r = R.slice(this.r); this.r = R.length; }
+      const R = g.priv.removed; if (R.length > this.r) { im.r = R.slice(this.r); this.r = R.length; } const M = g.priv.mined!; if (M.length > this.mines) { im.m = M.slice(this.mines); this.mines = M.length; }
     }
     const d: Divers = { autres: autres.map(o => ({ ...o, hp: Math.ceil(o.hp), corps: null })), niveaux: g.levels(), hote: g.root.state.player.level, paie: g.payLevel(), bourses: g.purses(), arene: g.arenaInfo(), dansArene: !!g.arena, duel: g.duelInfo(), enDuel: !!g.avant, dort: g.sleepers(), releve: g.revive(), vise: g.aimedAlly(), tache: g.workInfo(), dit: g.said, lieux: tout ? s.world.places.filter(q => q.known).map(q => q.id) : (this.lieux ?? []) }; this.lieux = d.lieux; this.objet(im, 'x', '', d as unknown as Obj, Object.keys(d));
     this.ressources(im, m, p); this.brouillard(im, m, p);

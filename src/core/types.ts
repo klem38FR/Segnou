@@ -11,7 +11,7 @@ import type { BannerLook } from './banner';
 /** Symboles réservés aux compétences, voir render/glyphs.ts. */
 export type GlyphShape = 'salve' | 'impact' | 'thrust' | 'sweep' | 'fan' | 'lightning' | 'blades' | 'axethrow' | 'doublespin' | 'anvil' | 'timber' | 'hourglass' | 'scratch' | 'paw' | 'bomb' | 'page' | 'spiral' | 'cleave' | 'bull' | 'tornado' | 'angry' | 'quake' | 'shieldbash' | 'tower' | 'banner' | 'breath' | 'castle' | 'target' | 'wolf' | 'volley' | 'arrowrain' | 'comet' | 'backstab' | 'footsteps' | 'shuriken' | 'cloud' | 'moon' | 'crossblades' | 'mask' | 'fireball' | 'firering' | 'sparks' | 'imp' | 'meteor' | 'explosion' | 'shard' | 'frostring' | 'icicles' | 'wind' | 'snow' | 'golem' | 'halo' | 'sunring' | 'candle' | 'pillar' | 'temple' | 'hand' | 'thorns' | 'treant' | 'bee' | 'sprout' | 'tree' | 'roots';
 /** Objets à silhouette propre (src/render/objets.ts). */
-export type ObjetShape = 'lantern' | 'crystal' | 'resin' | 'salt' | 'wisp' | 'scale' | 'core' | 'dust' | 'amber' | 'flint' | 'silk' | 'reed' | 'turnip' | 'cabbage' | 'onion' | 'squash' | 'ointment' | 'feast' | 'pie' | 'flatbread' | 'cup' | 'runestone' | 'crownshard' | 'gland' | 'jerky' | 'tallow';
+export type ObjetShape = 'lantern' | 'crystal' | 'resin' | 'salt' | 'wisp' | 'scale' | 'core' | 'dust' | 'amber' | 'flint' | 'silk' | 'reed' | 'turnip' | 'cabbage' | 'onion' | 'squash' | 'ointment' | 'feast' | 'pie' | 'flatbread' | 'cup' | 'runestone' | 'crownshard' | 'gland' | 'jerky' | 'tallow' | 'dynamite';
 export type IconShape = GlyphShape | ObjetShape
   | 'log' | 'plank' | 'stick' | 'stone' | 'ore' | 'ingot' | 'coal' | 'fiber' | 'cloth' | 'hide' | 'leather' | 'bone' | 'feather'
   | 'clay' | 'brick' | 'rope' | 'nail' | 'gem' | 'coin' | 'herb' | 'flower' | 'mushroom' | 'berry' | 'apple' | 'wheat' | 'seed'
@@ -78,6 +78,7 @@ export interface ItemDef {
   durability?: number;                                        // absent = indestructible
   use?: { hunger?: number; thirst?: number; warmth?: number; hp?: number; mana?: number; stamina?: number; cure?: StatusId[]; buff?: { name: string; duration: number; mods: StatMods }; learnRecipe?: string; xp?: number };
   seed?: { crop: string };                                    // id de CropDef
+  blast?: true;                                               // ouvre une case de montagne, voir sim/dynamite.ts
   bell?: BellDef;                                             // se suspend dans une chapelle
   light?: number;                                             // rayon lumineux si équipé/en barre rapide (torche)
 }
@@ -125,13 +126,13 @@ export type BiomeId = 'plaine' | 'foret' | 'marais' | 'montagne' | 'neige' | 'ri
 export interface BiomeDef { id: BiomeId; name: string; danger: number; warmth: number; nodes: { id: string; density: number /* probabilité par tuile */ }[]; spawns: { id: string; weight: number; night?: boolean }[]; ambient: string }
 
 // ---------- Constructions ----------
-export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone'
+export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone' | 'bridge'
   | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'brazier' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
   | 'woodcutter' | 'quarry' | 'hunterlodge' | 'fisherhut' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost' | 'arena' | 'mineshaft' | 'chapel' | 'warehouse' | 'armory' | 'altar';
 export type BuildCat = 'survie' | 'atelier' | 'village' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec /* repli : les menus montrent l'ouvrage lui-même, voir render/miniatures.ts */; w: number; h: number; cost: Cost[];
-  hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
+  hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; bridge?: boolean /* se pose sur l'eau, et seulement là : sa case se traverse à pied sec */; door?: boolean; station?: StationId; stationTier?: number;
   storage?: number; pile?: number /* entrepôt : taille de toutes ses piles ; ni équipement ni outil, et les villageois y déposent d'abord */; arsenal?: boolean /* ne prend qu'équipement et outils, une pièce par case ; son villageois les fusionne */; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */; arena?: boolean /* ouvre sur la piste, voir sim/arene.ts */; stall?: Shop /* étal : son villageois y commerce avec le joueur */;
   altar?: boolean /* autel du domaine : un seul, ouvre Village et Production, visé par les raids, s'éteint au lieu de disparaître */;
   turn?: string /* la même pièce, tournée d'un quart de tour */; base?: string /* pièce d'origine : cette variante tournée n'est ni au menu ni dans les quêtes */; vert?: boolean /* file du nord au sud */;
