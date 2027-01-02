@@ -108,7 +108,7 @@ export interface FusePlan { id: string /* objet obtenu */; quality: number; rari
 // ---------- Artisanat ----------
 export type StationId = 'main' | 'feu' | 'etabli' | 'fourneau' | 'forge' | 'tannerie' | 'metier' | 'cuisine' | 'alambic' | 'moulin';
 export interface Cost { id: string; qty: number }
-export interface RecipeDef { id: string; out: Cost; in: Cost[]; station: StationId; time: number; prof?: ProfId; profLevel?: number; xp: number; known: boolean /* false : à apprendre via livre/quête/maître */ }
+export interface RecipeDef { id: string; out: Cost; in: Cost[]; station: StationId; time: number; level?: number /* niveau du personnage exigé, voir START dans data/index.ts */; prof?: ProfId; profLevel?: number; xp: number; known: boolean /* false : à apprendre via livre/quête/maître */ }
 
 // ---------- Récolte ----------
 export type NodeSprite = 'oak' | 'pine' | 'birch' | 'deadtree' | 'bush' | 'berrybush' | 'rock' | 'ironrock' | 'copperrock' | 'coalrock' | 'silverrock' | 'goldrock' | 'crystal' | 'claypit' | 'reeds' | 'flax' | 'herb' | 'flower' | 'mushroom' | 'fishspot' | 'stump' | 'driftwood' | 'saltrock' | 'bonepile' | 'chestloot' | 'web' | 'indice';
@@ -137,7 +137,7 @@ export interface BuildDef {
   altar?: boolean /* autel du domaine : un seul, ouvre Village et Production, visé par les raids, s'éteint au lieu de disparaître */;
   turn?: string /* la même pièce, tournée d'un quart de tour */; base?: string /* pièce d'origine : cette variante tournée n'est ni au menu ni dans les quêtes */; vert?: boolean /* file du nord au sud */;
   job?: { id: string; name: string; prof: ProfId; perDay: Cost[]; needs?: Cost[]; tasks?: JobTask[] /* productions au choix ; la première est celle de perDay */; plots?: number /* cultivateur : parcelles voisines tenues par un seul villageois */; haul?: number /* maçon : matériaux portés aux chantiers par heure de jour */; heal?: HealAura /* prêtre : soins autour du bâtiment */; fuses?: boolean /* armurier : fusionne à la demande les pièces de l'arsenal */ }; // production d'un villageois affecté
-  guards?: number /* villageois qui y montent la garde */; tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xp: number;
+  guards?: number /* villageois qui y montent la garde */; tower?: { range: number; dmg: number; interval: number }; spikes?: { dmg: number }; prestige: number; reqLevel?: number; reqRank?: number; xpLevel?: number /* niveau auquel se compte l'expérience du chantier ; absent : 1 */; xp: number;
 }
 /** Ce qu'un marchand vend et achète. */
 export interface Shop { buys: ItemCat[]; stock: Cost[]; gearTier?: number /* + équipement magique aléatoire */ }
