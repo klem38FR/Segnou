@@ -13,8 +13,10 @@ import type { Lien, Msg } from './lien';
 export type Fiche = PersoDoc & { rev?: string };
 /** Secondes entre deux images envoyées, entre deux fiches, et sans nouvelles avant de tenir un invité pour parti. */
 const IMAGE = 1 / 15, FICHE = 30, SILENCE = 12;
+/** Même si rien ne change, l'invité apprend au moins à ce rythme que le temps passe ici (secondes). */
+const RAPPEL = 0.25;
 const PERMIS = new Set<string>(ACTIONS), REPOS: InputState = { mx: 0, my: 0, aimX: NaN, aimY: NaN, attack: false, sprint: false, block: false, dodge: false };
-interface Invite { g: Sim; lien: Lien; vue: Vue; t: number; dt: number; fiche: number; jour: number; muet: number }
+interface Invite { g: Sim; lien: Lien; vue: Vue; t: number; dt: number; fiche: number; jour: number; muet: number; /** Secondes de jeu écoulées depuis son entrée, et au dernier message. */ h: number; su: number }
 
 /** Un argument reçu : rien qu'un nombre fini, un texte court, ou une petite liste de cela. */
 const sain = (v: unknown, n = 0): boolean => v === null || v === undefined || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length <= 320 && !/^(__proto__|constructor|prototype)$/.test(v)) || (n < 2 && typeof v === 'object' && Object.keys(v!).length <= 200 && Object.entries(v!).every(([k, q]) => k !== '__proto__' && sain(q, n + 1)));
@@ -33,7 +35,7 @@ export class Hote {
     let doc = m.fiche as Fiche; if (!doc || doc.jeu !== 'segnou-perso' || typeof doc.id !== 'string') return non('Cette fiche de personnage est illisible.'); const ici = this.invites.find(v => v.g.ids.perso === doc.id); if (ici) this.part(ici); // il revient avant qu'on l'ait su parti
     const g0 = this.gardees.get(doc.id); if (g0 && doc.rev && g0.revs.has(doc.rev)) doc = g0.doc; // la dernière fiche reçue a pu lui manquer : la nôtre est plus fraîche
     let g: Sim; try { g = join(this.g, this.content, doc); } catch (e) { console.error(e); return non(e instanceof Error ? e.message : 'Entrée impossible.'); }
-    const v: Invite = { g, lien, vue: new Vue(g), t: 0, dt: 0, fiche: 5, jour: g.day(), muet: 0 }; g.input = REPOS; this.invites.push(v); this.dire(`${g.state.player.name} rejoint la partie.`, g);
+    const v: Invite = { g, lien, vue: new Vue(g), t: 0, h: 0, su: 0, dt: 0, fiche: 5, jour: g.day(), muet: 0 }; g.input = REPOS; this.invites.push(v); this.dire(`${g.state.player.name} rejoint la partie.`, g);
     lien.envoie({ init: g.save(), monde: g.monde }); lien.ecoute(o => this.lit(v, o)); lien.fin(() => this.part(v)); this.change(); return true;
   }
   private dire(msg: string, sauf?: Sim) { for (const o of this.g.peers) if (o !== sauf) o.toast(msg, 'info'); }
@@ -54,8 +56,8 @@ export class Hote {
   tick(dt: number) {
     for (const v of [...this.invites]) {
       const g = v.g, p = g.state.player; p.played = (p.played ?? 0) + dt; v.muet += dt; if (v.muet > SILENCE) { v.lien.ferme(); this.part(v); continue; } if (v.muet > 1.5) g.input = REPOS;
-      v.vue.avance(dt); v.dt += dt; v.fiche -= dt; if (v.fiche <= 0 || v.jour !== g.day()) { v.jour = g.day(); this.fiche(v); }
-      if (v.dt < IMAGE || v.lien.retard > 256e3) continue; let im; try { im = v.vue.image(v.dt); } catch (e) { console.error(e); } v.dt = 0; if (im) v.lien.envoie({ im });
+      v.vue.avance(dt); v.dt += dt; v.h += dt; v.fiche -= dt; if (v.fiche <= 0 || v.jour !== g.day()) { v.jour = g.day(); this.fiche(v); }
+      if (v.dt < IMAGE || v.lien.retard > 256e3) continue; let im; try { im = v.vue.image(v.dt); } catch (e) { console.error(e); } v.dt = 0; if (im || v.h - v.su > RAPPEL) { v.su = v.h; v.lien.envoie({ h: Math.round(v.h * 1000) / 1000, ...(im ? { im } : {}) }); }
     }
   }
   /** L'organisateur s'absente : les invités gardent leur fiche et l'attendent. */

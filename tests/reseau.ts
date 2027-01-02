@@ -8,9 +8,11 @@ import { Hote, type Fiche } from '../src/net/hote';
 import { Invite } from '../src/net/invite';
 import { Hub, type EtatHub } from '../src/net/hub';
 import { T, type GameEvent, type IGame, type InputState, type Result } from '../src/core/types';
+import { PISTE } from '../src/sim/arene';
+import type { Cr } from '../src/sim/grid';
 import { hurtCreature } from '../src/sim/combat';
 
-declare const process: { argv: string[]; exit(n: number): void };
+declare const process: { argv: string[]; env: Record<string, string | undefined>; exit(n: number): void };
 const only = process.argv[2], DT = 1 / 60; let fails = 0, checks = 0; const ok = (c: unknown, m: string) => { checks++; if (!c) throw new Error(m); };
 function test(name: string, fn: () => string | void) { if (only && !name.includes(only)) return; const t = Date.now(); try { const m = fn(); console.log(`  ok    ${name}${m ? ` (${m})` : ''} - ${Date.now() - t} ms`); } catch (e) { fails++; console.log(`  ECHEC ${name}\n        ${e instanceof Error ? e.stack?.split('\n').slice(0, 6).join('\n        ') : e}`); } }
 const look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' }, I = (o: Partial<InputState> = {}): InputState => ({ mx: 0, my: 0, aimX: NaN, aimY: NaN, attack: false, sprint: false, block: false, dodge: false, ...o });
@@ -39,6 +41,36 @@ test('entrer, marcher, agir : la copie suit', () => {
 });
 test('combat, effets, sons : à chacun les siens', () => {
   const t = table(2), H = t.sim(0), b = t.b[0], q = H.state.player; b.ev.length = 0; const c = H.spawn('loup', q.x + 1.2, q.y, 1, false, true)!; c.hp = c.hpMax = 5000; t.run(0.2); const vu = b.g.state.map.creatures.find(o => o.eid === c.eid)!; ok(vu, 'vue'); b.i = I({ attack: true, aimX: c.x, aimY: c.y }); t.run(1.5, () => { b.i.aimX = vu.x; b.i.aimY = vu.y; q.hp = q.hpMax; }); b.i = I(); t.run(0.3); ok(c.hp < 5000 && Math.abs(vu.hp - c.hp) < 1, 'blessée des deux côtés'); ok(Math.hypot(vu.x - c.x, vu.y - c.y) < 1, `au même endroit : ${Math.hypot(vu.x - c.x, vu.y - c.y)}`); ok(b.ev.some(e => e.type === 'damage') && b.ev.some(e => e.type === 'sfx'), 'effets et sons'); b.ev.length = 0; t.g.sfx('eat'); t.run(0.2); ok(!b.ev.some(e => e.type === 'sfx' && e.id === 'eat'), 'pas le repas de l\'autre'); hurtCreature(H, c, { dmg: 1e6, type: 'physique', player: true }); t.run(4); ok(!b.g.state.map.creatures.some(o => o.eid === c.eid), 'partie');
+});
+/** Deux joueurs en duel, chacun avec son loup (spécialité chasse). */
+function duelLoups(phase = 5.3) {
+  const t = table(2), H = t.sim(0), b = t.b[0], g = t.g; g.state.world.structs.push({ sid: 9000, def: 'arene', x: 146, y: 152, hp: 900, hitT: 9 } as never); g.wix.syncStructs(); for (const o of [g, H]) { o.state.player.x = 147.5; o.state.player.y = 151.5; o.moved(); } t.run(0.3);
+  ok(g.duelJoin(1).ok, 'hôte'); H.duelJoin(2); ok(g.duelStart().ok, 'départ'); t.run(phase); g.state.player.x = PISTE.x - 1.5; H.state.player.x = PISTE.x + 2.5; for (const o of [g, H]) { o.state.player.y = PISTE.y; o.moved(); } t.run(0.2); return { ...t, H, B: b };
+}
+test('duel : les familiers se battent pour leur maître, personne ne sort de la piste', () => {
+  const t = duelLoups(), { g, H, B } = t; t.input.mx = -1; t.run(0.3); for (const o of [g, H]) { o.state.player.skills.appel_loup = 1; o.state.player.mana = 99; const r = o.castSkill('appel_loup'); ok(r.ok, 'loup : ' + r.msg); }
+  const p = g.state.player, q = H.state.player, hors = (o: { x: number; y: number }) => Math.hypot(o.x - PISTE.x, o.y - PISTE.y); let err = 0, loin = 0, roul = 0, was = false;
+  for (let i = 0; i < 60 * 6; i++) { // l'organisateur court vers le bord, roule une seule fois, puis ne touche plus à rien
+    p.hp = p.hpMax; p.stamina = 99; t.input.mx = i < 90 ? -1 : 0; if (i === 60) t.input.dodge = true; try { t.run(DT / 2); t.input.dodge = false; } catch (e) { err++; for (const b of t.bords) { b.g.update(DT, b.i); b.fil.passe(); } } // un pas raté chez lui n'arrête pas l'écran de l'autre
+    const r = p.dodgeT > 0; if (r && !was) roul++; was = r; const c = B.g.others()[0]?.corps; if (c) loin = Math.max(loin, hors(c) - hors(p)); q.hp = Math.max(q.hp, 20);
+  }
+  if (process.env.DIT) console.log({ err, loin, roul }); ok(!err, `${err} pas ratés`); ok(roul === 1, `${roul} roulades`); ok(loin < 2.5, `vu ${loin} plus loin qu'il n'est`);
+  // chacun son camp, sur les deux écrans
+  const loups = g.state.map.creatures.filter(c => c.ally) as Cr[], A = loups.find(c => c.own === g.slot)!, Z = loups.find(c => c.own === H.slot)!; ok(A && Z, 'deux loups'); ok(g.adverse(Z) && !g.adverse(A) && H.adverse(A) && !H.adverse(Z), 'camps chez l\'organisateur'); const vu = (c: Cr) => B.g.state.map.creatures.find(o => o.eid === c.eid)!; ok(B.g.adverse(vu(A)) && !B.g.adverse(vu(Z)), 'camps chez l\'invité'); ok(B.g.unitAt(vu(A).x, vu(A).y)?.tone !== 'ami' || vu(A).hp <= 0, 'fiche');
+});
+test('duel : un familier blesse l\'adversaire et son familier, jamais son maître ni les siens', () => {
+  const t = duelLoups(), { g, H } = t, p = g.state.player, q = H.state.player; for (const o of [g, H]) { o.state.player.skills.appel_loup = 1; o.state.player.mana = 99; } g.castSkill('appel_loup'); const A = (g.state.map.creatures as Cr[]).find(c => c.ally)!; A.hp = A.hpMax = 9999;
+  const hp = q.hp, moi = p.hp; t.run(4); ok(q.hp < hp, 'adversaire blessé'); ok(p.hp >= moi, 'maître intact'); q.hp = q.hpMax; H.castSkill('appel_loup'); const Z = (g.state.map.creatures as Cr[]).find(c => c.own === H.slot)!; Z.hp = Z.hpMax = 9999; q.x = PISTE.x + 6; p.x = PISTE.x - 5; for (const o of [g, H]) o.moved(); t.run(3, () => { p.hp = p.hpMax; q.hp = q.hpMax; A.x = PISTE.x; Z.x = A.x + 0.7; A.y = Z.y = PISTE.y; }); ok(Z.hp < 9999 && A.hp < 9999, `loups ${A.hp} ${Z.hp}`);
+  const z = Z.hp; hurtCreature(g, Z, { dmg: 50, type: 'physique', player: true }); ok(Z.hp < z, 'attaquable'); t.b[0].i = I({ attack: true }); A.statuses.push({ id: 'etourdi', t: 9, dps: 0 } as never); const a = A.hp; t.run(3, () => { q.hp = q.hpMax; A.x = q.x + 1; A.y = q.y; t.b[0].i.aimX = A.x; t.b[0].i.aimY = A.y; }); ok(A.hp < a, 'l\'invité frappe le loup adverse');
+});
+test('duel : toutes les invocations servent leur maître', () => {
+  for (const id of ['appel_loup', 'flammeche', 'double_obscur', 'gardien_de_glace', 'gardien']) for (const k of [0, 1]) { const t = duelLoups(), l = [t.g, t.H], o = l[k], r = l[1 - k], e = C.skills[id].effect as { enemy: string }; o.state.player.skills[id] = 1; o.state.player.mana = 99; const a = o.castSkill(id); ok(a.ok, `${id} : ${a.msg}`); ok(o.state.map.creatures.some(c => c.def === e.enemy && !o.adverse(c) && r.adverse(c)), `${id} : camp`); const hp = r.state.player.hp, moi = o.state.player.hp; t.run(4); ok(r.state.player.hp < hp || r.state.over || !r.avant, `${id} : n'a pas blessé l'adversaire`); ok(o.state.player.hp >= moi, `${id} : a blessé son maître`); }
+});
+test("l'écran de l'organisateur se fige : l'invité garde la même horloge que lui", () => {
+  const t = table(2), H = t.sim(0), b = t.b[0], heure = (o: Sim) => o.state.time; t.input.mx = 1; t.run(1); const c = H.spawn('loup', H.state.player.x + 6, H.state.player.y, 1, false, true)!; t.run(0.3); const h0 = heure(t.g);
+  for (let i = 0; i < 70 * 60; i++) { b.g.update(DT, b.i); b.fil.passe(); } ok(heure(t.g) === h0, 'figée'); ok(heure(b.g) - h0 < 1.5 / 35, `pendant la panne, ${heure(b.g) - h0} h d'avance`); t.input.mx = 0;
+  t.run(1); ok(Math.abs(heure(b.g) - heure(t.g)) < 0.01, `horloge ${heure(b.g) - heure(t.g)}`); const q = b.g.others()[0].corps!, p = t.g.state.player, l = b.g.state.map.creatures.find(o => o.eid === c.eid); ok(Math.hypot(q.x - p.x, q.y - p.y) < 0.2, 'ami en place'); ok(!l || Math.hypot(l.x - c.x, l.y - c.y) < 0.5, 'loup en place');
+  for (let k = 0; k < 40; k++) { for (let i = 0; i < 30; i++) b.g.update(DT, b.i), b.fil.passe(); t.run(0.2); } t.run(0.5); ok(Math.abs(heure(b.g) - heure(t.g)) < 0.01, `à force d'à-coups ${heure(b.g) - heure(t.g)}`);
 });
 test('bâtir, récolter, coffre commun', () => {
   const t = table(2), H = t.sim(0), b = t.b[0], q = H.state.player; for (const [i, id] of [[10, 'bois'], [11, 'pierre'], [12, 'fibre']] as const) if (C.items[id]) q.inv[i] = makeStack(H, id, 60); H.invChanged(); t.run(0.4); const d = Object.values(C.builds).find(d => d.storage || /coffre/.test(d.id))!; for (const c of d.cost) q.inv[13 + d.cost.indexOf(c)] = makeStack(H, c.id, c.qty); H.invChanged(); t.run(0.4); const X = Math.floor(q.x) + 2, Y = Math.floor(q.y); t.g.place; const r = H.canPlace(d.id, X, Y), r2 = b.g.canPlace(d.id, X, Y); ok(r.ok === r2.ok, 'même avis'); b.g.place(d.id, X, Y); t.run(0.6); const st = H.state.world.structs.find(s => s.def === d.id); ok(st, 'bâti : ' + (r.msg ?? '')); pareil(H, b.g, 'bâti'); ok(b.g.isSolid(X, Y) === H.isSolid(X, Y), 'même mur'); b.g.transfer(st!.sid, 'versCoffre', 10, 5); t.run(0.5); ok(t.g.state.world.structs.find(s => s.sid === st!.sid)!.items!.some(i => i?.qty === 5) && b.g.state.world.structs.find(s => s.sid === st!.sid)!.items!.some(i => i?.qty === 5), 'au coffre');

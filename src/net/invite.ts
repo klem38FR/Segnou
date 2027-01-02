@@ -15,7 +15,7 @@ export class Invite {
   presente(qui: Place | null) { this.lien.envoie({ t: 'hub', v: this.version, qui }); }
   entre(fiche: Fiche) { this.lien.envoie({ t: 'entre', v: this.version, fiche }); }
   private lit(m: Msg) {
-    if (m.im) this.g?.recoit(m.im as Image); else if (m.r) { const [n, r] = m.r as [number, { ok: boolean; msg?: string }]; this.g?.reponse(n, r as never); } else if (m.hub) { if (!this.g) this.cb.hub?.(lireHub(m)); } else if (m.fiche) this.cb.fiche(m.fiche as Fiche, !!m.demande);
+    if (typeof m.h === 'number') this.g?.cale(m.h); if (m.im) this.g?.recoit(m.im as Image); else if (m.r) { const [n, r] = m.r as [number, { ok: boolean; msg?: string }]; this.g?.reponse(n, r as never); } else if (m.hub) { if (!this.g) this.cb.hub?.(lireHub(m)); } else if (m.fiche) this.cb.fiche(m.fiche as Fiche, !!m.demande);
     else if (typeof m.init === 'string') { try { this.g = replique(this.content, m.init, (a, l, n) => this.lien.envoie(a === 'parle' ? { parle: l[0] } : { a: [a, l, n] }), o => this.lien.envoie({ o })); } catch (e) { console.error(e); this.fini = true; this.lien.ferme(); return this.cb.refus("Le monde reçu est illisible."); } this.cb.entre(this.g); }
     else if (m.t === 'non') { this.fini = true; this.cb.refus(String(m.msg)); } else if (m.t === 'fin') { this.fini = true; this.cb.coupe(true); }
   }

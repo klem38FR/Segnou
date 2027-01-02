@@ -3,6 +3,7 @@
  * Tout ce qui se lit vient de la copie ; tout ce qui agit part chez l'organisateur. Seuls ses propres pas sont joués sans attendre.
  */
 import type { Content, GameEvent, IGame, InputState, PlayerState, Result } from '../core/types';
+import type { Cr } from '../sim/grid';
 import type { Sim } from '../sim/game';
 import { loadGame } from '../sim/game';
 import { syncAltars } from '../sim/autel';
@@ -16,8 +17,10 @@ export interface Ordre { i: InputState; p: [number, number]; s: number }
 
 type Obj = Record<string, unknown>;
 type Pos = { x: number; y: number };
-export interface Replique extends Sim { recoit(im: Image): void; /** Réponse à une action. */ reponse(n: number, r: Result): void }
+export interface Replique extends Sim { recoit(im: Image): void; /** L'organisateur en est à `h` secondes de jeu : l'écran de l'invité s'y remet, avant de lire l'image. */ cale(h: number): void; /** Réponse à une action. */ reponse(n: number, r: Result): void }
 const pose = (o: Obj, d: Obj) => { for (const k in d) if (d[k] === OTE) delete o[k]; else if (k !== '__proto__') o[k] = d[k]; };
+/** Secondes pendant lesquelles l'écran de l'invité continue sans nouvelles de l'organisateur ; ensuite, le monde l'attend. */
+const ATTENTE = 1;
 /** Gestes que seul l'organisateur connaît : ceux-là passent devant ceux que l'écran de l'invité joue de lui-même. */
 const MARCHE = new Set(['idle', 'walk', 'roll']);
 
@@ -28,7 +31,7 @@ export function replique(content: Content, json: string, demande: (a: Action, ar
   /** Là où chaque chose est chez l'organisateur, prolongé d'image en image ; ce que l'on voit y glisse. */ const vrai = new Map<string, Map<number, Pos & Obj>>(), index = new Map<string, Map<number, Obj>>(), corps = new Map<number, Obj>();
   for (const a of ACTIONS) (g as unknown as Record<string, (...l: unknown[]) => Result | void>)[a] = (...l) => { const n = ++seq; if (a !== 'moveItem' && a !== 'sortInv' && a !== 'parle') attente.set(n, r => { if (r.msg || !r.ok) dit({ type: 'toast', msg: r.msg ?? 'Impossible.', tone: r.ok ? 'bon' : 'mauvais' }); if (!r.ok) dit({ type: 'sfx', id: 'error' }); }); demande(a, l, n); return { ok: true }; };
   g.reponse = (n, r) => { const f = attente.get(n); attente.delete(n); f?.(r); };
-  Object.defineProperty(g, 'party', { get: () => x.niveaux.length }); g.levels = () => x.niveaux; g.others = () => x.autres.map(o => ({ ...o, corps: (corps.get(o.slot) as unknown as PlayerState) ?? null })); g.hostile = () => false; g.sleepers = () => x.dort; g.revive = () => x.releve; g.aimedAlly = () => x.vise; g.workInfo = () => x.tache; g.duelInfo = () => x.duel; g.arenaInfo = () => x.arene;
+  Object.defineProperty(g, 'party', { get: () => x.niveaux.length }); g.levels = () => x.niveaux; g.others = () => x.autres.map(o => ({ ...o, corps: (corps.get(o.slot) as unknown as PlayerState) ?? null })); g.hostile = () => false; g.adverse = c => !c.ally || x.autres.some(o => o.ennemi && o.slot === ((c as Cr).own ?? 0)); g.sleepers = () => x.dort; g.revive = () => x.releve; g.aimedAlly = () => x.vise; g.workInfo = () => x.tache; g.duelInfo = () => x.duel; g.arenaInfo = () => x.arene;
   g.gateOpen = place => !content.settlements.find(q => q.id === place)?.gate || !!s.flags['porte:' + place]; g.root = Object.create(g, { state: { value: { ...s, player: Object.create(p, { level: { get: () => x.hote } }) } } }) as Sim;
   const portes = () => { for (const q of w.gates ?? []) for (const t of q.tiles) g.wix.shut[t.y * w.w + t.x] = g.gateOpen(q.place) ? 0 : 1; };
   const lieu = (nom: string): Obj[] => { const [m, k] = nom.split('.'), map = (m === 'w' ? w : m === 'l' ? s.logis : s.map) as unknown as Obj; return (map[k] ??= []) as Obj[]; };
@@ -57,10 +60,16 @@ export function replique(content: Content, json: string, demande: (a: Action, ar
     if (im.p) { [p.x, p.y, saut] = im.p; }
     for (const e of (im.ev ?? []) as GameEvent[]) dit(e);
   };
+  /** Secondes écoulées chez l'organisateur à son dernier message, et ici. Sans ce compte, chaque ralentissement de son écran laissait l'horloge de l'invité en avance, pour de bon. */ let hote = 0, ici = 0;
+  /** Prolonge de `dt` secondes ce que l'on sait du monde. `glisse` : ce que l'on voit rejoint sa vraie place. */
+  const avance = (dt: number, glisse: boolean) => {
+    ici += dt; coule('monde', s as unknown as Obj, dt); coule('recharges', p.cooldowns, dt);
+    for (const [nom, v] of vrai) { const sorte = nom === 'x.corps' ? 'corps' : nom.slice(2), ix = nom === 'x.corps' ? corps : index.get(nom); for (const [n, t] of v) { const q = ix?.get(n) as (Obj & Pos & { vx: number; vy: number }) | undefined; if (!q) continue; const { x, y } = q; coule(sorte, q, dt); if (sorte === 'corps') g.ix.move(t, (q.vx || 0) * dt, (q.vy || 0) * dt, 0.3, 'joueur'); /* sans nouvelles de lui, un joueur ne traverse pas les murs */ else { t.x += (q.vx || 0) * dt; t.y += (q.vy || 0) * dt; } if (!glisse) { q.x = x; q.y = y; continue; } const k = 1 - Math.exp(-dt * 12); q.x += (t.x - q.x) * k; q.y += (t.y - q.y) * k; } }
+  };
+  g.cale = h => { hote = h; if (Math.abs(h - ici) > 1e-4) avance(h - ici, false); };
   g.update = (dt, input = { mx: 0, my: 0, aimX: NaN, aimY: NaN, attack: false, sprint: false, block: false, dodge: false }) => {
     dt = Math.min(dt, 0.25); if (!(dt > 0)) return; T += dt; g.clock += dt; g.predit(dt, input); if (s.over) p.animT += dt; if (input.dodge) dodge = true;
-    coule('monde', s as unknown as Obj, dt); coule('recharges', p.cooldowns, dt); for (const b of p.buffs) b.t -= dt; for (const n of g.hitNodes) { n.hitT += dt; if (n.hitT > 1) g.hitNodes.delete(n); }
-    for (const [nom, v] of vrai) { const sorte = nom === 'x.corps' ? 'corps' : nom.slice(2), ix = nom === 'x.corps' ? corps : index.get(nom); for (const [n, t] of v) { const q = ix?.get(n) as (Obj & Pos & { vx: number; vy: number }) | undefined; if (!q) continue; coule(sorte, q, dt); t.x += (q.vx || 0) * dt; t.y += (q.vy || 0) * dt; const k = 1 - Math.exp(-dt * 12); q.x += (t.x - q.x) * k; q.y += (t.y - q.y) * k; } }
+    const libre = Math.min(dt, hote + ATTENTE - ici); if (libre > 0) avance(libre, true); for (const b of p.buffs) b.t -= dt; for (const n of g.hitNodes) { n.hitT += dt; if (n.hitT > 1) g.hitNodes.delete(n); }
     for (const m of [w, s.logis]) for (const q of m.structs) if (q.hitT < 9) q.hitT += dt; for (const q of s.map.drops) q.t += dt;
     if (T >= 1 / 30) { T = 0; const f = (n: number) => Math.round(n * 1000) / 1000, a = g.aim; ordre({ i: { ...input, mx: f(input.mx), my: f(input.my), aimX: f(a.x), aimY: f(a.y), dodge }, p: [f(p.x), f(p.y)], s: saut }); dodge = false; }
   };

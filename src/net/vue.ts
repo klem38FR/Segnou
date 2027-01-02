@@ -24,9 +24,9 @@ const ACTEUR = ['x', 'y', 'vx', 'vy', 'dir', 'anim', 'animT', 'flash'];
 export const CORPS = [...ACTEUR, 'eid', 'name', 'look', 'equip', 'held', 'swing', 'level', 'hp', 'hpMax', 'dodgeT', 'blocking', 'statuses'];
 /** Champs prolongés d'une image à l'autre, et l'écart toléré avant de les renvoyer. */
 const TOLERE: Record<string, number> = { x: 0.05, y: 0.05, animT: 0.12, flash: 0.08, hitT: 0.2, t: 0.6, dodgeT: 0.1, atkCd: 0.08, atkCd2: 0.08, life: 0.2, time: 0.004, stamina: 1.2, mana: 0.6 };
-/** Avance un objet connu de `dt` secondes, comme le fera l'écran de l'invité. */
+/** Avance un objet connu de `dt` secondes, comme le fera l'écran de l'invité ; `dt` négatif : il recule. */
 export function coule(sorte: string, o: Obj, dt: number) {
-  const plus = (k: string, v = dt) => { if (typeof o[k] === 'number') o[k] = (o[k] as number) + v; }, moins = (k: string) => { if (typeof o[k] === 'number') o[k] = Math.max(0, (o[k] as number) - dt); };
+  const plus = (k: string, v = dt) => { if (typeof o[k] === 'number') o[k] = (o[k] as number) + v; }, moins = (k: string) => { if (o[k] /* ce qui est fini ne repart pas, même quand on recule */ && typeof o[k] === 'number') o[k] = Math.max(0, (o[k] as number) - dt); };
   switch (sorte) {
     case 'structs': plus('hitT'); break; case 'drops': plus('t'); break; case 'monde': plus('time', dt / SEC_PER_HOUR); break; case 'recharges': for (const k in o) moins(k); break; case 'moi': plus('animT'); moins('flash'); moins('atkCd'); moins('atkCd2'); break;
     case 'projectiles': case 'creatures': case 'npcs': case 'villagers': case 'corps': if (typeof o.vx === 'number' && typeof o.vy === 'number') { plus('x', o.vx * dt); plus('y', o.vy * dt); } if (sorte === 'projectiles') { moins('life'); break; } plus('animT'); moins('flash'); if (sorte === 'corps') moins('dodgeT'); break;

@@ -384,7 +384,7 @@ export interface IGame {
   on(fn: (e: GameEvent) => void): () => void;
   update(dt: number, input: InputState): void; // dt plafonné à 0.1 par l'appelant
   // à plusieurs
-  others(): Compagnon[] /* les autres joueurs de la partie */; revive(): { nom: string; part: number /* 0..1 */; par: boolean /* c'est lui qui me relève */ } | null; parle(msg: string): void /* message à tous les joueurs */; sleepers(): { dort: boolean; n: number; faut: number } | null /* qui dort, quand il faut être plusieurs */; wake(): void; aimedAlly(): string | null /* allié que visent les soins */;
+  others(): Compagnon[] /* les autres joueurs de la partie */; adverse(c: CreatureState): boolean /* à combattre : toute créature, sauf les invocations de son camp */; revive(): { nom: string; part: number /* 0..1 */; par: boolean /* c'est lui qui me relève */ } | null; parle(msg: string): void /* message à tous les joueurs */; sleepers(): { dort: boolean; n: number; faut: number } | null /* qui dort, quand il faut être plusieurs */; wake(): void; aimedAlly(): string | null /* allié que visent les soins */;
   duelInfo(): DuelInfo | null; duelJoin(camp: number): Result; duelMode(mode: 'equipes' | 'ffa'): Result; duelLeave(): Result; duelStart(): Result;
   arenaInfo(): ArenaInfo; enterArena(sid: number): Result; nextWave(): Result; leaveArena(): Result /* à tout moment, sans rien perdre */;
   save(): string; // JSON, personnage et monde ensemble ; load via loadGame() ; séparés par sim/docs.ts

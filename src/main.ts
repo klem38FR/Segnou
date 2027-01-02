@@ -140,9 +140,11 @@ function slot(i: number) { if (!game) return; if (!game.state.player.bar[i]) ret
 /** Poste de travail à portée de main : ouvre le Domaine sur sa fiche. */
 function gerer() { const sid = game?.postNear() ?? null; if (sid === null) toast('Approche-toi d\'un atelier, d\'un bâtiment de production, d\'une parcelle ou d\'un poste de garde.'); else app.open('domaine', sid); }
 function interact() { if (!game) return; const r = game.interact(); if (r.msg) toast(r.msg, r.ok ? 'info' : 'mauvais'); }
+/** Ce que visent le tactile et la manette : les créatures, et en duel les adversaires avec leurs familiers. */
+const cibles = (g: IGame): { x: number; y: number }[] => [...g.state.map.creatures.filter(c => c.hp > 0 && g.adverse(c)), ...g.others().flatMap(o => (o.ennemi && !o.over && o.corps ? [o.corps] : []))];
 function aim() {
   if (padOn() && game) return viser();
-  if (touch && game) { const p = game.state.player; let b: { x: number; y: number } | null = null, d = 8; for (const c of game.state.map.creatures) if (!c.ally && c.hp > 0) { const q = Math.hypot(c.x - p.x, c.y - p.y); if (q < d) { d = q; b = c; } } if (b) return { x: b.x, y: b.y }; if (target && target.kind === 'node') return { x: target.x, y: target.y }; const m = Math.hypot(stick.x, stick.y); return m > .1 ? { x: p.x + stick.x / m * 2, y: p.y + stick.y / m * 2 } : { x: p.x + Math.cos(p.dir) * 2, y: p.y + Math.sin(p.dir) * 2 }; }
+  if (touch && game) { const p = game.state.player; let b: { x: number; y: number } | null = null, d = 8; for (const c of cibles(game)) { const q = Math.hypot(c.x - p.x, c.y - p.y); if (q < d) { d = q; b = c; } } if (b) return { x: b.x, y: b.y }; if (target && target.kind === 'node') return { x: target.x, y: target.y }; const m = Math.hypot(stick.x, stick.y); return m > .1 ? { x: p.x + stick.x / m * 2, y: p.y + stick.y / m * 2 } : { x: p.x + Math.cos(p.dir) * 2, y: p.y + Math.sin(p.dir) * 2 }; }
   return renderer.screenToWorld(mouse.x, mouse.y);
 }
 function input(): InputState {
@@ -174,7 +176,7 @@ function devant() { if (!padOn() || !game) return; const p = game.state.player, 
 /** Visée à la manette : le joystick, à la distance de l'ennemi qui s'y trouve ; au repos, l'ennemi ou la ressource proche, sinon droit devant. */
 function viser() {
   const p = game!.state.player, now = performance.now(), v = etat.visee, on = v.m > .1, a = on || now - vise.t < 600 ? Math.atan2(vise.y, vise.x) : null; let b: { x: number; y: number } | null = null, d = a === null ? 8 : 11, far = 0;
-  for (const c of game!.state.map.creatures) if (!c.ally && c.hp > 0) { const q = Math.hypot(c.x - p.x, c.y - p.y), w = a === null ? 0 : Math.atan2(c.y - p.y, c.x - p.x) - a; if (q < d && Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) < .4) { d = q; b = c; far = q; } }
+  for (const c of cibles(game!)) { const q = Math.hypot(c.x - p.x, c.y - p.y), w = a === null ? 0 : Math.atan2(c.y - p.y, c.x - p.x) - a; if (q < d && Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) < .4) { d = q; b = c; far = q; } }
   if (a !== null) { const r = far || 2 + 3 * v.m; return { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r }; }
   if (b) return { x: b.x, y: b.y }; if (target?.kind === 'node') return { x: target.x, y: target.y }; const m = etat.marche; return m.m ? { x: p.x + m.x / m.m * 2, y: p.y + m.y / m.m * 2 } : { x: p.x + Math.cos(p.dir) * 2, y: p.y + Math.sin(p.dir) * 2 };
 }
@@ -271,7 +273,7 @@ function frame(now: number) {
 }
 /** Fait avancer la partie de `dt` secondes, par pas réguliers. `absent` : onglet caché, le joueur ne touche à rien. Seule l'introduction d'une partie neuve la retient. */
 const RIEN: InputState = { mx: 0, my: 0, aimX: NaN, aimY: NaN, attack: false, sprint: false, block: false, dodge: false };
-function avancer(g: IGame, dt: number, absent = false) { const S = 1 / 60; acc = Math.min(absent ? .3 : .1, acc + dt); while (acc >= S) { acc -= S; if (!story) { g.update(S, absent ? RIEN : input()); dodge = false; } table.tick(S); if (game !== g) return; } }
+function avancer(g: IGame, dt: number, absent = false) { const S = 1 / 60; acc = Math.min(absent ? .3 : .1, acc + dt); while (acc >= S) { acc -= S; if (!story) { const i = absent ? RIEN : input(); dodge = false; /* avant le pas : une erreur ne répète pas la roulade */ g.update(S, i); } table.tick(S); if (game !== g) return; } }
 /** Souris posée deux secondes sur un atelier : sa zone de travail apparaît en vert ; sur une parcelle, celles qu'un même villageois tient. */
 let areaOf = -1, areaT = 0;
 function station(dt: number) {

@@ -2,7 +2,7 @@
 import { ALLY_DMG, foeDmg, foeHp, mode } from '../core/balance';
 import type { SortKey } from '../core/tri';
 import type { BannerLook } from '../core/banner';
-import type { TreeId, MapState, AttrKey, BiomeId, CaveDef, Content, Derived, EnemyDef, EquipSlot, GameEvent, GameState, IGame, InputState, InteractTarget, ItemStack, NewGameOpts, NodeState, NpcDef, PlayerState, ProfId, QuestDef, RecipeDef, Result, SeasonId, SfxId, SpriteLook, StationId, StructState, Buff } from '../core/types';
+import type { TreeId, MapState, AttrKey, BiomeId, CaveDef, Content, CreatureState, Derived, EnemyDef, EquipSlot, GameEvent, GameState, IGame, InputState, InteractTarget, ItemStack, NewGameOpts, NodeState, NpcDef, PlayerState, ProfId, QuestDef, RecipeDef, Result, SeasonId, SfxId, SpriteLook, StationId, StructState, Buff } from '../core/types';
 import { T } from '../core/types';
 import { Rng } from './rng';
 import { Flow, MapIndex, type Cr, type Dr, type Npc } from './grid';
@@ -206,6 +206,7 @@ export class Sim implements IGame {
     const p = this.state.player, who = this.ix.box(Math.floor(p.x), Math.floor(p.y), 'joueur'); if (who) Object.assign(p, this.ix.nearestFree(p.x, p.y)); this.arrive(); this.recalc();
   }
   hostile(o: Sim) { return Du.hostile(this, o); }
+  adverse(c: CreatureState) { return !c.ally || (!!this.avant && this.peers.some(o => o.slot === ((c as Cr).own ?? 0) && this.hostile(o))); }
   quitDuel() { Du.quit(this); }
   others() { return this.peers.filter(o => o !== this).map(o => { const p = o.state.player, m = o.state.map; return { slot: o.slot, nom: p.name, niveau: p.level, hp: p.hp, hpMax: p.hpMax, over: o.state.over, lieu: m === o.state.world ? '' : m.name, ennemi: this.hostile(o), corps: m === this.state.map ? p : null }; }); }
   aimedAlly() { return Mu.aimedAlly(this)?.state.player.name ?? null; }

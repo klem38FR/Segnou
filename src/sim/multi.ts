@@ -71,7 +71,7 @@ export const here = (g: Sim): Sim[] => (g.peers.length === 1 ? g.peers : g.peers
 export const nearest = (l: Sim[], x: number, y: number): Sim | null => { let b: Sim | null = null, bd = 1e9; for (const o of l) { const p = o.state.player, d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; b = o; } } return b; };
 /** Le joueur dont une créature s'occupe : le plus proche, choisi de nouveau toutes les trois secondes, jamais au milieu d'un coup ou d'une attaque annoncée. Un compagnon suit celui qui l'a appelé. */
 export function focusOf(g: Sim, c: Cr & { wind?: number }, l = here(g)): Sim {
-  if (l.length < 2) return l[0] ?? g; if (c.ally) return l.find(o => o.slot === (c.own ?? 0)) ?? l[0];
+  if (c.ally && g.avant) { const o = g.peers.find(o => o.slot === (c.own ?? 0) && o.state.map === g.state.map); if (o) return o; } /* en duel, il reste du camp de son maître, même à terre */ if (l.length < 2) return l[0] ?? g; if (c.ally) return l.find(o => o.slot === (c.own ?? 0)) ?? l[0];
   const cur = l.find(o => o.slot === c.foc), p = cur?.state.player; if (cur && p && (c.telegraph || c.wind !== undefined || ((c.focT ?? 0) > g.clock && Math.hypot(p.x - c.x, p.y - c.y) < 30))) return cur;
   const b = nearest(l, c.x, c.y)!; c.foc = b.slot; c.focT = g.clock + CIBLE; return b;
 }

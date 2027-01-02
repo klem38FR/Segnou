@@ -4,7 +4,7 @@ import { T } from '../core/types';
 import type { Sim } from './game';
 import type { Cr } from './grid';
 import { whoOf } from './grid';
-import { crRadius, rivaux, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
+import { crRadius, defOf, rivaux, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
 import { bossMove, dissipe, renforts, updateTelegraph, updateTraces } from './boss';
 import { damageStruct } from './build';
 import { domainAltar, questOf, siege, wantsAltar } from './autel';
@@ -51,7 +51,7 @@ function breakAt(g: Sim, c: C, d: EnemyDef, x: number, y: number, dt: number): b
   rest(c); c.dir = Math.atan2(y + 0.5 - c.y, x + 0.5 - c.x); if (c.atkCd <= 0) { c.atkCd = d.interval; c.anim = 'attack'; c.animT = 0; damageStruct(g, s, g.rng.range(d.dmg[0], d.dmg[1]) * (c.raid ? 1 : scaleOf(c, d))); g.sfx('hit'); } return true;
 }
 function strike(g: Sim, c: C, d: EnemyDef, t: C | VillagerState | null) {
-  const p = g.state.player, a = t ?? p, dmg = g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d), type = d.dmgType ?? 'physique';
+  if (c.ally && !t) return; /* sa proie vient de tomber : il ne se retourne pas contre son maître */ const p = g.state.player, a = t ?? p, dmg = g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d), type = d.dmgType ?? 'physique';
   if (d.projectileSpeed) { const lead = Math.hypot(a.x - c.x, a.y - c.y) / d.projectileSpeed * 0.5; const ang = Math.atan2(a.y + a.vy * lead - c.y, a.x + a.vx * lead - c.x) + g.rng.range(-0.06, 0.06); shoot(g, c.x, c.y, ang, d.projectileSpeed, d.range + 2, dmg, type, c.ally ? 'joueur' : 'ennemi', { status: statusOf(c, d), ally: c.ally, src: c.def, own: c.ally ? c.own ?? 0 : undefined }); if (type !== 'physique') g.sfx(type === 'feu' ? 'fire' : 'arrow'); return; }
   if (Math.hypot(a.x - c.x, a.y - c.y) > d.range + 0.55 + (t ? 0.3 : 0)) return;
   g.emit({ type: 'fx', kind: 'slash', x: c.x, y: c.y, r: d.range, dir: c.dir, dmgType: type });
@@ -83,11 +83,11 @@ function ally(g: Sim, c: C, d: EnemyDef, list: C[], dt: number) {
   const rejoint = () => { const f = g.ix.nearestFree(p.x, p.y, whoOf(d)); if (Math.hypot(f.x - p.x, f.y - p.y) < dp - 1.5) { c.x = f.x; c.y = f.y; c.stuck = 0; oublie(c); } };
   if (dp > (enRoute(c) ? 30 : 15)) return rejoint(); // un détour peut l'éloigner un peu plus de son maître
   for (const o of [...list, ...rivaux(g)] as C[]) {
-    const ai = g.content.enemies[o.def]?.ai; if ((o.ally && !g.peers.some(e => e.slot === o.own && g.hostile(e))) || o.hp <= 0 || ai === 'fuyard' || (ai === 'neutre' && o.aiState !== 'chase')) continue;
+    const ai = defOf(g, o)?.ai; if (!g.adverse(o) || o.hp <= 0 || ai === 'fuyard' || (ai === 'neutre' && o.aiState !== 'chase')) continue;
     const e = Math.hypot(o.x - c.x, o.y - c.y); if (e >= (c.target === o.eid && enRoute(c) ? 30 : 9) /* un détour l'en éloigne d'abord */ || Math.hypot(o.x - p.x, o.y - p.y) >= 13 || refuse(g, c, o.eid)) continue; const k = e + (voit(o) ? 0 : 9) - (c.target === o.eid ? 1.5 : 0); if (k < bk) { bk = k; bd = e; t = o; } // d'abord ce qu'il voit, et sans hésiter entre deux proies
   }
   c.target = t?.eid ?? null;
-  if (t) { if (bd < d.range + hitR(g.content.enemies[t.def]) && voit(t)) { rest(c); if (c.atkCd <= 0) begin(c, t.x, t.y, t.eid, d); } else if (!seek(g, c, d, t.x, t.y, d.speed, dt, false, DETOUR)) renonce(g, c, t.eid); }
+  if (t) { if (bd < d.range + hitR(defOf(g, t)) && voit(t)) { rest(c); if (c.atkCd <= 0) begin(c, t.x, t.y, t.eid, d); } else if (!seek(g, c, d, t.x, t.y, d.speed, dt, false, DETOUR)) renonce(g, c, t.eid); }
   else if (dp > 2.4) { if (!seek(g, c, d, p.x, p.y, Math.max(d.speed, dp > 5 ? 6 : 0), dt, true)) rejoint(); } else rest(c);
 }
 function raider(g: Sim, c: C, d: EnemyDef, dp: number, dt: number) {

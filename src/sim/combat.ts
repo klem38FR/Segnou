@@ -21,7 +21,7 @@ import { JOUEUR_DEF, corps, duelK } from './duel';
 import { armActive, handOf, resolved, toggleAura, treeActive } from './progress';
 
 /** Définition d'une cible, joueur en duel compris. */
-const defOf = (g: Sim, c: { def: string; qui?: number }): EnemyDef => (c.qui !== undefined ? JOUEUR_DEF : g.content.enemies[c.def]);
+export const defOf = (g: Sim, c: { def: string; qui?: number }): EnemyDef => (c.qui !== undefined ? JOUEUR_DEF : g.content.enemies[c.def]);
 /** Joueurs qu'on affronte en duel, vus comme des cibles. */
 export const rivaux = (g: Sim): Cr[] => (g.avant ? here(g).filter(o => g.hostile(o)).map(corps) : []);
 const angDiff = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -60,7 +60,7 @@ export function hurtPlayer(g: Sim, base: number, type: DamageType, from: { x: nu
 // ---------- Dégâts infligés ----------
 export interface Hit { dmg: number; type: DamageType; crit?: boolean; status?: Statuses; knock?: number; from?: { x: number; y: number }; player?: boolean; arme?: boolean /* coup d'arme : il subit l'usure, une compétence non */; domain?: boolean /* tour ou garde : compense le renfort par dizaine */ }
 export function hurtCreature(g: Sim, c: Cr, h: Hit): number {
-  if (c.qui !== undefined) return hurtRival(g, c, h); const d = g.content.enemies[c.def]; if (!d || c.hp <= 0 || absent(c)) return 0; if (h.player && !c.ally) (c.by ??= {})[g.slot] = g.clock; if (c.leurre !== undefined) { dissipe(g, c); return 0; } const f = h.from ?? g.state.player;
+  if (c.qui !== undefined) return hurtRival(g, c, h); const d = g.content.enemies[c.def]; if (!d || c.hp <= 0 || absent(c)) return 0; if (h.player && (!c.ally || g.avant)) (c.by ??= {})[g.slot] = g.clock; if (c.leurre !== undefined) { dissipe(g, c); return 0; } const f = h.from ?? g.state.player;
   // même ordre que League of Legends : dégâts bruts, puis multiplicateur de résistance de la cible
   const phys = h.type === 'physique', q = h.player ? h.arme ? g.state.player.derived : skillStats(g) : null, own = !phys && h.type !== 'sacre' && h.type === d.dmgType ? 65 : 0;
   const arm = d.armor * ((c as Cr).k?.armor ?? 1), R = effective(phys ? arm : arm * 0.4 + own, phys ? { shred: c.shred && c.shred.t > g.clock ? c.shred.pct : 0, penPct: q?.penPct, pen: q?.letalite } : { penPct: q?.penMagPct });
@@ -207,7 +207,7 @@ const steal = (g: Sim, n: number) => { const l = g.state.player.derived.lifestea
 const rival = (g: Sim, c: Cr | null | undefined) => (c ? rivalFactor(c.level, g.state.player.level) : 1);
 /** Adversaire visé par une compétence : le plus proche du curseur, à 12 m au plus du joueur. */
 const aimedFoe = (g: Sim): Cr | null => { let b: Cr | null = null, bd = 1e9; const p = g.state.player; for (const c of foes(g)) { if (Math.hypot(c.x - p.x, c.y - p.y) > 12) continue; const d = Math.hypot(c.x - g.aim.x, c.y - g.aim.y); if (d < bd) { bd = d; b = c; } } return b; };
-const foes = (g: Sim): Cr[] => (g.avant ? [...rivaux(g), ...(g.state.map.creatures as Cr[]).filter(c => c.ally && c.hp > 0 && g.peers.some(o => o.slot === c.own && g.hostile(o)))] : (g.state.map.creatures as Cr[]).filter(c => !c.ally && c.hp > 0));
+const foes = (g: Sim): Cr[] => (g.avant ? [...rivaux(g), ...(g.state.map.creatures as Cr[]).filter(c => c.ally && c.hp > 0 && g.adverse(c))] : (g.state.map.creatures as Cr[]).filter(c => !c.ally && c.hp > 0));
 /** Coup de base d'une main. La main 2 a sa propre cadence et ne récolte pas. */
 export function playerAttack(g: Sim, aimX: number, aimY: number, hand: 1 | 2 = 1) {
   if (hand === 2 && !offWeapon(g)) return; g.hand = hand; try { strike(g, aimX, aimY, hand); } finally { g.hand = 1; }
