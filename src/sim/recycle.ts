@@ -13,7 +13,7 @@ import { growth, reqLevel, setItemLevel } from './itemlevel';
 import { questDef } from './quests';
 import { Rng, strSeed } from './rng';
 import { itemScore, upgrade } from './score';
-import { gainProf, profLevel } from './stats';
+import { gainCraft, profLevel } from './stats';
 
 const isGear = (d: ItemDef | undefined): d is ItemDef => !!d && d.cat !== 'quete' && (!!slotOf(d) || !!d.tool);
 
@@ -77,7 +77,7 @@ export function salvage(g: Sim, list: number[]): Result {
   const p = g.state.player, l = pick(g, list); if (!list.length) return g.fail('Choisis au moins un objet.'); if (!l) return g.fail('Emplacement vide.');
   for (const s of l) { const w = salvageInfo(g, s).why; if (w) return g.fail(`${itemName(g, s)} : ${w}`); }
   const m = yields(g, l); for (const i of list) p.inv[i] = null;
-  for (const s of l) { const r = recipeOf(g, g.content.items[s.id])!; if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * 0.2); }
+  for (const s of l) { const r = recipeOf(g, g.content.items[s.id])!; gainCraft(g, r, 0.2); }
   const got = recover(g, m);
   if (!got.length) { const id = [...m.keys()].sort((a, b) => g.content.items[a].value - g.content.items[b].value)[0]; give(g, makeStack(g, id, 1), true); got.push(`1 ${g.content.items[id].name.toLowerCase()}`); } // jamais rien : au moins le matériau le plus modeste
   g.sfx('break'); g.invChanged(); return { ok: true, msg: `Récupéré : ${got.join(', ')}.` };
@@ -105,7 +105,7 @@ export function melt(g: Sim, list: number[]): Result {
   const p = g.state.player, l = pick(g, list); if (!list.length) return g.fail('Choisis au moins un objet.'); if (!l) return g.fail('Emplacement vide.');
   for (const s of l) { const w = meltInfo(g, s).why; if (w) return g.fail(`${itemName(g, s)} : ${w}`); }
   const m = yields(g, l, true); for (const i of list) p.inv[i] = null;
-  for (const s of l) { const r = recipeOf(g, g.content.items[s.id])!; gainProf(g, 'forge', (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * 0.2); }
+  for (const s of l) { const r = recipeOf(g, g.content.items[s.id])!; gainCraft(g, r, 0.2, 'forge'); }
   const got = recover(g, m); g.sfx('craft'); g.invChanged(); return { ok: true, msg: got.length ? `Fondu : ${got.join(', ')}.` : 'Trop peu de métal : il est resté au fond du creuset.' };
 }
 

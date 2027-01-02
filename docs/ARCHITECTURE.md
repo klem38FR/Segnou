@@ -40,6 +40,7 @@ Règle unique : `src/core/types.ts` est le contrat. La simulation (`src/sim`) ne
 | `bells.ts` | cloche d'une chapelle (`StructState.bell`, facultatif : la version de sauvegarde ne change pas) : soins renforcés, bonus de village lus par `villagers.ts`, `posts.ts` et `build.ts` |
 | `autel.ts` | autels : place et solidité de celui d'une quête, siège, vague ; accès à celui du domaine. L'état d'un autel de quête vit dans `QuestState.autel`, celui du domaine est une construction (`out` : éteint) |
 | `entraide.ts` | demandes du maçon : `help` cherche qui peut fournir ce qui manque (lecture seule, sert aussi à la fiche du poste), `rally` passe les commandes et fait travailler les postes du dehors, chaque heure de jour. Rien n'est sauvé, sauf `OrderState.by` et le réglage `StructState.task`, facultatifs |
+| `dynamite.ts` | case de montagne ouverte pour de bon : `priv.mined`, facultatif (la version de sauvegarde ne change pas), rejoué après la génération et envoyé aux invités (`Image.m`) |
 | `save.ts` | format de sauvegarde et validation |
 | `docs.ts` | coupe une sauvegarde en un personnage et un monde, remet un personnage dans un monde |
 | `logis.ts` | intérieur du Logis : carte rattachée au personnage, la même dans tous ses mondes |
@@ -61,7 +62,7 @@ Relief, humidité et température donnent tuiles et biomes, puis rivières avec 
 ## Formules
 
 - Temps : 1 h de jeu = 35 s, 1 jour = 14 min, saison = 4 jours.
-- Niveau suivant : `(120 + 15 n (n - 1)) x (1 + 0,06 (n - 5))`, dans `core/xp.ts` avec tous les gains ; pratique suivante : `U(1) = 20, U(n+1) = U(n) + 12 n`, plafond 30.
+- Niveau suivant : `(120 + 15 n (n - 1)) x (1 + 0,06 (n - 5))`, dans `core/xp.ts` avec tous les gains ; pratique suivante, plafond 30 : `U(1) = 20, U(n+1) = U(n) + 12 n` en mêlée, tir et magie ; pour les métiers, même début puis `+ 60` par niveau à partir du cinquième. Les gains des métiers passent par `gainWork` (gestes) et `gainCraft` (recettes), jamais par `gainProf` seul, sauf chasse et commerce.
 - Vie `72 + 6 Vit + 8 (niv - 1)`, endurance `78 + 2 Vit`, mana `20 + 4 Int + 2 (niv - 1)`, charge `60 + 3 For`.
 - Bonus de dégâts : mêlée 1,3 % par Force, tir 1,3 % par Dextérité, sorts 1,5 % par Intelligence.
 - Force d'une compétence : `(DPS + min(DPS ; attribut)) x SKILL_K x bonus` (`skillForce`, `hitRange`, `sim/combat.ts`), +1 % par rang de Grimoire tenu en main 1. Détail dans `GDD.md`, « Combat ».

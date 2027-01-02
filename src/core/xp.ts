@@ -26,8 +26,17 @@ export const scaledFoeXp = (xp: number, own: number, level: number) => Math.max(
 const gesturesPerLevel = (l: number) => 12 + 1.6 * (l - 1);
 /** Récolte, fabrication, construction, culture, découverte. « base » est la valeur écrite dans les données, « own » le niveau de l'activité : 5 vaut un geste simple au niveau 1, 62 au niveau 20. */
 export const activityXp = (base: number, own: number, level: number) => Math.max(1, Math.round((base / (5 * (1 + 0.6 * (own - 1)))) * (gainFor(Math.max(1, level)) / gesturesPerLevel(Math.max(1, level)))));
-/** Pratiques (forge, minage, mêlée...) : même formule que le niveau général, plus faible. U(1) = 20, puis U(n+1) = U(n) + 12 n. */
-export const PROF_BASE = 20, PROF_STEP = 12;
-export const profXpFor = (n: number) => { const l = Math.max(1, n); return PROF_BASE + (PROF_STEP * l * (l - 1)) / 2; };
+/** Pratiques de combat (mêlée, tir, magie) : U(1) = 20, puis U(n+1) = U(n) + 12 n. Les métiers suivent le même début, puis montent de 60 par niveau à partir du cinquième : 440 au niveau 10, 1 040 au niveau 20, 1 580 au niveau 29. */
+export const PROF_BASE = 20, PROF_STEP = 12, TRADE_FROM = 5;
+const FIGHT = ['melee', 'tir', 'magie'];
+const fightXpFor = (n: number) => PROF_BASE + (PROF_STEP * n * (n - 1)) / 2;
+const tradeXpFor = (n: number) => fightXpFor(Math.min(n, TRADE_FROM)) + PROF_STEP * TRADE_FROM * Math.max(0, n - TRADE_FROM);
+export const profXpFor = (n: number, id: string) => (FIGHT.includes(id) ? fightXpFor : tradeXpFor)(Math.max(1, n));
+/** Gestes de métier (récolte, pêche, culture, chantier, coup de main) : à partir du niveau 10, leur gain suit le coût du niveau. Le même arbre compte donc pour la même part d'un niveau, du 10 au 30. */
+export const GROW_FROM = 10;
+export const workGrowth = (level: number) => tradeXpFor(Math.max(GROW_FROM, level)) / tradeXpFor(GROW_FROM);
+/** Une recette garde sa valeur pendant 5 niveaux après le sien, le temps d'atteindre la suivante ; la dernière d'un métier (élixirs, festin) la garde jusqu'au bout. Au-delà du niveau 19, le gain de base est réduit de 6 % par niveau : 8 pièces environ par niveau, quel que soit le métal. */
+export const FRESH = 5, TAPER_FROM = 19, TAPER = 0.06;
+export const craftXp = (xp: number, own: number, level: number, last: boolean) => (3 + xp * 0.6 + own) * (1 - TAPER * Math.max(0, own - TAPER_FROM)) * workGrowth(last ? level : Math.min(level, own + FRESH)) / workGrowth(own);
 /** Pratiques de combat (mêlée, tir, magie) : +5 % composés par niveau d'écart avec l'adversaire, en plus comme en moins. */
 export const rivalFactor = (foe: number, player: number) => Math.pow(1.05, foe - player);

@@ -6,6 +6,7 @@ import type { Content, GameEvent, IGame, InputState, PlayerState, Result } from 
 import type { Cr } from '../sim/grid';
 import type { Sim } from '../sim/game';
 import { loadGame } from '../sim/game';
+import { openCells } from '../sim/dynamite';
 import { syncAltars } from '../sim/autel';
 import { coule, OTE, type Divers, type Ecart, type Image } from './vue';
 
@@ -53,6 +54,7 @@ export function replique(content: Content, json: string, demande: (a: Action, ar
     if (o.c) pose(p.cooldowns, o.c); if (o.s) { const { map: _m, world: _w, player: _p, logis: _l, ...r } = o.s; pose(s as unknown as Obj, r); } if (o.q) pose(s.quests as unknown as Obj, o.q); if (o.f) { pose(s.flags as unknown as Obj, o.f); portes(); } if (o.h) pose(s.shops as unknown as Obj, o.h); if (o.b) pose(g.priv.boards as unknown as Obj, o.b);
     if (o.x) { pose(x as unknown as Obj, o.x); g.said = x.dit; g.arena = x.dansArene ? ((g.arena ?? {}) as Sim['arena']) : null; g.dort = x.dort?.dort ? ({} as Sim['dort']) : null; if (o.x.lieux) { const l = new Set(x.lieux); for (const q of w.places) if (l.has(q.id)) q.known = true; } }
     if (im.r) for (const n of im.r) { g.wix.removeNode(n); g.priv.removed.push(n); }
+    if (im.m) { openCells(w, g.biomes, im.m); for (const n of im.m) { g.wix.tile[n] = 0; g.priv.mined!.push(n); } }
     for (const nom in im.l) liste(nom, im.l[nom]); if (sale) { sale = false; g.wix.syncStructs(); g.lix.syncStructs(); if (g.ix !== g.wix && g.ix !== g.lix) g.ix.syncStructs(); }
     if (o.q) syncAltars(g);
     if (im.n) for (const [nid, hp, r] of im.n) { const n = s.map.nodes.get(nid); if (!n) continue; if (hp < n.hp && r === null) n.hitT = 0; n.hp = hp; n.respawnAt = r; g.ix.syncNode(n); g.hitNodes.add(n); }

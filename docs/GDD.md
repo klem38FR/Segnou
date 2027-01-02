@@ -143,6 +143,15 @@ Chaîne de progression : pierre, cuivre (niveau conseillé 2), fer (5), acier (1
 
 Recettes sur 10 stations. La pratique associée fixe le niveau requis et la qualité obtenue (0,6 à 1,6).
 
+La liste est rangée par niveau de pratique requis, puis par ordre alphabétique. Un menu sous la recherche permet l'ordre alphabétique seul ; ce choix est gardé d'une partie à l'autre. Le niveau requis est écrit sur chaque recette à partir du niveau 2, en rouge s'il n'est pas atteint.
+
+**Rythme des métiers.** Un niveau de métier demande à peu près autant de travail du niveau 10 au niveau 30.
+
+- **Coût.** 20 points au niveau 1, 140 au niveau 5, puis 60 de plus par niveau : 440 au niveau 10, 1 040 au niveau 20, 1 580 au niveau 29. Mêlée, tir et magie gardent leur propre courbe.
+- **Gestes** (récolte, pêche, culture, chantier, coup de main). À partir du niveau 10, leur gain suit le coût du niveau : environ 63 chênes, 57 poissons ou 20 filons d'or par niveau.
+- **Recettes.** Chacune garde sa valeur pendant 5 niveaux après le sien, le temps d'atteindre le métal suivant. La dernière d'un métier (élixirs, festin) la garde jusqu'au niveau 30. Au-delà du niveau 19, le gain de base baisse de 6 % par niveau de recette : environ 8 armes par niveau, du runique au solaire.
+- **Chasse et commerce.** Leur gain suit déjà le niveau du gibier et la valeur échangée ; seul le coût a baissé.
+
 | Station | Bâtiment | Recettes | Exemples |
 |---|---|---|---|
 | main | aucun | 15 | Hache de pierre, Pioche de pierre, Faucille de silex, Marteau de pierre |
@@ -153,7 +162,7 @@ Recettes sur 10 stations. La pratique associée fixe le niveau requis et la qual
 | tannerie | Tannerie | 10 | Cuir, Cuir, Cuir bouilli, Coiffe de cuir |
 | metier | Métier à tisser | 10 | Toile de lin, Corde, Capuche de toile, Tunique de toile |
 | cuisine | Cuisine | 9 | Pain de campagne, Pain de campagne, Soupe de racines, Ragoût du chasseur |
-| alambic | Alambic | 10 | Potion de soin, Potion d'esprit, Potion de vigueur, Antidote |
+| alambic | Alambic | 11 | Potion de soin, Potion d'esprit, Potion de vigueur, Antidote |
 | moulin | Moulin | 4 | Farine, Farine, Semence de blé, Semence d'orge |
 
 Recettes à apprendre :
@@ -176,7 +185,6 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 
 La palissade, le portail et les deux portes se tournent d'un quart de tour : R (Y à la manette) ou le bouton Pivoter pendant la pose, puis l'outil Pivoter du menu Construction sur une pièce posée ou son chantier. C'est gratuit, sans effet sur les PV. Un portail tourné occupe 1x2 : il pivote autour de la case qui laisse la place à l'autre, et refuse s'il n'y en a pas.
 
-
 | Construction | Catégorie | Taille | Coût | PV | Prestige | Condition |
 |---|---|---|---|---|---|---|
 | Feu de camp | survie | 1x1 | 4 Branche, 5 Pierre | 60 | 1 | - |
@@ -185,6 +193,7 @@ La palissade, le portail et les deux portes se tournent d'un quart de tour : R (
 | Collecteur de pluie | survie | 1x1 | 6 Planche, 6 Roseau | 90 | 2 | - |
 | Puits | survie | 2x2 | 40 Pierre, 8 Planche, 4 Corde | 500 | 8 | niveau 4 |
 | Plancher | survie | 1x1 | 2 Planche | 80 | 0 | - |
+| Pont | survie | 1x1 | 4 Planche, 1 Corde | 200 | 0 | sur l'eau seulement |
 | Dallage | survie | 1x1 | 3 Pierre | 160 | 0 | - |
 | Mur de bois | survie | 1x1 | 2 Bûche | 160 | 0 | - |
 | Mur de pierre | survie | 1x1 | 5 Pierre, 1 Argile | 420 | 1 | niveau 3 |
@@ -268,7 +277,7 @@ Quand un poste a plusieurs productions, le joueur choisit ; la première est cel
 
 **Embauche.** Le premier villageois coûte 200 deniers, chaque suivant 150 de plus que le précédent : 550 pour les deux premiers, 8 750 pour dix, 46 200 pour vingt-quatre. Le but est un gros village actif. La remise marchande ne s'applique pas.
 
-**Solde.** Chaque matin à 6 h, chaque villageois, avec ou sans tâche, coûte 5 deniers par niveau de référence. Seul, c'est le niveau du personnage ; à plusieurs, le milieu entre la moyenne et le plus haut niveau de tous les joueurs présents, où qu'ils soient. Elle sort d'abord de la caisse de l'autel, puis de la bourse du joueur, où qu'il soit ; à plusieurs, du plus riche du moment, villageois par villageois. Un reste de caisse trop petit pour une solde est complété par cette bourse. À la valeur moyenne du butin revendu, un domaine plein coûte environ six à onze adversaires ordinaires par jour jusqu'au niveau 20, trois au niveau 30, deux au niveau 50. Si caisse et bourses ne suffisent pas, ceux qui tiennent un poste sont payés d'abord. Les autres cessent le travail jusqu'au matin suivant : ils restent, mangent, gardent leur poste et leur humeur, et ne réclament pas d'arriérés.
+**Solde.** Chaque matin à 6 h, chaque villageois, avec ou sans tâche, coûte 5 deniers par niveau de référence. Seul, c'est le niveau du personnage ; à plusieurs, le milieu entre la moyenne et le plus haut niveau de tous les joueurs présents, où qu'ils soient. Elle sort d'abord de la caisse de l'autel, puis de la bourse du joueur, où qu'il soit ; à plusieurs, du plus riche du moment, villageois par villageois. Un reste de caisse trop petit pour une solde est complété par cette bourse. À la valeur moyenne du butin revendu, un domaine plein coûte environ six à onze adversaires ordinaires par jour jusqu'au niveau 20, trois au niveau 30, deux au niveau 50. Si caisse et bourses ne suffisent pas, ceux qui tiennent un poste sont payés d'abord. Les autres cessent le travail jusqu'au matin suivant : ils restent, mangent, gardent leur poste et leur humeur, et ne réclament pas d'arriérés. La fenêtre de l'autel dit combien de jours couvre la caisse, puis combien de plus les bourses.
 
 **Couchage.** Chaque villageois a son lit, dans une chaumière (2), une maison longue (4) ou un manoir (6), à défaut dans un lit ou une paillasse ; une de ces couches simples reste au joueur. Il reçoit une place dans la maison la moins remplie à moins de 40 cases de son poste, la garde ensuite, et y rentre la nuit : les habitants se placent le long de la façade. Maison démolie : il est relogé aussitôt s'il reste une place, sinon il perd 15 d'humeur chaque matin. Le panneau Domaine dit où dort chacun, et avec qui.
 
@@ -429,6 +438,14 @@ Les trois choix sont définitifs. Le bouton « Réinitialiser », dans l'en-têt
 - **Passive** : toujours en action.
 - **Aura** : s'allume et s'éteint, réserve une part du mana.
 - **Déclenchée** : part seule, à un coup porté ou reçu, avec un délai minimal.
+
+**Bonus partagés.** Certains bonus valent aussi pour les joueurs alliés et les compagnons invoqués à moins de 8 cases du lanceur (`allies` dans les données) :
+
+- Cris et capacités : Cri de guerre, Cri de ralliement, Tenez !, Couronnement.
+- Auras : Sous la bannière, Aura de grâce, Bosquet. Elles suivent leur porteur et quittent en une seconde environ qui s'éloigne.
+- Tous les autres restent personnels. Bénédiction garde sa règle : l'allié visé, sinon soi.
+
+Un même bonus reçu de plusieurs joueurs ne se cumule pas : le plus fort compte. En duel, seul le camp du lanceur en profite. Un compagnon en tire les dégâts, l'armure, les résistances et la régénération. Des particules dorées au sol entourent chaque bénéficiaire tant que le bonus dure, plus discrètes pour une aura. Les gardes du domaine n'en profitent pas.
 
 Le principe (barre de maîtrise, améliorations rattachées, deux voies qui donnent une classe) s'inspire de Titan Quest. Noms, textes, valeurs et compétences sont propres à Sègnou.
 
@@ -619,7 +636,6 @@ Dégâts par palier, en part du palier 2 des anciennes tables : 0,42 (rudimentai
 | **Givre** | Brise-glace | Gardien des cols | Trappeur des neiges | Lame pâle | Élémentaliste | - | Ermite | Chaman |
 | **Foi** | Templier | Paladin | Justicier | Inquisiteur | Thaumaturge | Ermite | - | Druide |
 | **Sylve** | Berserker | Gardien du chêne | Coureur des bois | Empoisonneur | Sorcier | Chaman | Druide | - |
-
 
 ### Pratiques
 
@@ -1197,7 +1213,6 @@ Deux joueurs aujourd'hui, six à terme. Le monde vit chez l'hôte, chacun garde 
 Repère « Ton domaine » : sur la carte et la minicarte, il marque la dernière couche (paillasse, lit, maison) où le joueur a dormi. Absent tant qu'il n'a dormi dans aucune ; une chambre d'auberge ne le déplace pas, et il reste en place si la couche est détruite. Quand il sort du champ de la minicarte, il passe sur son bord, avec une pointe qui donne la direction ; si une flèche de quête occupe la même place, il recule un peu vers le centre, sur le même axe.
 
 Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers le personnage à voir ou le lieu à rejoindre (balme, donjon, comptoir). Une chasse montre un antre de ces bêtes, pas la bête la plus proche ; hors histoire, seulement s'il est déjà découvert. Récolte, fabrication et construction n'ont aucun repère : le journal dit quoi faire. Seule exception, la toute première quête montre Mahaut, jamais les matériaux. Une remise montre toujours son destinataire, même si le sac est vide. Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie. La fiche s'affiche en haut à gauche, à droite des PV du joueur, pour laisser le centre libre ; si la barre d'un chef ou un écran étroit n'y laissent pas la place, elle passe juste sous l'état du joueur.
-
 
 Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis seize cases. Les deux clics montrent les armes équipées ; l'outil pris en main remplace l'arme dans la première. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Le panneau latéral du Sac et celui des Compétences montrent toujours ces cases sur un clavier dessiné, même sans rien de choisi : cliquer une case occupée saisit son contenu, cliquer une autre case l'y pose, deux cases occupées échangent leur contenu, et on peut glisser un objet sur une touche. Le clavier suit les réglages de Menu, Clavier-souris : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
 

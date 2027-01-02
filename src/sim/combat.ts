@@ -1,11 +1,11 @@
 /** Combat du joueur, récolte par coups, projectiles, compétences, statuts, dégâts et butin. */
 import { altarAt, damageAltar } from './autel';
 import { absent, dissipe, dissipeTous } from './boss';
-import type { PowerDef, ActiveEffect, Actor, DamageType, EnemyDef, ItemStack, NodeState, Result, SkillDef, SkillForce, StatusApply, Statuses, StatusId, ToolKind } from '../core/types';
+import type { Buff, PowerDef, ActiveEffect, Actor, DamageType, EnemyDef, ItemStack, NodeState, Result, SfxId, SkillDef, SkillForce, StatusApply, Statuses, StatusId, ToolKind } from '../core/types';
 import type { Sim } from './game';
 import type { Cr, Dr, Pr } from './grid';
 import { whoOf } from './grid';
-import { PART, asIntact, itemPowers, activeWeapon, offWeapon, shieldOf, gainActivity, gainProf, gainXp, profLevel, skillStats, typePct, weaponDamage } from './stats';
+import { PART, asIntact, itemPowers, activeWeapon, offWeapon, shieldOf, gainActivity, gainProf, gainWork, gainXp, profLevel, skillStats, typePct, weaponDamage } from './stats';
 import { dropAt, genGear, give, makeStack, takeFrom, wear } from './inventory';
 import { assaultKill, questEvent, surplus } from './quests';
 import { SHOT_CD } from '../core/types';
@@ -17,6 +17,7 @@ import { ease, effective, multiplier, taken } from '../core/damage';
 import { onBar } from './bar';
 import { guardsUp, hurtGuard } from './guards';
 import { PARTAGE, aimedAlly, here, nearest } from './multi';
+import { bonusDe, partager, resisteDe } from './partage';
 import { JOUEUR_DEF, corps, duelK } from './duel';
 import { armActive, handOf, resolved, toggleAura, treeActive } from './progress';
 
@@ -63,7 +64,7 @@ export function hurtCreature(g: Sim, c: Cr, h: Hit): number {
   if (c.qui !== undefined) return hurtRival(g, c, h); const d = g.content.enemies[c.def]; if (!d || c.hp <= 0 || absent(c)) return 0; if (h.player && (!c.ally || g.avant)) (c.by ??= {})[g.slot] = g.clock; if (c.leurre !== undefined) { dissipe(g, c); return 0; } const f = h.from ?? g.state.player;
   // même ordre que League of Legends : dégâts bruts, puis multiplicateur de résistance de la cible
   const phys = h.type === 'physique', q = h.player ? h.arme ? g.state.player.derived : skillStats(g) : null, own = !phys && h.type !== 'sacre' && h.type === d.dmgType ? 65 : 0;
-  const arm = d.armor * ((c as Cr).k?.armor ?? 1), R = effective(phys ? arm : arm * 0.4 + own, phys ? { shred: c.shred && c.shred.t > g.clock ? c.shred.pct : 0, penPct: q?.penPct, pen: q?.letalite } : { penPct: q?.penMagPct });
+  const arm = d.armor * ((c as Cr).k?.armor ?? 1) + bonusDe(c, 'armor'), R = effective((phys ? arm : arm * 0.4 + own) + resisteDe(c, h.type), phys ? { shred: c.shred && c.shred.t > g.clock ? c.shred.pct : 0, penPct: q?.penPct, pen: q?.letalite } : { penPct: q?.penMagPct });
   let n = h.dmg * multiplier(R) * passes(resist(d, h.type, c.level), phys ? q?.penPct : q?.penMagPct) * (h.domain ? tensHp(c.k?.tens) * (c.k ? foeHp(d, c.level) : 1) : tensTaken(c.k?.tens));
   n = Math.max(1, Math.round(n)); c.hp -= n; c.flash = 0.18; g.emit({ type: 'damage', x: c.x, y: c.y, amount: n, crit: !!h.crit, on: 'ennemi', dmgType: h.type });
   if (h.knock && !c.boss && (d.scale ?? 1) < 1.5) { const a = Math.atan2(c.y - f.y, c.x - f.x); g.ix.move(c, Math.cos(a) * h.knock, Math.sin(a) * h.knock, crRadius(d), whoOf(d)); }
@@ -176,7 +177,7 @@ export function hitNode(g: Sim, nd: NodeState): Result {
   for (const o of d.drops) if (g.content.items[o.id] && g.rng.chance(o.chance)) { const f = g.rng.int(o.min, o.max) * yieldK * (g.rng.chance(double / 100) ? 2 : 1); give(g, makeStack(g, o.id, Math.floor(f) + (g.rng.chance(f % 1) ? 1 : 0))); }
   if (d.sprite === 'indice') questEvent(g, 'fouille', d.id);
   if (d.chest) { const cave = g.caveDef(), far = Math.hypot(p.x - 144, p.y - 144) / 130, lv = cave ? g.instanceLevel(cave) + (g.priv.cave?.floor ?? 1) - 1 : Math.max(1, Math.round(groupLevel(g.levels())) + wildGap(far, g.rng.next())); for (let k = g.rng.int(d.chest.gear[0], d.chest.gear[1]); k > 0; k--) { const it = genGear(g, lv, g.rng, d.chest.rarity, d.chest.luck); if (it) give(g, it); } if (d.sprite === 'chestloot') { const gold = Math.round(g.rng.range(4, 9) * (1 + lv * 0.6) * (d.chest.sealed ? 4 : 1)); p.gold += gold; g.emit({ type: 'text', x, y, msg: `+${gold} deniers`, color: '#f0c544' }); g.sfx('coin'); } }
-  gainActivity(g, d.xp, Math.max(1, d.minPower)); gainProf(g, d.prof, 3 + d.xp * 0.8); g.changed(); return { ok: true };
+  gainActivity(g, d.xp, Math.max(1, d.minPower)); gainWork(g, d.prof, 3 + d.xp * 0.8); g.changed(); return { ok: true };
 }
 export function frontNode(g: Sim, aimX: number, aimY: number, reach: number): NodeState | null {
   const p = g.state.player, m = g.state.map, cx = Math.floor(p.x), cy = Math.floor(p.y), aim = Math.atan2(aimY - p.y, aimX - p.x); let b: NodeState | null = null, bs = 1e9;
@@ -298,17 +299,19 @@ function cast(g: Sim, id: string): Result {
 const ALLIE = new Set(['benediction']);
 /** Rend de la vie à un joueur. Soigner qui se bat, c'est se battre : l'expérience en tient compte. */
 function soigne(g: Sim, o: Sim, n: number) { o.healPlayer(n); if (o === g) return; g.soins.set(o.slot, g.clock); const p = o.state.player; g.emit({ type: 'fx', kind: 'heal', x: p.x, y: p.y, r: 1.2 }); o.sfx('holy'); }
+/** Bruit d'un coup ou d'un sort selon ses dégâts. */
+export const sonDe = (t: DamageType): SfxId => (t === 'feu' ? 'fire' : t === 'givre' ? 'frost' : t === 'sacre' ? 'holy' : 'swing');
 /** Exécute l'effet d'une compétence, lancée ou déclenchée, vers le point visé. Elle n'use jamais l'arme. */
 function runEffect(g: Sim, s: SkillDef | null, e: ActiveEffect, r: number, ax: number, ay: number) {
-  const p = g.state.player, a = Math.atan2(ay - p.y, ax - p.x), k = 'mult' in e ? e.mult + e.multPerRank * (r - 1) : 1, { w } = activeWeapon(g), muet = s?.style === 'tir' || (e.type === 'projectile' && w.style === 'tir');
+  const p = g.state.player, a = Math.atan2(ay - p.y, ax - p.x), k = 'mult' in e ? e.mult + e.multPerRank * (r - 1) : 1, { w } = activeWeapon(g), muet = s?.style === 'tir' || (e.type === 'projectile' && (w.style === 'tir' || e.dmgType === 'physique')) /* tirs, lames et hachettes lancées : seul l'impact s'entend */;
   if ('status' in e && e.status) e = { ...e, status: donjonSts(g, e.status) }; if (s?.style === 'tir' || (e.type === 'projectile' && e.dmgType === 'physique' && !s?.jet)) luckyArrow(g, ax, ay); // des flèches, pas une boule de feu ni un couteau lancés arc en main
-  const snd = (t: DamageType) => muet || g.sfx(t === 'feu' ? 'fire' : t === 'givre' ? 'frost' : t === 'sacre' ? 'holy' : t === 'poison' ? 'arrow' : 'swing');
+  const snd = (t: DamageType) => muet || g.sfx(sonDe(t));
   switch (e.type) {
     case 'melee': { const full = e.arc >= 300, rng = e.range; snd(e.dmgType); g.emit({ type: 'fx', kind: full ? 'whirl' : 'slash', x: p.x, y: p.y, r: rng, dir: a, dmgType: e.dmgType }); for (const c of foes(g)) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d > rng + hitR(defOf(g, c)) || (!full && d > 0.7 && angDiff(Math.atan2(c.y - p.y, c.x - p.x), a) > (e.arc * Math.PI) / 360 + 0.2) || !g.ix.clear(p.x, p.y, c.x, c.y, false)) continue; const h = rollHit(g, k, e.dmgType, true); steal(g, hurtCreature(g, c, { ...h, type: e.dmgType, status: e.status, knock: e.knockback ?? 0.2, player: true })); } break; }
-    case 'projectile': { snd(e.dmgType === 'physique' ? 'poison' : e.dmgType); const n = e.count, sp = (e.spread * Math.PI) / 180; for (let i = 0; i < n; i++) { const h = rollHit(g, k, e.dmgType, true, false, s?.jet); shoot(g, p.x, p.y, a + (n > 1 ? (i / (n - 1) - 0.5) * sp : 0), e.speed, e.range, h.dmg, e.dmgType, 'joueur', { crit: h.crit, status: e.status, pierce: e.pierce, aoe: e.aoe, ...(s?.lance ? { lance: s.lance } : {}) }); } break; }
+    case 'projectile': { snd(e.dmgType); const n = e.count, sp = (e.spread * Math.PI) / 180; for (let i = 0; i < n; i++) { const h = rollHit(g, k, e.dmgType, true, false, s?.jet); shoot(g, p.x, p.y, a + (n > 1 ? (i / (n - 1) - 0.5) * sp : 0), e.speed, e.range, h.dmg, e.dmgType, 'joueur', { crit: h.crit, status: e.status, pierce: e.pierce, aoe: e.aoe, ...(s?.lance ? { lance: s.lance } : {}) }); } break; }
     case 'aoe': { let x = p.x, y = p.y; if (e.at === 'cursor') { const d = Math.min(e.range, Math.hypot(ax - p.x, ay - p.y)); x += Math.cos(a) * d; y += Math.sin(a) * d; } snd(e.dmgType); const z = { x, y, r: e.radius, k, type: e.dmgType, status: e.status, left: Math.max(1, e.ticks ?? 1), t: 0, self: e.at === 'self', hand: g.hand }; g.zones.push(z); break; }
     case 'heal': { const o = aimedAlly(g) ?? g, q = o.state.player; soigne(g, o, ((q.hpMax * (e.pct + e.pctPerRank * (r - 1))) / 100) * (1 + skillStats(g).soinPct / 100)); g.sfx('holy'); g.emit({ type: 'fx', kind: 'heal', x: q.x, y: q.y, r: 1.2 }); break; }
-    case 'buff': { const mods = { ...e.mods }; for (const m in e.modsPerRank) mods[m as 'str'] = (mods[m as 'str'] ?? 0) + (e.modsPerRank[m as 'str'] ?? 0) * (r - 1); const o = (s && ALLIE.has(s.id) && aimedAlly(g)) || g; o.addBuff({ name: e.name, t: e.duration, duration: e.duration, mods }); g.sfx(s?.mana ? 'holy' : !s || s.kind === 'declenche' ? 'swing' : 'horn'); g.emit({ type: 'fx', kind: s?.icon.shape === 'shout' ? 'shout' : 'buff', x: o.state.player.x, y: o.state.player.y, r: 1.6 }); break; }
+    case 'buff': { const mods = { ...e.mods }; for (const m in e.modsPerRank) mods[m as 'str'] = (mods[m as 'str'] ?? 0) + (e.modsPerRank[m as 'str'] ?? 0) * (r - 1); const o = (s && ALLIE.has(s.id) && aimedAlly(g)) || g; const b: Buff = { name: e.name, t: e.duration, duration: e.duration, mods, ...(e.allies ? { or: true } : {}) }; o.addBuff(b); if (e.allies) partager(g, b, e.allies); g.sfx(s?.mana ? 'holy' : !s || s.kind === 'declenche' ? 'swing' : 'horn'); g.emit({ type: 'fx', kind: e.allies || s?.icon.shape === 'shout' ? 'shout' : 'buff', x: o.state.player.x, y: o.state.player.y, r: e.allies ?? 1.6 }); break; }
     case 'dash': { const x0 = p.x, y0 = p.y; p.dodgeT = Math.max(p.dodgeT, 0.25); g.ix.move(p, Math.cos(a) * e.distance, Math.sin(a) * e.distance, 0.3, 'joueur'); g.emit({ type: 'fx', kind: 'dash', x: x0, y: y0, r: e.distance, dir: a, dmgType: e.dmgType }); snd(e.dmgType); const dx = p.x - x0, dy = p.y - y0, L2 = dx * dx + dy * dy || 1; for (const c of foes(g)) { const t = Math.max(0, Math.min(1, ((c.x - x0) * dx + (c.y - y0) * dy) / L2)); if (Math.hypot(c.x - x0 - dx * t, c.y - y0 - dy * t) < 0.9 + hitR(defOf(g, c))) hurtCreature(g, c, { ...rollHit(g, k, e.dmgType, true), type: e.dmgType, status: e.status, knock: 0.4, player: true }); } break; }
     case 'summon': { const m = g.state.map; m.creatures = (m.creatures as Cr[]).filter(c => !(c.ally && c.def === e.enemy && (c.own ?? 0) === g.slot)); for (let i = 0; i < e.count; i++) { const f = g.ix.nearestFree(p.x + Math.cos(a + i) * 1.3, p.y + Math.sin(a + i) * 1.3, 'creature', 4); const c = g.spawn(e.enemy, f.x, f.y, summonLevel(g.content, e.enemy, p.level, r)); if (c) { const f = 1 + ((e.power ?? 0) + skillStats(g).invocPct) / 100; c.ally = true; c.own = g.slot; c.life = e.duration; c.aiState = 'follow'; c.boost = f; c.hp = c.hpMax = Math.round(c.hpMax * f); } } g.sfx('holy'); g.emit({ type: 'fx', kind: 'summon', x: p.x, y: p.y, r: 1.5 }); break; }
   }

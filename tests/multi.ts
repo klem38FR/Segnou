@@ -6,6 +6,7 @@ import { newPerso, splitSave } from '../src/sim/docs';
 import { makeStack } from '../src/sim/inventory';
 import { hurtCreature, hurtPlayer } from '../src/sim/combat';
 import { startRaid, endRaid } from '../src/sim/raid';
+import { structMax } from '../src/sim/build';
 import { questXp, startQuest } from '../src/sim/quests';
 import { dailyVillagers } from '../src/sim/villagers';
 import { T, type GameEvent, type InputState, type Result } from '../src/core/types';
@@ -84,6 +85,26 @@ test('soins : sort visé, flèche de soin à travers les ennemis', () => {
 test('arène à plusieurs : même piste, relève à la fin de la vague', () => {
   const [a, b] = salle(2, 17, 12); a.state.world.structs.push({ sid: 9000, def: 'arene', x: 146, y: 152, hp: 900, hitT: 9 } as never); a.wix.syncStructs(); for (const g of [a, b]) { g.state.player.x = 147.5; g.state.player.y = 151.5; } good(a.enterArena(9000), 'entrer'); good(b.enterArena(9000), 'rejoindre'); ok(a.arena === b.arena && a.state.map === b.state.map, 'même vague'); b.die(); for (let t = 0; t < 60 && a.arena!.phase !== 'repit'; t += 0.1) { a.state.player.hp = a.state.player.hpMax; for (const c of a.state.map.creatures) if (!c.ally && c.hp > 0) hurtCreature(a, c as Cr, { dmg: 1e6, type: 'physique', player: true }); a.update(0.1, I()); } ok(!b.state.over && b.state.player.hp === b.state.player.hpMax && b.gain && a.gain, 'relevé, récompensé'); good(b.leaveArena(), 'sortir'); ok(b.state.map === b.state.world && a.arena, 'l\'autre continue');
 });
+/** Joue le cri de guerre, rang donné. */
+const crie = (g: Sim, rang = 1) => { const p = g.state.player; p.skills.cri_guerre = rang; p.cooldowns = {}; p.stamina = 99; g.aim = { x: p.x + 1, y: p.y }; good(g.castSkill('cri_guerre'), 'cri'); };
+test('bonus partagés : alliés et compagnons à moins de 8 m, sans cumul, dorés tant que ça dure', () => {
+  const [a, b, c] = salle(3, 31, 10), [p, q, r] = [a, b, c].map(g => g.state.player), cri = (g: Sim) => g.state.player.buffs.filter(x => x.name === 'Cri de guerre'); r.x = p.x + 8.5; run(a, 0.1); const d0 = q.derived.dmgPct, w = cible(a, p.x + 2, p.y + 1, 10, 'loup_allie'), loin = cible(a, p.x - 9, p.y, 10, 'loup_allie'); w.ally = loin.ally = true; w.own = 1; loin.own = 2;
+  crie(a); run(a, 0.1); ok(cri(a).length === 1 && cri(b).length === 1 && !cri(c).length, 'à portée seulement'); pres(q.derived.dmgPct - d0, 10, 'dégâts de l\'allié'); ok(w.buffs?.length === 1 && !loin.buffs?.length, 'compagnon proche'); ok(p.dore === 2 && q.dore === 2 && !r.dore && w.dore === 2 && !loin.dore, 'dorés');
+  q.x = p.x + 1; crie(b, 3); run(a, 0.1); ok(cri(a).length === 2, 'deux lanceurs'); pres(q.derived.dmgPct - d0, 16, 'le plus fort seul'); crie(a); run(a, 0.1); pres(q.derived.dmgPct - d0, 16, 'un cri plus faible ne l\'efface pas'); run(a, 12.2); ok(!cri(a).length && !cri(b).length && !w.buffs?.length && !p.dore && !q.dore && !w.dore, 'fini'); pres(q.derived.dmgPct, d0, 'comme avant');
+  // personnel : rien pour les autres
+  p.skills.tenir = 1; p.cooldowns = {}; p.stamina = 99; good(a.castSkill('tenir'), 'tenir'); run(a, 0.1); ok(p.buffs.length === 1 && !q.buffs.length && !p.dore, 'Tenir reste personnel');
+});
+test('aura partagée : suit son porteur, quitte qui s\'éloigne, ne s\'ajoute pas à la même', () => {
+  const [a, b] = salle(2, 32, 20), p = a.state.player, q = b.state.player; for (const o of [p, q]) o.derived.manaMax = 200; q.x = p.x + 2; run(a, 0.1); const v0 = q.derived.armor; p.skills.banniere = 3; p.attrs.int = q.attrs.int = 60; p.auras = ['banniere']; a.recalc(); b.recalc(); run(a, 1); const un = q.derived.armor - v0; pres(un, 26.4, 'armure'); ok(q.dore === 1 && p.dore === 1, 'dorés'); run(a, 2); pres(q.derived.armor - v0, 26.4, 'elle dure, sans gonfler');
+  q.skills.banniere = 2; q.auras = ['banniere']; b.recalc(); run(a, 2); pres(q.derived.armor - v0, 26.4, 'la meilleure des deux'); q.auras = []; q.x = p.x + 12; b.recalc(); run(a, 2); pres(q.derived.armor, v0, 'trop loin'); ok(!q.buffs.length && !q.dore && !p.dore, 'plus rien');
+});
+test('compagnon : un bonus reçu compte dans ses coups, son armure et sa vie', () => {
+  const coups = (cri: boolean) => { const [a] = salle(1, 33, 20), p = a.state.player; const w = cible(a, p.x + 1, p.y, 20, 'loup_allie'); w.ally = true; w.own = 0; w.hp = w.hpMax = 1e5; if (cri) w.buffs = [{ name: 'x', t: 99, duration: 99, mods: { dmgPct: 50, armor: 100, hpRegen: 10 } }]; const e = cible(a, p.x + 3, p.y, 20, 'ours'); e.hp = e.hpMax = 1e6; e.aiState = 'chase'; w.hp = 5e4; for (let t = 0; t < 40; t += DT) { p.hp = p.hpMax; a.update(DT, I()); } const fait = 1e6 - e.hp; w.hp = 1e4; hurtCreature(a, w, { dmg: 1000, type: 'physique' }); return [fait, 1e4 - w.hp]; };
+  const [x, u] = coups(false), [y, v] = coups(true); ok(y / x > 1.25 && y / x < 1.8, `coups x${(y / x).toFixed(2)}`); ok(v < u * 0.7, `reçu ${v} au lieu de ${u}`); return `coups x${(y / x).toFixed(2)}, subit ${Math.round(v / u * 100)} %`;
+});
+test('duel : un cri ne sert que son camp', () => {
+  const l = salle(3, 34, 20), [a, b, c] = l; a.state.world.structs.push({ sid: 9000, def: 'arene', x: 146, y: 152, hp: 900, hitT: 9 } as never); a.wix.syncStructs(); for (const g of l) { g.state.player.x = 147.5; g.state.player.y = 151.5; } good(a.duelJoin(1), 'a'); good(b.duelJoin(1), 'b'); good(c.duelJoin(2), 'c'); good(a.duelStart(), 'go'); run(a, 5.1); for (const g of l) { g.state.player.x = a.state.player.x; g.state.player.y = a.state.player.y; } crie(a); ok(b.state.player.buffs.length === 1 && !c.state.player.buffs.length, 'camp');
+});
 test('duel : camps, vrais coups, fin, tout est rendu', () => {
   for (const mode of ['equipes', 'ffa'] as const) { const l = salle(4, 19, 20), [a, b, c, d] = l; a.state.world.structs.push({ sid: 9000, def: 'arene', x: 146, y: 152, hp: 900, hitT: 9 } as never); a.wix.syncStructs(); for (const g of l) { g.state.player.x = 147.5; g.state.player.y = 151.5; g.state.player.gold = 50; } good(a.duelJoin(1), 'entrer'); ok(!a.duelStart().ok, 'seul'); good(b.duelJoin(1), 'b'); good(a.duelMode('equipes'), 'mode'); ok(!a.duelStart().ok, 'une seule équipe'); good(a.duelMode(mode), 'mode'); good(c.duelJoin(2), 'c'); b.state.player.hp = 33; b.state.player.inv[3] = makeStack(b, 'potion_soin', 2); const av = JSON.stringify([b.state.player.inv, b.state.player.gold, b.state.player.x]); good(a.duelStart(), 'lancer');
     ok(a.state.map.kind === 'arene' && c.state.map === a.state.map && d.state.map === a.state.world && b.state.player.hp === b.state.player.hpMax, 'en piste'); ok(!a.hostile(c), 'pas avant le signal'); run(a, 5.2); ok(a.hostile(c) && a.hostile(b) === (mode === 'ffa') && !a.hostile(d), 'camps'); ok(!b.useItem(3).ok, 'potions interdites'); b.state.player.hp = 10; b.healPlayer(20); pres(b.state.player.hp, 20, 'soins divisés par deux');
@@ -106,6 +127,11 @@ test('solde : niveau de référence, caisse de l\'autel d\'abord, puis le plus r
   // dépôt, échange, refus
   autel.gold = 0; p.gold = 100; q.gold = 0; const B = ecoute(b); good(a.moveGold(60), 'dépôt'); ok(p.gold === 40 && autel.gold === 60 && B.some(e => e.type === 'toast' && /Hote dépose 60 deniers/.test(e.msg)), 'déposé, annoncé'); good(b.moveGold(-1e9), 'reprise'); ok(q.gold === 60 && !autel.gold, 'passé à l\'autre joueur'); ok(!b.moveGold(-5).ok && !b.moveGold(0).ok && !b.moveGold(0.4).ok && q.gold === 60, 'refus'); good(b.moveGold(1e9), 'tout'); ok(q.gold === 0 && autel.gold === 60, 'borné'); q.x += 20; ok(!b.moveGold(-10).ok && !b.vault()!.near, 'trop loin'); q.x -= 20;
   const s = JSON.parse(a.save()); ok(s.world.structs.find((x: { sid: number }) => x.sid === 9100).gold === 60, 'sauvegardée'); const or = q.gold; good(b.demolish(9100), 'démolir'); ok(q.gold === or + 60 && !a.vault() && !a.moveGold(5).ok, 'rien de perdu à la démolition');
+});
+test('solidité : même maximum pour tous, un bâtisseur moins habile ne l\'abaisse pas', () => {
+  const [g, q] = salle(2), W = g.state.world, d = C.builds.autel, p = g.state.player; W.structs.push({ sid: 9100, def: 'autel', x: 146, y: 148, hp: 2000, hitT: 9 } as never); g.wix.syncStructs(); const st = W.structs.find(s => s.sid === 9100)!; for (const o of g.peers) { o.state.player.x = 145; o.state.player.y = 149; o.moved(); } const garnir = (o: typeof q) => { d.cost.forEach((c, i) => { o.state.player.inv[i] = { id: c.id, qty: 50 } as never; }); o.invChanged(); };
+  p.profs.construction.level = 6; garnir(g); ok(structMax(d, st) === 2000 && g.repairStruct(9100).ok && st.hp === 2150 && structMax(d, st) === 2150, `${st.hp} / ${structMax(d, st)}`); g.damageStruct(st, 650); ok(st.hp === 1500 && structMax(d, st) === 2150, 'abîmé'); g.damageStruct(st, 100); ok(structMax(d, st) === 2150, 'encore');
+  garnir(q); ok(q.repairStruct(9100).ok && st.hp === 2150 && structMax(d, st) === 2150 && st.max === undefined, `réparé par l'autre : ${st.hp}`);
 });
 test('solde : payée pendant un duel, elle ne revient pas à la sortie', () => {
   const [a, b] = salle(2, 19, 20), W = a.state.world; W.structs.push({ sid: 9000, def: 'arene', x: 146, y: 152, hp: 900, hitT: 9 } as never); a.wix.syncStructs(); for (const g of [a, b]) { g.state.player.x = 147.5; g.state.player.y = 151.5; g.state.player.gold = 500; } good(a.duelJoin(1), 'a'); good(b.duelJoin(2), 'b'); good(a.duelStart(), 'go'); run(a, 5.2);

@@ -5,7 +5,7 @@ import type { Sim } from './game';
 import { here } from './multi';
 import { addAffixes, availCount, chestsOf, give, makeStack, rectGap, slotOf, stores, takeAvail } from './inventory';
 import { setItemLevel } from './itemlevel';
-import { gainProf, gainActivity, profLevel } from './stats';
+import { gainActivity, gainCraft, profLevel } from './stats';
 import { questEvent } from './quests';
 import { healOf } from './bells';
 import { depots, fieldOf } from './posts';
@@ -76,7 +76,7 @@ export function forge(g: Sim, r: RecipeDef, grade: number, level: number, tier: 
   return s;
 }
 /** Expérience et pratique d'une fabrication ; `part` : ce qui en revient au joueur. */
-export function learn(g: Sim, r: RecipeDef, grade: number, part = 1) { gainActivity(g, r.xp * part, GEAR_LEVEL[g.content.items[r.out.id].tier]); if (r.prof) gainProf(g, r.prof, (3 + r.xp * 0.6 + (r.profLevel ?? 0)) * (1 + grade * 0.3) * part); }
+export function learn(g: Sim, r: RecipeDef, grade: number, part = 1) { gainActivity(g, r.xp * part, GEAR_LEVEL[g.content.items[r.out.id].tier]); gainCraft(g, r, (1 + grade * 0.3) * part); }
 function finish(g: Sim, r: RecipeDef, st: StructState | null, grade = 0) {
   const d = g.content.items[r.out.id]; if (!d) return; const s = forge(g, r, grade, profLevel(g, r.prof), st ? g.content.builds[st.def]?.stationTier ?? 1 : 1, g.state.player.derived.craftQualityPct);
   learn(g, r, grade);

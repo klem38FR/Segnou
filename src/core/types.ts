@@ -11,7 +11,7 @@ import type { BannerLook } from './banner';
 /** Symboles réservés aux compétences, voir render/glyphs.ts. */
 export type GlyphShape = 'salve' | 'impact' | 'thrust' | 'sweep' | 'fan' | 'lightning' | 'blades' | 'axethrow' | 'doublespin' | 'anvil' | 'timber' | 'hourglass' | 'scratch' | 'paw' | 'bomb' | 'page' | 'spiral' | 'cleave' | 'bull' | 'tornado' | 'angry' | 'quake' | 'shieldbash' | 'tower' | 'banner' | 'breath' | 'castle' | 'target' | 'wolf' | 'volley' | 'arrowrain' | 'comet' | 'backstab' | 'footsteps' | 'shuriken' | 'cloud' | 'moon' | 'crossblades' | 'mask' | 'fireball' | 'firering' | 'sparks' | 'imp' | 'meteor' | 'explosion' | 'shard' | 'frostring' | 'icicles' | 'wind' | 'snow' | 'golem' | 'halo' | 'sunring' | 'candle' | 'pillar' | 'temple' | 'hand' | 'thorns' | 'treant' | 'bee' | 'sprout' | 'tree' | 'roots';
 /** Objets à silhouette propre (src/render/objets.ts). */
-export type ObjetShape = 'lantern' | 'crystal' | 'resin' | 'salt' | 'wisp' | 'scale' | 'core' | 'dust' | 'amber' | 'flint' | 'silk' | 'reed' | 'turnip' | 'cabbage' | 'onion' | 'squash' | 'ointment' | 'feast' | 'pie' | 'flatbread' | 'cup' | 'runestone' | 'crownshard' | 'gland' | 'jerky' | 'tallow';
+export type ObjetShape = 'lantern' | 'crystal' | 'resin' | 'salt' | 'wisp' | 'scale' | 'core' | 'dust' | 'amber' | 'flint' | 'silk' | 'reed' | 'turnip' | 'cabbage' | 'onion' | 'squash' | 'ointment' | 'feast' | 'pie' | 'flatbread' | 'cup' | 'runestone' | 'crownshard' | 'gland' | 'jerky' | 'tallow' | 'dynamite';
 export type IconShape = GlyphShape | ObjetShape
   | 'log' | 'plank' | 'stick' | 'stone' | 'ore' | 'ingot' | 'coal' | 'fiber' | 'cloth' | 'hide' | 'leather' | 'bone' | 'feather'
   | 'clay' | 'brick' | 'rope' | 'nail' | 'gem' | 'coin' | 'herb' | 'flower' | 'mushroom' | 'berry' | 'apple' | 'wheat' | 'seed'
@@ -78,6 +78,7 @@ export interface ItemDef {
   durability?: number;                                        // absent = indestructible
   use?: { hunger?: number; thirst?: number; warmth?: number; hp?: number; mana?: number; stamina?: number; cure?: StatusId[]; buff?: { name: string; duration: number; mods: StatMods }; learnRecipe?: string; xp?: number };
   seed?: { crop: string };                                    // id de CropDef
+  blast?: true;                                               // ouvre une case de montagne, voir sim/dynamite.ts
   bell?: BellDef;                                             // se suspend dans une chapelle
   light?: number;                                             // rayon lumineux si équipé/en barre rapide (torche)
 }
@@ -125,13 +126,13 @@ export type BiomeId = 'plaine' | 'foret' | 'marais' | 'montagne' | 'neige' | 'ri
 export interface BiomeDef { id: BiomeId; name: string; danger: number; warmth: number; nodes: { id: string; density: number /* probabilité par tuile */ }[]; spawns: { id: string; weight: number; night?: boolean }[]; ambient: string }
 
 // ---------- Constructions ----------
-export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone'
+export type StructSprite = 'campfire' | 'workbench' | 'furnace' | 'forge' | 'tannery' | 'loom' | 'kitchen' | 'alembic' | 'mill' | 'floor_wood' | 'floor_stone' | 'bridge'
   | 'wall_wood' | 'wall_stone' | 'door_wood' | 'door_stone' | 'palisade' | 'gate' | 'chest' | 'bigchest' | 'bed' | 'bedroll' | 'torchpost' | 'brazier' | 'farmplot' | 'well' | 'house' | 'longhouse' | 'manor' | 'logis'
   | 'woodcutter' | 'quarry' | 'hunterlodge' | 'fisherhut' | 'barn' | 'tower' | 'spikes' | 'banner' | 'market' | 'table' | 'chair' | 'henhouse' | 'raincollector' | 'doleances' | 'mason' | 'guardpost' | 'arena' | 'mineshaft' | 'chapel' | 'warehouse' | 'armory' | 'altar';
 export type BuildCat = 'survie' | 'atelier' | 'village' | 'production' | 'defense' | 'decor';
 export interface BuildDef {
   id: string; name: string; desc: string; cat: BuildCat; sprite: StructSprite; icon: IconSpec /* repli : les menus montrent l'ouvrage lui-même, voir render/miniatures.ts */; w: number; h: number; cost: Cost[];
-  hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; door?: boolean; station?: StationId; stationTier?: number;
+  hp: number; solid: boolean; floor?: boolean /* posé sous les autres */; bridge?: boolean /* se pose sur l'eau, et seulement là : sa case se traverse à pied sec */; door?: boolean; station?: StationId; stationTier?: number;
   storage?: number; pile?: number /* entrepôt : taille de toutes ses piles ; ni équipement ni outil, et les villageois y déposent d'abord */; arsenal?: boolean /* ne prend qu'équipement et outils, une pièce par case ; son villageois les fusionne */; light?: number; heat?: number; beds?: number; farm?: boolean; water?: boolean; board?: boolean /* doléances des villageois */; home?: boolean /* ouvre sur l'intérieur personnel, un par monde et par personnage */; arena?: boolean /* ouvre sur la piste, voir sim/arene.ts */; stall?: Shop /* étal : son villageois y commerce avec le joueur */;
   altar?: boolean /* autel du domaine : un seul, ouvre Village et Production, visé par les raids, s'éteint au lieu de disparaître */;
   turn?: string /* la même pièce, tournée d'un quart de tour */; base?: string /* pièce d'origine : cette variante tournée n'est ni au menu ni dans les quêtes */; vert?: boolean /* file du nord au sud */;
@@ -185,7 +186,7 @@ export type ActiveEffect =
   | { type: 'projectile'; count: number; spread: number; speed: number; range: number; mult: number; multPerRank: number; dmgType: DamageType; pierce?: boolean; aoe?: number; status?: Statuses }
   | { type: 'aoe'; at: 'self' | 'cursor'; radius: number; range: number; mult: number; multPerRank: number; dmgType: DamageType; status?: Statuses; ticks?: number /* répété, 1 s d'écart */ }
   | { type: 'heal'; pct: number; pctPerRank: number }
-  | { type: 'buff'; name: string; duration: number; mods: StatMods; modsPerRank: StatMods }
+  | { type: 'buff'; name: string; duration: number; mods: StatMods; modsPerRank: StatMods; allies?: number /* vaut aussi pour les alliés et compagnons dans ce rayon */ }
   | { type: 'dash'; distance: number; mult: number; multPerRank: number; dmgType: DamageType; status?: Statuses }
   | { type: 'summon'; enemy: string; count: number; duration: number; power?: number /* % de vie et de dégâts en plus */ };
 /** mult = multiplicateur des dégâts moyens de l'arme équipée (1 = une attaque). */
@@ -198,7 +199,7 @@ export interface SkillDef {
   need: number; // spécialisation : rang de maîtrise requis ; arme : niveau du personnage
   requires?: string[]; // ids, rang 1 minimum
   mana?: number; stamina?: number; cooldown?: number; effect?: ActiveEffect; style?: WeaponStyle /* type d'arme exigé */; jet?: true /* arme de jet : Dextérité et bonus à distance, quelle que soit l'arme en main */; lance?: Lance /* arme que l'on voit voler, sinon une flèche */; shield?: boolean /* bouclier exigé */;
-  mods?: StatMods /* passif et aura : par rang */;
+  mods?: StatMods /* passif et aura : par rang */; allies?: number /* aura : vaut aussi pour les alliés et compagnons dans ce rayon */;
   of?: string; mod?: SkillMod; // modif
   reserve?: number; pulse?: { radius: number; mult: number; multPerRank: number; dmgType: DamageType; status?: StatusApply }; // aura : mana réservé, dégâts chaque seconde
   type?: WeaponType; pct?: number; // page Armes, par type : % de dégâts par rang avec une arme de ce type
@@ -287,8 +288,8 @@ export type WaveKind = 'dehors' | 'donjon' | 'meneur';
 export interface ArenaPack { min: number; lieu: 'dehors' | 'donjon'; kind: 'betes' | 'hommes' | 'morts'; name: string; foes: string[]; chief: string }
 
 // ==================== ÉTAT DE JEU ====================
-export interface Actor { eid: number; x: number; y: number; vx: number; vy: number; dir: number /* radians */; hp: number; hpMax: number; statuses: { id: StatusId; t: number; dps: number }[]; anim: 'idle' | 'walk' | 'attack' | 'hurt' | 'dead' | 'roll'; animT: number /* secondes depuis le début de l'anim */; flash: number }
-export interface Buff { name: string; t: number; duration: number; mods: StatMods }
+export interface Actor { eid: number; x: number; y: number; vx: number; vy: number; dir: number /* radians */; hp: number; hpMax: number; statuses: { id: StatusId; t: number; dps: number }[]; anim: 'idle' | 'walk' | 'attack' | 'hurt' | 'dead' | 'roll'; animT: number /* secondes depuis le début de l'anim */; flash: number; dore?: number /* particules dorées d'un bonus partagé : 2 cri, 1 aura */ }
+export interface Buff { name: string; t: number; duration: number; mods: StatMods; de?: number /* reçu d'un allié : sa place à table */; or?: true /* bonus partagé : particules dorées au sol */; aura?: true /* tant que l'on reste près de qui la porte */ }
 /** Temps de jeu réel, en secondes, fenêtres comprises, pauses et menu exclus. Facultatif : la version de sauvegarde ne change pas. */
 export interface PlayTime { played?: number; playedFrom?: number /* partie commencée avant ce compteur : jour (monde) ou niveau (personnage) d'où il part */ }
 export interface PlayerState extends Actor, PlayTime {
@@ -299,11 +300,11 @@ export interface PlayerState extends Actor, PlayTime {
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
   respawn: { x: number; y: number }; bed: { x: number; y: number } | null /* dernière couche où l'on a dormi : repère « Ton domaine » des cartes */; kills: number; deaths: number;
 }
-export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */; leurre?: number /* reflet d'un maître : son eid */; traces?: DangerZone[] /* sol qui brûle encore : t descend de max à 0 */ }
+export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; buffs?: Buff[] /* compagnon : bonus reçus */; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */; leurre?: number /* reflet d'un maître : son eid */; traces?: DangerZone[] /* sol qui brûle encore : t descend de max à 0 */ }
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; bed?: number /* sid du bâtiment où il dort ; absent : sans lit */; mood: number /* 0..100 */; place?: number /* garde : sa place dans la tour ou le poste */; down?: boolean /* garde hors de combat jusqu'au matin */; swing?: 1 | 2 /* main du dernier coup */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
-export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; banner?: BannerLook /* bannière personnalisée ; absent : aspect d'origine */; x: number; y: number /* coin haut-gauche */; hp: number; out?: boolean /* autel éteint, à réparer */; gold?: number /* caisse commune, à l'autel du domaine */; open?: boolean; items?: (ItemStack | null)[]; kits?: GuardKit[] /* équipement confié aux gardes, un par place */; bell?: ItemStack /* cloche suspendue dans la chapelle */; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; orders?: OrderState[] /* commandes confiées au villageois du poste */; ordersAt?: number /* heure de jeu jusqu'où elles ont avancé */; busy?: number /* heures qu'elles lui ont prises depuis l'aube */; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; seances?: number /* séances faites ce jour-là, un bit chacune ; absent : toutes */; helped?: number /* dernier jour où le joueur y a mis la main */; hitT: number }
+export interface StructState { sid: number; def: string; owner?: { id: string; name: string } /* logis : personnage à qui il appartient */; name?: string /* coffre renommé par le joueur */; banner?: BannerLook /* bannière personnalisée ; absent : aspect d'origine */; x: number; y: number /* coin haut-gauche */; hp: number; max?: number /* vie pleine, notée quand il est abîmé ; absent : intact */; out?: boolean /* autel éteint, à réparer */; gold?: number /* caisse commune, à l'autel du domaine */; open?: boolean; items?: (ItemStack | null)[]; kits?: GuardKit[] /* équipement confié aux gardes, un par place */; bell?: ItemStack /* cloche suspendue dans la chapelle */; crop?: { id: string; plantedDay: number; watered: boolean; growth: number /* 0..1 */ }; queue?: CraftJob[]; orders?: OrderState[] /* commandes confiées au villageois du poste */; ordersAt?: number /* heure de jeu jusqu'où elles ont avancé */; busy?: number /* heures qu'elles lui ont prises depuis l'aube */; task?: string /* production choisie : id de JobTask, ou de CropDef pour une parcelle ; absent = la première, ou selon la saison */; seances?: number /* séances faites ce jour-là, un bit chacune ; absent : toutes */; helped?: number /* dernier jour où le joueur y a mis la main */; hitT: number }
 /** Ce qu'un garde peut porter. Rien ne s'y use. */
 export const GUARD_SLOTS = ['arme', 'bouclier', 'tete', 'torse', 'jambes', 'pieds'] as const;
 export type GuardSlot = typeof GUARD_SLOTS[number];
@@ -357,7 +358,7 @@ export type GameEvent =
   | { type: 'sfx'; id: SfxId }
   | { type: 'open'; panel: PanelId; id?: number /* npc: index dans map.npcs ; struct: sid */; station?: StationId }
   | { type: 'map' } | { type: 'death' } | { type: 'debout' /* relevé, ou sorti d'un duel */ } | { type: 'ferme' /* fermer les fenêtres */ } | { type: 'chat'; who: string; msg: string } | { type: 'levelup'; level: number } | { type: 'raid'; name: string; on: boolean } | { type: 'rank'; rank: number } | { type: 'changed' /* inventaire/quêtes/etc. : rafraîchir l'UI */ } | { type: 'victory' } | { type: 'choice'; kind: 'arme' | 'spec' } /* un choix de progression attend */;
-export type SfxId = 'swing' | 'hit' | 'hurt' | 'chop' | 'mine' | 'pick' | 'pickup' | 'eat' | 'drink' | 'craft' | 'build' | 'break' | 'coin' | 'quest' | 'levelup' | 'open' | 'close' | 'arrow' | 'fire' | 'frost' | 'holy' | 'death' | 'horn' | 'splash' | 'error' | 'door' | 'click';
+export type SfxId = 'swing' | 'hit' | 'hurt' | 'chop' | 'mine' | 'pick' | 'pickup' | 'eat' | 'drink' | 'craft' | 'build' | 'break' | 'coin' | 'quest' | 'levelup' | 'open' | 'close' | 'fire' | 'frost' | 'holy' | 'death' | 'horn' | 'splash' | 'error' | 'door' | 'click';
 export interface NewGameOpts { name: string; seed: number; look: SpriteLook; difficulty: Difficulty; monde?: string /* nom du monde */ }
 
 export interface QuestTarget { quest: string; name: string; label: string; x: number; y: number; main: boolean; kind: QuestKind }
