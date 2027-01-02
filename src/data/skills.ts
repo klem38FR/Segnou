@@ -199,7 +199,7 @@ P(1, 1, 'venin_tenace', 'Venin tenace', 'potion', { poisonPct: 5, resPoison: 2 }
 M(1, 2, 'pas_ombre', 'pas_double', 'Pas double', 'boots', { range: 0.3, cdPct: 6 }, "Ton ombre a un peu de retard sur toi.");
 P(1, 3, 'souplesse', 'Souplesse', 'hood', { dodgePct: 1.8 }, "On ne frappe que ce qui reste en place.");
 M(2, 0, 'coup_bas', 'point_vital', 'Point vital', 'eye', { mult: 0.1, status: st('etourdi', 0.6, 1) }, "Entre la troisième et la quatrième côte. À gauche.");
-A(2, 1, 'lancer_de_lames', 'Lancer de lames', 'arrow', { e: 18 }, 5, tir('poison', 3, 26, 16, 8, 0.75, 0.08, { status: st('poison', 0.7, 5, 3) }), "Des couteaux qui ont trempé là où il ne fallait pas.");
+A(2, 1, 'lancer_de_lames', 'Lancer de lames', 'arrow', { e: 18 }, 5, tir('physique', 3, 26, 16, 8, 0.75, 0.08, { status: st('poison', 0.7, 5, 3) }), "Des couteaux qui ont trempé là où il ne fallait pas.", { jet: true });
 P(2, 2, 'opportuniste', 'Opportuniste', 'coin', { critPct: 1, critDmgPct: 6, goldPct: 3 }, "Une faille, une bourse, un ourlet : tout s'ouvre.");
 M(3, 1, 'lancer_de_lames', 'eventail_mortel', 'Éventail mortel', 'feather', { count: 0.5, spread: 5 }, "Une lame de plus tous les deux rangs.");
 A(3, 0, 'nuage_acre', 'Nuage âcre', 'poison', { m: 20 }, 11, zone('poison', 2.4, 8, 0.45, 0.06, { ticks: 5, status: st('poison', 0.8, 4, 3) }), "Une fiole, un caillou, et le vent dans le bon sens.");

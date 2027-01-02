@@ -659,7 +659,8 @@ Le calcul suit la logique de League of Legends.
 `(DPS + min(DPS ; attribut)) x 0,7 (physique) ou 0,4 (autres types) x bonus en % x multiplicateur de la compétence`
 
 - **DPS** : dégâts moyens d'un coup, dégâts plats compris, x coups par attaque / intervalle de base de l'arme. Les bonus de vitesse d'attaque n'y comptent pas. La fourchette affichée garde l'étalement de celle de l'arme.
-- **Attribut** : il double la force au plus. Intelligence pour la magie ; Force pour le physique, ou Dextérité pour les armes de Dextérité (dague, lance, griffes, arc, arbalète, pistolet-arbalète) ; la meilleure des deux avec une arme de magie ; Dextérité pour le poison avec une arme de Dextérité, sinon Intelligence.
+- **Attribut** : il double la force au plus. Intelligence pour la magie ; Force pour le physique, ou Dextérité pour les armes de Dextérité (dague, lance, griffes, arc, arbalète, pistolet-arbalète) ; la meilleure des deux avec une arme de magie ; Dextérité pour le poison avec une arme de Dextérité, sinon Intelligence. Lancer de lames est une arme de jet (`jet`, `src/data/skills.ts`) : dégâts physiques, Dextérité et bonus à distance, quelle que soit l'arme en main ; son poison reste un effet à part.
+- **Fiche** : elle compte avec la main qui servira la compétence. Une compétence de tir, sans arme de tir en main, montre son pourcentage et sa formule, sans chiffrer les dégâts.
 - **Bonus en %** : dégâts de mêlée ou à distance pour le physique, des sorts pour la magie. Les bonus de mêlée ne servent plus aux sorts (ils comptaient pour 60 %). Le poison garde les bonus à distance avec une arme de tir.
 - Même règle pour les auras, les pièges, les capacités d'objets et les coups spéciaux. Coups de base, coup de bâton et munitions élémentaires gardent la fourchette de l'arme.
 - Avec 0,67 et 0,38, un guerrier au marteau et un mage au bâton gardaient leurs dégâts d'avant au niveau 60. Arrondis à 0,7 et 0,4, ils gagnent environ 5 %.

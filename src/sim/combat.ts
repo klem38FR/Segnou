@@ -186,20 +186,20 @@ export function frontNode(g: Sim, aimX: number, aimY: number, reach: number): No
 // ---------- Attaque du joueur ----------
 /** Arme de la main qui agit, comme en état, et sa fourchette, dégâts plats compris. L'usure de l'arme n'y change rien : une compétence rattachée à une arme hors d'usage ne se lance pas, les autres gardent leur puissance. */
 function skillArm(g: Sim) { const { w, def, stack } = asIntact(g, () => activeWeapon(g)), flat = skillStats(g).dmgFlat, [a, b] = def && stack ? weaponDamage(def, stack)! : [w.min, w.max]; return { w, def, lo: a + flat, hi: b + flat, rate: (w.hits ?? 1) / w.interval }; }
-/** Force d'une compétence : dégâts par seconde de l'arme, plus l'attribut, qui les double au plus. Magie : Intelligence. Physique : Force, ou Dextérité si c'est l'attribut de sa famille d'arme (une arme de magie prend la meilleure des deux). Poison : Dextérité avec une arme de Dextérité, sinon Intelligence. */
-export function skillForce(g: Sim, type: DamageType): SkillForce {
-  const d = skillStats(g), { w, def, lo, hi, rate } = skillArm(g), f = familyOf(g.content, def?.id), dex = !!f && g.content.weapons[f].stat === 'dex', attr = type === 'physique' ? (w.style === 'magie' ? (d.dex > d.str ? 'dex' : 'str') : dex ? 'dex' : 'str') : type === 'poison' && dex ? 'dex' : 'int';
+/** Force d'une compétence : dégâts par seconde de l'arme, plus l'attribut, qui les double au plus. Magie : Intelligence. Physique : Force, ou Dextérité si c'est l'attribut de sa famille d'arme (une arme de magie prend la meilleure des deux). Poison : Dextérité avec une arme de Dextérité, sinon Intelligence. Arme de jet (`jet`) : toujours Dextérité. */
+export function skillForce(g: Sim, type: DamageType, jet = false): SkillForce {
+  const d = skillStats(g), { w, def, lo, hi, rate } = skillArm(g), f = familyOf(g.content, def?.id), dex = !!f && g.content.weapons[f].stat === 'dex', attr = jet ? 'dex' : type === 'physique' ? (w.style === 'magie' ? (d.dex > d.str ? 'dex' : 'str') : dex ? 'dex' : 'str') : type === 'poison' && dex ? 'dex' : 'int';
   const dps = ((lo + hi) / 2) * rate, stat = Math.max(0, d[attr]); return { dps, attr, stat, add: Math.min(dps, stat), own: asIntact(g, () => ownBonus(g, 'competence', 1)) };
 }
 /** Fourchette de dégâts d'une compétence avant armure : sa force, étalée comme la fourchette de l'arme, x bonus x multiplicateur. Une munition élémentaire n'est pas une compétence : elle part de la fourchette de l'arme et suit les bonus de tir. */
-export function hitRange(g: Sim, mult: number, type: DamageType, withElem = true, trait = false): [number, number] {
-  const d = skillStats(g), { w, def, lo, hi, rate } = skillArm(g), tir = w.style === 'tir', k = type === 'physique' ? (tir ? d.rangedPct : d.meleePct) : (type === 'poison' || trait) && tir ? d.rangedPct : d.spellPct;
+export function hitRange(g: Sim, mult: number, type: DamageType, withElem = true, trait = false, jet = false): [number, number] {
+  const d = skillStats(g), { w, def, lo, hi, rate } = skillArm(g), tir = jet || w.style === 'tir', k = type === 'physique' ? (tir ? d.rangedPct : d.meleePct) : (type === 'poison' || trait) && tir ? d.rangedPct : d.spellPct;
   let f = (1 + softPct(d.dmgPct + k + typePct(g, { def, w })) / 100) * mult * (withElem ? 1 + elem(g, type, d) / 100 : 1);
-  if (!trait) { const q = skillForce(g, type); f *= rate * (1 + (q.dps > 0 ? q.add / q.dps : 0)) * (type === 'physique' ? SKILL_K.physique : SKILL_K.magie) * (1 + q.own / 100); }
+  if (!trait) { const q = skillForce(g, type, jet); f *= rate * (1 + (q.dps > 0 ? q.add / q.dps : 0)) * (type === 'physique' ? SKILL_K.physique : SKILL_K.magie) * (1 + q.own / 100); }
   return [lo * f, hi * f];
 }
-export function rollHit(g: Sim, mult = 1, type: DamageType = 'physique', skill = false, trait = false): { dmg: number; crit: boolean } {
-  const own = g.state.player.derived, d = skill ? skillStats(g) : own, m = (g.hand === 2 && own.off) || own, [lo, hi] = skill ? hitRange(g, 1, type, false, trait) : [m.minDmg, m.maxDmg]; let n = g.rng.range(lo, hi);
+export function rollHit(g: Sim, mult = 1, type: DamageType = 'physique', skill = false, trait = false, jet = false): { dmg: number; crit: boolean } {
+  const own = g.state.player.derived, d = skill ? skillStats(g) : own, m = (g.hand === 2 && own.off) || own, [lo, hi] = skill ? hitRange(g, 1, type, false, trait, jet) : [m.minDmg, m.maxDmg]; let n = g.rng.range(lo, hi);
   n *= 1 + elem(g, type, d) / 100; if (g.caveDef()?.donjon) n *= 1 + (skill ? asIntact(g, () => ownBonus(g, 'donjon')) : ownBonus(g, 'donjon')) / 100; const crit = g.rng.chance(d.critPct / 100); return { dmg: n * mult * (crit ? 1 + d.critDmgPct / 100 : 1), crit };
 }
 const steal = (g: Sim, n: number) => { const l = g.state.player.derived.lifestealPct; if (l > 0) g.healPlayer((n * l) / 100, true); };
@@ -241,7 +241,7 @@ export function bashAttack(g: Sim, aimX: number, aimY: number) {
 
 // ---------- Projectiles ----------
 const KIND: Record<DamageType, Pr['kind']> = { physique: 'arrow', feu: 'fire', givre: 'frost', poison: 'poison', sacre: 'holy' };
-export function shoot(g: Sim, x: number, y: number, a: number, speed: number, range: number, dmg: number, type: DamageType, from: 'joueur' | 'ennemi', o: { crit?: boolean; status?: Statuses; pierce?: boolean; aoe?: number; ally?: boolean; src?: string; basic?: boolean; trait?: true; own?: number; soin?: number } = {}) {
+export function shoot(g: Sim, x: number, y: number, a: number, speed: number, range: number, dmg: number, type: DamageType, from: 'joueur' | 'ennemi', o: { crit?: boolean; status?: Statuses; pierce?: boolean; aoe?: number; ally?: boolean; src?: string; basic?: boolean; trait?: true; lame?: true; own?: number; soin?: number } = {}) {
   const pr: Pr = { pid: g.nextId(), x: x + Math.cos(a) * 0.45, y: y + Math.sin(a) * 0.45, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: (range + 1) / speed, from, kind: KIND[type], r: o.aoe ? 0.28 : 0.16, dmg, type, ...(from === 'joueur' ? { own: g.slot } : {}), ...o }; g.state.map.projectiles.push(pr);
 }
 export function updateProjectiles(g0: Sim, dt: number) {
@@ -277,9 +277,11 @@ export function fireShot(g: Sim, id: string): Result {
 }
 
 // ---------- Compétences actives ----------
-export function castSkill(g: Sim, id: string): Result {
-  const s: SkillDef | undefined = g.content.skills[id]; g.hand = s ? handFor(g, s) : 1; try { return cast(g, id); } finally { g.hand = 1; }
-}
+export const castSkill = (g: Sim, id: string): Result => withSkill(g, g.content.skills[id], () => cast(g, id));
+/** Calcule avec la main qui sert cette compétence : la fiche montre ce que le lancer fera. */
+export function withSkill<T>(g: Sim, s: SkillDef | undefined, fn: () => T): T { g.hand = s ? handFor(g, s) : 1; try { return fn(); } finally { g.hand = 1; } }
+/** Une arme de tir dans l'une ou l'autre main, même usée. */
+export const canShoot = (g: Sim): boolean => asIntact(g, () => activeWeapon(g, 1).w.style === 'tir' || offWeapon(g)?.w.style === 'tir');
 /** Main qui sert une compétence : celle qui tient l'arme de l'arbre, ou le tireur si elle demande un tir. */
 const handFor = (g: Sim, s: SkillDef): 1 | 2 => (isWeaponTree(g.content, s.tree) && s.tree !== 'bouclier' ? handOf(g, s.tree) === 2 : s.style && asIntact(g, () => activeWeapon(g, 1).w.style !== s.style && offWeapon(g)?.w.style === s.style)) ? 2 : 1;
 function cast(g: Sim, id: string): Result {
@@ -298,11 +300,11 @@ function soigne(g: Sim, o: Sim, n: number) { o.healPlayer(n); if (o === g) retur
 /** Exécute l'effet d'une compétence, lancée ou déclenchée, vers le point visé. */
 function runEffect(g: Sim, s: SkillDef | null, e: ActiveEffect, r: number, ax: number, ay: number) {
   const p = g.state.player, a = Math.atan2(ay - p.y, ax - p.x), k = 'mult' in e ? e.mult + e.multPerRank * (r - 1) : 1, { w, stack } = activeWeapon(g), muet = s?.style === 'tir' || (e.type === 'projectile' && w.style === 'tir');
-  if ('status' in e && e.status) e = { ...e, status: donjonSts(g, e.status) }; if (s?.style === 'tir' || (e.type === 'projectile' && e.dmgType === 'physique')) luckyArrow(g, ax, ay); // des flèches, pas une boule de feu lancée arc en main
+  if ('status' in e && e.status) e = { ...e, status: donjonSts(g, e.status) }; if (s?.style === 'tir' || (e.type === 'projectile' && e.dmgType === 'physique' && !s?.jet)) luckyArrow(g, ax, ay); // des flèches, pas une boule de feu ni un couteau lancés arc en main
   const snd = (t: DamageType) => muet || g.sfx(t === 'feu' ? 'fire' : t === 'givre' ? 'frost' : t === 'sacre' ? 'holy' : t === 'poison' ? 'arrow' : 'swing');
   switch (e.type) {
     case 'melee': { const full = e.arc >= 300, rng = e.range; snd(e.dmgType); g.emit({ type: 'fx', kind: full ? 'whirl' : 'slash', x: p.x, y: p.y, r: rng, dir: a, dmgType: e.dmgType }); for (const c of foes(g)) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d > rng + hitR(defOf(g, c)) || (!full && d > 0.7 && angDiff(Math.atan2(c.y - p.y, c.x - p.x), a) > (e.arc * Math.PI) / 360 + 0.2) || !g.ix.clear(p.x, p.y, c.x, c.y, false)) continue; const h = rollHit(g, k, e.dmgType, true); steal(g, hurtCreature(g, c, { ...h, type: e.dmgType, status: e.status, knock: e.knockback ?? 0.2, player: true })); } wear(g, stack); break; }
-    case 'projectile': { snd(e.dmgType === 'physique' ? 'poison' : e.dmgType); const n = e.count, sp = (e.spread * Math.PI) / 180; for (let i = 0; i < n; i++) { const h = rollHit(g, k, e.dmgType, true); shoot(g, p.x, p.y, a + (n > 1 ? (i / (n - 1) - 0.5) * sp : 0), e.speed, e.range, h.dmg, e.dmgType, 'joueur', { crit: h.crit, status: e.status, pierce: e.pierce, aoe: e.aoe }); } wear(g, stack, 0.5); break; }
+    case 'projectile': { snd(e.dmgType === 'physique' ? 'poison' : e.dmgType); const n = e.count, sp = (e.spread * Math.PI) / 180; for (let i = 0; i < n; i++) { const h = rollHit(g, k, e.dmgType, true, false, s?.jet); shoot(g, p.x, p.y, a + (n > 1 ? (i / (n - 1) - 0.5) * sp : 0), e.speed, e.range, h.dmg, e.dmgType, 'joueur', { crit: h.crit, status: e.status, pierce: e.pierce, aoe: e.aoe, ...(s?.jet ? { lame: true } : {}) }); } wear(g, stack, 0.5); break; }
     case 'aoe': { let x = p.x, y = p.y; if (e.at === 'cursor') { const d = Math.min(e.range, Math.hypot(ax - p.x, ay - p.y)); x += Math.cos(a) * d; y += Math.sin(a) * d; } snd(e.dmgType); const z = { x, y, r: e.radius, k, type: e.dmgType, status: e.status, left: Math.max(1, e.ticks ?? 1), t: 0, self: e.at === 'self', hand: g.hand }; g.zones.push(z); break; }
     case 'heal': { const o = aimedAlly(g) ?? g, q = o.state.player; soigne(g, o, ((q.hpMax * (e.pct + e.pctPerRank * (r - 1))) / 100) * (1 + skillStats(g).soinPct / 100)); g.sfx('holy'); g.emit({ type: 'fx', kind: 'heal', x: q.x, y: q.y, r: 1.2 }); break; }
     case 'buff': { const mods = { ...e.mods }; for (const m in e.modsPerRank) mods[m as 'str'] = (mods[m as 'str'] ?? 0) + (e.modsPerRank[m as 'str'] ?? 0) * (r - 1); const o = (s && ALLIE.has(s.id) && aimedAlly(g)) || g; o.addBuff({ name: e.name, t: e.duration, duration: e.duration, mods }); g.sfx(s?.mana ? 'holy' : !s || s.kind === 'declenche' ? 'swing' : 'horn'); g.emit({ type: 'fx', kind: s?.icon.shape === 'shout' ? 'shout' : 'buff', x: o.state.player.x, y: o.state.player.y, r: 1.6 }); break; }
