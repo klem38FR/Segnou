@@ -52,4 +52,11 @@ for (const q of Object.values(quests)) { q.level = STORY_LEVEL[q.id] ?? SIDE_LEV
 for (const q of Object.values(quests)) if (q.kind === 'secondaire' && (q.reqLevel ?? 0) >= 3 && !q.rewards.gear && !q.rewards.unique) q.rewards.gear = [{ level: 0, rarity: 'magique' }];
 /** Chaque atelier (hors feux) offre un rangement ; ses matériaux servent aussi à fabriquer. */
 for (const b of Object.values(builds)) if (b.station && b.sprite !== 'campfire' && !b.storage) b.storage = 12;
+/**
+ * Un début en peu de choix : ce que demandent les premières quêtes d'abord, tout le reste au niveau 3 au moins.
+ * La planche suit l'établi et le coffre : le coffre en demande six, et elles ne se font qu'à l'établi.
+ */
+const START = { recipes: { hache_pierre: 1, pioche_pierre: 1, planche: 2 } as Record<string, number>, builds: { feu_camp: 1, paillasse: 1, etabli: 2, coffre: 2 } as Record<string, number>, rest: 3 };
+for (const r of recipes) r.level = START.recipes[r.id] ?? START.rest;
+for (const b of Object.values(builds)) { b.xpLevel = b.reqLevel; /* l'expérience gagnée ne change pas */ b.reqLevel = START.builds[b.id] ?? Math.max(START.rest, b.reqLevel ?? 0); }
 export const CONTENT: Content = { items, recipes, nodes, biomes, builds, crops, start, weapons, specs, classes, skills, profs, enemies, affixes, powers, uniques, settlements, npcs, quests, caves: [...caves, ...dungeons], ranks, raids, arena, villagerNames, tips, intro };

@@ -29,7 +29,7 @@ export function impose(q: QuestDef, L: number): number {
     case 'kill': xp += o.qty * foeXp(L); break; case 'purge': xp += o.qty * foeXp(L); break; case 'assaut': xp += o.foes.reduce((a, f) => a + f.qty * mort(f.id, L), 0); break;
     case 'boss': { const c = C.caves.find(c => c.boss === o.id || c.guard === o.id || c.donjon?.guard === o.id); if (c) lieu(c.id); xp += mort(o.id, L); break; }
     case 'craft': case 'collect': case 'livrer': if (C.items[o.id].cat !== 'quete') xp += objet(o.id, o.qty, L); break;
-    case 'build': { const b = C.builds[o.id]; xp += o.qty * (activityXp(b.xp, b.reqLevel ?? 1, L) + b.cost.reduce((a, c) => a + objet(c.id, c.qty, L), 0)); break; }
+    case 'build': { const b = C.builds[o.id]; xp += o.qty * (activityXp(b.xp, b.xpLevel ?? 1, L) + b.cost.reduce((a, c) => a + objet(c.id, c.qty, L), 0)); break; }
     case 'visit': case 'veille': case 'talk': xp += VOYAGE * foeXp(L);
   } return xp;
 }

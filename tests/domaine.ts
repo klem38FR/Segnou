@@ -8,7 +8,7 @@ import type { ItemStack, StructState } from '../src/core/types';
 const look = { skin: '#e8c4a0', hair: '#333333', cloth: '#555555', cloth2: '#777777' };
 /** Domaine posé d'office : `posts` liste les bâtiments tenus, ou [champ, nombre de parcelles, culture]. */
 export function domaine(posts: (string | [number, string?])[], bouches: number, reserve: Record<string, number>, seed = 5) {
-  const g = newGame(C, { name: 'T', seed, look, difficulty: 'normal' }) as Sim, w = g.state.world; w.creatures = []; g.state.nextRaidDay = 1e9; g.state.player.gold = 1e6; /* de quoi payer les soldes */ let y = 100;
+  const g = newGame(C, { name: 'T', seed, look, difficulty: 'normal' }) as Sim, w = g.state.world; w.creatures = []; g.state.nextRaidDay = 1e9; g.state.player.gold = 1e6; /* de quoi payer les soldes */ g.state.player.level = 3; /* recettes et constructions courantes */ let y = 100;
   const put = (def: string, x: number, Y: number) => { const s: StructState = { sid: g.nextId(), def, x, y: Y, hp: 100, hitT: 9 }, n = C.builds[def].storage; if (n) s.items = new Array(n).fill(null); w.structs.push(s); return s; };
   put('manoir', 80, 100); put('maison_longue', 80, 110); put('maison_longue', 80, 120); put('maison_longue', 80, 130); const chest = put('grand_coffre', 90, 100); Object.entries(reserve).forEach(([id, qty], i) => { chest.items![i] = { id, qty }; });
   const V = Array.from({ length: Math.max(bouches, posts.length) }, (_, i) => ({ eid: i, id: 1000 + i, x: 100, y: 100, vx: 0, vy: 0, dir: 0, hp: 60, hpMax: 60, statuses: [], anim: 'idle' as const, animT: 0, flash: 0, name: 'V' + i, look, job: null as number | null, mood: 70 })); w.villagers = V;

@@ -143,7 +143,7 @@ Chaîne de progression : pierre, cuivre (niveau conseillé 2), fer (5), acier (1
 
 Recettes sur 10 stations. La pratique associée fixe le niveau requis et la qualité obtenue (0,6 à 1,6).
 
-La liste est rangée par niveau de pratique requis, puis par ordre alphabétique. Un menu sous la recherche permet l'ordre alphabétique seul ; ce choix est gardé d'une partie à l'autre. Le niveau requis est écrit sur chaque recette à partir du niveau 2, en rouge s'il n'est pas atteint.
+La liste est rangée par niveau requis, celui du personnage puis celui du métier, puis par ordre alphabétique. Un menu sous la recherche permet l'ordre alphabétique seul ; ce choix est gardé d'une partie à l'autre. Le niveau requis est écrit sur chaque recette à partir du niveau 2, en rouge s'il n'est pas atteint. Tant que le niveau du personnage manque (voir « Débuts en peu de choix », section 6), c'est lui qui s'affiche. La coche « Seulement les recettes débloquées » masque celles dont on n'a pas le niveau, du personnage ou du métier.
 
 **Rythme des métiers.** Un niveau de métier demande à peu près autant de travail du niveau 10 au niveau 30.
 
@@ -185,60 +185,64 @@ Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont ap
 
 La palissade, le portail et les deux portes se tournent d'un quart de tour : R (Y à la manette) ou le bouton Pivoter pendant la pose, puis l'outil Pivoter du menu Construction sur une pièce posée ou son chantier. C'est gratuit, sans effet sur les PV. Un portail tourné occupe 1x2 : il pivote autour de la case qui laisse la place à l'autre, et refuse s'il n'y en a pas.
 
+**Débuts en peu de choix.** Niveau du personnage exigé : hache et pioche de pierre, feu de camp et paillasse au niveau 1 ; établi, coffre et planche au niveau 2 ; tout le reste au niveau 3 au moins, en plus du niveau de métier d'une recette ou du rang d'une construction. Les exigences plus hautes ne changent pas. La planche accompagne l'établi, sans quoi le coffre, qui en demande six, ne pourrait pas se bâtir avant le niveau 3. Réglage : `START`, dans `src/data/index.ts`. L'expérience d'un chantier n'en dépend pas (`xpLevel`).
+
+**Ordre du menu.** Par niveau requis, puis rang, puis nom ; ou par ordre alphabétique, au choix. La coche « Seulement les plans débloqués » ne garde que ce dont on a le niveau et le rang, que les matériaux soient là ou non. Ordre et coche sont gardés d'une partie à l'autre ; la coche vaut aussi pour l'Artisanat.
+
 | Construction | Catégorie | Taille | Coût | PV | Prestige | Condition |
 |---|---|---|---|---|---|---|
-| Feu de camp | survie | 1x1 | 4 Branche, 5 Pierre | 60 | 1 | - |
-| Foyer de pierre | survie | 1x1 | 20 Pierre, 6 Argile | 200 | 3 | - |
-| Paillasse | survie | 1x2 | 10 Fibres végétales, 4 Branche | 40 | 1 | - |
-| Collecteur de pluie | survie | 1x1 | 6 Planche, 6 Roseau | 90 | 2 | - |
+| Feu de camp | survie | 1x1 | 4 Branche, 5 Pierre | 60 | 1 | niveau 1 |
+| Foyer de pierre | survie | 1x1 | 20 Pierre, 6 Argile | 200 | 3 | niveau 3 |
+| Paillasse | survie | 1x2 | 10 Fibres végétales, 4 Branche | 40 | 1 | niveau 1 |
+| Collecteur de pluie | survie | 1x1 | 6 Planche, 6 Roseau | 90 | 2 | niveau 3 |
 | Puits | survie | 2x2 | 40 Pierre, 8 Planche, 4 Corde | 500 | 8 | niveau 4 |
-| Plancher | survie | 1x1 | 2 Planche | 80 | 0 | - |
-| Pont | survie | 1x1 | 4 Planche, 1 Corde | 200 | 0 | sur l'eau seulement |
-| Dallage | survie | 1x1 | 3 Pierre | 160 | 0 | - |
-| Mur de bois | survie | 1x1 | 2 Bûche | 160 | 0 | - |
+| Plancher | survie | 1x1 | 2 Planche | 80 | 0 | niveau 3 |
+| Pont | survie | 1x1 | 4 Planche, 1 Corde | 200 | 0 | niveau 3, sur l'eau seulement |
+| Dallage | survie | 1x1 | 3 Pierre | 160 | 0 | niveau 3 |
+| Mur de bois | survie | 1x1 | 2 Bûche | 160 | 0 | niveau 3 |
 | Mur de pierre | survie | 1x1 | 5 Pierre, 1 Argile | 420 | 1 | niveau 3 |
-| Porte de bois | survie | 1x1 | 4 Planche, 1 Corde | 130 | 0 | - |
+| Porte de bois | survie | 1x1 | 4 Planche, 1 Corde | 130 | 0 | niveau 3 |
 | Porte ferrée | survie | 1x1 | 6 Planche, 8 Clous, 1 Lingot de fer | 380 | 1 | niveau 5 |
-| Coffre | survie | 1x1 | 6 Planche | 120 | 1 | - |
+| Coffre | survie | 1x1 | 6 Planche | 120 | 1 | niveau 2 |
 | Grand coffre | survie | 2x1 | 16 Planche, 10 Clous | 260 | 3 | niveau 4 |
-| Lit | survie | 1x2 | 8 Planche, 2 Toile de lin, 8 Fibres végétales | 120 | 3 | - |
-| Établi | atelier | 2x1 | 8 Bûche, 4 Pierre | 150 | 2 | - |
-| Fourneau | atelier | 2x2 | 20 Pierre, 10 Argile | 300 | 4 | - |
-| Forge | atelier | 2x2 | 24 Pierre, 8 Brique, 4 Lingot de cuivre, 6 Bûche | 350 | 7 | - |
-| Tannerie | atelier | 2x2 | 12 Bûche, 6 Pierre, 2 Corde | 200 | 4 | - |
-| Métier à tisser | atelier | 2x1 | 12 Planche, 3 Corde | 180 | 4 | - |
-| Cuisine | atelier | 2x1 | 8 Planche, 12 Pierre, 4 Brique | 220 | 5 | - |
+| Lit | survie | 1x2 | 8 Planche, 2 Toile de lin, 8 Fibres végétales | 120 | 3 | niveau 3 |
+| Établi | atelier | 2x1 | 8 Bûche, 4 Pierre | 150 | 2 | niveau 2 |
+| Fourneau | atelier | 2x2 | 20 Pierre, 10 Argile | 300 | 4 | niveau 3 |
+| Forge | atelier | 2x2 | 24 Pierre, 8 Brique, 4 Lingot de cuivre, 6 Bûche | 350 | 7 | niveau 3 |
+| Tannerie | atelier | 2x2 | 12 Bûche, 6 Pierre, 2 Corde | 200 | 4 | niveau 3 |
+| Métier à tisser | atelier | 2x1 | 12 Planche, 3 Corde | 180 | 4 | niveau 3 |
+| Cuisine | atelier | 2x1 | 8 Planche, 12 Pierre, 4 Brique | 220 | 5 | niveau 3 |
 | Alambic | atelier | 1x1 | 4 Lingot de cuivre, 4 Brique, 4 Planche | 160 | 6 | niveau 3 |
 | Moulin | atelier | 3x3 | 24 Planche, 30 Pierre, 16 Clous, 4 Corde | 600 | 14 | niveau 4 |
-| Chaumière | village | 4x3 | 24 Bûche, 16 Planche, 20 Roseau, 12 Pierre | 700 | 10 | rang 1 |
-| Maison longue | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1300 | 22 | rang 2 |
+| Chaumière | village | 4x3 | 24 Bûche, 16 Planche, 20 Roseau, 12 Pierre | 700 | 10 | niveau 3, rang 1 |
+| Maison longue | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1300 | 22 | niveau 3, rang 2 |
 | Logis | village | 6x4 | 40 Bûche, 40 Planche, 40 Pierre, 30 Clous, 30 Roseau | 1000 | 12 | niveau 3, un par monde |
-| Arène | village | 5x5 | 60 Pierre, 24 Brique, 30 Bûche, 30 Planche, 30 Clous | 1500 | 15 | rang 1 |
-| Chapelle | village | 3x5 | 70 Pierre, 16 Bûche, 24 Planche, 20 Clous, 3 Toile de lin | 1200 | 18 | rang 2 |
-| Entrepôt | village | 5x3 | 40 Bûche, 30 Planche, 40 Pierre, 4 Corde | 900 | 10 | rang 1 |
-| Arsenal | village | 5x3 | 60 Pierre, 30 Bûche, 40 Planche, 40 Clous, 6 Lingot de fer | 1400 | 16 | rang 2 |
-| Manoir | village | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | rang 4 |
-| Parcelle | production | 2x2 | 4 Branche, 2 Pierre | 60 | 1 | - |
-| Cabane de bûcheron | production | 3x2 | 20 Bûche, 8 Planche | 400 | 6 | rang 1 |
-| Carrière | production | 3x3 | 16 Bûche, 16 Pierre, 4 Corde | 500 | 7 | rang 1 |
-| Puits de mine | production | 3x3 | 24 Planche, 30 Pierre, 20 Clous, 6 Corde | 700 | 14 | rang 3 |
-| Loge de chasse | production | 3x2 | 18 Bûche, 4 Peau brute, 2 Corde | 400 | 7 | rang 1 |
-| Hutte de pêcheur | production | 3x2 | 14 Bûche, 16 Roseau, 3 Corde | 350 | 6 | rang 1 |
-| Grange | production | 4x3 | 30 Bûche, 20 Planche, 12 Clous | 800 | 10 | rang 2 |
-| Poulailler | production | 2x2 | 12 Planche, 12 Fibres végétales, 4 Plume | 200 | 4 | - |
-| Loge du maçon | production | 3x2 | 16 Bûche, 8 Planche, 20 Pierre | 450 | 7 | rang 1 |
-| Étal de marché | production | 3x2 | 20 Planche, 4 Toile de lin, 12 Clous | 350 | 12 | rang 2 |
-| Palissade | defense | 1x1 | 2 Bûche, 1 Branche | 260 | 0 | - |
-| Portail | defense | 2x1 | 10 Planche, 3 Corde | 340 | 2 | - |
-| Pieux affûtés | defense | 1x1 | 6 Branche | 80 | 0 | - |
-| Poste de garde | defense | 2x2 | 10 Bûche, 4 Planche | 300 | 4 | - |
+| Arène | village | 5x5 | 60 Pierre, 24 Brique, 30 Bûche, 30 Planche, 30 Clous | 1500 | 15 | niveau 3, rang 1 |
+| Chapelle | village | 3x5 | 70 Pierre, 16 Bûche, 24 Planche, 20 Clous, 3 Toile de lin | 1200 | 18 | niveau 3, rang 2 |
+| Entrepôt | village | 5x3 | 40 Bûche, 30 Planche, 40 Pierre, 4 Corde | 900 | 10 | niveau 3, rang 1 |
+| Arsenal | village | 5x3 | 60 Pierre, 30 Bûche, 40 Planche, 40 Clous, 6 Lingot de fer | 1400 | 16 | niveau 3, rang 2 |
+| Manoir | village | 7x5 | 160 Pierre, 20 Cœur de chêne, 60 Brique, 60 Clous, 4 Étoffe fine, 8 Lingot d'acier | 3500 | 70 | niveau 3, rang 4 |
+| Parcelle | production | 2x2 | 4 Branche, 2 Pierre | 60 | 1 | niveau 3 |
+| Cabane de bûcheron | production | 3x2 | 20 Bûche, 8 Planche | 400 | 6 | niveau 3, rang 1 |
+| Carrière | production | 3x3 | 16 Bûche, 16 Pierre, 4 Corde | 500 | 7 | niveau 3, rang 1 |
+| Puits de mine | production | 3x3 | 24 Planche, 30 Pierre, 20 Clous, 6 Corde | 700 | 14 | niveau 3, rang 3 |
+| Loge de chasse | production | 3x2 | 18 Bûche, 4 Peau brute, 2 Corde | 400 | 7 | niveau 3, rang 1 |
+| Hutte de pêcheur | production | 3x2 | 14 Bûche, 16 Roseau, 3 Corde | 350 | 6 | niveau 3, rang 1 |
+| Grange | production | 4x3 | 30 Bûche, 20 Planche, 12 Clous | 800 | 10 | niveau 3, rang 2 |
+| Poulailler | production | 2x2 | 12 Planche, 12 Fibres végétales, 4 Plume | 200 | 4 | niveau 3 |
+| Loge du maçon | production | 3x2 | 16 Bûche, 8 Planche, 20 Pierre | 450 | 7 | niveau 3, rang 1 |
+| Étal de marché | production | 3x2 | 20 Planche, 4 Toile de lin, 12 Clous | 350 | 12 | niveau 3, rang 2 |
+| Palissade | defense | 1x1 | 2 Bûche, 1 Branche | 260 | 0 | niveau 3 |
+| Portail | defense | 2x1 | 10 Planche, 3 Corde | 340 | 2 | niveau 3 |
+| Pieux affûtés | defense | 1x1 | 6 Branche | 80 | 0 | niveau 3 |
+| Poste de garde | defense | 2x2 | 10 Bûche, 4 Planche | 300 | 4 | niveau 3 |
 | Tour de guet | defense | 2x2 | 24 Bûche, 12 Planche, 4 Corde | 600 | 9 | niveau 4 |
-| Tour à baliste | defense | 2x2 | 50 Pierre, 6 Cœur de chêne, 4 Lingot d'acier, 6 Corde | 1400 | 18 | rang 3 |
-| Torche plantée | decor | 1x1 | 2 Branche, 2 Fibres végétales, 1 Résine | 40 | 1 | - |
-| Brasero | decor | 1x1 | 2 Lingot de fer, 4 Houille | 160 | 3 | - |
-| Table | decor | 2x1 | 6 Planche | 80 | 2 | - |
-| Chaise | decor | 1x1 | 3 Planche | 40 | 1 | - |
-| Bannière | decor | 1x1 | 3 Toile de lin, 2 Branche | 60 | 6 | - |
+| Tour à baliste | defense | 2x2 | 50 Pierre, 6 Cœur de chêne, 4 Lingot d'acier, 6 Corde | 1400 | 18 | niveau 3, rang 3 |
+| Torche plantée | decor | 1x1 | 2 Branche, 2 Fibres végétales, 1 Résine | 40 | 1 | niveau 3 |
+| Brasero | decor | 1x1 | 2 Lingot de fer, 4 Houille | 160 | 3 | niveau 3 |
+| Table | decor | 2x1 | 6 Planche | 80 | 2 | niveau 3 |
+| Chaise | decor | 1x1 | 3 Planche | 40 | 1 | niveau 3 |
+| Bannière | decor | 1x1 | 3 Toile de lin, 2 Branche | 60 | 6 | niveau 3 |
 
 Personnaliser une bannière : interagir avec elle, ou la choisir dans Domaine. 12 couleurs de tissu et 12 logos, gratuits et modifiables à volonté ; le logo prend de lui-même une teinte lisible sur le tissu. Chaque bannière a son aspect, un bouton l'applique à toutes. Le fanion de la carte prend la couleur de la première bannière.
 
