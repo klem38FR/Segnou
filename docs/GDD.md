@@ -143,6 +143,8 @@ Chaîne de progression : pierre, cuivre (niveau conseillé 2), fer (5), acier (1
 
 Recettes sur 10 stations. La pratique associée fixe le niveau requis et la qualité obtenue (0,6 à 1,6).
 
+La liste est rangée par niveau de pratique requis, puis par ordre alphabétique. Un menu sous la recherche permet l'ordre alphabétique seul ; ce choix est gardé d'une partie à l'autre. Le niveau requis est écrit sur chaque recette à partir du niveau 2, en rouge s'il n'est pas atteint.
+
 **Rythme des métiers.** Un niveau de métier demande à peu près autant de travail du niveau 10 au niveau 30.
 
 - **Coût.** 20 points au niveau 1, 140 au niveau 5, puis 60 de plus par niveau : 440 au niveau 10, 1 040 au niveau 20, 1 580 au niveau 29. Mêlée, tir et magie gardent leur propre courbe.
@@ -182,7 +184,6 @@ Recettes à apprendre :
 Un bâtiment peut se poser en plan sans aucun matériau : les ressources sont apportées au fur et à mesure (E, ou bouton « Apporter »), et il s'élève quand tout est là. Un maçon peut s'en charger, voir plus bas. Retirer un plan rend tout. Avec tous les matériaux en main, il se bâtit d'un coup. Les ateliers, hors feux, offrent 12 cases de rangement où l'artisanat vient puiser. Les objets fabriqués, eux, demandent toutes leurs ressources d'emblée.
 
 La palissade, le portail et les deux portes se tournent d'un quart de tour : R (Y à la manette) ou le bouton Pivoter pendant la pose, puis l'outil Pivoter du menu Construction sur une pièce posée ou son chantier. C'est gratuit, sans effet sur les PV. Un portail tourné occupe 1x2 : il pivote autour de la case qui laisse la place à l'autre, et refuse s'il n'y en a pas.
-
 
 | Construction | Catégorie | Taille | Coût | PV | Prestige | Condition |
 |---|---|---|---|---|---|---|
@@ -633,7 +634,6 @@ Dégâts par palier, en part du palier 2 des anciennes tables : 0,42 (rudimentai
 | **Givre** | Brise-glace | Gardien des cols | Trappeur des neiges | Lame pâle | Élémentaliste | - | Ermite | Chaman |
 | **Foi** | Templier | Paladin | Justicier | Inquisiteur | Thaumaturge | Ermite | - | Druide |
 | **Sylve** | Berserker | Gardien du chêne | Coureur des bois | Empoisonneur | Sorcier | Chaman | Druide | - |
-
 
 ### Pratiques
 
@@ -1190,7 +1190,6 @@ Chaque donjon s'ouvre dans l'histoire dix niveaux sous son niveau minimum (30, 4
 Repère « Ton domaine » : sur la carte et la minicarte, il marque la dernière couche (paillasse, lit, maison) où le joueur a dormi. Absent tant qu'il n'a dormi dans aucune ; une chambre d'auberge ne le déplace pas, et il reste en place si la couche est détruite. Quand il sort du champ de la minicarte, il passe sur son bord, avec une pointe qui donne la direction ; si une flèche de quête occupe la même place, il recule un peu vers le centre, sur le même axe.
 
 Repères de quête : étoile sur la carte et la minicarte, flèche avec distance à l'écran, vers le personnage à voir ou le lieu à rejoindre (balme, donjon, comptoir). Une chasse montre un antre de ces bêtes, pas la bête la plus proche ; hors histoire, seulement s'il est déjà découvert. Récolte, fabrication et construction n'ont aucun repère : le journal dit quoi faire. Seule exception, la toute première quête montre Mahaut, jamais les matériaux. Une remise montre toujours son destinataire, même si le sac est vide. Survol d'une créature, d'un PNJ ou d'un villageois : nom, niveau, attitude, vie. La fiche s'affiche en haut à gauche, à droite des PV du joueur, pour laisser le centre libre ; si la barre d'un chef ou un écran étroit n'y laissent pas la place, elle passe juste sous l'état du joueur.
-
 
 Barre d'accès rapide : une seule rangée, clic gauche, clic droit, puis seize cases. Les deux clics montrent les armes équipées ; l'outil pris en main remplace l'arme dans la première. Objets (outils, soins, nourriture, armes de rechange) et compétences se mélangent librement : glisser depuis le sac ou l'arbre, échanger deux cases, tirer hors de la barre pour vider. Une compétence apprise se range d'abord sous les lettres, un outil pris en main sous les chiffres. Rappuyer sur l'outil en main le range. Le panneau latéral du Sac et celui des Compétences montrent toujours ces cases sur un clavier dessiné, même sans rien de choisi : cliquer une case occupée saisit son contenu, cliquer une autre case l'y pose, deux cases occupées échangent leur contenu, et on peut glisser un objet sur une touche. Le clavier suit les réglages de Menu, Clavier-souris : chaque case occupée porte l'icône de son contenu, les touches des autres commandes sont grisées, celles qui ne servent à rien sont en pointillé.
 

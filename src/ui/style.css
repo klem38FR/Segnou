@@ -70,7 +70,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dt{color:var(--gris)
 #hud .slot{width:46px;height:46px}#barres{gap:10px}.bas{width:min(100vw - 16px,1180px)}.slot.main{border-color:#8a6a3c}.slot.main kbd{font-size:10px}.slot.prise{opacity:.5}.slot .dur.bas-d>i{background:var(--garance)}
 .quantite{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#0008}.quantite form{background:var(--bois);border:3px solid var(--cadre);border-radius:5px;padding:18px;display:grid;gap:12px;width:min(340px,92vw)}.quantite input[type=range]{flex:1;accent-color:var(--garance)}.quantite input[type=number]{width:84px}
 .attributs strong{white-space:nowrap}.attributs strong small{font-size:14px;font-weight:400;color:var(--gris)}.attributs strong small i{font-style:normal;font-weight:700;color:#a9c56b}
-.sons{display:grid;gap:4px;max-width:330px;margin-top:14px;background:#1a1410b0;border-radius:4px;padding:8px 14px}.p-construction #filtre,.p-artisanat #filtre{width:100%}
+.sons{display:grid;gap:4px;max-width:330px;margin-top:14px;background:#1a1410b0;border-radius:4px;padding:8px 14px}.p-construction #filtre,.p-artisanat #filtre{width:100%}#recettes small b{display:block;font-weight:500;white-space:nowrap}
 .tactile .slot.main{display:none}@media(max-width:600px){#hud .slot{width:40px;height:40px}.hb,.sb{flex-wrap:wrap;justify-content:center;gap:3px}#barres{gap:4px}}
 
 /* Barre unique, touches */
