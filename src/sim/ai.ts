@@ -4,7 +4,7 @@ import { T } from '../core/types';
 import type { Sim } from './game';
 import type { Cr } from './grid';
 import { whoOf } from './grid';
-import { crRadius, defOf, rivaux, has, hitR, hurtCreature, hurtPlayer, shoot } from './combat';
+import { crRadius, defOf, rivaux, has, hitR, hurtCreature, hurtPlayer, shoot, sonDe } from './combat';
 import { bossMove, dissipe, renforts, updateTelegraph, updateTraces } from './boss';
 import { damageStruct } from './build';
 import { domainAltar, questOf, siege, wantsAltar } from './autel';
@@ -53,7 +53,7 @@ function breakAt(g: Sim, c: C, d: EnemyDef, x: number, y: number, dt: number): b
 }
 function strike(g: Sim, c: C, d: EnemyDef, t: C | VillagerState | null) {
   if (c.ally && !t) return; /* sa proie vient de tomber : il ne se retourne pas contre son maître */ const p = g.state.player, a = t ?? p, dmg = g.rng.range(d.dmg[0], d.dmg[1]) * scaleOf(c, d) * coupDe(c, d.dmgType ?? 'physique'), type = d.dmgType ?? 'physique';
-  if (d.projectileSpeed) { const lead = Math.hypot(a.x - c.x, a.y - c.y) / d.projectileSpeed * 0.5; const ang = Math.atan2(a.y + a.vy * lead - c.y, a.x + a.vx * lead - c.x) + g.rng.range(-0.06, 0.06); shoot(g, c.x, c.y, ang, d.projectileSpeed, d.range + 2, dmg, type, c.ally ? 'joueur' : 'ennemi', { status: statusOf(c, d), ally: c.ally, src: c.def, own: c.ally ? c.own ?? 0 : undefined }); if (type !== 'physique') g.sfx(type === 'feu' ? 'fire' : 'arrow'); return; }
+  if (d.projectileSpeed) { const lead = Math.hypot(a.x - c.x, a.y - c.y) / d.projectileSpeed * 0.5; const ang = Math.atan2(a.y + a.vy * lead - c.y, a.x + a.vx * lead - c.x) + g.rng.range(-0.06, 0.06); shoot(g, c.x, c.y, ang, d.projectileSpeed, d.range + 2, dmg, type, c.ally ? 'joueur' : 'ennemi', { status: statusOf(c, d), ally: c.ally, src: c.def, own: c.ally ? c.own ?? 0 : undefined }); if (type !== 'physique') g.sfx(sonDe(type)); return; }
   if (Math.hypot(a.x - c.x, a.y - c.y) > d.range + 0.55 + (t ? 0.3 : 0)) return;
   g.emit({ type: 'fx', kind: 'slash', x: c.x, y: c.y, r: d.range, dir: c.dir, dmgType: type });
   if (t && 'job' in t) hurtGuard(g, t, dmg, type, c, statusOf(c, d)); else if (t) hurtCreature(g, t, { dmg, type, status: d.status, from: c }); else hurtPlayer(g, dmg, type, c, statusOf(c, d));
