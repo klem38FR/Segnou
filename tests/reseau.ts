@@ -53,7 +53,7 @@ test('pont et dynamite : le terrain change pour tous, démolition comprise', () 
   const c = t.entre(newPerso(C, { name: 'Tard', look })); t.run(1); ok(c.g.priv.mined!.includes(r), 'celui qui arrive ensuite le sait'); b.g.demolish(g.wix.structAt(x, y)!.sid); t.run(0.6); for (const o of [g, b.g]) ok(o.state.world.tiles[e] === T.DEEP && o.wix.box(x, y, 'joueur'), 'eau des deux côtés');
 });
 test('lancer de lames : l\'ami voit des couteaux', () => {
-  const t = table(2), p = t.g.state.player; p.skills.lancer_de_lames = 1; p.stamina = 99; t.g.aim = { x: p.x + 8, y: p.y }; ok(t.g.castSkill('lancer_de_lames').ok, 'lancer'); let n = 0; t.run(0.3, () => { n = Math.max(n, t.b[0].g.state.map.projectiles.filter(q => q.lame).length); }); ok(n === 3, `${n} couteaux vus`);
+  const t = table(2), p = t.g.state.player; p.skills.lancer_de_lames = 1; p.stamina = 99; t.g.aim = { x: p.x + 8, y: p.y }; ok(t.g.castSkill('lancer_de_lames').ok, 'lancer'); let n = 0; t.run(0.3, () => { n = Math.max(n, t.b[0].g.state.map.projectiles.filter(q => q.lance === 'couteau_poison').length); }); ok(n === 3, `${n} couteaux vus`);
 });
 /** Deux joueurs en duel, chacun avec son loup (spécialité chasse). */
 function duelLoups(phase = 5.3) {
