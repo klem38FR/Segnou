@@ -86,6 +86,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | ART-04 | Annuler une file, sac plein à la livraison | Restitution voir GDD, aucun gain net de ressources | A | P1 |
 | ART-05 | Apprendre une recette par livre, deux fois | Apprise une fois ; second usage traité sans perte inexpliquée | A | P2 |
 | ART-06 | Fabriquer un objet de qualité, le réparer | Qualité entre 0,6 et 1,6, durabilité restaurée sans dépasser le maximum | A | P2 |
+| ART-07 | Ouvrir l'artisanat, passer de « Par niveau requis » à « Par ordre alphabétique », rouvrir | Par niveau puis nom au départ, dans chaque onglet ; choix gardé | A | P2 |
 
 ### Construction
 | Id | Préparation et action | Attendu | Mode | Prio |

@@ -233,11 +233,19 @@ await test('construction : chaque ouvrage a sa miniature, aucune en double', asy
   }
   ok(vues.size >= 45, `${vues.size} miniatures`);
 });
-await test('construction et artisanat : listes par ordre alphabétique dans chaque onglet', async () => {
+await test('construction par ordre alphabétique ; artisanat par niveau puis alphabétique, ou alphabétique au choix', async () => {
   await open(); await neuf(); const trie = async (s, m) => { const l = await p.$$eval(s, l => l.map(e => e.textContent)); ok(l.length && l.every((x, i) => !i || l[i - 1].localeCompare(x, 'fr') <= 0), m + ' : ' + l.join(', ')); };
   await E(() => { const g = SEGNOU.game; g.state.player.recipes = g.content.recipes.map(r => r.id); give('bois', 20); autel(); }); await p.keyboard.press('KeyB');
   for (const c of ['survie', 'atelier', 'village', 'production', 'defense', 'decor']) { await p.click(`[data-a=bcat][data-id=${c}]`); await trie('.p-construction .liste [data-a=plan] span', c); }
-  await p.keyboard.press('KeyO'); for (const s of ['tout', 'main', 'feu', 'etabli', 'fourneau', 'forge', 'tannerie', 'metier', 'cuisine', 'alambic', 'moulin']) { await p.click(`[data-a=station][data-id=${s}]`); await trie('#recettes [data-a=recette] span', s); }
+  await p.keyboard.press('KeyO'); for (const s of ['tout', 'main', 'feu', 'etabli', 'fourneau', 'forge', 'tannerie', 'metier', 'cuisine', 'alambic', 'moulin']) {
+    await p.click(`[data-a=station][data-id=${s}]`); const l = await p.$$eval('#recettes [data-a=recette]', l => l.map(e => [Math.max(1, SEGNOU.game.content.recipes.find(r => r.id === e.dataset.id).profLevel ?? 1), e.querySelector('span').textContent, +(/niv\. (\d+)/.exec(e.querySelector('small').textContent)?.[1] ?? 1)]));
+    ok(l.length && l.every(([n, t, vu], i) => n === vu && (!i || l[i - 1][0] < n || l[i - 1][0] === n && l[i - 1][1].localeCompare(t, 'fr') <= 0)), s + ' : ' + l.join(' | '));
+  }
+  const tri = '[data-c=tri-recettes]'; await p.click('[data-a=station][data-id=tout]'); ok(await p.inputValue(tri) === 'niveau', 'par niveau au départ'); await p.screenshot({ path: OUT + '/recettes-niveau.png' });
+  await p.selectOption(tri, 'nom'); await trie('#recettes [data-a=recette] span', 'alphabétique'); await p.screenshot({ path: OUT + '/recettes-nom.png' });
+  await fermer(); await p.keyboard.press('KeyO'); ok(await p.inputValue(tri) === 'nom' && await E(() => JSON.parse(localStorage.getItem('segnou.options')).triRecettes === 'nom'), 'choix gardé');
+  await p.selectOption(tri, 'niveau'); ok(/^(?!.*niv)/.test(await p.textContent('#recettes li:first-child')) && /niv\. 30/.test(await p.textContent('#recettes li:last-child')), 'retour au niveau');
+  await p.setViewportSize({ width: 390, height: 844 }); await w(200); await p.screenshot({ path: OUT + '/recettes-telephone.png' });
 });
 await test('construction, coffre, artisanat pendant des mises à jour continues', async () => {
   await open(); await neuf(); await E(() => { plaine(); give('bois', 60); give('planche', 50); give('pierre', 40); give('corde', 5); }); await w(700);
