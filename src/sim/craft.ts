@@ -35,6 +35,7 @@ export function gradePreview(g: Sim, id: string, grade: number): ItemStack { con
 /** Ce que le joueur ne sait pas encore pour cette recette et cette facture. */
 export function knowHow(g: Sim, r: RecipeDef, grade: number): string[] {
   const out: string[] = []; if (!r.known && !g.state.player.recipes.includes(r.id)) out.push('Recette à découvrir.');
+  if (r.level && g.state.player.level < r.level) out.push(`Niveau ${r.level} requis.`);
   if (r.prof && r.profLevel && profLevel(g, r.prof) < r.profLevel) out.push(`${g.content.profs[r.prof]?.name ?? r.prof} niveau ${r.profLevel} requis.`);
   if (grade) { const lv = GRADES[grade] ? gradeLevel(g, r.id, grade) : null; if (lv === null) out.push('Pas de facture pour cet objet.'); else if (profLevel(g, r.prof) < lv) out.push(`${GRADES[grade].label} : ${g.content.profs[r.prof!].name} niveau ${lv} requis.`); }
   return out;
