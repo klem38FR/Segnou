@@ -1,4 +1,5 @@
 /** Cœur de la simulation : état, boucle, interactions, changement de carte. Implémente IGame sans DOM. */
+import { poser } from '../core/bonus';
 import { ALLY_DMG, foeDmg, foeHp, mode } from '../core/balance';
 import type { SortKey } from '../core/tri';
 import type { BannerLook } from '../core/banner';
@@ -42,6 +43,7 @@ import { ENTRY, LOGIS_NAME, LOGIS_PLAN, makeLogis, shrinkLogis } from './logis';
 import { localize, words } from './words';
 import * as Mu from './multi';
 import * as Du from './duel';
+import { eclatDe, rayonner } from './partage';
 import { SAVE_VERSION, newId, type Sejour, applyDeltas, nodeDeltas, packBits, parse, serialize, unpackBits, type NodeDelta } from './save';
 
 interface CaveMemo { day: number; nodes: NodeDelta[]; dead: number[]; drops: Dr[]; explored: string }
@@ -120,7 +122,7 @@ export class Sim implements IGame {
   distStruct(s: StructState) { const d = this.content.builds[s.def], p = this.state.player, w = d?.w ?? 1, h = d?.h ?? 1; return Math.hypot(Math.max(s.x - p.x, 0, p.x - s.x - w), Math.max(s.y - p.y, 0, p.y - s.y - h)); }
   damageStruct(s: StructState, n: number) { Bd.damageStruct(this, s, n); }
   healPlayer(n: number, quiet = false) { const p = this.state.player; if (this.state.over || n <= 0) return; if (this.avant) n *= Du.SOIN_DUEL; const v = Math.min(n, p.hpMax - p.hp); p.hp += v; if (!quiet && v >= 1) this.emit({ type: 'text', x: p.x, y: p.y - 0.8, msg: `+${Math.round(v)}`, color: '#7fd67f' }); }
-  addBuff(b: Buff) { const p = this.state.player; p.buffs = p.buffs.filter(o => o.name !== b.name); p.buffs.push({ ...b, mods: { ...b.mods } }); this.recalc(); this.changed(); }
+  addBuff(b: Buff) { const p = this.state.player; p.buffs = poser(p.buffs, b); this.recalc(); this.changed(); }
   addRep(place: string, v: number, quiet = false) { const r = this.state.player.rep; r[place] = Math.max(0, Math.min(100, Math.round(((r[place] ?? 0) + v) * 100) / 100)); if (!quiet) this.toast(`Réputation ${Qu.lieu(this.content.settlements.find(s => s.id === place)?.name ?? place, 'à')} : +${v}.`, 'bon'); }
   learnRecipe(id: string) { const p = this.state.player, r = this.recipe(id); if (!r || p.recipes.includes(id)) return; p.recipes.push(id); this.toast(`Recette apprise : ${this.content.items[r.out.id]?.name ?? id}.`, 'bon'); this.sfx('quest'); this.changed(); }
   torchLit() { const p = this.state.player, h = p.held; return Object.values(p.equip).some(s => s && this.content.items[s.id]?.light) || (!!h && !!this.content.items[h]?.light && p.inv.some(s => s?.id === h)); }
@@ -163,7 +165,7 @@ export class Sim implements IGame {
       if (!up().length) return; const W = up().find(o => o.state.map === w) ?? up()[0]; // qui parle pour le monde : l'organisateur s'il est dehors
       if (W.state.map === w) { Vi.updateVillagers(W, dt); updatePriests(W, dt); }
       for (const st of w.structs) if (st.hitT < 9) st.hitT += dt; for (const o of up()) o.live(dt); if (!up().length) return;
-      this.slow += dt; if (this.slow > 0.5) { this.slow = 0; this.atous(() => Rd.updateRaid(W)); for (const o of up()) o.look(); }
+      this.slow += dt; if (this.slow > 0.5) { this.slow = 0; this.atous(() => Rd.updateRaid(W)); for (const o of up()) { o.look(); rayonner(o); } }
       for (const o of all) if (o.dirtyStats) o.recalc();
       this.spawnT += dt; if (this.spawnT > 1.4) { this.spawnT = 0; for (const o of up()) Ai.spawnWild(o); }
       Sv.advance(W, dt); for (const o of up()) o.explore();
@@ -189,7 +191,7 @@ export class Sim implements IGame {
   private live(dt: number) {
     const s = this.state, p = s.player; Cf.updateHand(this, dt); Ou.tickWork(this, dt); if (!this.avant) Sv.updateNeeds(this, dt); if (s.over) return;
     for (const nd of this.hitNodes) { nd.hitT += dt; if (nd.hitT > 1) this.hitNodes.delete(nd); } if (s.map === s.logis) for (const st of s.map.structs) if (st.hitT < 9) st.hitT += dt;
-    let ended = false; for (const b of p.buffs) { b.t -= dt; if (b.t <= 0) ended = true; } if (ended) { p.buffs = p.buffs.filter(b => b.t > 0); this.dirtyStats = true; this.changed(); }
+    let ended = false; for (const b of p.buffs) { b.t -= dt; if (b.t <= 0) ended = true; } if (ended) { p.buffs = p.buffs.filter(b => b.t > 0); this.dirtyStats = true; this.changed(); } p.dore = Math.max(eclatDe(p.buffs), this.rayonne > this.clock ? 1 : 0);
     for (const k in p.cooldowns) if (p.cooldowns[k] > 0) p.cooldowns[k] = Math.max(0, p.cooldowns[k] - dt);
   }
   /** Deux fois par seconde : ce qu'il faut remarquer. */
@@ -205,6 +207,7 @@ export class Sim implements IGame {
     this.state = Mu.sharedState(s0, root.state); this.state.flags = Mu.sharedFlags(s0.flags, root.state.flags); if (!chezSoi) { this.state.map = root.state.world; this.ix = this.wix; } root.peers.push(this); Qu.shareRank(this);
     const p = this.state.player, who = this.ix.box(Math.floor(p.x), Math.floor(p.y), 'joueur'); if (who) Object.assign(p, this.ix.nearestFree(p.x, p.y)); this.arrive(); this.recalc();
   }
+  /** Une de ses auras sert à un allié, jusqu'à cette heure. */ rayonne = 0;
   hostile(o: Sim) { return Du.hostile(this, o); }
   adverse(c: CreatureState) { return !c.ally || (!!this.avant && this.peers.some(o => o.slot === ((c as Cr).own ?? 0) && this.hostile(o))); }
   quitDuel() { Du.quit(this); }

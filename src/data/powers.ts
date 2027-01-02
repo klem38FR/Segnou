@@ -5,6 +5,7 @@
  */
 import type { EquipSlot, ModKey, PowerDef, StatMods, ActiveEffect } from '../core/types';
 import type { Line } from '../core/rarity';
+import { PORTEE_ALLIES } from '../core/bonus';
 import { armSkills } from './armskills';
 import { byId } from './util';
 type S = EquipSlot | 'outil';
@@ -14,6 +15,8 @@ const proc = (id: string, name: string, on: 'frappe' | 'blesse', chance: number,
 const actif = (id: string, name: string, cooldown: number, cost: { mana?: number; stamina?: number }, slots: S[], effect: ActiveEffect, line?: Line[]): PowerDef => ({ id, name, kind: 'actif', slots, cooldown, ...cost, effect, line });
 const zone = (at: 'self' | 'cursor', radius: number, mult: number, multPerRank: number, dmgType: 'physique' | 'feu' | 'givre' | 'poison' | 'sacre', x: object = {}): ActiveEffect => ({ type: 'aoe', at, radius, range: 9, mult, multPerRank, dmgType, ...x });
 const buff = (name: string, duration: number, mods: StatMods, modsPerRank: StatMods = {}): ActiveEffect => ({ type: 'buff', name, duration, mods, modsPerRank });
+/** Le même, pour soi et ses alliés proches. */
+const cri = (name: string, duration: number, mods: StatMods, modsPerRank: StatMods = {}): ActiveEffect => ({ type: 'buff', name, duration, mods, modsPerRank, allies: PORTEE_ALLIES });
 
 export const powers = byId<PowerDef>([
   // ----- Armes, déclenchées -----
@@ -49,7 +52,7 @@ export const powers = byId<PowerDef>([
   actif('eclipse', 'Éclipse', 35, { stamina: 18 }, GRAND, buff('Éclipse', 4, { dodgePct: 28, moveSpeedPct: 20 }, { critPct: 2 }), ['dex']),
   actif('surcharge', 'Surcharge', 35, { mana: 15 }, GRAND, buff('Surcharge', 6, { spellPct: 18, cdrPct: 15 }, { spellPct: 4 }), ['int']),
   actif('benediction', 'Bénédiction', 50, { mana: 14 }, GRAND, { type: 'heal', pct: 18, pctPerRank: 2 }),
-  actif('ralliement', 'Cri de ralliement', 40, { stamina: 15 }, GRAND, buff('Cri de ralliement', 8, { dmgPct: 10, armor: 15 }, { dmgPct: 1.5, armor: 5 })),
+  actif('ralliement', 'Cri de ralliement', 40, { stamina: 15 }, GRAND, cri('Cri de ralliement', 8, { dmgPct: 10, armor: 15 }, { dmgPct: 1.5, armor: 5 })),
   // ----- Sacs -----
   passif('fourre_tout', 'Fourre-tout', ['dos'], { carry: 15, harvestPct: 3 }, { carry: 5, harvestPct: 1 }), passif('poche_secrete', 'Poche secrète', ['dos'], { goldPct: 8, pricePct: 2 }, { goldPct: 2, pricePct: 0.5 }),
   // ----- Outils -----
@@ -57,12 +60,12 @@ export const powers = byId<PowerDef>([
   { id: 'inlassable', name: 'Inlassable', kind: 'passif', slots: OUTIL, tool: { free: true } },
   { id: 'trempe', name: 'Trempe parfaite', kind: 'passif', slots: OUTIL, tool: { wearPct: -50 } },
   // ----- Réservées aux objets uniques -----
-  proc('ordre_dernier', 'Tenez !', 'frappe', 0.2, 10, [], buff('Tenez !', 6, { dmgPct: 12, armor: 30 }, { armor: 8 })),
+  proc('ordre_dernier', 'Tenez !', 'frappe', 0.2, 10, [], cri('Tenez !', 6, { dmgPct: 12, armor: 30 }, { armor: 8 })),
   proc('moisson', 'Moisson', 'frappe', 0.25, 5, [], { type: 'melee', range: 3, arc: 360, mult: 0.7, multPerRank: 0.08, dmgType: 'physique' }),
   actif('veille', 'Veille éternelle', 30, { mana: 25 }, [], zone('self', 4, 0.6, 0.07, 'sacre', { ticks: 5 })),
   actif('invitation', 'Invitation à dîner', 16, { stamina: 14 }, [], { type: 'dash', distance: 6, mult: 1.8, multPerRank: 0.15, dmgType: 'poison', status: { id: 'poison', chance: 1, duration: 5, dps: 16 } }),
   actif('meridien', 'Ligne du méridien', 16, { stamina: 16 }, [], { type: 'projectile', count: 1, spread: 0, speed: 24, range: 16, mult: 2.6, multPerRank: 0.2, dmgType: 'physique', pierce: true }),
-  actif('couronnement', 'Couronnement', 60, { stamina: 25 }, [], buff('Couronnement', 10, { dmgPct: 15, armor: 40, hpRegen: 6 }, { dmgPct: 2 })),
+  actif('couronnement', 'Couronnement', 60, { stamina: 25 }, [], cri('Couronnement', 10, { dmgPct: 15, armor: 40, hpRegen: 6 }, { dmgPct: 2 })),
   actif('rempart_royaume', 'Dernier rempart', 60, { stamina: 25 }, [], { type: 'summon', enemy: 'golem_allie', count: 1, duration: 30, power: 60 }),
   passif('promesse', 'Promesse tenue', [], { hpRegen: 1.5, dmgPct: 3 }, { hpRegen: 0.4 }),
   ...armSkills,

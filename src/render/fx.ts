@@ -44,7 +44,7 @@ export class Fx {
         case 'blink': { const w = e.dmgType && e.dmgType !== 'physique' ? col : '#b9a6c9'; this.shape('ring', x, y - 0.3, 1.1 * r, 0, 0.45, w); this.emit(x, y, 16, [w, mix(w, '#2b1b2e', 0.6), '#fff6dc'], 0.9, 3, 0.09, 0.7, 1, -0.4, 0.5, 0.45); break; }
         case 'splash': this.shape('ring', x, y, 0.7, 0, 0.5, '#dff0ea'); this.emit(x, y, 12, ['#cfe6ea', '#7fb4c4'], 1.4, 3, 0.055, 0.6, 0, 10, 0.1); break;
         case 'death': this.emit(x, y, 16, ['#5a4a50', '#8a7a78', '#2f2530'], 1.4, 1.6, 0.13, 0.9, 1, -0.4, 0.3, 0.4); break;
-        case 'shout': this.shape('ring', x, y - 0.4, r, 0, 0.5, '#ffd97a'); this.shape('ring', x, y - 0.4, r * 0.65, 0, 0.5, '#fff4d8'); break;
+        case 'shout': { const rond = r > 3 ? 1 : 0, t = rond ? 0.8 : 0.5; /* bonus partagé : l'onde, ronde, montre la vraie portée */ this.shape('ring', x, y - (rond ? 0 : 0.4), r, rond, t, '#ffd97a'); this.shape('ring', x, y - (rond ? 0 : 0.4), r * 0.65, rond, t, '#fff4d8'); break; }
       }
     } else if (e.type === 'raid' && e.on) this.shake = Math.max(this.shake, 0.08);
   }
@@ -70,7 +70,7 @@ export class Fx {
     for (const s of this.shapes) {
       const k = s.t / s.life, a = 1 - k; c.globalAlpha = a;
       if (s.k === 'arc') { const full = s.dir > 50, w = full ? TAU * 0.8 : 2.1, a0 = full ? k * TAU * 1.3 : s.dir - w / 2 + (k - 0.5) * 0.7; c.beginPath(); c.arc(s.x, s.y, s.r, a0, a0 + w); c.arc(s.x + (full ? 0 : Math.cos(s.dir) * s.r * 0.22), s.y + (full ? 0 : Math.sin(s.dir) * s.r * 0.22), s.r * (full ? 0.82 : 0.74), a0 + w - 0.05, a0 + 0.05, true); c.closePath(); c.fillStyle = s.col; c.globalAlpha = a * 0.85; c.fill(); }
-      else if (s.k === 'ring') { c.beginPath(); c.ellipse(s.x, s.y, s.r * (0.25 + k * 0.75), s.r * (0.25 + k * 0.75) * 0.62, 0, 0, TAU); c.strokeStyle = s.col; c.lineWidth = 0.12 * a + 0.02; c.stroke(); }
+      else if (s.k === 'ring') { c.beginPath(); c.ellipse(s.x, s.y, s.r * (0.25 + k * 0.75), s.r * (0.25 + k * 0.75) * (s.dir ? 1 : 0.62), 0, 0, TAU); c.strokeStyle = s.col; c.lineWidth = 0.12 * a + 0.02; c.stroke(); }
       else if (s.k === 'burst') { const r = s.r * (0.35 + 0.65 * Math.sqrt(k)); c.globalAlpha = a * 0.55; c.fillStyle = s.col; c.beginPath(); c.arc(s.x, s.y, r, 0, TAU); c.fill(); c.globalAlpha = a; c.strokeStyle = '#fff6d8'; c.lineWidth = 0.09 * a + 0.02; c.stroke(); }
       else { c.strokeStyle = s.col; c.lineWidth = 0.075 * a + 0.02; for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + s.dir, r0 = s.r * k * 0.8, r1 = s.r * (0.45 + k * 0.6); c.beginPath(); c.moveTo(s.x + Math.cos(q) * r0, s.y + Math.sin(q) * r0); c.lineTo(s.x + Math.cos(q) * r1, s.y + Math.sin(q) * r1); c.stroke(); } }
     }

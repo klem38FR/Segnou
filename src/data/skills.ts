@@ -4,6 +4,7 @@
  * La compétence de départ, elle, est portée par l'arme : voir armskills.ts.
  */
 import type { ActiveEffect, DamageType, IconShape, SkillDef, SkillKind, SkillMod, StatMods, StatusApply, TreeId } from '../core/types';
+import { PORTEE_ALLIES } from '../core/bonus';
 import { ARMES, NATURE_MAX, natureId, natureLevel } from '../core/skills';
 import { byId } from './util';
 import { specs } from './classes';
@@ -124,7 +125,7 @@ A(3, 1, 'arabesque', 'Arabesque', 'wand', { m: 26 }, 8, tir('givre', 8, 360, 12,
 tree = 'guerre';
 A(0, 0, 'frappe_lourde', 'Frappe lourde', 'slash', { e: 15 }, 3, mel(1.9, 90, 1.95, 0.2, { knockback: 0.8 }), "Un coup, mais un vrai. Repousse la cible.");
 P(0, 1, 'poigne', 'Poigne de laboureur', 'fist', { meleePct: 3, carry: 3 }, "Dix ans de charrue dans les avant-bras.", { maxRank: 8 });
-A(0, 2, 'cri_guerre', 'Cri de guerre', 'shout', { e: 15 }, 24, buff('Cri de guerre', 12, { dmgPct: 10, staRegen: 2 }, { dmgPct: 3 }), "Renforce les dégâts et réveille les morts, parfois au sens propre.");
+A(0, 2, 'cri_guerre', 'Cri de guerre', 'shout', { e: 15 }, 24, { ...buff('Cri de guerre', 12, { dmgPct: 10, staRegen: 2 }, { dmgPct: 3 }), allies: PORTEE_ALLIES } as ActiveEffect, "Renforce les dégâts et réveille les morts, parfois au sens propre.");
 M(1, 0, 'frappe_lourde', 'lame_dentelee', 'Lame dentelée', 'gem', { mult: 0.05, status: st('saignement', 0.8, 5, 1.8) }, "Ce qui entre facilement ressort moins bien.");
 P(1, 1, 'jambes_de_route', 'Jambes de route', 'boots', { staMax: 6, staRegen: 0.6 }, "Trois nuits de marche, et encore du souffle pour se battre.");
 M(1, 2, 'cri_guerre', 'cri_qui_porte', 'Cri qui porte', 'shout', { duration: 1.5, cdPct: 3, mods: { critPct: 1.2 } }, "On l'entend jusqu'au prochain village. On le comprend très bien.");
@@ -159,7 +160,7 @@ D(3, 0, 'riposte', 'Riposte', 'star', 'blesse', 0.18, 0.03, 2, mel(2, 160, 1, 0.
 P(3, 1, 'corps_de_ferme', 'Corps de ferme', 'heart', { hpMax: 14, hpRegen: 0.25 }, "Nourri à la soupe, bâti pour l'hiver.");
 A(3, 2, 'coup_de_talon', 'Coup de talon', 'boots', { e: 26 }, 10, soi('physique', 3, 1.2, 0.14, { status: st('etourdi', 0.8, 1.3) }), "Un pas en avant, très appuyé.");
 M(3, 3, 'ruee', 'belier', 'Bélier', 'log', { mult: 0.14, cdPct: 4 }, "Les portes ont des gonds. Les gens aussi, si on cherche.");
-U(4, 1, 'banniere', 'Sous la bannière', 'cloth', 24, { armor: 8.8, hpRegen: 0.4, resFeu: 1.5, resGivre: 1.5, resPoison: 1.5 }, "Un bout de tissu sur une perche. Et tout le monde se redresse.");
+U(4, 1, 'banniere', 'Sous la bannière', 'cloth', 24, { armor: 8.8, hpRegen: 0.4, resFeu: 1.5, resGivre: 1.5, resPoison: 1.5 }, "Un bout de tissu sur une perche. Et tout le monde se redresse.", { allies: PORTEE_ALLIES });
 M(4, 2, 'coup_de_talon', 'sol_fendu', 'Sol fendu', 'stone', { radius: 0.18, mult: 0.1 }, "La fissure va jusqu'à eux. Elle connaît le chemin.");
 A(4, 3, 'second_souffle', 'Second souffle', 'heart', { e: 30 }, 40, { type: 'heal', pct: 26, pctPerRank: 4 }, "À genoux, oui. Mais un seul.", { maxRank: 6 });
 A(5, 1, 'forteresse', 'Forteresse', 'brick', { e: 36 }, 60, buff('Forteresse', 9, { armor: 160, blockPct: 20, moveSpeedPct: -20 }, { armor: 32, epines: 3 }), "Il n'y a plus d'homme ici. Il y a une tour, et elle est de mauvaise humeur.", { maxRank: 6 });
@@ -274,7 +275,7 @@ A(3, 1, 'sol_consacre', 'Sol consacré', 'ring', { m: 28 }, 13, soi('sacre', 3, 
 D(3, 2, 'jugement', 'Jugement', 'bolt', 'frappe', 0.08, 0.015, 3, soi('sacre', 2.2, 0.9, 0.1, { status: st('etourdi', 0.3, 0.8) }), "La sentence tombe avant le procès.");
 P(3, 3, 'abnegation', 'Abnégation', 'chest', { armor: 4.8, hpMax: 6, resPoison: 2 }, "L'abbaye nourrissait mal, mais elle endurcissait.");
 M(4, 1, 'sol_consacre', 'sol_profond', 'Sol profond', 'brick', { radius: 0.15, ticks: 0.5, mult: 0.03 }, "Les anciens sont enterrés dessous. Ils aident.");
-U(4, 2, 'aura_de_grace', 'Aura de grâce', 'light', 26, { hpRegen: 0.7, soinPct: 2, sacrePct: 1.5 }, "On se tient mieux près de toi. Même toi.");
+U(4, 2, 'aura_de_grace', 'Aura de grâce', 'light', 26, { hpRegen: 0.7, soinPct: 2, sacrePct: 1.5 }, "On se tient mieux près de toi. Même toi.", { allies: PORTEE_ALLIES });
 P(4, 0, 'psalmodie', 'Psalmodie', 'book', { manaMax: 6, manaRegen: 0.25, cdrPct: 1 }, "Toujours les mêmes mots. C'est ce qui les rend forts.");
 A(5, 1, 'colonne_de_lumiere', 'Colonne de lumière', 'light', { m: 44 }, 20, zone('sacre', 2.8, 10, 4, 0.5), "Elle descend droit. Elle ne rate pas.", { maxRank: 6 });
 M(5, 0, 'colonne_de_lumiere', 'eblouissement', 'Éblouissement', 'eye', { radius: 0.2, status: st('etourdi', 1, 1.8) }, "Ils ont levé les yeux. Mauvaise idée.", { maxRank: 5 });
@@ -296,7 +297,7 @@ M(3, 0, 'essaim', 'nid_furieux', 'Nid furieux', 'mushroom', { count: 0.5, spread
 A(3, 1, 'renouveau', 'Renouveau', 'flower', { m: 26 }, 16, { type: 'heal', pct: 16, pctPerRank: 2 }, "Quelque chose repousse là où ça faisait mal.");
 M(3, 2, 'gardien', 'second_gardien', 'Second gardien', 'summon', { count: 0.34, duration: 5 }, "Un gardien de plus tous les trois rangs.");
 D(3, 3, 'spores', 'Spores', 'mushroom', 'frappe', 0.08, 0.015, 3, soi('poison', 2.6, 0.5, 0.06, { ticks: 2, status: st('poison', 0.7, 4, 4) }), "Le coup soulève une poussière verte. Ne respire pas.");
-U(4, 1, 'bosquet', 'Bosquet', 'log', 26, { hpRegen: 0.5, invocPct: 4, poisonPct: 2 }, "Là où tu t'arrêtes, l'herbe se redresse.");
+U(4, 1, 'bosquet', 'Bosquet', 'log', 26, { hpRegen: 0.5, invocPct: 4, poisonPct: 2 }, "Là où tu t'arrêtes, l'herbe se redresse.", { allies: PORTEE_ALLIES });
 M(4, 0, 'renouveau', 'printemps', 'Printemps', 'seed', { pct: 2, cdPct: 5 }, "Il revient toujours. C'est même son seul talent.");
 P(4, 2, 'sang_vert', 'Sang vert', 'potion', { resPoison: 4, lifestealPct: 0.5, spellPct: 1.5 }, "Tu as arrêté de t'inquiéter le jour où tu as cessé de saigner rouge.");
 A(5, 0, 'colere_de_la_foret', 'Colère de la forêt', 'log', { m: 44 }, 20, zone('poison', 3.8, 10, 0.95, 0.12, { ticks: 5, status: [st('gel', 1, 2), st('poison', 1, 5, 6)] }), "Elle avait prévenu.", { maxRank: 6 });

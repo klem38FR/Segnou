@@ -111,7 +111,7 @@ export function effectText(e: ActiveEffect, rank: number, g?: IGame, d?: SkillDe
     case 'projectile': return `${e.count > 1 ? e.count + ' projectiles à ' : ''}${pc(e.mult, e.multPerRank)}${base}, ${DMG[e.dmgType]}, portée ${n1(e.range)} m.${e.pierce ? ' Traverse les cibles.' : ''}${e.aoe ? ` Explose sur ${n1(e.aoe)} m.` : ''}${st}`;
     case 'aoe': return `${pc(e.mult, e.multPerRank)}${base}${e.ticks && e.ticks > 1 ? ` par seconde pendant ${e.ticks} s` : ''}, ${DMG[e.dmgType]}, rayon ${n1(e.radius)} m ${e.at === 'self' ? 'autour de toi' : 'autour du point visé'}.${st}`;
     case 'heal': return `Rend ${n1(e.pct + e.pctPerRank * r)} % de la vie maximale.`;
-    case 'buff': { const m: StatMods = { ...e.mods }; for (const k in e.modsPerRank) { const q = k as ModKey; m[q] = (m[q] ?? 0) + (e.modsPerRank[q] ?? 0) * r; } return `Pendant ${n1(e.duration)} s : ${(Object.entries(m) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ')}.`; }
+    case 'buff': { const m: StatMods = { ...e.mods }; for (const k in e.modsPerRank) { const q = k as ModKey; m[q] = (m[q] ?? 0) + (e.modsPerRank[q] ?? 0) * r; } return `Pendant ${n1(e.duration)} s${e.allies ? `, pour toi, tes alliés et tes compagnons à moins de ${n1(e.allies)} m` : ''} : ${(Object.entries(m) as [ModKey, number][]).map(([k, v]) => modText(k, v)).join(', ')}.`; }
     case 'dash': return `Bond de ${n1(e.distance)} m${e.mult ? `, ${pc(e.mult, e.multPerRank)}${base} sur le passage` : ''}.${st}`;
     case 'summon': return `Appelle ${e.count} allié${e.count > 1 ? 's' : ''}${g ? ` de <b>niveau ${summonLevel(g.content, e.enemy, g.state.player.level, rank)}</b>` : ''} pendant ${n1(e.duration)} s${e.power ? `, vie et dégâts +${Math.round(e.power)} %` : ''}.`;
   }
@@ -168,6 +168,7 @@ export function skillHtml(g: IGame, d: SkillDef, rank = g.state.player.skills[d.
   const el = degats(d, q.effect); if (el) s += forceText(g, el, d);
   if (d.effect?.type === 'summon') { const min = c.enemies[d.effect.enemy].level; s += `<p class="sous">Niveau de l'allié : le tien au rang 1, puis +1 par rang${g.state.player.level < min ? `, et jamais moins de ${min}` : ''}.</p>`; }
   if (d.style === 'tir') s += '<p class="sous">Demande un arc, une arbalète ou un pistolet-arbalète.</p>'; if (d.shield) s += '<p class="sous">Demande un bouclier.</p>'; if (arme) s += `<p class="${g.armActive(d.tree as WeaponFam) ? 'sous' : 'neg'}">N'agit qu'avec cette arme en main : ${c.weapons[d.tree as 'epee'].name.toLowerCase()}.</p>`;
+  if (d.allies) s += `<p>Profite aussi à tes alliés et à tes compagnons à moins de ${n1(d.allies)} m.</p>`;
   if (d.kind === 'aura') s += '<p class="sous">S\'allume et s\'éteint depuis la barre. Le mana réservé revient une fois éteinte.</p>';
   if (up) s += `<div class="suivant"><p class="sous">Rang suivant</p>${say(rank + 1)}</div>`;
   return s;

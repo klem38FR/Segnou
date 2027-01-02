@@ -18,10 +18,10 @@ export interface Image {
 }
 export interface Divers { autres: Compagnon[]; niveaux: number[]; hote: number; /** Niveau qui règle la solde, et deniers de chacun. */ paie: number; bourses: number[]; arene: ArenaInfo; dansArene: boolean; duel: DuelInfo | null; enDuel: boolean; dort: { dort: boolean; n: number; faut: number } | null; releve: { nom: string; part: number; par: boolean } | null; vise: string | null; tache: WorkInfo | null; dit: Sim['said']; lieux: string[] }
 
-const CREATURE = ['eid', 'def', 'level', 'x', 'y', 'vx', 'vy', 'dir', 'hp', 'hpMax', 'anim', 'animT', 'flash', 'statuses', 'aiState', 'ally', 'boss', 'elite', 'k', 'quest', 'raid', 'telegraph', 'fury', 'leurre', 'traces', 'life', 'own', 'rank', 'shred', 'chef'];
+const CREATURE = ['eid', 'def', 'level', 'x', 'y', 'vx', 'vy', 'dir', 'hp', 'hpMax', 'anim', 'animT', 'flash', 'statuses', 'aiState', 'ally', 'boss', 'elite', 'k', 'quest', 'raid', 'telegraph', 'fury', 'leurre', 'traces', 'life', 'own', 'rank', 'shred', 'chef', 'dore'];
 const ACTEUR = ['x', 'y', 'vx', 'vy', 'dir', 'anim', 'animT', 'flash'];
 /** Ce que l'on montre d'un autre joueur. */
-export const CORPS = [...ACTEUR, 'eid', 'name', 'look', 'equip', 'held', 'swing', 'level', 'hp', 'hpMax', 'dodgeT', 'blocking', 'statuses'];
+export const CORPS = [...ACTEUR, 'eid', 'name', 'look', 'equip', 'held', 'swing', 'level', 'hp', 'hpMax', 'dodgeT', 'blocking', 'statuses', 'dore'];
 /** Champs prolongés d'une image à l'autre, et l'écart toléré avant de les renvoyer. */
 const TOLERE: Record<string, number> = { x: 0.05, y: 0.05, animT: 0.12, flash: 0.08, hitT: 0.2, t: 0.6, dodgeT: 0.1, atkCd: 0.08, atkCd2: 0.08, life: 0.2, time: 0.004, stamina: 1.2, mana: 0.6 };
 /** Avance un objet connu de `dt` secondes, comme le fera l'écran de l'invité ; `dt` négatif : il recule. */

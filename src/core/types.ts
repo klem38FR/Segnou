@@ -185,7 +185,7 @@ export type ActiveEffect =
   | { type: 'projectile'; count: number; spread: number; speed: number; range: number; mult: number; multPerRank: number; dmgType: DamageType; pierce?: boolean; aoe?: number; status?: Statuses }
   | { type: 'aoe'; at: 'self' | 'cursor'; radius: number; range: number; mult: number; multPerRank: number; dmgType: DamageType; status?: Statuses; ticks?: number /* répété, 1 s d'écart */ }
   | { type: 'heal'; pct: number; pctPerRank: number }
-  | { type: 'buff'; name: string; duration: number; mods: StatMods; modsPerRank: StatMods }
+  | { type: 'buff'; name: string; duration: number; mods: StatMods; modsPerRank: StatMods; allies?: number /* vaut aussi pour les alliés et compagnons dans ce rayon */ }
   | { type: 'dash'; distance: number; mult: number; multPerRank: number; dmgType: DamageType; status?: Statuses }
   | { type: 'summon'; enemy: string; count: number; duration: number; power?: number /* % de vie et de dégâts en plus */ };
 /** mult = multiplicateur des dégâts moyens de l'arme équipée (1 = une attaque). */
@@ -198,7 +198,7 @@ export interface SkillDef {
   need: number; // spécialisation : rang de maîtrise requis ; arme : niveau du personnage
   requires?: string[]; // ids, rang 1 minimum
   mana?: number; stamina?: number; cooldown?: number; effect?: ActiveEffect; style?: WeaponStyle /* type d'arme exigé */; jet?: true /* arme de jet : Dextérité et bonus à distance, quelle que soit l'arme en main */; shield?: boolean /* bouclier exigé */;
-  mods?: StatMods /* passif et aura : par rang */;
+  mods?: StatMods /* passif et aura : par rang */; allies?: number /* aura : vaut aussi pour les alliés et compagnons dans ce rayon */;
   of?: string; mod?: SkillMod; // modif
   reserve?: number; pulse?: { radius: number; mult: number; multPerRank: number; dmgType: DamageType; status?: StatusApply }; // aura : mana réservé, dégâts chaque seconde
   type?: WeaponType; pct?: number; // page Armes, par type : % de dégâts par rang avec une arme de ce type
@@ -287,8 +287,8 @@ export type WaveKind = 'dehors' | 'donjon' | 'meneur';
 export interface ArenaPack { min: number; lieu: 'dehors' | 'donjon'; kind: 'betes' | 'hommes' | 'morts'; name: string; foes: string[]; chief: string }
 
 // ==================== ÉTAT DE JEU ====================
-export interface Actor { eid: number; x: number; y: number; vx: number; vy: number; dir: number /* radians */; hp: number; hpMax: number; statuses: { id: StatusId; t: number; dps: number }[]; anim: 'idle' | 'walk' | 'attack' | 'hurt' | 'dead' | 'roll'; animT: number /* secondes depuis le début de l'anim */; flash: number }
-export interface Buff { name: string; t: number; duration: number; mods: StatMods }
+export interface Actor { eid: number; x: number; y: number; vx: number; vy: number; dir: number /* radians */; hp: number; hpMax: number; statuses: { id: StatusId; t: number; dps: number }[]; anim: 'idle' | 'walk' | 'attack' | 'hurt' | 'dead' | 'roll'; animT: number /* secondes depuis le début de l'anim */; flash: number; dore?: number /* particules dorées d'un bonus partagé : 2 cri, 1 aura */ }
+export interface Buff { name: string; t: number; duration: number; mods: StatMods; de?: number /* reçu d'un allié : sa place à table */; or?: true /* bonus partagé : particules dorées au sol */; aura?: true /* tant que l'on reste près de qui la porte */ }
 /** Temps de jeu réel, en secondes, fenêtres comprises, pauses et menu exclus. Facultatif : la version de sauvegarde ne change pas. */
 export interface PlayTime { played?: number; playedFrom?: number /* partie commencée avant ce compteur : jour (monde) ou niveau (personnage) d'où il part */ }
 export interface PlayerState extends Actor, PlayTime {
@@ -299,7 +299,7 @@ export interface PlayerState extends Actor, PlayTime {
   profs: Record<ProfId, { level: number; xp: number; next: number }>; recipes: string[]; rank: number; rep: Record<string, number> /* par settlement */; derived: Derived; weight: number; atkCd: number; atkCd2?: number /* main 2 */; swing?: 1 | 2 /* main du dernier coup */; dodgeT: number; dodgeCd: number; blocking: boolean;
   respawn: { x: number; y: number }; bed: { x: number; y: number } | null /* dernière couche où l'on a dormi : repère « Ton domaine » des cartes */; kills: number; deaths: number;
 }
-export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */; leurre?: number /* reflet d'un maître : son eid */; traces?: DangerZone[] /* sol qui brûle encore : t descend de max à 0 */ }
+export interface CreatureState extends Actor { def: string; level: number; home: { x: number; y: number }; target: number | null; aiState: string; aiT: number; atkCd: number; ally?: boolean; life?: number; buffs?: Buff[] /* compagnon : bonus reçus */; boss?: boolean; elite?: boolean /* sous-boss : gardien d'étage */; k?: { dmg: number; armor: number; gold: number; hp?: number /* sans le renfort par dizaine */; tens?: number /* dizaines du niveau de référence : vie et résistance */ } /* adapté au niveau, voir core/scaling.ts */; quest?: string /* venue d'un assaut de quête */; raid?: boolean; telegraph?: Telegraph; fury?: boolean /* boss en seconde phase */; leurre?: number /* reflet d'un maître : son eid */; traces?: DangerZone[] /* sol qui brûle encore : t descend de max à 0 */ }
 export interface NpcState extends Actor { def: string; settlement: string }
 export interface VillagerState extends Actor { id: number; name: string; look: SpriteLook; job: number | null /* sid de la construction */; bed?: number /* sid du bâtiment où il dort ; absent : sans lit */; mood: number /* 0..100 */; place?: number /* garde : sa place dans la tour ou le poste */; down?: boolean /* garde hors de combat jusqu'au matin */; swing?: 1 | 2 /* main du dernier coup */; unpaid?: boolean /* solde impayée à la dernière aube : il ne travaille pas */ }
 export interface NodeState { nid: number; def: string; x: number; y: number /* tuile entière */; hp: number; respawnAt: number | null /* jour décimal ; non null = récolté */; hitT: number }
