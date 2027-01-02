@@ -1,5 +1,5 @@
 /** Autels à défendre. Celui d'une quête « tenir les abords » se dresse hors du bourg, le temps de la quête ; celui du domaine est une construction, que visent les raids. */
-import type { AutelState, EnemyDef, QuestState, StructState } from '../core/types';
+import type { AutelState, EnemyDef, QuestState, Result, StructState } from '../core/types';
 import { T } from '../core/types';
 import type { Sim } from './game';
 import type { Cr } from './grid';
@@ -16,6 +16,15 @@ const V = (g: Sim) => g.state.world;
 // ---------- Autel du domaine ----------
 export const domainAltar = (g: Sim): StructState | null => V(g).structs.find(s => g.content.builds[s.def]?.altar) ?? null;
 export const altarLit = (g: Sim) => { const s = domainAltar(g); return !!s && !s.out; };
+/** La caisse s'ouvre à la même distance qu'un coffre. */
+export const vaultNear = (g: Sim, s: StructState) => g.state.map === V(g) && g.distStruct(s) <= 6;
+/** Caisse commune : chacun y dépose et y reprend, ce qui sert aussi à se passer des deniers. Allumé ou éteint, l'autel la garde. */
+export function moveGold(g: Sim, n: number): Result {
+  const s = domainAltar(g), p = g.state.player; if (!s) return g.fail("Dresse d'abord l'autel du domaine."); if (!vaultNear(g, s)) return g.fail("L'autel est trop loin."); n = Math.trunc(n); if (!n) return g.fail('Aucun denier à déplacer.');
+  const pose = n > 0, q = Math.min(Math.abs(n), Math.floor(pose ? p.gold : s.gold ?? 0)); if (q <= 0) return g.fail(pose ? 'Ta bourse est vide.' : 'La caisse est vide.');
+  p.gold -= pose ? q : -q; s.gold = (s.gold ?? 0) + (pose ? q : -q); if (!s.gold) delete s.gold; g.sfx('coin'); g.changed(); const d = `${q} denier${q > 1 ? 's' : ''}`;
+  for (const o of g.peers) if (o !== g) o.toast(pose ? `${p.name} dépose ${d} dans la caisse.` : `${p.name} prend ${d} dans la caisse.`, 'info'); return { ok: true, msg: pose ? `${d} dans la caisse.` : `${d} dans ta bourse.` };
+}
 
 // ---------- Autel d'une quête ----------
 const near = (a: { x: number; y: number }, x: number, y: number) => Math.hypot(Math.max(a.x - x, 0, x - a.x - AUTEL), Math.max(a.y - y, 0, y - a.y - AUTEL));

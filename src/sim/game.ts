@@ -31,7 +31,7 @@ import * as Gu from './guards';
 import * as Po from './posts';
 import * as Or from './orders';
 import * as Rd from './raid';
-import { altars, domainAltar } from './autel';
+import { altars, domainAltar, moveGold, vaultNear } from './autel';
 import * as Pg from './progress';
 import * as Gd from './guide';
 import * as Gt from './gates';
@@ -383,7 +383,7 @@ export class Sim implements IGame {
     const d = this.content.builds[s.def]; if (!d) return null; if (d.door) return s.open ? 'Fermer la porte' : 'Ouvrir la porte';
     if (d.farm) { const c = s.crop && this.content.crops[s.crop.id], who = this.state.map === this.state.world ? Po.fieldOf(this, s)?.worker : null; if (who && s.crop && c && s.crop.growth < 1) return `${c.name} : ${Math.floor(s.crop.growth * 100)} %, ${who.name} s'en occupe`; return !s.crop || !c ? 'Semer' : s.crop.growth >= 1 ? `Récolter : ${c.name}` : s.crop.watered ? `${c.name} : ${Math.floor(s.crop.growth * 100)} %` : `Arroser : ${c.name}`; }
     if (d.home) return !s.owner || s.owner.id === this.ids.perso ? `Entrer : ${d.name}` : `${d.name} de ${s.owner.name}`;
-    if (d.arena) return `Entrer : ${d.name}`; if (d.station) return `Utiliser : ${d.name}`; if (s.items) return `Ouvrir : ${this.structName(s)}`; if (d.beds) return `Dormir : ${d.name}`; if (d.water) return `Boire : ${d.name}`; if (d.board) return `Lire : ${d.name}`; if (d.guards) return `Garnison : ${d.name}`; if (d.sprite === 'banner') return `Personnaliser : ${d.name}`; if (d.stall) return `Commercer : ${d.name}`; if (Ou.workable(d)) return `Travailler : ${d.name}`; if (d.job?.heal) return `Ouvrir : ${d.name}`; if (d.job) return `Domaine : ${d.name}`; return null;
+    if (d.arena) return `Entrer : ${d.name}`; if (d.altar) return `Ouvrir : ${d.name}`; if (d.station) return `Utiliser : ${d.name}`; if (s.items) return `Ouvrir : ${this.structName(s)}`; if (d.beds) return `Dormir : ${d.name}`; if (d.water) return `Boire : ${d.name}`; if (d.board) return `Lire : ${d.name}`; if (d.guards) return `Garnison : ${d.name}`; if (d.sprite === 'banner') return `Personnaliser : ${d.name}`; if (d.stall) return `Commercer : ${d.name}`; if (Ou.workable(d)) return `Travailler : ${d.name}`; if (d.job?.heal) return `Ouvrir : ${d.name}`; if (d.job) return `Domaine : ${d.name}`; return null;
   }
   interact(): Result {
     const s = this.state, p = s.player; const t = this.interactTarget(); if (!t) return this.fail('Rien à faire ici.');
@@ -401,7 +401,7 @@ export class Sim implements IGame {
         if (d.door) { if (st.open && p.x > st.x - 0.3 && p.x < st.x + d.w + 0.3 && p.y > st.y - 0.3 && p.y < st.y + d.h + 0.3) return this.fail("Tu es dans l'embrasure."); st.open = !st.open; this.ix.syncStructs(); this.flowDirty = true; this.sfx('door'); this.changed(); return { ok: true }; }
         if (d.farm) return Bd.interactPlot(this, st); if (st.items && !d.station) { this.sfx('open'); this.emit({ type: 'open', panel: 'coffre', id: st.sid }); return { ok: true }; }
         if (d.station) { this.sfx('open'); this.emit({ type: 'open', panel: 'artisanat', id: st.sid, station: d.station }); return { ok: true }; }
-        if (d.beds) return Sv.sleep(this, p.x, p.y, { x: st.x + d.w / 2, y: st.y + d.h / 2 }); if (d.water) return this.drink(); const panel = d.board ? 'doleances' : d.stall ? 'marche' : d.job?.heal ? 'chapelle' : Ou.workable(d) ? 'ouvrage' : 'domaine'; if (panel !== 'domaine') this.sfx('open'); this.emit({ type: 'open', panel, id: st.sid }); return { ok: true };
+        if (d.beds) return Sv.sleep(this, p.x, p.y, { x: st.x + d.w / 2, y: st.y + d.h / 2 }); if (d.water) return this.drink(); const panel = d.altar ? 'autel' : d.board ? 'doleances' : d.stall ? 'marche' : d.job?.heal ? 'chapelle' : Ou.workable(d) ? 'ouvrage' : 'domaine'; if (panel !== 'domaine') this.sfx('open'); this.emit({ type: 'open', panel, id: st.sid }); return { ok: true };
       }
     }
   }
@@ -523,6 +523,11 @@ export class Sim implements IGame {
   recruit(n: number) { return Vi.recruit(this, n); }
   recruitPrice() { return Vi.recruitPrice(this); }
   wage() { return Vi.wage(this); }
+  payLevel() { return Math.round(groupLevel(this.peers.map(o => o.state.player.level))); }
+  purses() { return this.peers.map(o => o.state.player.gold); }
+  payable() { return Vi.payable(this); }
+  vault() { const s = domainAltar(this); return s && { sid: s.sid, gold: s.gold ?? 0, near: vaultNear(this, s) }; }
+  moveGold(n: number) { return moveGold(this, n); }
   travelOptions(n: number) { return Np.travelOptions(this, n); }
   travel(n: number, p: string) { return Np.travel(this, n, p); }
   questDef(id: string) { return Qu.questDef(this, id); }

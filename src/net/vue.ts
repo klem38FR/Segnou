@@ -16,7 +16,7 @@ export interface Image {
   l?: Record<string, Ecart>; /** Ressources entamées de la carte : numéro, vie, repousse. */ n?: [number, number, number | null][]; /** Ressources retirées pour bâtir. */ r?: number[]; /** Cases découvertes : début, longueur. */ e?: number[];
   /** Position imposée. */ p?: [number, number, number]; /** Sons, messages, effets. */ ev?: unknown[];
 }
-export interface Divers { autres: Compagnon[]; niveaux: number[]; hote: number; arene: ArenaInfo; dansArene: boolean; duel: DuelInfo | null; enDuel: boolean; dort: { dort: boolean; n: number; faut: number } | null; releve: { nom: string; part: number; par: boolean } | null; vise: string | null; tache: WorkInfo | null; dit: Sim['said']; lieux: string[] }
+export interface Divers { autres: Compagnon[]; niveaux: number[]; hote: number; /** Niveau qui règle la solde, et deniers de chacun. */ paie: number; bourses: number[]; arene: ArenaInfo; dansArene: boolean; duel: DuelInfo | null; enDuel: boolean; dort: { dort: boolean; n: number; faut: number } | null; releve: { nom: string; part: number; par: boolean } | null; vise: string | null; tache: WorkInfo | null; dit: Sim['said']; lieux: string[] }
 
 const CREATURE = ['eid', 'def', 'level', 'x', 'y', 'vx', 'vy', 'dir', 'hp', 'hpMax', 'anim', 'animT', 'flash', 'statuses', 'aiState', 'ally', 'boss', 'elite', 'k', 'quest', 'raid', 'telegraph', 'fury', 'leurre', 'traces', 'life', 'own', 'rank', 'shred', 'chef'];
 const ACTEUR = ['x', 'y', 'vx', 'vy', 'dir', 'anim', 'animT', 'flash'];
@@ -95,7 +95,7 @@ export class Vue {
       const w = s.world; this.liste(im, 'w.structs', w.structs, 'sid', null); this.liste(im, 'w.plans', w.plans ?? [], 'pid', null); this.liste(im, 'w.villagers', w.villagers, 'id', null); this.liste(im, 'l.structs', s.logis.structs, 'sid', null); this.liste(im, 'l.plans', s.logis.plans ?? [], 'pid', null);
       const R = g.priv.removed; if (R.length > this.r) { im.r = R.slice(this.r); this.r = R.length; }
     }
-    const d: Divers = { autres: autres.map(o => ({ ...o, hp: Math.ceil(o.hp), corps: null })), niveaux: g.levels(), hote: g.root.state.player.level, arene: g.arenaInfo(), dansArene: !!g.arena, duel: g.duelInfo(), enDuel: !!g.avant, dort: g.sleepers(), releve: g.revive(), vise: g.aimedAlly(), tache: g.workInfo(), dit: g.said, lieux: tout ? s.world.places.filter(q => q.known).map(q => q.id) : (this.lieux ?? []) }; this.lieux = d.lieux; this.objet(im, 'x', '', d as unknown as Obj, Object.keys(d));
+    const d: Divers = { autres: autres.map(o => ({ ...o, hp: Math.ceil(o.hp), corps: null })), niveaux: g.levels(), hote: g.root.state.player.level, paie: g.payLevel(), bourses: g.purses(), arene: g.arenaInfo(), dansArene: !!g.arena, duel: g.duelInfo(), enDuel: !!g.avant, dort: g.sleepers(), releve: g.revive(), vise: g.aimedAlly(), tache: g.workInfo(), dit: g.said, lieux: tout ? s.world.places.filter(q => q.known).map(q => q.id) : (this.lieux ?? []) }; this.lieux = d.lieux; this.objet(im, 'x', '', d as unknown as Obj, Object.keys(d));
     this.ressources(im, m, p); this.brouillard(im, m, p);
     if (this.ev.length) { im.ev = this.ev; this.ev = []; } return Object.keys(im).length ? im : null;
   }

@@ -93,7 +93,7 @@ export function tend(g: Sim, v: VillagerState, st: StructState, dawn: boolean): 
 const label = (g: Sim, t: JobTask) => `${t.perDay.map(c => g.content.items[c.id].name).join(' et ')}${t.needs ? ` (${t.needs.map(c => g.content.items[c.id].name.toLowerCase()).join(', ')})` : ''}`;
 function info(g: Sim, st: StructState, d: BuildDef, f: Field | null, h: Help | null): PostInfo {
   const w = g.state.world, j = d.job!, chests = stores(g, st), worker = f ? f.worker : w.villagers.find(v => v.job === st.sid) ?? null, t = taskOf(g, st)!, blocks: string[] = [], plus = t.needs ? 1 : bellYield(g); let perDay: Cost[] = t.perDay.map(o => ({ id: o.id, qty: Math.round(o.qty * plus * 10) / 10 })); const crops: PostInfo['crops'] = [];
-  if (worker?.unpaid) blocks.push(`Solde impayée : ${worker.name} ne travaille pas. Il faut ${wage(g)} deniers dans ta bourse demain matin.`);
+  if (worker?.unpaid) blocks.push(`Solde impayée : ${worker.name} ne travaille pas. Il faut ${wage(g)} deniers demain matin, dans la caisse de l'autel ou dans une bourse.`);
   if (j.heal) { // rien à ranger : ni coffre ni production
     const rate = worker ? workRate(worker) : 1; if (worker && !meals(g, chests)) blocks.push('Aucune nourriture dans tes coffres : son humeur va baisser.'); if (rate < 1) blocks.push(`Humeur basse : ses soins ne valent que ${Math.round(rate * 100)} % de leur force.`);
     return { sid: st.sid, job: j.name, place: d.name, worker, rate, task: '', tasks: [], perDay: [], needs: [], crops: [], blocks, heal: healOf(g, st) };

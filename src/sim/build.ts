@@ -105,9 +105,9 @@ function removeStruct(g: Sim, st: StructState) {
 }
 export function demolish(g: Sim, sid: number): Result {
   const st = g.ix.byId.get(sid); if (!st) return g.fail('Construction introuvable.'); if (g.distStruct(st) > BUILD_RANGE) return g.fail('Trop loin.');
-  const d = g.content.builds[st.def]; if (d.altar && g.state.raidActive) return g.fail("Pas pendant l'assaut : défends ton autel !"); removeStruct(g, st);
+  const d = g.content.builds[st.def]; if (d.altar && g.state.raidActive) return g.fail("Pas pendant l'assaut : défends ton autel !"); removeStruct(g, st); const caisse = st.gold ?? 0; g.state.player.gold += caisse;
   for (const c of d.cost) { const n = Math.floor(c.qty * 0.5); if (n > 0) give(g, makeStack(g, c.id, n), true); }
-  g.sfx('break'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: `${d.name} : démoli, la moitié des matériaux est récupérée.${d.home && st.owner?.id === g.ids.perso ? " L'intérieur et son contenu t'attendent : rebâtis-le pour y revenir." : ''}` };
+  g.sfx('break'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: `${d.name} : démoli, la moitié des matériaux est récupérée.${caisse ? ` Les ${caisse} deniers de la caisse vont dans ta bourse.` : ''}${d.home && st.owner?.id === g.ids.perso ? " L'intérieur et son contenu t'attendent : rebâtis-le pour y revenir." : ''}` };
 }
 /** Tourne d'un quart de tour, sans frais, une pièce posée ou son chantier. Un portail pivote autour de la case qui laisse la place à l'autre. */
 export function turnStruct(g: Sim, id: number): Result {

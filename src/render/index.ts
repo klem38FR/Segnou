@@ -12,7 +12,7 @@ import { npcMark, villagerMark, type QuestMark } from './marks';
 import { CLUE_BOX, clueTop, drawClue, drawClueLive, drawClueSpark } from './indices';
 import { NODE_BOX, SWAY, TREES, drawBoard, drawDecor, drawFishSpot, drawNode, drawPortal, drawTombe } from './props';
 import { FLAT, WALLISH, drawCrop, drawStruct, drawStructAnim, smokeAt, structUp } from './structs';
-import { FUMEE, drawFond, drawNature, drawVie, maquette, ressource, type Maquette } from './maquettes';
+import { FUMEE, drawCalque, drawFond, drawNature, drawVie, maquette, ressource, type Maquette } from './maquettes';
 import { Terrain } from './tiles';
 import { GARDEN } from '../sim/logis';
 import { PISTE } from '../sim/arene';
@@ -120,17 +120,20 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   /** Usure : voile sombre et fissures, sur ce qui est déjà peint. */
   const usure = (c: Ctx, w: number, h: number, dmg: number, sd: number) => { c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(40,22,20,${dmg * 0.13})`; c.fillRect(-2, -5, w + 4, h + 8); for (let i = 0; i < dmg * 3 * w; i++) { let a = hash(i, sd, 8) * w, b = h - 0.1 - hash(i, sd, 9) * Math.min(1.6, h * 0.8); const p = [a, b]; for (let j = 0; j < 4; j++) { a += (hash(i, j, 3) - 0.5) * 0.36; b += 0.05 + hash(i, j, 4) * 0.13; p.push(a, b); } ln(c, p, 0.05, INK); ln(c, p.map(q => q + 0.03), 0.018, 'rgba(255,236,200,.5)'); } };
   const fondDe = (m: Maquette, w: number, h: number, dmg: number, sd: number, neige = season === 'hiver') => sprite(`m|${m.id}|${neige}|${dmg}|${dmg ? sd : 0}`, m.w, m.h, m.ax, m.ay, c => { drawFond(c, m, neige); if (dmg) usure(c, w, h, dmg, sd); });
-  /** Images mobiles, calées au même pixel que le fond posé par `blit`. */
-  const vie = (m: Maquette, s: Spr, x: number, y: number, t: number, cloche?: { color: string; color2?: string }) => { const q = S / s.px; ctx.setTransform(S, 0, 0, S, q === 1 ? Math.round(X(x) - s.ax * s.px) + s.ax * s.px : X(x), q === 1 ? Math.round(Y(y) - s.ay * s.px) + s.ay * s.px : Y(y)); drawVie(ctx, m, calm ? 0 : t, cloche); };
+  /** Repère de l'emprise, calé au même pixel que le fond posé par `blit`. */
+  const surFond = (s: Spr, x: number, y: number) => { const q = S / s.px; ctx.setTransform(S, 0, 0, S, q === 1 ? Math.round(X(x) - s.ax * s.px) + s.ax * s.px : X(x), q === 1 ? Math.round(Y(y) - s.ay * s.px) + s.ay * s.px : Y(y)); };
+  const vie = (m: Maquette, s: Spr, x: number, y: number, t: number, cloche?: { color: string; color2?: string }) => { surFond(s, x, y); drawVie(ctx, m, calm ? 0 : t, cloche); };
   function structSprite(def: string, x: number, y: number, st?: StructState, part?: 'fond' | 'devant'): { s: Spr; w: number; h: number; spr: string; m?: Maquette } | null {
     const d = game!.content.builds[def]; if (!d) return null; const up = structUp(d.sprite, d.vert), wl = WALLISH.has(d.sprite), m = wl || d.sprite.startsWith('floor') ? maskOf(x, y, d.w, d.h, d.sprite, d.vert) : 0, sd = (hash(x, y, 5) * 3 | 0) + 1, dmg = st ? (st.hp < d.hp * 0.33 ? 2 : st.hp < d.hp * 0.66 ? 1 : 0) : 0, open = !!st?.open, wet = !!st?.crop?.watered;
     const mq = maquette(def, open); if (mq) return { s: fondDe(mq, d.w, d.h, dmg, sd, season === 'hiver' && !(game!.state.map.kind === 'logis' && !(x >= GARDEN.x && x < GARDEN.x + GARDEN.w && y >= GARDEN.y && y < GARDEN.y + GARDEN.h))), w: d.w, h: d.h, spr: d.sprite, m: mq };
     const s = sprite(`s|${d.sprite}|${d.w}x${d.h}|${m}|${sd}|${season}|${dmg}|${open}|${wet}|${d.vert ? 'v' + (part ?? '') : ''}`, d.w + 1, d.h + up + 0.7, 0.5, up + 0.35, c => { drawStruct(c, d.sprite, d.w, d.h, { mask: m, seed: sd, open, season: game!.season(), watered: wet, vert: d.vert, part }); if (dmg) usure(c, d.w, d.h, dmg, sd); });
     return { s, w: d.w, h: d.h, spr: d.sprite };
   }
+  /** Ce que montre le piédestal de l'autel : toujours une bourse, puis davantage selon les deniers de la caisse. */
+  const bourses = (or = 0) => (or >= 5000 ? 3 : or >= 1000 ? 2 : or > 0 ? 1 : 0);
   function struct(e: StructState, part?: 'fond' | 'devant') {
     const r = structSprite(e.def, e.x, e.y, e, part); if (!r) return; const d = game!.content.builds[e.def], hit = struck(e), jit = hit < 0.3 ? Math.sin(hit * 55) * 0.05 * (1 - hit / 0.3) : 0; const p = game!.state.player, up = d.vert ? 0 : r.m ? r.m.f.u : structUp(d.sprite); if (up > 1 && !FLAT.has(d.sprite) && p.y < e.y + 0.6 && p.y > e.y - up && p.x > e.x - 0.2 && p.x < e.x + r.w + 0.2) ctx.globalAlpha = 0.55;
-    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); const cloche = e.bell && game!.content.items[e.bell.id]?.icon; if (r.m?.vie) { if (!e.out) vie(r.m, r.s, e.x + jit, e.y, (time + (e.sid % 7) * 0.7) * (e.queue?.length ? 1.6 : 1), cloche); } else if (!e.out) drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night, e.banner, game!.season() === 'hiver', cloche); ctx.globalAlpha = 1;
+    blit(r.s, e.x + jit, e.y); at(e.x + jit, e.y); setLine(LINE); if (d.altar && r.m) surFond(r.s, e.x + jit, e.y), drawCalque(ctx, 'autel_bourses', bourses(e.gold)); const cloche = e.bell && game!.content.items[e.bell.id]?.icon; if (r.m?.vie) { if (!e.out) vie(r.m, r.s, e.x + jit, e.y, (time + (e.sid % 7) * 0.7) * (e.queue?.length ? 1.6 : 1), cloche); } else if (!e.out) drawStructAnim(ctx, d.sprite, r.w, r.h, time + (e.sid % 7), !!e.queue?.length, night, e.banner, game!.season() === 'hiver', cloche); ctx.globalAlpha = 1;
     if (d.farm && e.crop) { const cd = game!.content.crops[e.crop.id], g = Math.floor(clamp(e.crop.growth, 0, 1) * 12) / 12, c = cd?.color ?? '#d9b84a', s = sprite(`k|${c}|${g}|${r.w}x${r.h}`, r.w + 0.6, r.h + 1, 0.3, 0.8, q => drawCrop(q, r.w, r.h, g, c, 0)); blit(s, e.x, e.y); if (g >= 1 && !calm && Math.random() < 0.02) fx.emit(e.x + Math.random() * r.w, e.y + Math.random() * r.h, 1, ['#ffe9a0'], 0.1, 0.6, 0.05, 0.9, 0, 0, 0.4); }
     const sm = !calm && (r.m ? FUMEE[e.def] : smokeAt(d.sprite, r.w, r.h)); if (sm && (d.sprite === 'campfire' || d.sprite === 'house' || d.sprite === 'longhouse' || d.sprite === 'logis' || d.sprite === 'manor' || d.sprite === 'woodcutter' || e.queue?.length) && Math.random() < 0.05) fx.smoke(e.x + sm[0], e.y + sm[1]);
   }
