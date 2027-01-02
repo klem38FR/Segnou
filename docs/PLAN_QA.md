@@ -135,6 +135,7 @@ Mode : A = automatisable par `IGame`, M = navigateur, A+M = les deux. « Voir GD
 | VIL-29 | Suspendre chaque cloche dans la chapelle, la remplacer, la décrocher, démolir la chapelle | Soins 1,5, 2 puis 3 % ; récoltes, humeur et prestige en hausse ; l'ancienne cloche revient au sac, ou tombe au sol à la démolition | A | P1 |
 | VIL-30 | Bâtir un arsenal au rang 1 puis 2, y verser équipement puis ressources, 1000 pièces, filtrer, fusionner sans armurier, avec, puis solde impayée | Refusé au rang 1 ; équipement seul accepté ; filtres exacts ; fusion réservée à l'armurier payé, résultat rangé sur place | A | P1 |
 | VIL-31 | À l'arsenal : équiper par clic droit, glisser et mode « Équiper », deux mains, outil, sac trop petit, arsenal et sac pleins ; ranger une pièce portée ; de loin | Pièce remplacée rendue à la même place, aucune perte ni copie, refus motivés ; fenêtre lisible sur téléphone | A | P1 |
+| VIL-32 | À l'autel, déposer et reprendre des deniers, à un puis deux joueurs ; passer l'aube caisse pleine, entamée, vide ; démolir l'autel | Caisse payée d'abord, puis le plus riche ; même compte sur les deux écrans ; jamais un denier créé ni perdu ; bourses du piédestal à jour | A | P1 |
 
 ### Combat
 | Id | Préparation et action | Attendu | Mode | Prio |
