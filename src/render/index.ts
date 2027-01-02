@@ -156,8 +156,12 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   }
   function projectile(p: MapState['projectiles'][number]) {
     const a = Math.atan2(p.vy, p.vx), y = p.y - 0.55; shadow(p.x, p.y, 0.14, 0.2); ctx.setTransform(S, 0, 0, S, X(p.x), Y(y)); ctx.rotate(a); setLine(LINE);
-    if (p.lame) { // couteau d'acier, traînée de poison derrière lui
-      const w = Math.sin(time * 30 + p.pid) * 0.03; poly(ctx, [-1.05, w, -0.2, -0.07, -0.2, 0.07], 'rgba(122,170,50,.5)', 0); poly(ctx, [-0.7, w, -0.2, -0.035, -0.2, 0.035], 'rgba(190,228,110,.75)', 0); if (Math.random() < 0.5) fx.emit(p.x, p.y, 1, ['#a5d052', '#54742c'], 0.4, 0.3, 0.06, 0.4, 1, 0, 0.55);
+    if (p.lance === 'hachette') { // petite hachette qui tournoie, tranchant en avant
+      ctx.rotate(time * 20 + p.pid); const arc = (d: number, c: string) => { ctx.beginPath(); ctx.arc(0, 0, 0.34, d - 0.95, d - 0.2); ctx.strokeStyle = c; ctx.lineWidth = 0.05; ctx.stroke(); }; arc(0, 'rgba(235,240,245,.55)'); arc(Math.PI, 'rgba(235,240,245,.25)'); setLine(LINE);
+      poly(ctx, [-0.36, -0.035, 0.34, -0.035, 0.34, 0.035, -0.36, 0.035], '#7a5230'); poly(ctx, [0.12, -0.05, 0.3, -0.05, 0.3, 0.05, 0.36, 0.27, 0.21, 0.31, 0.06, 0.27, 0.12, 0.05], '#aab4be'); poly(ctx, [0.07, 0.25, 0.21, 0.24, 0.35, 0.25, 0.21, 0.3], '#f2f6fa', 0); return;
+    }
+    if (p.lance) { // couteau d'acier ; enduit, il laisse une traînée de poison
+      if (p.lance === 'couteau_poison') { const w = Math.sin(time * 30 + p.pid) * 0.03; poly(ctx, [-1.05, w, -0.2, -0.07, -0.2, 0.07], 'rgba(122,170,50,.5)', 0); poly(ctx, [-0.7, w, -0.2, -0.035, -0.2, 0.035], 'rgba(190,228,110,.75)', 0); if (Math.random() < 0.5) fx.emit(p.x, p.y, 1, ['#a5d052', '#54742c'], 0.4, 0.3, 0.06, 0.4, 1, 0, 0.55); }
       poly(ctx, [-0.28, -0.04, -0.06, -0.04, -0.06, 0.04, -0.28, 0.04], '#5a3f2a'); poly(ctx, [-0.07, -0.1, -0.02, -0.1, -0.02, 0.1, -0.07, 0.1], '#8a929b'); poly(ctx, [-0.02, -0.07, 0.24, -0.065, 0.42, 0, 0.24, 0.065, -0.02, 0.07], '#c3ccd5'); poly(ctx, [0, -0.045, 0.23, -0.04, 0.37, 0, 0, 0], '#f2f6fa', 0); return;
     }
     if (p.kind === 'arrow' || p.kind === 'bolt') { ctx.rotate(Math.PI / 2); ctx.scale(0.85, p.kind === 'bolt' ? 0.65 : 0.85); drawHeld(ctx, { shape: 'arrow', color: DYE.fer, color2: '#8a6040' }); return; }
