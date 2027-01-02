@@ -1,8 +1,8 @@
 /** Statistiques dérivées, expérience, pratiques, attributs et compétences apprises. */
 import { CRIT_MAX, PER_ATTR, softPct } from '../core/balance';
-import type { EquipSlot, PowerDef, AttrKey, Derived, ItemDef, ItemStack, ModKey, ProfId, Result, StatMods } from '../core/types';
+import type { Content, EquipSlot, PowerDef, AttrKey, Derived, ItemDef, ItemStack, ModKey, ProfId, RecipeDef, Result, StatMods } from '../core/types';
 import { HAND2, SKILL_POINTS } from '../core/types';
-import { activityXp, profXpFor, xpFor } from '../core/xp';
+import { activityXp, craftXp, profXpFor, workGrowth, xpFor } from '../core/xp';
 import { actifs } from '../core/bonus';
 import { baseMult, rank } from '../core/rarity';
 import { plus, powerRank, powersOf, typeOf, typeRate } from '../core/skills';
@@ -137,8 +137,15 @@ export function gainXp(g: Sim, n: number) {
 }
 export function gainProf(g: Sim, id: ProfId, n: number) {
   const s = g.state.player.profs[id]; if (!s || n <= 0 || s.level >= PROF_MAX) return; s.xp += n;
-  while (s.xp >= s.next && s.level < PROF_MAX) { s.xp -= s.next; s.level++; s.next = profXpFor(s.level); g.dirtyStats = true; g.toast(`${g.content.profs[id]?.name ?? id} : niveau ${s.level}.`, 'bon'); g.changed(); }
+  while (s.xp >= s.next && s.level < PROF_MAX) { s.xp -= s.next; s.level++; s.next = profXpFor(s.level, id); g.dirtyStats = true; g.toast(`${g.content.profs[id]?.name ?? id} : niveau ${s.level}.`, 'bon'); g.changed(); }
 }
+/** Geste de métier : récolte, pêche, culture, chantier, coup de main. */
+export const gainWork = (g: Sim, id: ProfId, n: number) => gainProf(g, id, n * workGrowth(profLevel(g, id)));
+const tops = new WeakMap<Content, Record<string, number>>();
+/** Niveau de la dernière recette d'un métier. */
+function topRecipe(c: Content, id: ProfId): number { let t = tops.get(c); if (!t) { t = {}; for (const r of c.recipes) if (r.prof) t[r.prof] = Math.max(t[r.prof] ?? 0, r.profLevel ?? 0); tops.set(c, t); } return t[id] ?? 0; }
+/** Pratique d'une recette : entière à la fabrication, `part` au démantèlement, à la fonte ou à la commande lointaine. */
+export function gainCraft(g: Sim, r: RecipeDef, part: number, id = r.prof) { if (!r.prof || !id) return; const own = r.profLevel ?? 0; gainProf(g, id, craftXp(r.xp, own, profLevel(g, id), own === topRecipe(g.content, r.prof)) * part); }
 export const profLevel = (g: Sim, id: ProfId | undefined) => (id ? g.state.player.profs[id]?.level ?? 1 : 1);
 
 export function spendAttr(g: Sim, a: AttrKey): Result {
