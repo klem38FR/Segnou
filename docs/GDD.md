@@ -143,6 +143,8 @@ Chaîne de progression : pierre, cuivre (niveau conseillé 2), fer (5), acier (1
 
 Recettes sur 10 stations. La pratique associée fixe le niveau requis et la qualité obtenue (0,6 à 1,6).
 
+La liste est rangée par niveau de pratique requis, puis par ordre alphabétique. Un menu sous la recherche permet l'ordre alphabétique seul ; ce choix est gardé d'une partie à l'autre. Le niveau requis est écrit sur chaque recette à partir du niveau 2, en rouge s'il n'est pas atteint.
+
 | Station | Bâtiment | Recettes | Exemples |
 |---|---|---|---|
 | main | aucun | 15 | Hache de pierre, Pioche de pierre, Faucille de silex, Marteau de pierre |

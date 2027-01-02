@@ -26,7 +26,7 @@ export interface App {
   save(manual: boolean): boolean; quit(): void; loadText(t: string): boolean;
   options: Options; saveOptions(): void; table: import('./table').Table;
 }
-export interface Options { musique: number; effets: number; zoom: number; clavierReplie?: boolean /* bouton Raccourcis */; triTout?: SortKey /* ordre de « Trier tout », sinon le poids */; touches?: Record<string, Bind> /* seulement ce que le joueur a changé */; manette?: PadOptions }
+export interface Options { musique: number; effets: number; zoom: number; clavierReplie?: boolean /* bouton Raccourcis */; triTout?: SortKey /* ordre de « Trier tout », sinon le poids */; triRecettes?: 'nom' /* ordre des recettes, sinon par niveau */; touches?: Record<string, Bind> /* seulement ce que le joueur a changé */; manette?: PadOptions }
 /** Réglage de volume, de 0 à 100 %, avec sa valeur affichée. `attr` porte le data-* que l'écran écoute. */
 export const volumeHtml = (nom: string, v: number, attr: string) => { const n = Math.round(v * 100); return `<label class="regle">${nom}<span class="volume"><input type="range" min="0" max="100" value="${n}" aria-label="${nom}" ${attr}><output>${n} %</output></span></label>`; };
 /** Valeur choisie, de 0 à 1 ; met à jour le pourcentage affiché. */
