@@ -95,7 +95,7 @@ function raise(g: Sim, id: string, x: number, y: number, w = g.state.map, ix = g
   if (d.door) st.open = false; if (d.storage) st.items = new Array(d.storage).fill(null); if (d.station) st.queue = []; if (d.home) st.owner = { id: g.ids.perso, name: g.state.player.name };
   clearNodes(g, d, x, y, w, ix);
   w.structs.push(st); ix.syncStructs(); g.flowDirty = true;
-  gainActivity(g, d.xp, d.reqLevel ?? 1); gainWork(g, 'construction', 2 + d.xp * 0.5);
+  gainActivity(g, d.xp, d.xpLevel ?? 1); gainWork(g, 'construction', 2 + d.xp * 0.5);
   if (w === g.state.map) { g.emit({ type: 'fx', kind: 'build', x: x + d.w / 2, y: y + d.h / 2, r: Math.max(d.w, d.h) / 2 }); g.sfx('build'); }
   questEvent(g, 'build', d.base ?? id, 1); g.invChanged(); return { ok: true, msg: `${d.name} : construit.` };
 }
