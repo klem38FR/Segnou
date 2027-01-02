@@ -17,6 +17,9 @@ const PASSE_EAU = new Set(['bat', 'ghost', 'wyvern', 'drac']);
 /** Seules les créatures volantes, les spectres et les dracs passent au-dessus ou au travers de l'eau. */
 export const whoOf = (d: { sprite: string }): Who => (PASSE_EAU.has(d.sprite) ? 'creature' : 'terrestre');
 
+/** Eau sous les ponts bâtis : la case devient T.BRIDGE tant que le pont tient, puis reprend sa tuile. */
+const SOUS = new WeakMap<MapState, Map<number, number>>();
+
 /** Index spatial d'une carte : tout test de collision est un accès tableau. */
 export class MapIndex {
   tile: Uint8Array;   // 1 = tuile infranchissable
@@ -43,7 +46,7 @@ export class MapIndex {
   }
   removeNode(nid: number) { this.node[nid] = 0; this.depleted.delete(nid); this.map.nodes.delete(nid); }
   syncStructs() {
-    this.st.fill(0); this.sid.fill(0); this.floor.fill(0); this.byId.clear(); this.towers = []; this.lights = []; this.heats = []; this.spikes = false;
+    this.st.fill(0); this.sid.fill(0); this.floor.fill(0); this.byId.clear(); this.towers = []; this.lights = []; this.heats = []; this.spikes = false; const avant = SOUS.get(this.map), eau = new Map<number, number>();
     for (const s of this.map.structs) {
       const d = this.c.builds[s.def]; if (!d) continue;
       this.byId.set(s.sid, s);
@@ -54,10 +57,13 @@ export class MapIndex {
       if (d.heat) this.heats.push({ x: cx, y: cy, r: 4 });
       for (let y = s.y; y < s.y + d.h; y++) for (let x = s.x; x < s.x + d.w; x++) {
         const i = y * this.map.w + x;
+        if (d.bridge) { const t = avant?.get(i) ?? this.map.tiles[i]; if (t === T.WATER || t === T.DEEP) eau.set(i, t); }
         if (d.floor) this.floor[i] = s.sid;
         else { this.sid[i] = s.sid; this.st[i] = d.door ? (s.open ? 0 : 2) : d.solid ? 1 : 0; }
       }
     }
+    if (avant) for (const [i, t] of avant) if (!eau.has(i)) { this.map.tiles[i] = t; this.tile[i] = SOLID.has(t) ? 1 : 0; }
+    for (const i of eau.keys()) { this.map.tiles[i] = T.BRIDGE; this.tile[i] = 0; } if (avant || eau.size) SOUS.set(this.map, eau);
   }
   inside(x: number, y: number) { return x >= 0 && y >= 0 && x < this.map.w && y < this.map.h; }
   /** Bloc plein (tuile ou construction), hors nœuds. */

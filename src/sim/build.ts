@@ -16,6 +16,8 @@ import { altarLit, domainAltar } from './autel';
 import { kitItems, standDown } from './guards';
 
 export const BUILD_RANGE = 12;
+/** Largeur de la ceinture qui ferme le monde : ni pont ni dynamite. */
+export const LISIERE = 9;
 export const structHpMax = (g: Sim, d: BuildDef) => Math.round(d.hp * (1 + 0.015 * (profLevel(g, 'construction') - 1)));
 
 /** Zone neutre : lieu habité ou abord d'une entrée de grotte. */
@@ -41,7 +43,8 @@ export function canPlace(g: Sim, id: string, x: number, y: number, self = 0): Re
   const m = s.map, ix = g.ix, solid = d.solid || !!d.door;
   for (let j = y; j < y + d.h; j++) for (let i = x; i < x + d.w; i++) {
     if (!ix.inside(i, j)) return no('Hors de la carte.'); const k = j * m.w + i, t = m.tiles[k];
-    if (!isNatural(t) && t !== T.PATH && t !== T.FIELD && !(m === s.logis && t === T.WOODFLOOR && !isDoorstep(i, j))) return no(t === T.WATER || t === T.DEEP ? "Impossible de bâtir sur l'eau." : m === s.logis && isDoorstep(i, j) ? 'Laisse le seuil dégagé.' : 'Terrain impraticable.');
+    if (d.bridge) { if (t !== T.WATER && t !== T.DEEP) return no(t === T.BRIDGE ? 'Il y a déjà un pont ici.' : "Un pont se pose sur l'eau."); if (Math.min(i, j, m.w - 1 - i, m.h - 1 - j) < LISIERE) return no('Trop près du bord du monde.'); }
+    else if (!isNatural(t) && t !== T.PATH && t !== T.FIELD && !(m === s.logis && t === T.WOODFLOOR && !isDoorstep(i, j))) return no(t === T.WATER || t === T.DEEP ? "Impossible de bâtir sur l'eau : pose d'abord un pont pour la traverser." : m === s.logis && isDoorstep(i, j) ? 'Laisse le seuil dégagé.' : 'Terrain impraticable.');
     if (d.farm && t !== T.GRASS && t !== T.FOREST && t !== T.MARSH && t !== T.FIELD) return no('La terre est trop pauvre pour une culture.');
     if (g.altarTiles.has(k) && m === s.world) return no('Un autel occupe la place.');
     const on = d.floor ? ix.floor[k] : ix.sid[k]; if (on && on !== self) return no('Emplacement déjà occupé.');
@@ -96,6 +99,7 @@ function raise(g: Sim, id: string, x: number, y: number, w = g.state.map, ix = g
 function removeStruct(g: Sim, st: StructState) {
   const next = heir(g, st); // un champ perd une parcelle : son cultivateur garde les autres
   const w = g.state.map; w.structs = w.structs.filter(s => s !== st); delete g.state.shops[`etal:${st.sid}`]; g.ix.syncStructs(); g.flowDirty = true;
+  if (g.content.builds[st.def]?.bridge) for (const o of w.drops) if (Math.floor(o.x) === st.x && Math.floor(o.y) === st.y && g.ix.box(st.x, st.y, 'joueur')) Object.assign(o, g.ix.nearestFree(o.x, o.y)); // rien ne reste au fond
   for (const v of w.villagers) if (v.job === st.sid) { standDown(v); v.job = next; }
   const cx = st.x + 0.5, cy = st.y + 0.5, d = g.content.builds[st.def], large = !!d?.arsenal; // jusqu'à mille pièces : elles couvrent toute l'emprise
   for (const it of [...(st.items ?? []), ...kitItems(st), st.bell]) if (it) w.drops.push({ did: g.nextId(), x: large ? st.x + g.rng.range(0, d.w) : cx + g.rng.range(-0.6, 0.6), y: large ? st.y + g.rng.range(0, d.h) : cy + g.rng.range(-0.6, 0.6), item: it, t: -99999 });
@@ -105,7 +109,9 @@ function removeStruct(g: Sim, st: StructState) {
 }
 export function demolish(g: Sim, sid: number): Result {
   const st = g.ix.byId.get(sid); if (!st) return g.fail('Construction introuvable.'); if (g.distStruct(st) > BUILD_RANGE) return g.fail('Trop loin.');
-  const d = g.content.builds[st.def]; if (d.altar && g.state.raidActive) return g.fail("Pas pendant l'assaut : défends ton autel !"); removeStruct(g, st);
+  const d = g.content.builds[st.def]; if (d.altar && g.state.raidActive) return g.fail("Pas pendant l'assaut : défends ton autel !");
+  if (d.bridge) { const m = g.state.map, over = (a: { x: number; y: number }) => a.x > st.x - 0.28 && a.x < st.x + d.w + 0.28 && a.y > st.y - 0.28 && a.y < st.y + d.h + 0.28; if (over(g.state.player) || m.villagers.some(over) || m.creatures.some(c => c.hp > 0 && over(c))) return g.fail("Quelqu'un est sur le pont."); }
+  removeStruct(g, st);
   for (const c of d.cost) { const n = Math.floor(c.qty * 0.5); if (n > 0) give(g, makeStack(g, c.id, n), true); }
   g.sfx('break'); g.emit({ type: 'fx', kind: 'build', x: st.x + d.w / 2, y: st.y + d.h / 2 }); g.invChanged(); return { ok: true, msg: `${d.name} : démoli, la moitié des matériaux est récupérée.${d.home && st.owner?.id === g.ids.perso ? " L'intérieur et son contenu t'attendent : rebâtis-le pour y revenir." : ''}` };
 }

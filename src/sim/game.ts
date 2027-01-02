@@ -1,5 +1,6 @@
 /** Cœur de la simulation : état, boucle, interactions, changement de carte. Implémente IGame sans DOM. */
 import { ALLY_DMG, foeDmg, foeHp, mode } from '../core/balance';
+import { openCells } from './dynamite';
 import type { SortKey } from '../core/tri';
 import type { BannerLook } from '../core/banner';
 import type { TreeId, MapState, AttrKey, BiomeId, CaveDef, Content, Derived, EnemyDef, EquipSlot, GameEvent, GameState, IGame, InputState, InteractTarget, ItemStack, NewGameOpts, NodeState, NpcDef, PlayerState, ProfId, QuestDef, RecipeDef, Result, SeasonId, SfxId, SpriteLook, StationId, StructState, Buff } from '../core/types';
@@ -45,7 +46,7 @@ import { localize, words } from './words';
 import { SAVE_VERSION, newId, type Sejour, applyDeltas, nodeDeltas, packBits, parse, serialize, unpackBits, type NodeDelta } from './save';
 
 interface CaveMemo { day: number; nodes: NodeDelta[]; dead: number[]; drops: Dr[]; explored: string }
-export interface Priv { next: number; removed: number[]; boards: Record<string, { day: number; defs: QuestDef[] }>; caves: Record<string, CaveMemo>; cave: { id: string; floor: number; level?: number /* fixé à l'entrée */ } | null }
+export interface Priv { next: number; removed: number[]; mined?: number[] /* cases de montagne ouvertes à la dynamite ; absent : sauvegarde d'avant */; boards: Record<string, { day: number; defs: QuestDef[] }>; caves: Record<string, CaveMemo>; cave: { id: string; floor: number; level?: number /* fixé à l'entrée */ } | null }
 export const CAVE_RESET = 3, BOSS_RESET = 6; // jours
 const NO_INPUT: InputState = { mx: 0, my: 0, aimX: NaN, aimY: NaN, attack: false, sprint: false, block: false, dodge: false };
 const fin = (v: number, d = 0) => (Number.isFinite(v) ? v : d);
@@ -53,7 +54,7 @@ type Stroller = Parameters<typeof Vi.stroll>[2];
 
 export class Sim implements IGame {
   state!: GameState; rng: Rng; ix!: MapIndex; wix!: MapIndex; lix!: MapIndex; biomes!: Uint8Array;
-  priv: Priv = { next: 1, removed: [], boards: {}, caves: {}, cave: null };
+  priv: Priv = { next: 1, removed: [], mined: [], boards: {}, caves: {}, cave: null };
   /** Identités : le personnage et le monde se sauvent à part, voir docs.ts. */ ids = { perso: newId(), monde: newId() }; monde = ''; /** Ce que le personnage a laissé dans ses autres mondes. */ sejours: Record<string, Sejour> = {}; /** Où il se tenait en entrant dans son logis. */ out: { x: number; y: number } | null = null; /** Combat en cours dans l'arène, jamais sauvegardé. */ arena: Ar.Arena | null = null;
   aim = { x: 0, y: 0 }; clock = 0; /** Main qui agit en ce moment. */ hand: 1 | 2 = 1; /** Compétences des armes portées au dernier calcul, voir syncGrip. */ grip?: string; dirtyStats = false; flowDirty = true; zones: Cb.Zone[] = []; towerCd = new Map<number, number>(); warned: Partial<Record<string, number>> = {}; hitNodes = new Set<NodeState>();
   private subs = new Set<(e: GameEvent) => void>(); private inside = false; private pending = false; private lastToast = new Map<string, number>(); private rec = new Map<string, RecipeDef>();
@@ -492,7 +493,7 @@ export function loadGame(content: Content, json: string): IGame {
   const d = parse(json);
   try {
     const g = new Sim(content, d.state.seed), gen = d.state.gen ?? 1 /* les mondes d'avant gardent leurs villages en place */, { map, biomes } = generateWorld(content, d.state.seed, gen); g.content = localize(content, map); if (d.ids) g.ids = { ...d.ids }; g.monde = d.nom || `Monde ${d.state.seed}`; g.sejours = d.sejours ?? {}; g.biomes = biomes; g.rng.s = d.rng; g.priv = d.priv; const okItem = (s: ItemStack | null) => (s && content.items[s.id] ? s : null);
-    for (const nid of d.priv.removed) map.nodes.delete(nid); unpackBits(d.world.explored, map.explored); for (const q of map.places) if (d.world.known.includes(q.id)) q.known = true; map.npcs.forEach((n, i) => (n.eid = i + 1));
+    openCells(map, biomes, g.priv.mined ??= []); for (const nid of d.priv.removed) map.nodes.delete(nid); unpackBits(d.world.explored, map.explored); for (const q of map.places) if (d.world.known.includes(q.id)) q.known = true; map.npcs.forEach((n, i) => (n.eid = i + 1));
     map.structs = d.world.structs.filter(s => content.builds[s.def]);
     const logis = makeLogis(d.logis && { structs: d.logis.structs.filter(s => content.builds[s.def]), plans: (d.logis.plans ?? []).filter(q => content.builds[q.def]), drops: d.logis.drops.filter(q => !q.item || content.items[q.item.id]) });
     const serre = !!d.logis && d.logis.plan !== LOGIS_PLAN, repris = serre ? shrinkLogis(content, logis, () => g.nextId()) : 0; g.lix = new MapIndex(logis, content); // premier logis, trois fois plus grand

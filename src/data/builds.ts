@@ -33,6 +33,7 @@ export const builds = turnable(byId<BuildDef>([
   // Construction libre : sols, murs, portes, rangements et lit
   B('sol_bois', 'Plancher', 'survie', 'floor_wood', 1, 1, 'planche:2', 80, 0, 1, "Les pieds au sec.", { floor: true, solid: false, ic: ['plank', '#b98a55'] }),
   B('sol_pierre', 'Dallage', 'survie', 'floor_stone', 1, 1, 'pierre:3', 160, 0, 1, "Froid, net, durable.", { floor: true, solid: false, ic: ['stone', '#8f8d86'] }),
+  B('pont', 'Pont', 'survie', 'bridge', 1, 1, 'planche:4 corde:1', 200, 0, 2, "Une travée à la fois. La rivière n'a pas été consultée. Se pose sur l'eau, même profonde, et laisse aussi passer les bêtes.", { floor: true, bridge: true, solid: false, ic: ['plank', '#a27a50'] }),
   B('mur_bois', 'Mur de bois', 'survie', 'wall_wood', 1, 1, 'bois:2', 160, 0, 2, "Arrête le vent et les curieux.", { ic: ['wall', '#8a6238'] }),
   B('mur_pierre', 'Mur de pierre', 'survie', 'wall_stone', 1, 1, 'pierre:5 argile:1', 420, 1, 4, "Arrête à peu près tout le reste.", { reqLevel: 3, ic: ['wall', '#8f8d86'] }),
   B('porte_bois', 'Porte de bois', 'survie', 'door_wood', 1, 1, 'planche:4 corde:1', 130, 0, 3, "À fermer derrière soi, merci.", { door: true, ic: ['plank', '#7d5531'] }),

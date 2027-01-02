@@ -98,6 +98,7 @@ export const items = byId<ItemDef>([
   I('lingot_argent', "Lingot d'argent", C, 'ingot', '#dfe6ec', 40, 1.7, 50, 3, "Brille assez pour déranger les morts."),
   I('lingot_or', "Lingot d'or", C, 'ingot', '#f0c544', 40, 2.2, 90, 4, "Lourd à porter, plus lourd à garder."),
   I('gemme', 'Gemme taillée', C, 'gem', '#4aa8d8', 40, 0.1, 55, 3, "Vingt facettes et autant de jurons."),
+  I('dynamite', 'Dynamite', C, 'dynamite', '#b5443a', 20, 0.5, 20, 2, "La montagne était là la première. Elle ne sera pas la dernière.", { c2: '#c2a569', blast: true }),
   // ----- Nourriture et boisson -----
   I('baies', 'Baies', N, 'berry', '#7c2f56', 40, 0.1, 1, 0, "Noires, c'est bon. Rouges, c'est un pari.", { use: { hunger: 6, thirst: 4 } }),
   I('pomme', 'Pomme', N, 'apple', '#c4423a', 40, 0.2, 2, 0, "Petite, acide, sincère.", { use: { hunger: 9, thirst: 6 } }),
