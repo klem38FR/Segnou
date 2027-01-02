@@ -153,6 +153,10 @@ export function createRenderer(canvas: HTMLCanvasElement): IRenderer {
   }
   function projectile(p: MapState['projectiles'][number]) {
     const a = Math.atan2(p.vy, p.vx), y = p.y - 0.55; shadow(p.x, p.y, 0.14, 0.2); ctx.setTransform(S, 0, 0, S, X(p.x), Y(y)); ctx.rotate(a); setLine(LINE);
+    if (p.lame) { // couteau d'acier, traînée de poison derrière lui
+      const w = Math.sin(time * 30 + p.pid) * 0.03; poly(ctx, [-1.05, w, -0.2, -0.07, -0.2, 0.07], 'rgba(122,170,50,.5)', 0); poly(ctx, [-0.7, w, -0.2, -0.035, -0.2, 0.035], 'rgba(190,228,110,.75)', 0); if (Math.random() < 0.5) fx.emit(p.x, p.y, 1, ['#a5d052', '#54742c'], 0.4, 0.3, 0.06, 0.4, 1, 0, 0.55);
+      poly(ctx, [-0.28, -0.04, -0.06, -0.04, -0.06, 0.04, -0.28, 0.04], '#5a3f2a'); poly(ctx, [-0.07, -0.1, -0.02, -0.1, -0.02, 0.1, -0.07, 0.1], '#8a929b'); poly(ctx, [-0.02, -0.07, 0.24, -0.065, 0.42, 0, 0.24, 0.065, -0.02, 0.07], '#c3ccd5'); poly(ctx, [0, -0.045, 0.23, -0.04, 0.37, 0, 0, 0], '#f2f6fa', 0); return;
+    }
     if (p.kind === 'arrow' || p.kind === 'bolt') { ctx.rotate(Math.PI / 2); ctx.scale(0.85, p.kind === 'bolt' ? 0.65 : 0.85); drawHeld(ctx, { shape: 'arrow', color: DYE.fer, color2: '#8a6040' }); return; }
     const c = ({ fire: ['#d9532b', '#f0a03a', '#fff0b0'], frost: ['#4f8fb8', '#9fdcf0', '#f2fdff'], poison: ['#54742c', '#a5d052', '#ecf6b0'], holy: ['#c9973a', '#ffe38a', '#fffdf0'] } as Record<string, string[]>)[p.kind] ?? ['#888', '#bbb', '#fff'], r = Math.max(0.14, p.r * 0.6), w = Math.sin(time * 30) * 0.03;
     if (p.trait) { poly(ctx, [-r * 3.4, w, -r * 0.4, -r * 0.95, -r * 0.4, r * 0.95], rgba(c[0], 0.55), 0); ell(ctx, r * 1.6, 0, r * 1.2, r, rgba(c[1], 0.75), 0); if (Math.random() < 0.4) fx.emit(p.x, p.y, 1, [c[1], c[0]], 0.4, 0.3, 0.06, 0.35, 1, 0, 0.55); ctx.rotate(Math.PI / 2); ctx.scale(0.85, 0.85); drawHeld(ctx, { shape: 'arrow', color: c[1], color2: '#8a6040' }); return; }

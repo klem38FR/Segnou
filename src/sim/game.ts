@@ -37,7 +37,7 @@ import * as Gd from './guide';
 import * as Gt from './gates';
 import * as Br from './bar';
 import * as Ar from './arene';
-import { BAR, GUARD_SLOTS, ROLL, type FuseKeep, type GuardSlot, type WornSlot, type ToolKind, type BarSlot, type DamageType, type SpecId, type WeaponFam } from '../core/types';
+import { BAR, GUARD_SLOTS, ROLL, type FuseKeep, type GuardSlot, type WornSlot, type ToolKind, type BarSlot, type DamageType, type SkillDef, type SpecId, type WeaponFam } from '../core/types';
 import { ENTRY, LOGIS_NAME, LOGIS_PLAN, makeLogis, shrinkLogis } from './logis';
 import { localize, words } from './words';
 import * as Mu from './multi';
@@ -476,8 +476,9 @@ export class Sim implements IGame {
   pendingChoice() { return Pg.pendingChoice(this); }
   chooseWeapon(f: WeaponFam) { return Pg.chooseWeapon(this, f); }
   armActive(f: WeaponFam) { return Pg.armActive(this, f); }
-  hitRange(m: number, t: DamageType) { return Cb.hitRange(this, m, t); }
-  skillForce(t: DamageType) { return Cb.skillForce(this, t); }
+  hitRange(m: number, t: DamageType, s?: SkillDef) { return Cb.withSkill(this, s, () => Cb.hitRange(this, m, t, true, false, s?.jet)); }
+  skillForce(t: DamageType, s?: SkillDef) { return Cb.withSkill(this, s, () => Cb.skillForce(this, t, s?.jet)); }
+  canShoot() { return Cb.canShoot(this); }
   questTargets() { return Gd.questTargets(this); }
   unitAt(x: number, y: number) { return Gd.unitAt(this, x, y); }
   contribute(pid: number) { return Bd.contribute(this, pid); }
